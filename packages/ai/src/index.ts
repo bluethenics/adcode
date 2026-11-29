@@ -161,6 +161,7 @@ export * from "./modelHandoff.ts";
 export * from "./requestSize.ts";
 export * from "./toolOutputPrune.ts";
 export * from "./toolLoading.ts";
+export * from "./codeMode.ts";
 export * from "./compaction.ts";
 
 export {

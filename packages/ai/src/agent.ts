@@ -31,6 +31,19 @@ import { createToolDraftReader, type ToolDraftReader } from "./toolDraft.ts";
 import { applyToolOutputPrune, planToolOutputPrune } from "./toolOutputPrune.ts";
 import { LOAD_TOOLS_NAME, loadTools, loadedFromHistory, offeredTools } from "./toolLoading.ts";
 import {
+  CODE_LIMITS,
+  CODE_MODE_GUIDANCE,
+  RUN_CODE_NAME,
+  codeApi,
+  formatCodeResult,
+  runCodeDefinition,
+  scriptTimeout,
+  scriptableTools,
+  type CodeLimits,
+  type CodeSandbox,
+  type ScriptCall,
+} from "./codeMode.ts";
+import {
   compactedHistory,
   compactionDue,
   estimateTokens,
@@ -210,6 +223,16 @@ export interface AgentDeps {
    * inside `load_tools` until loaded. Absent: every tool is sent every step, as before.
    */
   readonly deferredTools?: ReadonlySet<string>;
+  /**
+   * Code mode (codeMode.ts): offer `run_code`, which runs a script that calls these same tools.
+   * Every call a script makes goes through `runner` exactly as a direct call does. Read once per
+   * message; never offered to a lean request.
+   */
+  readonly codeMode?: {
+    readonly sandbox: CodeSandbox;
+    enabled(): boolean;
+    readonly limits?: CodeLimits;
+  };
 }
 
 /**
@@ -422,17 +445,82 @@ export function createAgent(deps: AgentDeps): Agent {
   /** Set once a provider refuses an image; pictures tools return are then described, not sent. */
   let imagesUnreadable = false;
 
-  async function runTool(call: ToolCallBlock, signal: AbortSignal): Promise<ToolRunResult> {
+  /** Code mode: what a script may call, its typed API, and whether this message offers it. */
+  const codeLimits = deps.codeMode?.limits ?? CODE_LIMITS;
+  const scriptable = scriptableTools(deps.tools);
+  const scriptableNames = new Set(scriptable.map((tool) => tool.name));
+  const scriptApi = codeApi(scriptable);
+  const runCodeTool = runCodeDefinition(scriptable, codeLimits);
+  let codeActive = false;
+
+  /**
+   * One `run_code` call. The sandbox runs the script; each tool it calls comes back here and
+   * goes through `runTool` - the same runner, rules, hooks, approvals and checkpoint as a direct
+   * call. Calls that change things run one at a time in the order made, as a turn's do; pure
+   * reads may overlap.
+   */
+  async function runScript(call: ToolCallBlock, signal: AbortSignal): Promise<ToolRunResult> {
+    const sandbox = deps.codeMode?.sandbox;
+    const code = typeof call.input["code"] === "string" ? call.input["code"] : "";
+    if (sandbox === undefined) return { content: "Code mode is off.", isError: true };
+    if (code.trim().length === 0) return { content: "Send the script as code.", isError: true };
+    const calls: ScriptCall[] = [];
+    let queue: Promise<unknown> = Promise.resolve();
+    let count = 0;
+    const callTool = async (name: string, input: Record<string, unknown>, scriptSignal: AbortSignal): Promise<ToolRunResult> => {
+      if (!scriptableNames.has(name)) {
+        const result = { content: declared.has(name) || name === RUN_CODE_NAME ? `${name} cannot be called from run_code. Call it directly.` : `No tool named ${JSON.stringify(name)}. api.list("") lists them.`, isError: true };
+        calls.push({ name, isError: true });
+        return result;
+      }
+      count += 1;
+      const nested: ToolCallBlock = { type: "tool-call", id: `${call.id}-${count}`, name, input };
+      const run = (): Promise<ToolRunResult> => scriptSignal.aborted
+        ? Promise.resolve({ content: "Not run: the script stopped first.", isError: true })
+        : runTool(nested, scriptSignal, true);
+      let result: ToolRunResult;
+      if (concurrentTools.has(name)) {
+        result = await run();
+      } else {
+        const turn = queue.then(run);
+        queue = turn.catch(() => undefined);
+        result = await turn;
+      }
+      calls.push({ name, isError: result.isError });
+      return result;
+    };
+    try {
+      const outcome = await sandbox.run({
+        code,
+        tools: scriptable.map((tool) => tool.name),
+        api: scriptApi,
+        call: callTool,
+        timeoutMs: scriptTimeout(call.input, codeLimits),
+        memoryBytes: codeLimits.memoryBytes,
+        maxCalls: codeLimits.maxCalls,
+        signal,
+      });
+      return formatCodeResult(outcome, calls, codeLimits);
+    } catch (error) {
+      return formatCodeResult({ output: "", error: error instanceof Error ? error.message : "the sandbox failed" }, calls, codeLimits);
+    }
+  }
+
+  async function runTool(call: ToolCallBlock, signal: AbortSignal, fromScript = false): Promise<ToolRunResult> {
     if (call.inputError !== undefined) return { content: call.inputError, isError: true };
+    if (call.name === RUN_CODE_NAME && !fromScript) {
+      return codeActive ? runScript(call, signal) : { content: "run_code is off. Use the tools directly.", isError: true };
+    }
     // Loading tools is the agent's own business, never the runner's (toolLoading.ts).
-    if (call.name === LOAD_TOOLS_NAME && deferred.size > 0) return loadTools(call.input, deps.tools, deferred, loaded);
+    if (call.name === LOAD_TOOLS_NAME && deferred.size > 0 && !fromScript) return loadTools(call.input, deps.tools, deferred, loaded);
     // A tool the model invented is not an error worth ending the turn over; tell it
     // plainly and let it choose again.
     if (!declared.has(call.name)) {
       return { content: `No tool named ${JSON.stringify(call.name)} is available.`, isError: true };
     }
     // A listed tool called without loading it first still runs, and is sent whole from now on.
-    if (deferred.has(call.name)) loaded.add(call.name);
+    // A script's call does not load it: the script read its signature with api.describe.
+    if (deferred.has(call.name) && !fromScript) loaded.add(call.name);
 
     try {
       return await deps.runner.run(call, signal);
@@ -490,6 +578,11 @@ export function createAgent(deps: AgentDeps): Agent {
       }
       // What changed in the editor since the last message, if anything (see `turnContext`).
       // A context that cannot be read costs this message its context, never the message.
+      // Code mode is decided once per message, like the host context, so the tools hold still
+      // for every step of the turn and the provider's cache keeps hitting.
+      codeActive = deps.codeMode !== undefined && !shrunk && deps.lean?.() !== true && (() => {
+        try { return deps.codeMode?.enabled() === true; } catch { return false; }
+      })();
       const turn = withTurnContext(await Promise.resolve().then(() => deps.turnContext?.()).catch(() => undefined), lastTurnContext);
       lastTurnContext = turn.last;
       // Images ride with the turn that attached them, ahead of the text - and only
@@ -522,13 +615,15 @@ export function createAgent(deps: AgentDeps): Agent {
         // The instructions come first and never change within a conversation; the host context
         // follows, read once per send (see `hostContext`), so the provider is told where the
         // stable part ends.
-        const instructions = deps.system ?? (lean ? LEAN_SYSTEM : DEFAULT_SYSTEM);
+        const offerCode = codeActive && !lean;
+        const baseInstructions = deps.system ?? (lean ? LEAN_SYSTEM : DEFAULT_SYSTEM);
+        const instructions = offerCode ? `${baseInstructions}\n\n${CODE_MODE_GUIDANCE}` : baseInstructions;
         if (hostContext === null) hostContext = (await deps.context?.()) ?? undefined;
         const system = [instructions, hostContext,
           smallerEdits ? "The previous tool arguments were malformed or incomplete. Recover without repeating that call: send exactly one tool call per response, as a complete JSON object with escaped newlines and quotes. Keep each file write to at most 40 lines. Create a short complete new file with propose_edit, then extend it with small edit_file replacements. Read the current file before changing it. Finish and verify the original request." : "",
         ].filter(Boolean).join("\n\n");
         const availableTools = planDisabled ? deps.tools.filter((tool) => tool.name !== "update_plan") : deps.tools;
-        const tools = lean ? leanTools(availableTools) : offeredTools(availableTools, deferred, loaded);
+        const tools = lean ? leanTools(availableTools) : [...offeredTools(availableTools, deferred, loaded), ...(offerCode ? [runCodeTool] : [])];
         lastSystem = system;
         lastTools = tools;
 

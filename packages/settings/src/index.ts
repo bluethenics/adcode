@@ -544,6 +544,14 @@ export const SETTINGS_SCHEMA: readonly Setting[] = [
     true,
   ),
   bool(
+    "adcode.ai.codeMode",
+    "ai",
+    "Code mode",
+    "Let the assistant write one short script that calls its tools - read twenty files, search, count, compare - and send back only what the script prints, instead of a tool call per step with every result in the conversation. Uses fewer tokens on multi-step work. Each call in a script is checked and approved like a direct one.",
+    true,
+    true,
+  ),
+  bool(
     "adcode.ai.isolatedWorkspaces",
     "ai",
     "AI file tools",

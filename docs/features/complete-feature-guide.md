@@ -752,6 +752,17 @@ How to use it: Run AI: Show Claude Code and Codex Usage, type /usage in the chat
 
 Access: `All Features → Claude Code and Codex usage`; `Show Claude Code and Codex usage`.
 
+<!-- feature:ai.codeMode -->
+### Code mode: one script instead of many tool calls
+
+The assistant can write one short script that calls its own tools - read twenty files, search them, count or compare - and only what the script prints comes back into the conversation, instead of one tool call per step with every file carried along.
+
+Why use it: Every tool result a model reads stays in the conversation and is paid for again on every later step. A task that reads a dozen files to answer one question carries all twelve to the end of the turn. In a script the files are read, filtered and summarised in the sandbox, and the model reads a paragraph. Loops, retries and data shaping run as code instead of as model turns, so multi-step work takes fewer steps and far fewer tokens.
+
+How to use it: It is on by default; you do not need to ask for it. When a request needs many reads or searches, or results shaped before they are useful, the assistant calls run_code with a JavaScript or TypeScript script: await tools.read_file({ path }) or tools.search({ pattern }) returns the same text the tool would, and throws on failure. Connected MCP servers work from a script too: tools.discover_capabilities finds their tools and tools.call_mcp calls one, with the same connector approval as in the chat. The chat shows run_code as one step with what the script printed and a line counting the tool calls it made. Single reads and edits still use their own tools. Every call inside a script goes through exactly the checks a direct call does: your agent rules and hooks, the approval dialogs, Full access, and the turn's Undo checkpoint - a script cannot do anything the assistant could not do by calling the tool itself. Scripts run in a QuickJS sandbox with no network, no files and no imports except through those tools, for at most 30 seconds (the script may ask for up to 120) and 64 MB, at most 200 tool calls; output is clipped to about 6,000 characters. The script reads tool signatures on demand with api.describe("name") and finds tools with api.list("word"), so rarely used tools cost nothing until a script needs them. To turn it off, switch off Code mode in Settings > AI; local models never get it.
+
+Access: `All Features → Code mode: one script instead of many tool calls`; `Turn on or off`; `Settings`.
+
 <!-- feature:ai.connect -->
 ### Connect a model
 

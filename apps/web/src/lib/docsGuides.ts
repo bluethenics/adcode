@@ -267,6 +267,24 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
   },
   /* ── Editing ─────────────────────────────────────────────────────────── */
 
+  "ai-code-mode": {
+    steps: [
+      "Nothing to set up: code mode is on by default for every model except local ones. Check it under Settings > AI > Code mode.",
+      "Ask for something that needs many reads or searches - for example: which of our React components still use the old Button, and how many times each?",
+      "Watch the chat. Instead of a read_file card for every file, you see one run_code step: the assistant wrote a short script that searched, read each match and counted, and the card shows what the script printed and a line such as Tool calls: search x1, read_file x14.",
+      "Approvals work as they always do. If your agent rules ask before editing src/**, or Full access is off, a script that edits there shows the same dialog a direct edit would, and a deny rule stops the call inside the script.",
+      "Undo works as it always does: edits a script makes land in the turn's checkpoint, so Undo in the chat puts them back.",
+      "To turn it off, switch off Code mode in Settings > AI. The next message goes back to one tool call per step.",
+    ],
+    benefits: [
+      "Multi-step work costs far fewer tokens: files read in a script never enter the conversation, so later steps do not pay for them again. In ADCode's benchmark a five-file survey used 48% fewer input tokens than reading every file in one step (83% fewer than one file per step), and a sixteen-call one 75% fewer (97%).",
+      "It costs little when unused: 137 tokens a request for its definition and one line of guidance, mostly served from the provider's cache.",
+      "Fewer model round trips: loops, filters and retries run as code in milliseconds instead of a model turn each.",
+      "No new risk: every call in a script goes through the same rules, hooks, approval dialogs, Full access check and Undo checkpoint as a direct call. A script cannot reach the network, your files or the system except through those tools.",
+      "Rarely used tools cost nothing up front: a script reads a tool's TypeScript signature only when it needs it.",
+    ],
+    betterThan: "Most coding agents send every tool result back through the model, so a task that reads twenty files carries all twenty to the end. Code mode is the approach Anthropic and Cloudflare described for MCP - the model writes code against a typed API and only the answer comes back - built into ADCode's own agent, for its own tools and your MCP servers, with the same permissions as everything else. It is not a replacement for direct tool calls: a single read or edit is still one call, and the assistant is told to use scripts only where they pay off. Scripts run in a QuickJS sandbox for at most 30 seconds (120 if asked) and 64 MB, with their output clipped to about 6,000 characters.",
+  },
   "editing-accept-on-enter": {
     steps: [
       "Turn it on in Editing settings - it is off by default, so Enter always starts a new line.",

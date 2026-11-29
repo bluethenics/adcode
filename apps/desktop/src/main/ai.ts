@@ -138,6 +138,7 @@ import { finishTeamTurn, postTeamMessage, registerProjectAiReply, renewTeamTurn,
 import { aiRequest, mergeTeamMessages, teamChatId } from "../shared/teamChat.ts";
 import { createKeychainStore } from "./keychain.ts";
 import { createAiToolRunner } from "./aiTools.ts";
+import { createCodeSandbox } from "./codeSandbox.ts";
 import { askQuestionInWindows } from "./aiQuestion.ts";
 import { resolveSandboxPath } from "./aiSandbox.ts";
 import { createCheckpointStore, type CheckpointTurn, type UndoResult } from "./aiCheckpoints.ts";
@@ -205,7 +206,7 @@ import { toAiAutomationView } from "./aiAutomationViews.ts";
 import { askOllama, localModels, startOllama } from "./localModels.ts";
 import { cliModels, cliModelsNow, cliModelsQuick, detectCliAgents, detectCliAgentsQuick, forgetCliModels, spawnCli, spawnCliLive, stopLiveClis } from "./cliAgents.ts";
 import { claudeToolBridge } from "./toolBridge.ts";
-import { AUDIT_PAGE, CLI_AGENTS, DEFERRED_TOOL_NAMES, OPEN_PREVIEW, STALL_NUDGES, VIEW_PAGE, cliAgentFor, endedOnPromise, cliProviderId, createAcpProvider, createCliProvider, createCodexProvider, type CliLiveEntry, type CliPermissionAnswer, type CliPermissionAsk } from "@adcode/ai";
+import { AUDIT_PAGE, CLI_AGENTS, CODE_MODE_SETTING, DEFERRED_TOOL_NAMES, codeModeOn, OPEN_PREVIEW, STALL_NUDGES, VIEW_PAGE, cliAgentFor, endedOnPromise, cliProviderId, createAcpProvider, createCliProvider, createCodexProvider, type CliLiveEntry, type CliPermissionAnswer, type CliPermissionAsk } from "@adcode/ai";
 import { saveCliPictures } from "./cliPictures.ts";
 import { apiBaseUrl, createBackendTokens } from "./backend.ts";
 import { DiskFileStore, FetchHttpTransport, SystemClock } from "./adPorts.ts";
@@ -1846,6 +1847,9 @@ function splitAttachments(attachments: readonly AiAttachmentView[]): {
   };
 }
 
+/** Where run_code scripts run: a fresh QuickJS engine per script (codeSandbox.ts). */
+const codeSandbox = createCodeSandbox();
+
 /** The chat's tools: everything built in, minus memory when memory capture is off. */
 function chatTools() {
   const memoryEnabled = currentSettings()["adcode.ai.memoryCapture"] !== false;
@@ -2179,6 +2183,9 @@ async function ensureChatAgent(thread: ChatThread, providerId: string, model: st
     lean: () => lean,
     // The rarely used tools travel as one line each until the model loads them (toolLoading.ts).
     ...(lean ? {} : { deferredTools: DEFERRED_TOOL_NAMES }),
+    // run_code (codeMode.ts): a script's tool calls come back through this agent's runner below,
+    // so the rules, hooks, approvals and checkpoint apply to each one. Read fresh per message.
+    codeMode: { sandbox: codeSandbox, enabled: () => codeModeOn(currentSettings()[CODE_MODE_SETTING]) },
     effort: configuredEffort(),
     ...outputBudget(providerId, model),
     compaction: compactionFor(providerId, model),

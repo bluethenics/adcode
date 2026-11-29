@@ -244,6 +244,10 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
     actions: [command("ai.forkConversation", "Fork this conversation")],
     keywords: ["fork", "fork chat", "branch conversation", "parallel chats", "chat with chat", "chats talk", "visible agent", "side chat", "split conversation", "new tab", "start another chat", "sibling chat", "main chat controls", "fork family"],
   },
+  "ai.codeMode": {
+    added: "2026-11-30",
+    keywords: ["code mode", "run_code", "run code", "script tools", "code execution", "fewer tokens", "save tokens", "token saving", "bulk read", "many files", "batch tool calls", "tool calls in code", "typed tool api", "sandbox", "quickjs", "mcp code", "cloudflare code mode"],
+  },
   "ai.agentRules": {
     actions: [command("ai.agentRules", "Open the project rules"), command("ai.agentRulesUser", "Open my rules for every project")],
     keywords: ["permissions", "permission rules", "allow", "deny", "ask first", "approval", "always allow", "allow always", "remember permission", "user prompt submit", "prompt hook", "permissionDecision", "updatedInput", "hook json", "block a command", "git push", "hooks", "pre tool use", "post tool use", "stop hook", "session start", "settings.json", ".adcode/settings.json", "unattended", "guardrails", "safety", "claude code hooks", "lint after edit"],
