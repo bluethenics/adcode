@@ -406,8 +406,8 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
   },
   "workbench.agentFlow": {
     added: "2026-11-17",
-    actions: [command("agents.flow", "Open Agent flow")],
-    keywords: ["agent flow", "flow", "workflow", "agent graph", "node editor", "n8n", "connect agents", "multi-agent", "team of agents", "thinker", "coder agent", "reviewer agent", "orchestrator", "hand off", "handoff", "pipeline", "50 agents", "share setup", "agent link", "drag and drop agents", "canvas"],
+    actions: [command("agents.flow", "Open Agent flow"), command("agents.flowPanels", "Collapse or expand all panels")],
+    keywords: ["agent flow", "flow", "workflow", "agent graph", "node editor", "n8n", "connect agents", "multi-agent", "team of agents", "thinker", "coder agent", "reviewer agent", "orchestrator", "hand off", "handoff", "pipeline", "50 agents", "share setup", "agent link", "drag and drop agents", "canvas", "agent card", "agent status", "give an agent a task", "start an agent", "pause an agent", "stop an agent", "why can't my agent start", "agent progress", "collapse panels", "expand panels", "fold panel", "more canvas room"],
   },
   "workbench.mods": {
     added: "2026-11-17",

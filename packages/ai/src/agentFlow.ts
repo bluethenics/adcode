@@ -72,6 +72,11 @@ export interface FlowAgent {
   /** Null: runs on whatever model the chat runs on. */
   readonly model: FlowModel | null;
   readonly readOnly: boolean;
+  /**
+   * Paused on the Flow page: the chat hands it no work, and routing goes around it as if it
+   * were not there. Never true for the entry agent, which is the chat itself. Absent: active.
+   */
+  readonly paused?: boolean;
 }
 
 export interface FlowLink {
@@ -175,6 +180,7 @@ export function parseFlow(raw: unknown): AgentFlow | null {
       x: finite(a["x"], 80 + agents.length * 40), y: finite(a["y"], 120 + agents.length * 30),
       model: provider !== null && modelId !== null ? { provider, model: modelId } : null,
       readOnly: typeof a["readOnly"] === "boolean" ? a["readOnly"] : ROLE_PRESETS[role].readOnly,
+      ...(a["paused"] === true ? { paused: true } : {}),
     });
   }
   if (agents.length === 0) return null;
@@ -192,13 +198,34 @@ export function parseFlow(raw: unknown): AgentFlow | null {
   const scopeRaw = typeof item["scope"] === "object" && item["scope"] !== null ? item["scope"] as Record<string, unknown> : {};
   const chatIds = Array.isArray(scopeRaw["chatIds"]) ? [...new Set(scopeRaw["chatIds"].filter((one): one is string => typeof one === "string" && CHAT_ID.test(one)))].slice(0, 500) : [];
   const entryId = clean(item["entry"], 48);
+  const entry = entryId !== null && ids.has(entryId) ? entryId : agents[0]!.id;
   return {
     version: 1, id, name,
     enabled: item["enabled"] !== false,
-    entry: entryId !== null && ids.has(entryId) ? entryId : agents[0]!.id,
+    entry,
     scope: scopeRaw["kind"] === "chats" ? { kind: "chats", chatIds } : { kind: "all" },
-    agents, links,
+    // The entry agent is the chat: it cannot be paused, whatever the file says.
+    agents: agents.map((agent) => agent.id === entry && agent.paused === true ? withoutPause(agent) : agent),
+    links,
   };
+}
+
+function withoutPause(agent: FlowAgent): FlowAgent {
+  const { paused: _paused, ...rest } = agent;
+  return rest;
+}
+
+/** Whether the chat may hand `agent` work: not paused, or the entry agent (the chat itself). */
+export function agentActive(flow: Pick<AgentFlow, "entry">, agent: FlowAgent): boolean {
+  return agent.id === flow.entry || agent.paused !== true;
+}
+
+/** Pause or resume one agent. The entry agent is the chat, so it cannot be paused. */
+export function setAgentPaused(flow: AgentFlow, id: string, paused: boolean): FlowEdit {
+  const agent = flow.agents.find((one) => one.id === id);
+  if (agent === undefined) return { ok: false, message: "That agent is not in this flow." };
+  if (paused && id === flow.entry) return { ok: false, message: "This agent is the chat itself. Turn the flow Off to pause it." };
+  return { ok: true, flow: { ...flow, agents: flow.agents.map((one) => one.id !== id ? one : paused ? { ...one, paused: true } : withoutPause(one)) } };
 }
 
 /** The saved flows, read leniently: the setting is a JSON list. */
@@ -301,7 +328,7 @@ const NEIGHBOURS: Readonly<Partial<Record<TaskKind, readonly TaskKind[]>>> = {
 export function routeTask(flow: AgentFlow, kind: TaskKind): FlowAgent {
   const order = reachOrder(flow, flow.entry);
   const byId = new Map(flow.agents.map((agent) => [agent.id, agent] as const));
-  const ranked = [...order, ...flow.agents.map((agent) => agent.id).filter((id) => !order.includes(id))].map((id) => byId.get(id)!);
+  const ranked = [...order, ...flow.agents.map((agent) => agent.id).filter((id) => !order.includes(id))].map((id) => byId.get(id)!).filter((agent) => agentActive(flow, agent));
   return ranked.find((agent) => agent.handles.includes(kind))
     ?? ranked.find((agent) => (NEIGHBOURS[kind] ?? []).some((near) => agent.handles.includes(near)))
     ?? byId.get(flow.entry) ?? flow.agents[0]!;
@@ -313,7 +340,8 @@ export function reachOrder(flow: AgentFlow, start: string): string[] {
   const queue = [start];
   while (queue.length > 0) {
     const id = queue.shift()!;
-    if (seen.includes(id) || !flow.agents.some((agent) => agent.id === id)) continue;
+    // A paused agent is not there: work neither reaches it nor passes through it.
+    if (seen.includes(id) || !flow.agents.some((agent) => agent.id === id && agentActive(flow, agent))) continue;
     seen.push(id);
     for (const link of flow.links) if (link.from === id && link.kind !== "consult") queue.push(link.to);
   }
@@ -329,7 +357,7 @@ export function pipelineFor(flow: AgentFlow, kind: TaskKind): FlowAgent[] {
 
 /** The flow's agents as task agents, so `delegate_task` can hand them work by id. */
 export function flowTaskAgents(flow: AgentFlow): TaskAgent[] {
-  return flow.agents.filter((agent) => agent.id !== flow.entry).map((agent) => ({
+  return flow.agents.filter((agent) => agent.id !== flow.entry && agent.paused !== true).map((agent) => ({
     id: agent.id.length >= 3 ? agent.id : `${agent.id}-agent`,
     name: agent.name,
     instructions: agent.instructions,
@@ -360,8 +388,9 @@ export function flowContext(flow: AgentFlow, message: string): string {
     const why = incoming === undefined ? "takes over" : incoming.kind === "review" ? "checks the result" : "carries it on";
     return `${String(index + 1)}. delegate_task agent: "${delegateId(agent)}" (${agent.name}) ${why}${agent.readOnly ? ", read-only" : ""}`;
   });
-  const consults = flow.links.filter((link) => link.kind === "consult").map((link) => `${byId.get(link.from)?.name ?? link.from} can ask ${byId.get(link.to)?.name ?? link.to}`);
-  const roster = flow.agents.filter((agent) => agent.id !== entry.id).slice(0, MAX_FLOW_AGENTS).map((agent) =>
+  const active = (id: string): boolean => { const agent = byId.get(id); return agent !== undefined && agentActive(flow, agent); };
+  const consults = flow.links.filter((link) => link.kind === "consult" && active(link.from) && active(link.to)).map((link) => `${byId.get(link.from)?.name ?? link.from} can ask ${byId.get(link.to)?.name ?? link.to}`);
+  const roster = flow.agents.filter((agent) => agent.id !== entry.id && agent.paused !== true).slice(0, MAX_FLOW_AGENTS).map((agent) =>
     `- ${delegateId(agent)}: ${agent.name}, handles ${agent.handles.length === 0 ? "anything it is given" : agent.handles.map((one) => TASK_KIND_LABELS[one].toLowerCase()).join(", ")}.`);
   return [
     `Agent flow "${flow.name}": you are ${entry.name}, the agent every message reaches first. ${entry.instructions.replace(/\s+/g, " ").slice(0, 240)}`,

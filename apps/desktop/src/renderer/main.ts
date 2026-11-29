@@ -5008,6 +5008,12 @@ const flowCanvas = createFlowCanvas({
   prompt: (title, body, value) => promptDialog.ask({ title, body, value }),
   confirm: (title, body, confirmLabel) => confirmDialog.ask({ title, body, confirmLabel }),
   showChat: () => showChatSurface(),
+  // A flow card's Give a task: the entry agent is the chat, so its task goes to the chat's box.
+  draftInChat: (text) => { showChatSurface(); chat.draft(text); },
+  openConnect: () => commands.run("ai.connect"),
+  openFolder: () => void openFolder(),
+  openRuns: () => openAgents("runs"),
+  saveAllOpenFiles: async () => { for (const tab of [...tabs]) await savePath(tab.path); },
 });
 /*
  * One Agents page for the three (asked for 18 November 2026): Runs, Flow and Tools as tabs. A
@@ -6671,6 +6677,7 @@ function registerCommands(): void {
   add("agents.race", "Agents: Race Several Agents on One Task", () => { openAgents(); agentsPage.newRace(); });
   add("tools.open", "Open Tools", () => openTools());
   add("agents.flow", "Agents: Agent Flow (Connect a Team of Agents)", () => openFlow());
+  add("agents.flowPanels", "Agents: Collapse or Expand All Agent Flow Panels", () => { openFlow(); flowCanvas.togglePanels(); });
   // The chat builds the flow (manage_agent_flow) and ADCode's dialog confirms it; this only starts the message.
   add("ai.askForFlow", "Agents: Ask the Chat to Build a Flow", () => { showChatSurface(); chat.draft("Make an agent flow where "); });
   add("mods.open", "Mods: Customise ADCode by Asking the Chat", () => openMods());

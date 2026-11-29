@@ -396,6 +396,32 @@ export function boardSummary(board: Board): string {
   return parts.length === 0 ? "Nothing running" : parts.join(" · ");
 }
 
+/**
+ * Every agent card in ADCode - a run on this board, an agent on the Flow page - says one of the
+ * same five things: idle, working, waiting on you, done or failed (plus "starting" while it spins
+ * up). The board keeps its finer words on the chip; this is the shared reading behind them.
+ */
+export type AgentPhase = "idle" | "starting" | "working" | "waiting" | "done" | "failed";
+
+export function phaseForStatus(status: BoxStatus): AgentPhase {
+  switch (status) {
+    case "queued": return "starting";
+    case "running":
+    case "merging": return "working";
+    case "configured":
+    case "ready":
+    case "conflict":
+    case "budget":
+    case "paused": return "waiting";
+    case "failed": return "failed";
+    case "applied":
+    case "completed": return "done";
+    case "cancelled":
+    case "discarded":
+    case "rolled-back": return "idle";
+  }
+}
+
 export type BadgeTone = "working" | "attention" | "ready" | "done" | "quiet";
 
 /**

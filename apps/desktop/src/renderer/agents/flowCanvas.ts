@@ -1,27 +1,49 @@
 /**
  * The Flow page: a team of agents drawn as a graph.
  *
- * Agents are nodes on a dot-grid canvas; drag one to move it, drag from its right-hand port to
- * another agent to connect them, click a node or a link to edit it in the inspector. The chat
- * itself plays the entry agent (the one with the lightning mark): every message reaches it
+ * Agents are cards on a dot-grid canvas; drag one to move it, drag from its right-hand port to
+ * another agent to connect them, click a card or a link to edit it in the details panel. The
+ * chat itself plays the entry agent (the one with the lightning mark): every message reaches it
  * first, and the links say who takes which work over - "whenever a coding task comes, the Coder
  * takes over". Up to fifty agents per flow.
  *
- * A flow runs on every chat or only on chats you pick, and shares as a link. The rules live in
- * `@adcode/ai/agentFlow` (pure, tested); this file is only the drawing and the gestures. Saved
- * to the setting `adcode.ai.agentFlows`, which the main process reads on each turn.
+ * Each card reads at a glance (29 Nov 2026): name, role, model, one status word - idle, starting,
+ * working, waiting on you, done, failed, paused - the step it is on, its progress and its
+ * actions. Give a task runs the agent on its own, as a solo run; Pause keeps the chat from
+ * handing it work; Stop ends what it is doing. A card that cannot start says why and offers the
+ * fix. The rules for all of that are in `flowAgentModel.ts` (pure, tested).
+ *
+ * Both side panels and the sections inside them fold away, remembered per project
+ * (`flowPanels.ts`), with Collapse all in the toolbar and [ ] \ on the keyboard.
+ *
+ * A flow runs on every chat or only on chats you pick, and shares as a link. The flow rules live
+ * in `@adcode/ai/agentFlow` (pure, tested); this file is the drawing, the gestures and the
+ * wiring. Saved to the setting `adcode.ai.agentFlows`, which the main process reads each turn.
  */
 import {
-  addAgent, classifyTask, connect, decodeFlowLink, defaultFlow, disconnect, encodeFlowLink, flowIdFor, moveAgent, pipelineFor,
-  readFlows, removeAgent, routeTask, updateAgent, FLOW_COLORS, FLOW_LINK_KINDS, FLOW_LINK_LABELS, FLOW_ROLES, FLOW_SHAPES,
+  activeFlowFor, addAgent, classifyTask, connect, decodeFlowLink, defaultFlow, disconnect, encodeFlowLink, flowIdFor, moveAgent, pipelineFor,
+  readFlows, removeAgent, routeTask, setAgentPaused, updateAgent, FLOW_COLORS, FLOW_LINK_KINDS, FLOW_LINK_LABELS, FLOW_ROLES, FLOW_SHAPES,
   MAX_FLOW_AGENTS, MAX_FLOWS, ROLE_PRESETS, TASK_KINDS, TASK_KIND_LABELS,
   type AgentFlow, type FlowAgent, type FlowEdit, type FlowLink, type FlowLinkKind, type FlowRole, type FlowShape, type TaskKind,
 } from "@adcode/ai/agentFlow";
-import { Bot, Brain, Code, Copy, FlaskConical, Link2, ListChecks, Maximize2, Palette, PenLine, Play, Plus, Search, ShieldCheck, Trash2, Zap } from "lucide";
+import {
+  Bot, Brain, ChevronDown, ChevronsLeft, ChevronsRight, CircleCheck, CircleX, Clock, Code, Copy, ExternalLink, FlaskConical, FoldVertical, Hand,
+  Link2, ListChecks, LoaderCircle, Maximize2, MessageSquare, Minus, Palette, Pause, PenLine, Play, Plug, Plus, Search, ShieldCheck, Square, Trash2,
+  UnfoldVertical, Zap,
+} from "lucide";
 import { createIcon } from "../workbench/icons.ts";
 import { enhanceSelect } from "../workbench/selectMenu.ts";
-import type { AiProviderInfo, ChatSessionView } from "../../shared/api.ts";
+import type { AiProviderInfo, AiStatus, AiTeamView, ChatSessionView } from "../../shared/api.ts";
 import { chatSessions } from "../ai/sessionList.ts";
+import { buildSoloRun, type AgentProfile } from "../ai/agentProfiles.ts";
+import {
+  ACTION_LABEL, agentReadiness, applyLiveEvent, createChatFlowTracker, flowCard, flowRoleId, liveFromRun, pickLive, ROLE_LABEL, runsByAgent,
+  type FlowAgentLive, type FlowAgentPhase, type FlowCardAction, type FlowCardView, type ReadinessInput, type RunProgress,
+} from "./flowAgentModel.ts";
+import {
+  FLOW_PANELS, allCollapsed, isCollapsed, panelKey, panelsKey, readPanels, setCollapsed, toggleAll, togglePanel, writePanels,
+  type FlowPanelId, type FlowPanelState,
+} from "./flowPanels.ts";
 
 export const FLOWS_SETTING = "adcode.ai.agentFlows";
 
@@ -29,32 +51,47 @@ export interface FlowCanvasDeps {
   readonly prompt: (title: string, body: string, value: string) => Promise<string | null>;
   readonly confirm: (title: string, body: string, confirmLabel: string) => Promise<boolean>;
   readonly showChat: () => void;
+  /** Put text in the chat's composer and show the chat; never sends. */
+  readonly draftInChat?: (text: string) => void;
+  readonly openConnect?: () => void;
+  readonly openFolder?: () => void;
+  /** Show the Runs tab, where a run's review, apply and details live. */
+  readonly openRuns?: () => void;
+  /** A task run starts from the files on disk, so unsaved edits are saved first. */
+  readonly saveAllOpenFiles?: () => void | Promise<void>;
 }
 
 export interface FlowCanvas {
   readonly element: HTMLElement;
   shown(): void;
   hidden(): void;
+  /** Fold every panel, or open them all when they are all folded. */
+  togglePanels(): void;
 }
 
-const ROLE_ICON: Readonly<Record<FlowRole, Parameters<typeof createIcon>[0]>> = {
+type Icon = Parameters<typeof createIcon>[0];
+
+const ROLE_ICON: Readonly<Record<FlowRole, Icon>> = {
   thinker: Brain, planner: ListChecks, coder: Code, reviewer: ShieldCheck, tester: FlaskConical,
   researcher: Search, designer: Palette, writer: PenLine, custom: Bot,
 };
-const ROLE_LABEL: Readonly<Record<FlowRole, string>> = {
-  thinker: "Thinker", planner: "Planner", coder: "Coder", reviewer: "Reviewer", tester: "Tester",
-  researcher: "Researcher", designer: "Designer", writer: "Writer", custom: "Custom",
-};
 const SHAPE_LABEL: Readonly<Record<FlowShape, string>> = { circle: "Circle", rounded: "Card", hexagon: "Hexagon", diamond: "Diamond", pill: "Pill" };
+const PHASE_ICON: Readonly<Record<FlowAgentPhase, Icon>> = {
+  idle: Clock, starting: LoaderCircle, working: LoaderCircle, waiting: Hand, done: CircleCheck, failed: CircleX, paused: Minus,
+};
+const ACTION_ICON: Readonly<Record<FlowCardAction, Icon>> = {
+  assign: Play, "ask-chat": MessageSquare, start: Play, stop: Square, pause: Pause, resume: Play,
+  connect: Plug, "open-folder": Plus, "open-run": ExternalLink, "open-chat": MessageSquare,
+};
 
-/** The node's body size on the canvas, in world pixels; ports sit at its vertical middle. */
 /**
  * Every agent is a card of one size (after React Flow's card nodes): an icon tile in the agent's
- * shape and colour, its name, and what it takes over - readable at a glance, ports at its middle.
- * The shape lives on the tile, so a hexagon and a pill line up on the same grid.
+ * shape and colour, its name, role and model, a status chip, the step it is on, a progress bar
+ * and its actions. The shape lives on the tile, so a hexagon and a pill line up on one grid, and
+ * one size keeps the ports - at the card's vertical middle - where the links expect them.
  */
 export function nodeSize(_shape: FlowShape): { readonly width: number; readonly height: number } {
-  return { width: 196, height: 64 };
+  return { width: 236, height: 76 };
 }
 
 /** A smooth left-to-right curve between two ports, as n8n and most flow editors draw them. */
@@ -70,7 +107,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text 
   if (text) node.textContent = text;
   return node;
 }
-function iconButton(label: string, icon: Parameters<typeof createIcon>[0], className = "flow-button"): HTMLButtonElement {
+function iconButton(label: string, icon: Icon, className = "flow-button"): HTMLButtonElement {
   const button = el("button", className);
   button.type = "button";
   button.title = label;
@@ -78,19 +115,56 @@ function iconButton(label: string, icon: Parameters<typeof createIcon>[0], class
   button.append(createIcon(icon));
   return button;
 }
-function textButton(label: string, icon: Parameters<typeof createIcon>[0] | null, className = "flow-button"): HTMLButtonElement {
+function textButton(label: string, icon: Icon | null, className = "flow-button"): HTMLButtonElement {
   const button = el("button", className);
   button.type = "button";
   if (icon !== null) button.append(createIcon(icon));
   button.append(el("span", "", label));
   return button;
 }
+function errorText(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : fallback;
+}
+const typing = (target: EventTarget | null): boolean =>
+  target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select, [contenteditable='true']") !== null);
 
 type Selection = { readonly kind: "agent"; readonly id: string } | { readonly kind: "link"; readonly id: string } | null;
+
+/** A foldable section: a heading button that says whether it is open, and the body it opens. */
+interface Section {
+  readonly element: HTMLElement;
+  readonly toggle: HTMLButtonElement;
+  readonly title: HTMLElement;
+  readonly body: HTMLElement;
+}
 
 export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
   const element = el("div", "flow-page");
   element.setAttribute("aria-label", "Agent flow");
+
+  /* ── Panels ────────────────────────────────────────────────────────── */
+  let panels: FlowPanelState = {};
+  let panelsFor = panelsKey(null);
+  const panelLabel = (id: FlowPanelId): string => FLOW_PANELS.find((panel) => panel.id === id)?.label ?? id;
+  function section(id: FlowPanelId, title: string): Section {
+    const wrap = el("section", "flow-section");
+    wrap.dataset["panel"] = id;
+    const toggle = el("button", "flow-section-toggle");
+    toggle.type = "button";
+    toggle.id = `flow-section-${id}`;
+    const chevron = createIcon(ChevronDown);
+    chevron.classList.add("flow-chevron");
+    const label = el("span", "flow-section-title", title);
+    toggle.append(chevron, label);
+    const body = el("div", "flow-section-body");
+    body.id = `flow-section-body-${id}`;
+    body.setAttribute("role", "region");
+    body.setAttribute("aria-labelledby", toggle.id);
+    toggle.setAttribute("aria-controls", body.id);
+    toggle.addEventListener("click", () => setPanels(togglePanel(panels, id)));
+    wrap.append(toggle, body);
+    return { element: wrap, toggle, title: label, body };
+  }
 
   /* ── Toolbar ───────────────────────────────────────────────────────── */
   const toolbar = el("header", "flow-toolbar");
@@ -110,23 +184,37 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
   scope.append(new Option("Every chat", "all"), new Option("Chosen chats", "chats"));
   const chooseChats = textButton("Choose chats", null);
   const counter = el("span", "flow-counter");
+  const liveSummary = el("span", "flow-live-summary");
+  liveSummary.setAttribute("role", "status");
+  liveSummary.setAttribute("aria-live", "polite");
+  const foldAll = textButton("Collapse all", FoldVertical, "flow-button flow-fold-all");
+  foldAll.title = "Fold every panel away, or open them all again (\\)";
   const importLink = iconButton("Import a flow from a link", Link2);
   const shareLink = textButton("Copy link", Copy, "flow-button flow-button-primary");
   shareLink.title = "Copy a link anyone can open to get this flow";
   const left = el("div", "flow-toolbar-group");
   left.append(flowSelect, newFlow, renameFlow, deleteFlow);
   const middle = el("div", "flow-toolbar-group");
-  middle.append(enabledLabel, scope, chooseChats, counter);
+  middle.append(enabledLabel, scope, chooseChats, counter, liveSummary);
   const right = el("div", "flow-toolbar-group");
-  right.append(importLink, shareLink);
+  right.append(foldAll, importLink, shareLink);
   toolbar.append(left, middle, right);
   enhanceSelect(flowSelect, { searchPlaceholder: "Search flows" });
   enhanceSelect(scope, { search: false });
 
-  /* ── Palette ───────────────────────────────────────────────────────── */
-  const palette = el("aside", "flow-palette");
-  palette.setAttribute("aria-label", "Add an agent");
-  palette.append(el("h3", "flow-heading", "Add an agent"), el("p", "flow-muted", "Drag onto the canvas, or click to add."));
+  /* ── Left panel: Add an agent, Try it ──────────────────────────────── */
+  const palette = el("aside", "flow-palette flow-side");
+  palette.dataset["panel"] = "palette";
+  palette.setAttribute("aria-label", "Add an agent and try the flow");
+  const paletteFold = iconButton("Fold this panel ([)", ChevronsLeft, "flow-button flow-side-fold");
+  paletteFold.setAttribute("aria-controls", "flow-palette-content");
+  paletteFold.addEventListener("click", () => setPanels(togglePanel(panels, "palette")));
+  const paletteContent = el("div", "flow-side-content");
+  paletteContent.id = "flow-palette-content";
+  const paletteHead = el("div", "flow-side-head");
+  paletteHead.append(el("h3", "flow-side-title", "Build"), paletteFold);
+  const addSection = section("add", "Add an agent");
+  addSection.body.append(el("p", "flow-muted", "Drag onto the canvas, or click to add."));
   for (const role of FLOW_ROLES) {
     const item = el("button", "flow-palette-item");
     item.type = "button";
@@ -138,14 +226,16 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
     item.addEventListener("click", () => {
       const rect = stage.getBoundingClientRect();
       const centre = toWorld(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      apply(addAgent(current(), role, centre.x - 42 + jitter(), centre.y - 42 + jitter()), true);
+      const size = nodeSize(ROLE_PRESETS[role].shape);
+      apply(addAgent(current(), role, centre.x - size.width / 2 + jitter(), centre.y - size.height / 2 + jitter()), true);
     });
     item.addEventListener("dragstart", (event) => {
       event.dataTransfer?.setData("application/x-adcode-flow-role", role);
       if (event.dataTransfer) event.dataTransfer.effectAllowed = "copy";
     });
-    palette.append(item);
+    addSection.body.append(item);
   }
+  const trySection = section("try", "Try it");
   const tryBox = el("form", "flow-try");
   const tryInput = el("input", "flow-input");
   tryInput.placeholder = "Try a message, e.g. fix the login bug";
@@ -154,15 +244,21 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
   tryRun.type = "submit";
   const tryResult = el("p", "flow-try-result");
   tryResult.setAttribute("role", "status");
-  tryBox.append(el("h3", "flow-heading", "Try it"), el("div", "flow-try-row"), tryResult);
-  tryBox.querySelector(".flow-try-row")?.append(tryInput, tryRun);
-  palette.append(tryBox);
+  const tryRow = el("div", "flow-try-row");
+  tryRow.append(tryInput, tryRun);
+  tryBox.append(tryRow, tryResult);
+  trySection.body.append(tryBox);
+  paletteContent.append(addSection.element, trySection.element);
+  const paletteStrip = iconButton("Open Add an agent and Try it ([)", ChevronsRight, "flow-button flow-side-strip");
+  paletteStrip.append(el("span", "flow-side-strip-label", "Build"));
+  paletteStrip.addEventListener("click", () => setPanels(setCollapsed(panels, "palette", false)));
+  palette.append(paletteHead, paletteContent, paletteStrip);
 
   /* ── Stage ─────────────────────────────────────────────────────────── */
   const stage = el("div", "flow-stage");
   stage.tabIndex = 0;
   stage.setAttribute("role", "application");
-  stage.setAttribute("aria-label", "Flow canvas. Tab to an agent; arrow keys move it; Delete removes it.");
+  stage.setAttribute("aria-label", "Flow canvas. Tab to an agent; Enter runs its main action; arrow keys move it; Delete removes it.");
   const world = el("div", "flow-world");
   const links = document.createElementNS(SVG, "svg");
   links.classList.add("flow-links");
@@ -193,9 +289,25 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
   notice.hidden = true;
   stage.append(world, zoomBar, notice);
 
-  /* ── Inspector ─────────────────────────────────────────────────────── */
-  const inspector = el("aside", "flow-inspector");
+  /* ── Right panel: the selected agent or link ───────────────────────── */
+  const inspector = el("aside", "flow-inspector flow-side");
+  inspector.dataset["panel"] = "inspector";
   inspector.setAttribute("aria-label", "Selected agent or link");
+  const inspectorFold = iconButton("Fold this panel (])", ChevronsRight, "flow-button flow-side-fold");
+  inspectorFold.setAttribute("aria-controls", "flow-inspector-content");
+  inspectorFold.addEventListener("click", () => setPanels(togglePanel(panels, "inspector")));
+  const inspectorTitle = el("h3", "flow-side-title", "Details");
+  const inspectorHead = el("div", "flow-side-head");
+  inspectorHead.append(inspectorTitle, inspectorFold);
+  const inspectorContent = el("div", "flow-side-content");
+  inspectorContent.id = "flow-inspector-content";
+  const taskSection = section("task", "Status and task");
+  const settingsSection = section("settings", "Settings");
+  inspectorContent.append(taskSection.element, settingsSection.element);
+  const inspectorStrip = iconButton("Open Details (])", ChevronsLeft, "flow-button flow-side-strip");
+  inspectorStrip.append(el("span", "flow-side-strip-label", "Details"));
+  inspectorStrip.addEventListener("click", () => setPanels(setCollapsed(panels, "inspector", false)));
+  inspector.append(inspectorHead, inspectorContent, inspectorStrip);
 
   const body = el("div", "flow-body");
   body.append(palette, stage, inspector);
@@ -207,6 +319,9 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
   let selection: Selection = null;
   let view = { x: 40, y: 20, zoom: 1 };
   let providers: readonly AiProviderInfo[] = [];
+  let status: AiStatus | null = null;
+  let hasFolder = true;
+  let allowance: ReadinessInput["allowance"] = null;
   let loaded = false;
   let saveTimer: number | undefined;
   let lastSaved = "";
@@ -214,6 +329,16 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
   /** Agents lit up by Try it, in path order. */
   let lit: string[] = [];
   let litTimers: number[] = [];
+  /** Solo runs, by id; plan progress per run from its live events. */
+  const teams = new Map<string, AiTeamView>();
+  const progress = new Map<string, RunProgress>();
+  /** Spin-up and start errors, per agent, until the run's own record takes over. */
+  const local = new Map<string, FlowAgentLive>();
+  const tracker = createChatFlowTracker(activeFlowFor);
+  /** The task typed into the details panel, kept per agent while you look at another. */
+  const drafts = new Map<string, string>();
+  /** Keeps the task box's Start button in step with its card while you type in it. */
+  let composerSync: ((card: FlowCardView) => void) | null = null;
 
   const current = (): AgentFlow => flows.find((flow) => flow.id === currentId) ?? flows[0] ?? defaultFlow();
   const jitter = (): number => Math.round((Math.random() - 0.5) * 60);
@@ -222,7 +347,7 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
     window.clearTimeout(noticeTimer);
     notice.textContent = message;
     notice.hidden = message === "";
-    if (message !== "") noticeTimer = window.setTimeout(() => { notice.hidden = true; }, 4_000);
+    if (message !== "") noticeTimer = window.setTimeout(() => { notice.hidden = true; }, 5_000);
   }
 
   function replace(next: AgentFlow): void {
@@ -250,6 +375,56 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
       void window.adcode.settings.write(FLOWS_SETTING, value).catch(() => say("Could not save the flow. Your changes are still here; try again."));
     }, 350);
   }
+
+  /* ── Panels: fold, remember per project ────────────────────────────── */
+  function readStore(key: string): string | null {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  function adoptPanels(root: string | null): void {
+    panelsFor = panelsKey(root);
+    panels = readPanels(readStore(panelsFor));
+    paintPanels(false);
+  }
+  function setPanels(next: FlowPanelState): void {
+    const sideBefore = { palette: isCollapsed(panels, "palette"), inspector: isCollapsed(panels, "inspector") };
+    panels = next;
+    try { localStorage.setItem(panelsFor, writePanels(panels)); } catch { /* A view choice: at worst it is forgotten. */ }
+    paintPanels(true);
+    // The canvas changed width: keep what was in the middle of it in the middle.
+    if (sideBefore.palette !== isCollapsed(panels, "palette") || sideBefore.inspector !== isCollapsed(panels, "inspector")) requestAnimationFrame(() => paintView());
+  }
+  function paintPanels(animate: boolean): void {
+    element.classList.toggle("is-animating-panels", animate);
+    for (const [side, id, fold, strip] of [[palette, "palette", paletteFold, paletteStrip], [inspector, "inspector", inspectorFold, inspectorStrip]] as const) {
+      const folded = isCollapsed(panels, id);
+      side.classList.toggle("is-collapsed", folded);
+      body.classList.toggle(id === "palette" ? "is-left-folded" : "is-right-folded", folded);
+      fold.setAttribute("aria-expanded", String(!folded));
+      strip.setAttribute("aria-expanded", String(!folded));
+      side.querySelector<HTMLElement>(".flow-side-content")!.hidden = folded;
+      side.querySelector<HTMLElement>(".flow-side-head")!.hidden = folded;
+      strip.hidden = !folded;
+    }
+    for (const item of [addSection, trySection, taskSection, settingsSection]) {
+      const id = item.element.dataset["panel"] as FlowPanelId;
+      const folded = isCollapsed(panels, id);
+      item.element.classList.toggle("is-collapsed", folded);
+      item.toggle.setAttribute("aria-expanded", String(!folded));
+      item.toggle.title = `${folded ? "Open" : "Fold"} ${item.title.textContent ?? panelLabel(id)}`;
+      item.body.hidden = folded;
+    }
+    const everything = allCollapsed(panels);
+    foldAll.replaceChildren(createIcon(everything ? UnfoldVertical : FoldVertical), el("span", "", everything ? "Expand all" : "Collapse all"));
+    foldAll.setAttribute("aria-pressed", String(everything));
+  }
+  foldAll.addEventListener("click", () => setPanels(toggleAll(panels)));
+  element.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || typing(event.target)) return;
+    const which = panelKey(event.key);
+    if (which === null) return;
+    event.preventDefault();
+    setPanels(which === "all" ? toggleAll(panels) : togglePanel(panels, which));
+  });
 
   /* ── Coordinates ───────────────────────────────────────────────────── */
   function toWorld(clientX: number, clientY: number): { x: number; y: number } {
@@ -283,6 +458,33 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
     paintView();
   }
 
+  /* ── What each agent is doing ──────────────────────────────────────── */
+  const readinessInput = (): ReadinessInput => ({ status, hasFolder, allowance });
+  function liveFor(flow: AgentFlow, agent: FlowAgent, runs: ReadonlyMap<string, AiTeamView>): FlowAgentLive | undefined {
+    const team = runs.get(agent.id);
+    const run = team === undefined ? undefined : (() => {
+      const plan = progress.get(team.id);
+      const live = liveFromRun(team, plan === undefined ? null : plan);
+      // The live events know the step sooner than the record's activity line does.
+      return plan?.step && live.phase === "working" ? { ...live, step: plan.step } : live;
+    })();
+    const pending = local.get(agent.id);
+    // A spin-up note stands until a run newer than it reports in.
+    const mine = pending !== undefined && (run === undefined || run.updatedAt <= pending.updatedAt) ? pending : run;
+    return pickLive(mine, tracker.get(flow.id, agent.id));
+  }
+  function cardsFor(flow: AgentFlow): Map<string, FlowCardView> {
+    const runs = runsByAgent(flow, [...teams.values()], Date.now());
+    const input = readinessInput();
+    return new Map(flow.agents.map((agent) => [agent.id, flowCard(flow, agent, liveFor(flow, agent, runs), agentReadiness(flow, agent, input), status)] as const));
+  }
+  function runIdFor(agentId: string): string | null {
+    const flow = current();
+    const agent = flow.agents.find((one) => one.id === agentId);
+    if (agent === undefined) return null;
+    return liveFor(flow, agent, runsByAgent(flow, [...teams.values()], Date.now()))?.runId ?? null;
+  }
+
   /* ── Drawing ───────────────────────────────────────────────────────── */
   function port(agent: FlowAgent, side: "in" | "out"): { x: number; y: number } {
     const size = nodeSize(agent.shape);
@@ -303,6 +505,7 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
       group.dataset["kind"] = link.kind;
       group.dataset["id"] = link.id;
       if (selection?.kind === "link" && selection.id === link.id) group.classList.add("is-selected");
+      if (from.paused === true || to.paused === true) group.classList.add("is-paused");
       const litFrom = lit.indexOf(link.from), litTo = lit.indexOf(link.to);
       if (litFrom >= 0 && litTo === litFrom + 1) group.classList.add("is-lit");
       const hit = document.createElementNS(SVG, "path");
@@ -333,9 +536,57 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
     links.append(draft);
   }
 
-  function renderNodes(): void {
+  /** One action as a card or panel button: the first is filled, the rest are quiet. */
+  function actionButton(agent: FlowAgent, action: FlowCardAction, primary: boolean, compact: boolean): HTMLButtonElement {
+    const label = ACTION_LABEL[action];
+    const button = compact && !primary
+      ? iconButton(`${label}: ${agent.name}`, ACTION_ICON[action], "flow-card-act")
+      : textButton(label, ACTION_ICON[action], primary ? "flow-card-act is-primary" : "flow-card-act is-labelled");
+    button.dataset["action"] = action;
+    if (!compact || primary) button.setAttribute("aria-label", `${label}: ${agent.name}`);
+    if (action === "stop") button.classList.add("is-danger");
+    button.addEventListener("click", (event) => { event.stopPropagation(); void act(agent.id, action, button); });
+    return button;
+  }
+
+  function progressBar(view: FlowCardView): HTMLElement | null {
+    if (view.progress === null) return null;
+    const wrap = el("div", "flow-progress");
+    const bar = el("span", "flow-progress-bar");
+    const fill = el("span", "flow-progress-fill");
+    bar.append(fill);
+    wrap.append(bar);
+    if (view.progress === "indeterminate") {
+      wrap.classList.add("is-indeterminate");
+      bar.setAttribute("aria-hidden", "true");
+    } else {
+      const { done, total } = view.progress;
+      fill.style.transform = `scaleX(${String(total === 0 ? 0 : done / total)})`;
+      bar.setAttribute("role", "progressbar");
+      bar.setAttribute("aria-valuemin", "0");
+      bar.setAttribute("aria-valuemax", String(total));
+      bar.setAttribute("aria-valuenow", String(done));
+      bar.setAttribute("aria-label", "Plan steps done");
+      wrap.append(el("span", "flow-progress-count", `${String(done)}/${String(total)}`));
+    }
+    return wrap;
+  }
+
+  function statusChip(view: FlowCardView): HTMLElement {
+    // An outlined badge: an icon and a word, so the state never rests on colour alone.
+    const chip = el("span", "flow-status");
+    chip.dataset["phase"] = view.phase;
+    const icon = createIcon(PHASE_ICON[view.phase]);
+    icon.classList.add("flow-status-icon");
+    chip.append(icon, el("span", "flow-status-label", view.phaseLabel));
+    return chip;
+  }
+
+  function renderNodes(cards = cardsFor(current())): void {
     const flow = current();
-    const focusedId = document.activeElement instanceof HTMLElement && nodes.contains(document.activeElement) ? document.activeElement.dataset["id"] : undefined;
+    const focused = document.activeElement instanceof HTMLElement && nodes.contains(document.activeElement) ? document.activeElement : null;
+    const focusedId = focused?.closest<HTMLElement>(".flow-node")?.dataset["id"];
+    const focusedAction = focused?.dataset["action"];
     const existing = new Map([...nodes.querySelectorAll<HTMLElement>(".flow-node")].map((node) => [node.dataset["id"] ?? "", node] as const));
     for (const [id, node] of existing) if (!flow.agents.some((agent) => agent.id === id)) node.remove();
     for (const agent of flow.agents) {
@@ -347,6 +598,7 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
         wireNode(node);
         nodes.append(node);
       }
+      const card = cards.get(agent.id)!;
       const size = nodeSize(agent.shape);
       node.style.left = `${String(agent.x)}px`;
       node.style.top = `${String(agent.y)}px`;
@@ -354,27 +606,62 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
       node.style.setProperty("--node-h", `${String(size.height)}px`);
       node.dataset["shape"] = agent.shape;
       node.dataset["color"] = agent.color;
-      node.classList.toggle("is-entry", agent.id === flow.entry);
+      node.dataset["phase"] = card.phase;
+      node.classList.toggle("is-entry", card.entry);
       node.classList.toggle("is-selected", selection?.kind === "agent" && selection.id === agent.id);
       node.classList.toggle("is-lit", lit.includes(agent.id));
-      const handles = agent.handles.map((kind) => TASK_KIND_LABELS[kind]).join(", ");
-      node.setAttribute("aria-label", `${agent.name}, ${ROLE_LABEL[agent.role]}${agent.id === flow.entry ? ", receives every message" : ""}${handles ? `, takes over ${handles}` : ""}`);
-      const card = el("div", "flow-node-body");
+      node.classList.toggle("is-blocked", card.blocked !== null);
+      node.setAttribute("aria-label", `${agent.name}, ${card.roleLabel}, ${card.modelLabel}. ${card.phaseLabel}: ${card.step}.${card.blocked === null ? "" : ` ${card.blocked}`}${card.primary === null ? "" : ` Enter: ${ACTION_LABEL[card.primary]}.`}`);
+      /*
+       * The card (29 Nov 2026, after React Flow's workflow nodes, asked for with a reference): a
+       * header - icon tile, name, role and model - a hairline, then a footer with the step it is
+       * on and an outlined status badge. While it starts or works, a green light runs round its
+       * border like a loader. Its actions sit in a small toolbar under it, shown on hover, focus
+       * or selection, so the card itself stays as quiet as a node in a workflow editor.
+       */
+      const active = card.phase === "starting" || card.phase === "working";
+      const shell = el("div", "flow-node-body");
+      if (active) {
+        const ring = el("span", "flow-node-ring");
+        ring.setAttribute("aria-hidden", "true");
+        shell.append(ring);
+      }
+      const inner = el("div", "flow-node-card");
+      const head = el("div", "flow-node-head");
       const tile = el("span", "flow-node-icon");
       tile.append(createIcon(ROLE_ICON[agent.role]));
-      const text = el("span", "flow-node-text");
-      // The second line says what the agent does: what it takes over, then its own model and
-      // whether it may edit, when those differ from the defaults.
-      const takes = agent.handles.length === 0 ? ROLE_LABEL[agent.role] : agent.handles.slice(0, 2).map((kind) => TASK_KIND_LABELS[kind]).join(", ") + (agent.handles.length > 2 ? ` +${String(agent.handles.length - 2)}` : "");
-      const detail = [takes, agent.model?.model ?? null, agent.readOnly ? "read-only" : null].filter((part): part is string => part !== null).join(" · ");
-      text.append(el("strong", "flow-node-name", agent.name), el("span", "flow-node-detail", detail));
-      card.append(tile, text);
+      const titles = el("span", "flow-node-text");
+      const name = el("strong", "flow-node-name", agent.name);
+      name.title = agent.name;
+      const sub = el("span", "flow-node-detail", `${card.roleLabel} · ${card.modelLabel}${agent.readOnly ? " · read-only" : ""}`);
+      sub.title = sub.textContent ?? "";
+      titles.append(name, sub);
+      head.append(tile, titles);
+      const foot = el("div", "flow-node-foot");
+      const stepText = card.blocked ?? card.step;
+      const step = el("span", "flow-node-step", stepText);
+      step.title = stepText;
+      if (card.blocked !== null) step.classList.add("is-blocked");
+      if (card.progress !== null && card.progress !== "indeterminate") {
+        foot.append(el("span", "flow-progress-count", `${String(card.progress.done)}/${String(card.progress.total)}`));
+      }
+      foot.append(step, statusChip(card));
+      inner.append(head, foot);
+      // A plan's steps fill a hairline along the card's foot; without a plan the ring says "working".
+      const meter = card.progress !== "indeterminate" ? progressBar(card) : null;
+      if (meter !== null) { meter.classList.add("flow-node-meter"); inner.append(meter); }
+      shell.append(inner);
+      const actions = el("div", "flow-node-actions");
+      actions.setAttribute("role", "toolbar");
+      actions.setAttribute("aria-label", `${agent.name} actions`);
+      if (card.primary !== null) actions.append(actionButton(agent, card.primary, true, true));
+      for (const action of card.secondary.slice(0, 2)) actions.append(actionButton(agent, action, false, true));
       const inPort = el("span", "flow-port flow-port-in");
       const outPort = el("span", "flow-port flow-port-out");
       outPort.title = "Drag to another agent to connect";
       outPort.dataset["port"] = "out";
-      const children: HTMLElement[] = [card, inPort, outPort];
-      if (agent.id === flow.entry) {
+      const children: HTMLElement[] = [shell, inPort, outPort, ...(actions.childElementCount > 0 ? [actions] : [])];
+      if (card.entry) {
         const trigger = el("span", "flow-node-trigger");
         trigger.title = "Every message reaches this agent first: the chat plays it";
         trigger.append(createIcon(Zap), el("span", "", "Every message starts here"));
@@ -382,10 +669,14 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
       }
       node.replaceChildren(...children);
     }
-    if (focusedId !== undefined) nodes.querySelector<HTMLElement>(`.flow-node[data-id="${CSS.escape(focusedId)}"]`)?.focus({ preventScroll: true });
+    if (focusedId !== undefined) {
+      const node = nodes.querySelector<HTMLElement>(`.flow-node[data-id="${CSS.escape(focusedId)}"]`);
+      const target = focusedAction === undefined ? node : node?.querySelector<HTMLElement>(`[data-action="${CSS.escape(focusedAction)}"]`) ?? node;
+      target?.focus({ preventScroll: true });
+    }
   }
 
-  function renderToolbar(): void {
+  function renderToolbar(cards = cardsFor(current())): void {
     const flow = current();
     flowSelect.replaceChildren(...flows.map((one) => new Option(one.name, one.id, false, one.id === flow.id)));
     enabled.checked = flow.enabled;
@@ -399,6 +690,12 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
     counter.textContent = `${String(flow.agents.length)} / ${String(MAX_FLOW_AGENTS)} agents`;
     counter.classList.toggle("is-full", flow.agents.length >= MAX_FLOW_AGENTS);
     deleteFlow.disabled = flows.length <= 1;
+    const count = (phases: readonly string[]): number => [...cards.values()].filter((card) => phases.includes(card.phase)).length;
+    const working = count(["starting", "working"]), waiting = count(["waiting"]), failed = count(["failed"]);
+    const parts = [working > 0 ? `${String(working)} working` : "", waiting > 0 ? `${String(waiting)} waiting on you` : "", failed > 0 ? `${String(failed)} failed` : ""].filter(Boolean);
+    liveSummary.textContent = parts.join(" · ");
+    liveSummary.hidden = parts.length === 0;
+    liveSummary.dataset["tone"] = waiting > 0 || failed > 0 ? "attention" : "busy";
   }
 
   let modelSelect: HTMLSelectElement | null = null;
@@ -409,35 +706,158 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
     return wrap;
   }
 
-  function renderInspector(): void {
+  function renderInspector(cards = cardsFor(current())): void {
     const flow = current();
-    inspector.replaceChildren();
+    // Typing in the task box survives a status tick: only rebuild what is not being typed in.
+    const composing = document.activeElement instanceof HTMLTextAreaElement && document.activeElement.classList.contains("flow-task-input") && taskSection.body.contains(document.activeElement);
+    if (!composing) taskSection.body.replaceChildren();
+    settingsSection.body.replaceChildren();
+    settingsSection.element.hidden = false;
     if (selection?.kind === "link") {
       const link = flow.links.find((one) => one.id === selection?.id);
-      if (link === undefined) { selection = null; renderInspector(); return; }
+      if (link === undefined) { selection = null; renderInspector(cards); return; }
+      inspectorTitle.textContent = "Link";
+      taskSection.element.hidden = true;
+      settingsSection.title.textContent = "Link";
       renderLinkInspector(flow, link);
       return;
     }
+    taskSection.element.hidden = false;
     const agent = selection?.kind === "agent" ? flow.agents.find((one) => one.id === selection?.id) : undefined;
     if (agent === undefined) {
-      inspector.append(el("h3", "flow-heading", "How it works"));
+      inspectorTitle.textContent = "Details";
+      taskSection.title.textContent = "Agents";
+      settingsSection.title.textContent = "How it works";
+      if (!composing) renderRoster(flow, cards);
       const steps = el("ol", "flow-steps");
       for (const text of [
         "The agent with the lightning mark is the chat itself: every message reaches it first.",
         "Each agent takes over the kinds of work it handles. A coding task goes to the Coder.",
         "Drag from an agent's right edge to another agent to hand work on. Click a link to make it a review or a question instead.",
+        "Give a task on a card runs that agent on its own. Pause keeps the chat from handing it work.",
         "Turn the flow On, for every chat or the chats you choose. Copy link shares the whole setup.",
       ]) steps.append(el("li", "", text));
-      inspector.append(steps, el("p", "flow-muted", `Up to ${String(MAX_FLOW_AGENTS)} agents. Each runs on the chat's model unless you give it its own.`));
+      settingsSection.body.append(steps, el("p", "flow-muted", `Up to ${String(MAX_FLOW_AGENTS)} agents. Each runs on the chat's model unless you give it its own. Fold panels with [ ] and \\.`));
+      paintPanels(false);
       return;
     }
-    renderAgentInspector(flow, agent);
+    inspectorTitle.textContent = agent.name;
+    taskSection.title.textContent = "Status and task";
+    settingsSection.title.textContent = "Settings";
+    if (!composing) renderAgentStatus(flow, agent, cards.get(agent.id)!);
+    else { refreshAgentStatus(cards.get(agent.id)!); composerSync?.(cards.get(agent.id)!); }
+    renderAgentSettings(flow, agent);
+    paintPanels(false);
+  }
+
+  /** Nothing selected: every agent in one list, its status beside it, a click away. */
+  function renderRoster(flow: AgentFlow, cards: ReadonlyMap<string, FlowCardView>): void {
+    const list = el("ul", "flow-roster");
+    list.setAttribute("aria-label", "Agents in this flow");
+    for (const agent of flow.agents) {
+      const card = cards.get(agent.id)!;
+      const item = el("li", "flow-roster-item");
+      item.dataset["color"] = agent.color;
+      item.dataset["phase"] = card.phase;
+      const open = el("button", "flow-roster-open");
+      open.type = "button";
+      const tile = el("span", "flow-roster-icon");
+      tile.append(createIcon(ROLE_ICON[agent.role]));
+      const text = el("span", "flow-roster-text");
+      text.append(el("strong", "", agent.name), el("span", "", card.blocked ?? card.step));
+      open.append(tile, text, statusChip(card));
+      open.setAttribute("aria-label", `${agent.name}: ${card.phaseLabel}. ${card.blocked ?? card.step}. Open details`);
+      open.addEventListener("click", () => select({ kind: "agent", id: agent.id }));
+      item.append(open);
+      list.append(item);
+    }
+    taskSection.body.append(list);
+  }
+
+  /** The selected agent's status block, then the box to give it a task. */
+  function renderAgentStatus(flow: AgentFlow, agent: FlowAgent, card: FlowCardView): void {
+    const block = el("div", "flow-status-block");
+    block.dataset["phase"] = card.phase;
+    taskSection.body.append(block);
+    refreshAgentStatus(card, block);
+    const entry = agent.id === flow.entry;
+    const busy = card.phase === "starting" || card.phase === "working";
+    const composer = el("form", "flow-task");
+    composer.dataset["agent"] = agent.id;
+    const input = el("textarea", "flow-input flow-textarea flow-task-input");
+    input.rows = 3;
+    input.maxLength = 20_000;
+    input.value = drafts.get(agent.id) ?? "";
+    input.placeholder = entry ? "Ask the chat, e.g. plan the checkout page" : `What should ${agent.name} do? e.g. fix the login bug in src/auth`;
+    input.setAttribute("aria-label", entry ? "Ask the chat" : `Give ${agent.name} a task`);
+    input.addEventListener("input", () => { drafts.set(agent.id, input.value); syncStart(); });
+    const start = textButton(entry ? "Put in chat" : `Start ${agent.name}`, entry ? MessageSquare : Play, "flow-button flow-button-primary flow-task-start");
+    start.type = "submit";
+    const hint = el("p", "flow-muted flow-task-hint");
+    hint.textContent = entry
+      ? "The chat plays this agent: your words go into the chat's message box for you to send."
+      : `Runs on ${card.modelLabel}, in its own copy of the project, so you keep working.${agent.readOnly ? " Read-only: it reports and never edits." : ""} Ctrl+Enter starts it.`;
+    // The card can change while you type (it starts, fails, gets blocked): the button follows it.
+    let latest = card;
+    const syncStart = (): void => {
+      const working = latest.phase === "starting" || latest.phase === "working";
+      start.disabled = latest.blocked !== null || working || input.value.trim() === "";
+      start.title = latest.blocked ?? (working ? `${agent.name} is busy. Stop it first, or wait.` : input.value.trim() === "" ? "Write the task first" : "");
+    };
+    composerSync = (next) => { latest = next; syncStart(); };
+    syncStart();
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); composer.requestSubmit(); }
+    });
+    composer.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (start.disabled) return;
+      const text = input.value.trim();
+      if (entry) {
+        deps.draftInChat?.(text);
+        if (deps.draftInChat === undefined) deps.showChat();
+        drafts.delete(agent.id);
+        input.value = "";
+        say("In the chat's message box. Send it when you are ready.");
+        return;
+      }
+      drafts.delete(agent.id);
+      input.value = "";
+      void startTask(agent.id, text);
+    });
+    const row = el("div", "flow-task-row");
+    row.append(start);
+    composer.append(el("span", "flow-field-label", entry ? "Ask the chat" : `Give ${agent.name} a task`), input, row, hint);
+    taskSection.body.append(composer);
+  }
+
+  function refreshAgentStatus(card: FlowCardView, target?: HTMLElement): void {
+    const block = target ?? taskSection.body.querySelector<HTMLElement>(".flow-status-block");
+    const agent = selection?.kind === "agent" ? current().agents.find((one) => one.id === selection?.id) : undefined;
+    if (block === null || agent === undefined) return;
+    block.dataset["phase"] = card.phase;
+    const line = el("div", "flow-status-line");
+    line.append(statusChip(card), el("span", "flow-status-model", card.modelLabel));
+    const step = el("p", "flow-status-step", card.step);
+    const children: HTMLElement[] = [line, step];
+    const bar = progressBar(card);
+    if (bar !== null) children.push(bar);
+    if (card.blocked !== null) {
+      const why = el("p", "flow-status-blocked", card.blocked);
+      why.setAttribute("role", "status");
+      children.push(why);
+    }
+    const actions = el("div", "flow-status-actions");
+    // The task box below is how a task is given here, so the panel does not repeat that button.
+    const all = [card.primary, ...card.secondary].filter((one): one is FlowCardAction => one !== null && one !== "assign" && one !== "ask-chat");
+    all.forEach((action, index) => actions.append(actionButton(agent, action, index === 0 && action === card.primary, false)));
+    if (all.length > 0) children.push(actions);
+    block.replaceChildren(...children);
   }
 
   function renderLinkInspector(flow: AgentFlow, link: FlowLink): void {
     const from = flow.agents.find((agent) => agent.id === link.from)?.name ?? link.from;
     const to = flow.agents.find((agent) => agent.id === link.to)?.name ?? link.to;
-    inspector.append(el("h3", "flow-heading", "Link"), el("p", "flow-muted", `${from} → ${to}`));
     const kind = el("select", "flow-select");
     for (const option of FLOW_LINK_KINDS) kind.append(new Option(`${from} ${FLOW_LINK_LABELS[option]} ${to}`, option, false, option === link.kind));
     kind.addEventListener("change", () => {
@@ -446,10 +866,10 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
     });
     const remove = textButton("Remove link", Trash2, "flow-button flow-button-danger");
     remove.addEventListener("click", () => { replace(disconnect(flow, link.id)); selection = null; render(); save(); });
-    inspector.append(field("What it means", kind), remove);
+    settingsSection.body.append(el("p", "flow-muted", `${from} → ${to}`), field("What it means", kind), remove);
   }
 
-  function renderAgentInspector(flow: AgentFlow, agent: FlowAgent): void {
+  function renderAgentSettings(flow: AgentFlow, agent: FlowAgent): void {
     const update = (patch: Partial<Omit<FlowAgent, "id">>, redraw = true): void => {
       const edit = updateAgent(current(), agent.id, patch);
       if (!edit.ok) { say(edit.message); return; }
@@ -457,12 +877,6 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
       if (redraw) render(); else { renderNodes(); renderLinks(); }
       save();
     };
-    const head = el("div", "flow-inspector-head");
-    const badge = el("span", "flow-inspector-badge");
-    badge.dataset["color"] = agent.color;
-    badge.append(createIcon(ROLE_ICON[agent.role]));
-    head.append(badge, el("h3", "flow-heading", agent.name));
-    inspector.append(head);
 
     const name = el("input", "flow-input");
     name.value = agent.name;
@@ -540,14 +954,14 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
     model.value = chosen;
     model.addEventListener("change", () => {
       const [provider, id] = model.value.split("\u0000");
-      update({ model: provider && id ? { provider, model: id } : null }, false);
+      update({ model: provider && id ? { provider, model: id } : null });
     });
 
     const readOnly = el("label", "flow-check");
     const readBox = el("input");
     readBox.type = "checkbox";
     readBox.checked = agent.readOnly;
-    readBox.addEventListener("change", () => update({ readOnly: readBox.checked }, false));
+    readBox.addEventListener("change", () => update({ readOnly: readBox.checked }));
     readOnly.append(readBox, el("span", "", "Read-only (reads and reports, never edits)"));
 
     const instructions = el("textarea", "flow-input flow-textarea");
@@ -567,7 +981,7 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
     remove.addEventListener("click", () => { selection = null; apply(removeAgent(current(), agent.id)); });
     actions.append(remove);
 
-    inspector.append(
+    settingsSection.body.append(
       field("Name", name), field("Role", role), field("Shape", shapes), field("Colour", colors),
       field("Takes over", handles), field("Model", model), readOnly, field("Instructions", instructions), actions,
     );
@@ -575,16 +989,151 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
 
   function render(): void {
     if (!flows.some((flow) => flow.id === currentId)) currentId = flows[0]?.id ?? "";
-    renderToolbar();
-    renderNodes();
+    const cards = cardsFor(current());
+    renderToolbar(cards);
+    renderNodes(cards);
     renderLinks();
-    renderInspector();
+    renderInspector(cards);
     paintView();
+  }
+
+  /** Status ticks redraw the cards and the panel, coalesced into one frame. */
+  let liveQueued = false;
+  function scheduleLive(): void {
+    if (liveQueued || !loaded) return;
+    liveQueued = true;
+    queueMicrotask(() => {
+      liveQueued = false;
+      const cards = cardsFor(current());
+      renderToolbar(cards);
+      renderNodes(cards);
+      renderInspector(cards);
+    });
   }
 
   function select(next: Selection): void {
     selection = next;
     render();
+  }
+
+  /* ── Acting on an agent ────────────────────────────────────────────── */
+  /** Open the details panel on an agent with its task box ready to type in. */
+  function focusTask(agentId: string): void {
+    selection = { kind: "agent", id: agentId };
+    let next = setCollapsed(panels, "inspector", false);
+    next = setCollapsed(next, "task", false);
+    if (next !== panels) setPanels(next);
+    render();
+    taskSection.body.querySelector<HTMLTextAreaElement>(".flow-task-input")?.focus({ preventScroll: true });
+  }
+
+  function note(agentId: string, phase: FlowAgentLive["phase"], step: string): void {
+    const now = Date.now();
+    local.set(agentId, { phase, step, done: 0, total: 0, source: "run", runId: local.get(agentId)?.runId ?? null, sessionId: null, startedAt: now, updatedAt: now });
+    scheduleLive();
+  }
+
+  /** The flow agent as a saved-agent profile, so a task runs exactly as the board's runs do. */
+  function profileFor(agent: FlowAgent): AgentProfile {
+    return {
+      id: flowRoleId(agent.id),
+      name: agent.name,
+      instructions: agent.instructions,
+      provider: agent.model?.provider ?? status?.activeProvider ?? "",
+      model: agent.model?.model ?? status?.activeModel ?? "",
+      ...(agent.model === null ? { useCurrentModel: true } : {}),
+      ...(agent.readOnly ? { toolAccess: "read-only" as const } : {}),
+    };
+  }
+
+  async function startTask(agentId: string, prompt: string): Promise<void> {
+    const flow = current();
+    const agent = flow.agents.find((one) => one.id === agentId);
+    if (agent === undefined) return;
+    const ready = agentReadiness(flow, agent, readinessInput());
+    if (!ready.ok) { say(ready.reason); return; }
+    // Visible at once: the card says Starting before anything is saved or set up.
+    note(agentId, "starting", "Saving your open files");
+    try {
+      await deps.saveAllOpenFiles?.();
+      note(agentId, "starting", "Setting up its own copy of the project");
+      const configured = await window.adcode.aiTeam.configure(buildSoloRun(prompt, profileFor(agent)));
+      teams.set(configured.id, configured);
+      note(agentId, "starting", "Starting");
+      const started = await window.adcode.aiTeam.start(configured.id);
+      teams.set(started.id, started);
+      local.delete(agentId);
+      say(`${agent.name} is on it. Its work shows on the card and on the Runs tab.`);
+    } catch (error) {
+      const reason = errorText(error, `${agent.name} could not start.`);
+      note(agentId, "failed", reason);
+      say(reason);
+    }
+    scheduleLive();
+  }
+
+  async function act(agentId: string, action: FlowCardAction, control?: HTMLButtonElement): Promise<void> {
+    const flow = current();
+    const agent = flow.agents.find((one) => one.id === agentId);
+    if (agent === undefined) return;
+    if (control) control.disabled = true;
+    try {
+      switch (action) {
+        case "assign":
+        case "ask-chat":
+          focusTask(agentId);
+          return;
+        case "pause":
+        case "resume": {
+          const edit = setAgentPaused(flow, agentId, action === "pause");
+          if (!edit.ok) { say(edit.message); return; }
+          replace(edit.flow);
+          render(); save();
+          say(action === "pause" ? `${agent.name} paused: the chat hands it no work until you resume it.` : `${agent.name} is back in the flow.`);
+          return;
+        }
+        case "stop": {
+          const runId = runIdFor(agentId);
+          if (runId === null) return;
+          if (!await deps.confirm(`Stop ${agent.name}?`, "Its unfinished changes are thrown away. Your project is not touched.", "Stop")) return;
+          note(agentId, "idle", "Stopping");
+          const stopped = await window.adcode.aiTeam.cancel(runId);
+          teams.set(stopped.id, stopped);
+          local.delete(agentId);
+          scheduleLive();
+          return;
+        }
+        case "start": {
+          const runId = runIdFor(agentId);
+          if (runId === null) return;
+          note(agentId, "starting", "Starting");
+          await deps.saveAllOpenFiles?.();
+          const started = await window.adcode.aiTeam.start(runId);
+          teams.set(started.id, started);
+          local.delete(agentId);
+          scheduleLive();
+          return;
+        }
+        case "connect":
+          if (deps.openConnect) deps.openConnect(); else say("Open Connect a model from the command palette.");
+          return;
+        case "open-folder":
+          if (deps.openFolder) deps.openFolder(); else say("Open a project folder first.");
+          return;
+        case "open-run":
+          if (deps.openRuns) deps.openRuns(); else say("Its run is on the Runs tab.");
+          return;
+        case "open-chat":
+          deps.showChat();
+          return;
+      }
+    } catch (error) {
+      const reason = errorText(error, "That did not work. Try again.");
+      say(reason);
+      if (action === "start") note(agentId, "failed", reason);
+    } finally {
+      if (control?.isConnected) control.disabled = false;
+    }
   }
 
   /* ── Gestures ──────────────────────────────────────────────────────── */
@@ -594,6 +1143,8 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
       event.stopPropagation();
       const id = node.dataset["id"] ?? "";
       const target = event.target instanceof Element ? event.target : null;
+      // A button on the card is a click, not the start of a drag.
+      if (target?.closest("button")) return;
       if (target?.closest("[data-port='out']")) { startConnect(id, event); return; }
       const agent = current().agents.find((one) => one.id === id);
       if (agent === undefined) return;
@@ -626,9 +1177,10 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
     });
     node.addEventListener("focus", () => {
       const id = node.dataset["id"] ?? "";
-      if (!(selection?.kind === "agent" && selection.id === id)) { selection = { kind: "agent", id }; renderToolbar(); renderNodes(); renderLinks(); renderInspector(); }
+      if (!(selection?.kind === "agent" && selection.id === id)) { selection = { kind: "agent", id }; const cards = cardsFor(current()); renderToolbar(cards); renderNodes(cards); renderLinks(); renderInspector(cards); }
     });
     node.addEventListener("keydown", (event) => {
+      if (event.target !== node) return;
       const id = node.dataset["id"] ?? "";
       const agent = current().agents.find((one) => one.id === id);
       if (agent === undefined) return;
@@ -639,6 +1191,10 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
         event.preventDefault();
         replace(moveAgent(current(), id, agent.x + move[0], agent.y + move[1]));
         renderNodes(); renderLinks(); save();
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        const primary = cardsFor(current()).get(id)?.primary ?? null;
+        if (primary !== null) void act(id, primary);
       } else if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
         selection = null;
@@ -827,49 +1383,90 @@ export function createFlowCanvas(deps: FlowCanvasDeps): FlowCanvas {
     const path = pipelineFor(flow, kind);
     clearLit();
     // Light the path one agent at a time, so the hand-offs read as a sequence.
-    path.forEach((agent, index) => {
+    path.forEach((_agent, index) => {
       litTimers.push(window.setTimeout(() => { lit = path.slice(0, index + 1).map((one) => one.id); renderNodes(); renderLinks(); }, index * 420));
     });
     litTimers.push(window.setTimeout(() => { lit = []; renderNodes(); renderLinks(); }, path.length * 420 + 2_600));
-    tryResult.textContent = `${TASK_KIND_LABELS[kind]} work: ${lead.name} takes over${path.length > 1 ? `, then ${path.slice(1).map((agent) => agent.name).join(", ")}` : ""}.${flow.enabled ? "" : " Turn the flow On to use it in chat."}`;
+    const paused = flow.agents.filter((agent) => agent.paused === true).length;
+    tryResult.textContent = `${TASK_KIND_LABELS[kind]} work: ${lead.name} takes over${path.length > 1 ? `, then ${path.slice(1).map((agent) => agent.name).join(", ")}` : ""}.${paused > 0 ? ` ${String(paused)} paused agent${paused === 1 ? " is" : "s are"} skipped.` : ""}${flow.enabled ? "" : " Turn the flow On to use it in chat."}`;
   });
 
-  /* ── Loading ───────────────────────────────────────────────────────── */
+  /* ── Loading and live updates ──────────────────────────────────────── */
   function adopt(raw: unknown): void {
     const next = readFlows(raw);
     // First visit: one flow to start from, off until the person turns it on.
     flows = next.length > 0 ? next : [{ ...defaultFlow(), enabled: false }];
     if (!flows.some((flow) => flow.id === currentId)) currentId = flows[0]!.id;
   }
+  async function refreshStatus(): Promise<void> {
+    const [aiStatus, folder, budget] = await Promise.all([
+      window.adcode.ai.status().catch(() => null),
+      window.adcode.workspace?.current?.().catch(() => null) ?? Promise.resolve(null),
+      window.adcode.aiUsage?.allowance?.().catch(() => null) ?? Promise.resolve(null),
+    ]);
+    status = aiStatus;
+    providers = aiStatus?.providers ?? [];
+    const root = folder !== null && typeof folder === "object" && "root" in folder && typeof (folder as { root?: unknown }).root === "string" ? (folder as { root: string }).root : null;
+    hasFolder = root !== null;
+    allowance = budget === null ? null : { blocked: budget.blocked, resetsAt: budget.resetsAt };
+    if (panelsFor !== panelsKey(root)) adoptPanels(root);
+  }
   async function load(): Promise<void> {
-    const [values, status] = await Promise.all([window.adcode.settings.read(), window.adcode.ai.status().catch(() => null)]);
-    providers = status?.providers ?? [];
+    const [values, runs] = await Promise.all([
+      window.adcode.settings.read(),
+      window.adcode.aiTeam?.list?.().catch(() => [] as readonly AiTeamView[]) ?? Promise.resolve([] as readonly AiTeamView[]),
+      refreshStatus(),
+    ]);
+    for (const team of runs) teams.set(team.id, team);
     lastSaved = typeof values[FLOWS_SETTING] === "string" ? values[FLOWS_SETTING] : "";
     adopt(values[FLOWS_SETTING]);
     loaded = true;
     render();
     requestAnimationFrame(() => fitView());
   }
+  let modelKey = "";
   window.adcode.settings.onChanged((values) => {
     if (!loaded) return;
     const value = values[FLOWS_SETTING];
-    if (typeof value !== "string" || value === lastSaved) return;
-    lastSaved = value;
-    adopt(value);
-    render();
+    if (typeof value === "string" && value !== lastSaved) {
+      lastSaved = value;
+      adopt(value);
+      render();
+    }
+    // A model switched elsewhere: the cards' model line and readiness may have changed.
+    const nextModel = JSON.stringify([values["adcode.ai.provider"], values["adcode.ai.model"]]);
+    if (nextModel === modelKey) return;
+    const first = modelKey === "";
+    modelKey = nextModel;
+    if (!first) void refreshStatus().then(() => scheduleLive(), () => undefined);
   });
+  window.adcode.aiTeam?.onChanged?.((team) => { teams.set(team.id, team); scheduleLive(); });
+  window.adcode.aiTeam?.onRemoved?.((id) => { teams.delete(id); progress.delete(id); scheduleLive(); });
+  window.adcode.aiLive?.onEvent?.(({ source, event }) => {
+    if (!teams.has(source.teamId) && !source.roleId.startsWith("flow-")) return;
+    progress.set(source.teamId, applyLiveEvent(progress.get(source.teamId), event));
+    scheduleLive();
+  });
+  window.adcode.ai.onEvent?.((event) => { if (tracker.apply(event, flows, Date.now())) scheduleLive(); });
+  window.adcode.ai.onQuestion?.((question) => { if (tracker.question(question.sessionId, true, flows, Date.now())) scheduleLive(); });
+  window.adcode.ai.onQuestionDone?.((done) => { if (tracker.question(done.sessionId, false, flows, Date.now())) scheduleLive(); });
+  window.adcode.workspace?.onChanged?.(() => { void refreshStatus().then(() => scheduleLive(), () => undefined); });
+  adoptPanels(null);
 
   return {
     element,
     shown() {
       document.body.dataset["flowOpen"] = "true";
       if (!loaded) void load().catch(() => say("Could not load your flows."));
-      else requestAnimationFrame(() => paintView());
+      else { void refreshStatus().then(() => scheduleLive(), () => undefined); requestAnimationFrame(() => paintView()); }
     },
     hidden() {
       delete document.body.dataset["flowOpen"];
       clearLit();
       element.querySelector(".flow-sheet")?.remove();
+    },
+    togglePanels() {
+      setPanels(toggleAll(panels));
     },
   };
 }

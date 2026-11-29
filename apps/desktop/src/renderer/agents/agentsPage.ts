@@ -25,7 +25,7 @@ import {
 import { askThemed } from "../dialogs/confirmDialog.ts";
 import { isWebSurface } from "../surface.ts";
 import { createIcon, ICON } from "../workbench/icons.ts";
-import { agentBoxActions, boardSummary, buildBoard, evidenceChips, statusBadge, type BoxAction, type BoxColumn, type BoxModel } from "./agentBoardModel.ts";
+import { agentBoxActions, boardSummary, buildBoard, evidenceChips, phaseForStatus, statusBadge, type BoxAction, type BoxColumn, type BoxModel } from "./agentBoardModel.ts";
 import { openAgentEditorDialog, openNewTaskDialog, openRaceCompareDialog, openRunDetailDialog } from "./agentDialogs.ts";
 import { checksFromTraces, riskFlags, type RiskFlag, type RunCheck } from "../../shared/runEvidence.ts";
 import { createAgentMascot, mascotMoodForStatus, type AgentMascot } from "./agentMascot.ts";
@@ -376,6 +376,9 @@ export function createAgentsPage(deps: AgentsPageDeps): AgentsPage {
   function updateEntry(entry: BoxEntry, box: BoxModel, now: number): void {
     const previous = entry.li.dataset["status"];
     entry.li.dataset["status"] = box.status;
+    // The five words every agent card shares (idle, working, waiting on you, done, failed), so a run
+    // here and an agent on the Flow page read the same.
+    entry.li.dataset["phase"] = phaseForStatus(box.status);
     if (previous !== undefined && UNDER_WAY.has(previous) && FINISHED_WELL.has(box.status) && motionAllowed()) {
       markFor(entry.li, "celebrate", "true", 900);
     }
