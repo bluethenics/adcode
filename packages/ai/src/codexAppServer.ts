@@ -22,7 +22,7 @@
  * Pure apart from the injected `CliLiveSpawn`, so every rule is tested.
  */
 import { EventQueue } from "./acp.ts";
-import { HEARTBEAT_MS, LIVE_IDLE_MS, LIVE_MAX, SIGNED_OUT, activity, cliEffort, cliEnv, cliPrompt, cliProviderId, codexBridgeOverrides, conversationKey, createCliProvider, dropLive, isSafeCliToken, permissionOutcome, permissionWaiting, unfinishedRunNote, withHeartbeat, type CliEvent, type CliLiveEntry, type CliLiveProcess, type CliMcpServer, type CliPermissionAnswer, type CliPermissionAsk, type CliProviderOptions } from "./cliAgents.ts";
+import { HEARTBEAT_MS, LIVE_IDLE_MS, LIVE_MAX, SIGNED_OUT, activity, cliEffort, cliEnv, cliPicturesFor, cliPrompt, cliProviderId, codexBridgeOverrides, conversationKey, createCliProvider, dropLive, isSafeCliToken, permissionOutcome, permissionWaiting, unfinishedRunNote, withHeartbeat, type CliEvent, type CliLiveEntry, type CliLiveProcess, type CliMcpServer, type CliPermissionAnswer, type CliPermissionAsk, type CliProviderOptions } from "./cliAgents.ts";
 import type { Provider, ProviderEvent } from "./types.ts";
 
 const record = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -53,8 +53,8 @@ export function codexThreadParams(options: { readonly cwd: string; readonly mode
 }
 
 /** One message as `turn/start`. The reasoning level goes with the turn, so changing it needs no new process. */
-export function codexTurnParams(threadId: string, text: string, effort?: string): Record<string, unknown> {
-  return { threadId, input: [{ type: "text", text, text_elements: [] }], ...(effort === undefined ? {} : { effort }) };
+export function codexTurnParams(threadId: string, text: string, effort?: string, pictures: readonly string[] = []): Record<string, unknown> {
+  return { threadId, input: [{ type: "text", text, text_elements: [] }, ...pictures.map((path) => ({ type: "localImage", path }))], ...(effort === undefined ? {} : { effort }) };
 }
 
 /* ── Running token totals into one turn's usage ─────────────────────────── */
@@ -562,7 +562,9 @@ export function createCodexProvider(options: CliProviderOptions): Provider {
         const stop = (): void => { cancelled = true; interrupt(); queue.push({ kind: "end" }); };
         signal.addEventListener("abort", stop, { once: true });
         let failure: unknown = null;
-        void connection.request("turn/start", codexTurnParams(threadId, cliPrompt(request, continued), effort))
+        // Pictures go to Codex as local images it attaches itself, and are named in the prompt too.
+        const pictures = await cliPicturesFor(request, cwd, options.savePictures);
+        void connection.request("turn/start", codexTurnParams(threadId, cliPrompt(request, continued, pictures), effort, pictures.paths))
           .then((result) => { begin(turnIdOf(result)); }, (error: unknown) => { failure = error; queue.push({ kind: "end" }); });
         let wrote = false;
         let lastText = "";

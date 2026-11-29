@@ -52,17 +52,77 @@ export interface SponsoredExchange {
   readonly layout?: "reply" | "notification" | "banner";
   /** Which user message of the conversation this reply answers, for the partner's pacing. A number only. */
   readonly turn?: number;
+  /**
+   * Gravity's ad for this reply (2026-11-29), already chosen by ADCode's server while the model
+   * answered. The page draws it with Gravity's own SDK and asks no other partner for this slot.
+   */
+  readonly gravityAd?: Record<string, unknown>;
+}
+
+/**
+ * Which ads are on screen, for Gravity's rule that while its card shows no other ad may
+ * (2026-11-29). The sponsor strip sets `gravity`; the notification centre sets `toast` while a
+ * sponsored or partner notification is up, and shows none while `gravity` is set.
+ */
+export const adFloor = { gravity: false, toast: false };
+
+/** How long a finished reply waits for a Gravity card still on its way before asking the partners. */
+export const GRAVITY_WAIT_MS = 7_000;
+
+/**
+ * Gravity's card for each conversation's latest message (2026-11-29). Main asks for it beside
+ * the model call and reports twice: `asked` at once, `settle` with the card (or null) when it
+ * comes. The finished reply `take`s it: at once when it is here, after waiting a little when it
+ * is still coming, null when none was asked for. Each card is taken once, so a second turn of
+ * the same message (a "continue") never shows it again.
+ */
+export function gravityCards(waitMs = GRAVITY_WAIT_MS): {
+  asked(sessionId: string): void;
+  settle(sessionId: string, ad: Record<string, unknown> | null): void;
+  take(sessionId: string): Promise<Record<string, unknown> | null>;
+} {
+  interface Entry { ad: Record<string, unknown> | null; settled: boolean; taken: boolean; waiters: ((ad: Record<string, unknown> | null) => void)[] }
+  const entries = new Map<string, Entry>();
+  return {
+    asked(sessionId) {
+      // A new message replaces whatever the last one left, taken or not.
+      for (const waiter of entries.get(sessionId)?.waiters ?? []) waiter(null);
+      entries.set(sessionId, { ad: null, settled: false, taken: false, waiters: [] });
+      if (entries.size > 50) entries.delete(entries.keys().next().value!);
+    },
+    settle(sessionId, ad) {
+      const entry = entries.get(sessionId);
+      if (entry === undefined || entry.settled) return;
+      entry.ad = ad;
+      entry.settled = true;
+      for (const waiter of entry.waiters) waiter(ad);
+      entry.waiters = [];
+    },
+    take(sessionId) {
+      const entry = entries.get(sessionId);
+      if (entry === undefined || entry.taken) return Promise.resolve(null);
+      entry.taken = true;
+      if (entry.settled) return Promise.resolve(entry.ad);
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = (ad: Record<string, unknown> | null): void => { if (!done) { done = true; resolve(ad); } };
+        entry.waiters.push(finish);
+        setTimeout(() => finish(null), waitMs);
+      });
+    },
+  };
 }
 
 /** The message the frame waits for. Clipped here so an enormous reply never crosses whole. */
-export function sponsoredMessage(exchange: SponsoredExchange): { type: "adcode-sponsored"; request: string; response: string; sessionId: string; theme: "light" | "dark"; layout?: "notification" | "banner"; turn?: number } | null {
+export function sponsoredMessage(exchange: SponsoredExchange): { type: "adcode-sponsored"; request: string; response: string; sessionId: string; theme: "light" | "dark"; layout?: "notification" | "banner"; turn?: number; gravityAd?: Record<string, unknown> } | null {
   const request = exchange.request.trim().slice(0, MAX_CHARS);
   const response = exchange.response.trim().slice(0, MAX_CHARS);
   const sessionId = exchange.sessionId.slice(0, 100);
   if (request === "" || response === "" || sessionId === "") return null;
   const turn = exchange.turn !== undefined && Number.isInteger(exchange.turn) && exchange.turn >= 1 && exchange.turn <= 10_000 ? exchange.turn : undefined;
   const layout = exchange.layout === "notification" || exchange.layout === "banner" ? exchange.layout : undefined;
-  return { type: "adcode-sponsored", request, response, sessionId, theme: exchange.theme, ...(layout === undefined ? {} : { layout }), ...(turn === undefined ? {} : { turn }) };
+  const gravityAd = exchange.gravityAd !== undefined && typeof exchange.gravityAd === "object" && exchange.gravityAd !== null && !Array.isArray(exchange.gravityAd) ? exchange.gravityAd : undefined;
+  return { type: "adcode-sponsored", request, response, sessionId, theme: exchange.theme, ...(layout === undefined ? {} : { layout }), ...(turn === undefined ? {} : { turn }), ...(gravityAd === undefined ? {} : { gravityAd }) };
 }
 
 /** How often the ad box looks for a finished exchange it has not yet asked a partner about. It never repeats one. */
@@ -260,9 +320,15 @@ export function createSponsorStrip(origin = SPONSORED_ORIGIN, now: () => number 
         const leaving = current;
         current = next;
         next.dataset["state"] = "in";
+        const gravity = exchange.gravityAd !== undefined;
+        adFloor.gravity = gravity;
         if (leaving !== null) {
-          leaving.dataset["state"] = "out";
-          setTimeout(() => leaving.remove(), LEAVE_MS);
+          // Gravity's card never shares the screen, not even for a cross-fade: the old card goes at once.
+          if (gravity) leaving.remove();
+          else {
+            leaving.dataset["state"] = "out";
+            setTimeout(() => leaving.remove(), LEAVE_MS);
+          }
         }
         element.dataset["filled"] = "true";
       });
@@ -278,6 +344,7 @@ export function createSponsorStrip(origin = SPONSORED_ORIGIN, now: () => number 
       waiting?.remove();
       current = null;
       waiting = null;
+      adFloor.gravity = false;
       element.hidden = true;
       delete element.dataset["filled"];
     },

@@ -244,6 +244,7 @@ describe("the bar as a whole", () => {
       "view.ports",
       "view.earnings",
       "preview.reload",
+      "preview.restart",
       "preview.maximise",
       "preview.switchMode",
       "preview.device",

@@ -180,6 +180,7 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "No dependence on one network: if a partner slows down, runs out of ads or is switched off, the other fills its slots straight away.",
       "Dividing the traffic never costs a card: a slot the first partner cannot fill goes to the next one.",
       "Adding the next network is a share and a few ticks in the same panel, with no app release: the split is decided on ADCode's server.",
+      "Gravity is set up outside this panel. Sign up at Gravity, copy the key from its Settings, and store it as a secret on the website's Worker: run wrangler secret put GRAVITY_API_KEY in apps/web. In Gravity's dashboard, under Placements, make two placements of type below_response named adcode-desktop-chat-below-answer and adcode-web-chat-below-answer. Until ADCode is approved by Gravity and its code is switched to production, Gravity serves test ads that earn nothing.",
       "Provider credentials stay on the server and are encrypted in storage; payout amounts are fixed when a card is counted, and a card can pay only once.",
       "Existing sponsored-message preferences and direct campaigns still control delivery.",
     ],
@@ -922,14 +923,14 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
     steps: [
       "From ADCode 2.5.1 it is on, unless you switched sponsored messages off. The app says so once in a card at the bottom right that says what is sent, with Turn off, Settings and OK.",
       "To turn it off or back on, open Settings, choose Ads, and switch Sponsored cards under AI replies. Sponsored messages must be on as well.",
-      "Ask the assistant something, in the desktop app or the web version. When it finishes answering, ADCode offers that exchange to one of its ad partners, once. ADCode's administrators decide which partner is asked first; if it has no card, the next partner may fill the slot. Today the partner is Imprezia.",
+      "Ask the assistant something, in the desktop app or the web version. When it finishes answering, ADCode offers that exchange to one of its ad partners, once. ADCode's administrators decide which partner is asked first; if it has no card, the next partner may fill the slot. Today the partner is Imprezia. Gravity, being tested, is asked differently: the moment you send a message, at the same time as the assistant starts answering, so the answer never waits; when Gravity has a card it takes the slot and no other partner is asked.",
       "The card sits in a box just above the message box. Imprezia's is a small banner, chosen without sending your message. It stays until the next finished reply brings a new card; the same exchange is never offered again, and nothing is ever asked in your name that you did not write. Clicking it opens your browser; the editor itself never navigates.",
       "Every partner card you are shown credits your earnings once, at the rate for the country you are in (Earnings shows yours), at most three a minute, and up to a daily number counted across all partners. In the web version only the tab you are using earns; more tabs do not earn more.",
       "On your phone, with Phone link on, a card can appear under the computer's reply in the same way.",
       "To stop, switch it off in the same place. The next reply sends nothing.",
     ],
     benefits: [
-      "One card per finished reply at most, from one partner: never two ads stacked, never the same exchange offered twice.",
+      "One card per finished reply at most, from one partner: never two ads stacked, never the same exchange offered twice. While a Gravity card shows, no other sponsored card or notification does.",
       "Nothing else from your project is sent: no other files, file paths or project names. The privacy page lists each current partner and exactly what it receives.",
       "The card is a separate, walled-off page from adcode.bluethenics.com, so the ad partner and its measurement partners cannot reach your files or the editor.",
       "No API key ships in the app: the administrator saves each partner's key on ADCode's server and can switch any partner off at once.",
@@ -2512,6 +2513,8 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "Turn on Inspect, then right-click anything in the preview to see its width, height, padding, margin, and highlighted markup for restyling. If it grabs an inner piece instead of the card you meant, walk up the breadcrumb to the parent. The page flashes each level as you pick it. Choose List all to see every element's spacing with a filter.",
       "The preview floats over your work instead of taking a column: drag it by its bar, resize it from any edge, and double-click the bar (or press Maximise) to fill the window.",
       "To change something you can see, pick it with Inspect and press Change this with AI. New task opens with that element attached - page, selector, size and markup - so you only type what should change, like Make this button bigger and green.",
+      "Working on more than one project? Open each in its own window and press Preview in each. Every project gets its own preview on its own address, running side by side; closing or restarting one leaves the others alone. The title says which project a preview belongs to, and a chat working in one project previews that project even while you look at another.",
+      "If the project's dev server crashes or starts without printing an address, the error stays in the preview's bar with the server's own output under it. Fix what it says, then press Restart beside the error - or run Restart Live Preview Server from the command palette.",
       "On the web version, press Preview the same way. A site made of plain files (HTML, CSS, JavaScript, images) is served from the files in your browser tab at preview.web.bluethenics.com and reloads on every edit. A project that needs its dev server or a build step - Vite, Next.js, a bundled React app - says it needs the desktop app instead of showing a blank page.",
     ],
     benefits: [
@@ -2523,6 +2526,7 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "External live-reload setups mean installing a server and managing a port per project. A built-in preview pointed at the open file makes the loop part of the editor, not an assembly project.",
   },
 
+      "Several projects preview at once without fighting over a port: each dev server is offered a free port of its own, so two Next.js apps no longer both reach for 3000.",
   "workbench-universal-search": {
     steps: [
       "Click the search box in the title bar.",

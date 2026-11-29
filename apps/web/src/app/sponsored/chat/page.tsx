@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Imprezia, { MonetizedContentWithCards } from "@adimpress/imprezia-sdk";
 import { hasCards } from "@adimpress/imprezia-sdk/utils/cardHelpers";
 import { Zeekend, type ZeekendClient, type ZeekendSlot } from "@zeekend/sdk";
+import { GravityAd } from "@gravity-ai/react";
 import {
   IMPREZIA_BANNER_PLACEMENT, IMPREZIA_BANNER_SIZE, IMPREZIA_IMPRESSION_PATH, impreziaCardId, networksFor, parseNetworks, partnerSessionId,
   reportNetworkImpression, slotPosition, SPONSORED_EMBEDDERS, watchImpreziaImpressions, withDeadline, withoutPrices, ZEEKEND_COLOURS, zeekendTransport,
@@ -28,18 +29,26 @@ import "./sponsored.css";
  * measures its card. Zeekend's publisher key is public by design; Imprezia's calls go through
  * this site's `/v1/imprezia` relay, which adds its key.
  *
+ * Gravity (2026-11-29) is different: its ad is chosen by ADCode's server while the model answers
+ * (services/api/src/gravityAds.ts) and arrives with the exchange. Then this page draws it with
+ * Gravity's own `GravityAd`, which shows the Sponsored label and counts the view and the click,
+ * and asks no other partner for this slot - Gravity's card never shares the screen with another ad.
+ *
  * Only the embedders in SPONSORED_EMBEDDERS may talk to it: messages from any other origin are
  * ignored, and the `frame-ancestors` header keeps other sites from embedding it at all.
  */
 
 /** `turn`: which card of the conversation this is, for the split and Zeekend's pacing; 1 when not sent. */
-type Exchange = { request: string; response: string; sessionId: string; theme: "light" | "dark"; layout: Layout; turn: number };
+type Exchange = { request: string; response: string; sessionId: string; theme: "light" | "dark"; layout: Layout; turn: number; gravityAd?: GravityAdData };
+/** Gravity's ad as its server sent it: copy plus click and view tracking links, drawn by GravityAd. */
+type GravityAdData = Parameters<typeof GravityAd>[0]["ad"] & object;
 /** The card this page found, from whichever partner had one. */
 type Found =
   | { network: "zeekend"; slot: ZeekendSlot; client: ZeekendClient }
   | { network: "imprezia"; monetized: Monetized }
   /** Imprezia's 320x50 banner, already drawn by its SDK into `slot`. */
-  | { network: "imprezia"; banner: HTMLElement };
+  | { network: "imprezia"; banner: HTMLElement }
+  | { network: "gravity"; ad: GravityAdData };
 type Monetized = Awaited<ReturnType<typeof Imprezia.monetize>>;
 
 /*
@@ -60,7 +69,18 @@ function readExchange(data: unknown): Exchange | null {
   const layout: Layout = asked === "notification" || asked === "banner" ? asked : "reply";
   const sent = (data as { turn?: unknown }).turn;
   const turn = typeof sent === "number" && Number.isInteger(sent) && sent >= 1 && sent <= 10_000 ? sent : 1;
-  return { request: request.slice(0, 4_000), response: response.slice(0, 4_000), sessionId, theme: theme === "light" ? "light" : "dark", layout, turn };
+  const gravityAd = readGravityAd((data as { gravityAd?: unknown }).gravityAd);
+  return { request: request.slice(0, 4_000), response: response.slice(0, 4_000), sessionId, theme: theme === "light" ? "light" : "dark", layout, turn, ...(gravityAd === null ? {} : { gravityAd }) };
+}
+
+/** Gravity's ad, if the app sent one it is safe to draw: copy, and links only over https. */
+function readGravityAd(value: unknown): GravityAdData | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  const ad = value as Record<string, unknown>;
+  if (typeof ad["adText"] !== "string" || ad["adText"].trim() === "") return null;
+  if (typeof ad["clickUrl"] !== "string" || !ad["clickUrl"].startsWith("https://")) return null;
+  if (ad["impUrl"] !== undefined && (typeof ad["impUrl"] !== "string" || !ad["impUrl"].startsWith("https://"))) return null;
+  return value as GravityAdData;
 }
 
 /** Which partners to ask, from this site's API; none if the list cannot be read. */
@@ -186,6 +206,8 @@ export default function SponsoredChat() {
   // One card each time: the partner this slot went to first, then the others until one has a card.
   useEffect(() => {
     if (exchange === null) return;
+    // Gravity's card came with the exchange: it has this slot, and no partner is asked.
+    if (exchange.gravityAd !== undefined) { setResult({ network: "gravity", ad: exchange.gravityAd }); return; }
     let live = true;
     void (async () => {
       const started = Date.now();
@@ -248,6 +270,15 @@ export default function SponsoredChat() {
     <div ref={box} className="sponsored-chat" data-theme={exchange.theme} data-layout={exchange.layout} data-network={result?.network}>
       {exchange.layout === "banner" && <div ref={impreziaHolder} className="sponsored-imprezia-holder" />}
       {result?.network === "zeekend" && (exchange.layout === "banner" ? <ZeekendBanner found={result} /> : <div ref={zeekendMount} />)}
+      {result?.network === "gravity" && (
+        <GravityAd
+          ad={result.ad}
+          theme={exchange.theme}
+          openInNewTab
+          // Nothing drawn (an ad the SDK cannot render): the frame goes, as with no ad.
+          fallback={<GravityEmpty />}
+        />
+      )}
       {result?.network === "imprezia" && "monetized" in result && (
         <MonetizedContentWithCards
           response={result.monetized}
@@ -319,6 +350,12 @@ function ZeekendBanner({ found }: { found: Extract<Found, { network: "zeekend" }
       <span className="sponsored-banner-cta">{cta}</span>
     </a>
   );
+}
+
+/** Gravity's SDK had nothing it could draw: tell the app, which removes the frame. */
+function GravityEmpty() {
+  useEffect(() => { tell({ type: "adcode-sponsored-empty" }); }, []);
+  return null;
 }
 
 type BannerSlot = ZeekendSlot & { headline?: unknown; body?: unknown; image?: unknown; cta?: unknown; clickUrl?: unknown; advertiser?: unknown };

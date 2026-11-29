@@ -205,8 +205,11 @@ import { toAiAutomationView } from "./aiAutomationViews.ts";
 import { askOllama, localModels, startOllama } from "./localModels.ts";
 import { cliModels, cliModelsNow, cliModelsQuick, detectCliAgents, detectCliAgentsQuick, forgetCliModels, spawnCli, spawnCliLive, stopLiveClis } from "./cliAgents.ts";
 import { claudeToolBridge } from "./toolBridge.ts";
-import { AUDIT_PAGE, CLI_AGENTS, DEFERRED_TOOL_NAMES, OPEN_PREVIEW, VIEW_PAGE, cliAgentFor, cliProviderId, createAcpProvider, createCliProvider, createCodexProvider, type CliLiveEntry, type CliPermissionAnswer, type CliPermissionAsk } from "@adcode/ai";
-import { apiBaseUrl } from "./backend.ts";
+import { AUDIT_PAGE, CLI_AGENTS, DEFERRED_TOOL_NAMES, OPEN_PREVIEW, STALL_NUDGES, VIEW_PAGE, cliAgentFor, endedOnPromise, cliProviderId, createAcpProvider, createCliProvider, createCodexProvider, type CliLiveEntry, type CliPermissionAnswer, type CliPermissionAsk } from "@adcode/ai";
+import { saveCliPictures } from "./cliPictures.ts";
+import { apiBaseUrl, createBackendTokens } from "./backend.ts";
+import { DiskFileStore, FetchHttpTransport, SystemClock } from "./adPorts.ts";
+import { gravityOs, requestGravityAd } from "./gravityAds.ts";
 import { buildTagflowProvider, refreshTagflowModels, tagflowCatalogue, tagflowDefaultModel } from "./tagflowAi.ts";
 import { recordModelOutcome } from "./modelOutcomes.ts";
 import { expandSlashCommand } from "../shared/slashCommands.ts";
@@ -1302,7 +1305,7 @@ export async function buildProvider(
     const listedModels = await cliModelsQuick(cli, homedir());
     // ACP agents (OpenCode, Gemini CLI, Copilot, Cursor...) through one protocol client, Codex
     // through its app-server, Claude Code through its own stream-JSON.
-    return (cli.protocol === "acp" ? createAcpProvider : cli.protocol === "codex-app-server" ? createCodexProvider : createCliProvider)({ spec: cli, models: listedModels.map((model) => model.id), modelEfforts: Object.fromEntries(listedModels.filter((model) => model.efforts !== undefined).map((model) => [model.id, model.efforts!])), spawn: spawnCli, live: spawnCliLive, liveProcesses: cliLive, cwd: () => chat?.root() ?? currentWorkspace()?.root ?? homedir(), sessions, mcp: claudeToolBridge, bypassPermissions: () => fullAccessActive(), readOnly: () => chat !== undefined && threads.get(chat.id())?.session.side === true, askPermission: askCliPermission, ...(chat === undefined ? {} : { conversation: chat.id }) });
+    return (cli.protocol === "acp" ? createAcpProvider : cli.protocol === "codex-app-server" ? createCodexProvider : createCliProvider)({ spec: cli, models: listedModels.map((model) => model.id), modelEfforts: Object.fromEntries(listedModels.filter((model) => model.efforts !== undefined).map((model) => [model.id, model.efforts!])), spawn: spawnCli, live: spawnCliLive, liveProcesses: cliLive, cwd: () => chat?.root() ?? currentWorkspace()?.root ?? homedir(), sessions, mcp: claudeToolBridge, bypassPermissions: () => fullAccessActive(), readOnly: () => chat !== undefined && threads.get(chat.id())?.session.side === true, askPermission: askCliPermission, savePictures: saveCliPictures, ...(chat === undefined ? {} : { conversation: chat.id }) });
   }
   const key = offeredKey ?? (KEYLESS.has(id) ? "" : ((await keys.get(id)) ?? ""));
   const paced = (provider: Provider) => requestScheduler.wrap(provider, id, () => connections().find(item => item.id === id)?.rpm ?? 6000);
@@ -1352,12 +1355,19 @@ function describeBackgroundCommands(): string | null {
 function toolRunner(undo: () => CheckpointTurn | null = () => null, sessionId: () => string | null = () => null) {
   let sharedSession = collabIsJoined();
   const local = createAiToolRunner({
-    openPreview: (path) => openAiPreview(broadcast, path),
-    viewPage: (request, signal) => viewPage(request, { previewUrl: () => aiPreviewUrl(broadcast) }, signal),
+    // The chat's own project, not whichever window has focus: two chats in two projects each
+    // keep their own preview (preview.ts).
+    openPreview: (path) => openAiPreview(broadcast, path, chatRootFor(sessionId())),
+    viewPage: (request, signal) => viewPage(request, { previewUrl: () => aiPreviewUrl(broadcast, chatRootFor(sessionId())) }, signal),
     backgroundCommands: chatCommands,
     recordUndo: (path, before, after, encoding) => undo()?.record(path, before, after, encoding),
     onFilesChanged: (paths) => {
       announceProjectFiles(paths);
+/** The project folder a chat works in, when it has one of its own. */
+function chatRootFor(sessionId: string | null): string | null {
+  return sessionId === null ? null : threads.get(sessionId)?.root ?? null;
+}
+
       const root = currentWorkspace()?.root;
       if (root) for (const path of paths) void collabFileChanged(join(root, path));
     },
@@ -2107,7 +2117,7 @@ async function ensureChatAgent(thread: ChatThread, providerId: string, model: st
     ...editorContextLines(thread.editorContext),
     // In a live room, every member's assistant works from the same picture of it.
     ...(liveRoomContext() === "" ? [] : [liveRoomContext()]),
-    ...(thread.root === null ? [] : [describePreviewForAi()]),
+    ...(thread.root === null ? [] : [describePreviewForAi(thread.root)]),
     describeBackgroundCommands(),
     // Session-start hook output: said once with the first message, like Claude Code's own.
     thread.startContext ?? null,
@@ -2417,6 +2427,34 @@ async function sendMessage(
   if (sessionId !== undefined) {
     // The chat on screen may not be saved yet (a new chat's first turn): it is `session` then.
     const named = threads.get(sessionId)?.session ?? (shown()?.id === sessionId ? shown() : null) ?? (await aiSessions()).find((one) => one.id === sessionId) ?? null;
+/**
+ * Gravity's card for this message (gravityAds.ts), asked for as the message goes to the model and
+ * never waited on: the chat hears `gravity-ad` with `pending` now and with the card (or null)
+ * when it comes, and shows it once the reply has finished. Only for a message a person sent, in a
+ * chat that is not a side chat - never for "continue" or a hook's nudge.
+ */
+function startGravityAd(chat: ChatSession, text: string): void {
+  if (text === CONTINUE_PROMPT || chat.side === true) return;
+  const settings = currentSettings();
+  const enabled = settings["adcode.ads.chatSponsored"] === true && settings["adcode.ads.enabled"] !== false && settings["adcode.ads.frequency"] !== "off";
+  if (!enabled) return;
+  const previousReply = [...chat.messages].reverse().find((message) => message.role === "assistant")?.text ?? null;
+  chatEvents.push({ kind: "gravity-ad", pending: true, sessionId: chat.id } as unknown as AgentEvent);
+  void requestGravityAd({
+    apiBaseUrl,
+    token: async () => {
+      const result = await createBackendTokens({ http: new FetchHttpTransport([]), clock: new SystemClock(), store: new DiskFileStore(join(app.getPath("userData"), "ads")) }).getToken().catch(() => null);
+      return result !== null && result.ok ? result.value : null;
+    },
+    fetch,
+    enabled: () => true,
+    surface: process.env["ADCODE_PLATFORM"] === "web" ? "web" : "desktop",
+    os: gravityOs(process.platform),
+  }, chat.id, previousReply, text).then((ad) => {
+    chatEvents.push({ kind: "gravity-ad", ad, sessionId: chat.id } as unknown as AgentEvent);
+  });
+}
+
     if (named === null) throw new Error("That conversation is no longer here.");
     chat = named;
   } else {
@@ -2461,15 +2499,30 @@ async function sendMessage(
     for (;;) {
       outcome = await runTurn(thread, prompt, files, editor);
       if (outcome.kind === "done") {
+  // Beside the model call, never in front of it (gravityAds.ts).
+  startGravityAd(chat, text);
         // A stop hook that exits 2 sends the agent back to work with its reason - a few
         // times at most, so a check that can never pass cannot keep a chat busy for ever.
-        if (!outcome.ok || thread.stopRequested || stopHookRounds >= STOP_HOOK_ROUNDS) break;
-        const reason = await agentStopHooks(thread.root, { sessionId: chat.id, again: stopHookRounds > 0, lastMessage: outcome.answer ?? "" }, thread.hookAbort.signal)
+        if (!outcome.ok || thread.stopRequested) break;
+        const reason = stopHookRounds >= STOP_HOOK_ROUNDS ? null : await agentStopHooks(thread.root, { sessionId: chat.id, again: stopHookRounds > 0, lastMessage: outcome.answer ?? "" }, thread.hookAbort.signal)
           .catch((error: unknown) => {
             recordDebug("warn", "ai:hooks", `Stop hooks failed: ${error instanceof Error ? error.message : String(error)}`);
+  let stallNudges = 0;
             return null;
           });
-        if (reason === null || thread.stopRequested) break;
+        if (thread.stopRequested) break;
+        if (reason === null) {
+          // The turn ended on a promise ("I'll wait for the exploration to complete") with nothing
+          // running and nothing asked of the person: carry it on, as they would have had to.
+          // Never in a side chat, which answers and stops by design.
+          if (thread.session.side === true || stallNudges >= STALL_NUDGES || !endedOnPromise(outcome.answer ?? "")) break;
+          stallNudges += 1;
+          recordDebug("info", "ai", "The turn ended on a promise of more work - continuing it");
+          chatEvents.push({ kind: "status", text: "The agent said it would carry on but ended its turn - asking it to continue.", sessionId: chat.id } as unknown as AgentEvent);
+          prompt = CONTINUE_PROMPT;
+          files = [];
+          continue;
+        }
         stopHookRounds += 1;
         recordDebug("info", "ai:hooks", "A stop hook sent the agent back to work");
         prompt = `A stop hook in .adcode/settings.json did not let you finish yet. It said:\n${reason}\nFix what it reports, check it, then finish.`;

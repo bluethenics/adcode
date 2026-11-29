@@ -11,7 +11,7 @@
  * removed on completion so no compositor layer stays pinned for the session.
  */
 import type { PartnerToast, SponsoredToast } from "../../shared/api.ts";
-import { sponsoredReplyFrame } from "../ai/sponsoredReply.ts";
+import { adFloor, sponsoredReplyFrame } from "../ai/sponsoredReply.ts";
 import { reveal } from "../motion.ts";
 import { ICON, createIcon, iconButton } from "../workbench/icons.ts";
 
@@ -201,6 +201,7 @@ export function createNotificationCentre(host: HTMLElement): NotificationCentre 
 
     const { element, clearTimer, partner } = live;
     live = null;
+    adFloor.toast = false;
     clearTimer();
 
     element.style.willChange = "transform, opacity";
@@ -349,8 +350,8 @@ export function createNotificationCentre(host: HTMLElement): NotificationCentre 
 
     showSponsored(toast: SponsoredToast): void {
       // One sponsored toast at a time. Replacing a live one would cost the user the
-      // impression they were part way through earning.
-      if (live !== null) return;
+      // impression they were part way through earning. None while Gravity's card is on screen.
+      if (live !== null || adFloor.gravity) return;
 
       const card = document.createElement("article");
       card.className = "toast toast-sponsored";
@@ -466,12 +467,14 @@ export function createNotificationCentre(host: HTMLElement): NotificationCentre 
 
       arm();
       live = { element: card, creativeId: toast.creativeId, clearTimer };
+      adFloor.toast = true;
     },
 
     showPartner(toast: PartnerToast): void {
       const answer = (outcome: "shown" | "empty"): void => window.adcode.ads.partnerResult(toast.id, outcome);
       // One sponsored card at a time; a busy slot is an empty answer, and the slot goes back.
-      if (live !== null) { answer("empty"); return; }
+      // Nor beside Gravity's card, which may not share the screen with another ad.
+      if (live !== null || adFloor.gravity) { answer("empty"); return; }
 
       const card = document.createElement("article");
       card.className = "toast toast-partner";
@@ -504,6 +507,7 @@ export function createNotificationCentre(host: HTMLElement): NotificationCentre 
         answer(outcome);
         if (outcome === "empty") {
           live = null;
+          adFloor.toast = false;
           card.remove();
           return;
         }
@@ -536,6 +540,7 @@ export function createNotificationCentre(host: HTMLElement): NotificationCentre 
       card.append(close, content);
 
       live = { element: card, creativeId: toast.id, clearTimer: () => { clearTimer(); window.clearTimeout(giveUp); }, partner: true };
+      adFloor.toast = true;
       // In the layer but still off-screen (`entering`), so the frame loads before it shows.
       host.append(card);
     },

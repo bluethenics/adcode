@@ -29,7 +29,7 @@ import { createAgentViewCard, createPlanCard, planStepsFrom, type AgentViewCard,
 import { createChatLiveRoom } from "../liveAgents/chatLiveRoom.ts";
 import { createTaskDetailsDialog } from "./taskDetailsDialog.ts";
 import { createTasksPopupDialog } from "./tasksPopupDialog.ts";
-import { SPONSORED_SETTING, SPONSOR_ROTATE_MS, createSponsorAsks, createSponsorStrip, type SponsoredExchange } from "./sponsoredReply.ts";
+import { SPONSORED_SETTING, SPONSOR_ROTATE_MS, adFloor, createSponsorAsks, createSponsorStrip, gravityCards, type SponsoredExchange } from "./sponsoredReply.ts";
 import { exportConversationText } from "./chatExport.ts";
 import { DONE_SOUND_SETTING, playDoneSound, shouldChime } from "./doneSound.ts";
 import { createDotField } from "../onboarding/dotField.ts";
@@ -407,6 +407,8 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
       layout: "banner",
     };
   };
+  /** Gravity's card for each conversation's latest message, asked for by main beside the model call. */
+  const gravity = gravityCards();
   const sponsorOnScreen = (): boolean => document.visibilityState === "visible" && sponsorStrip.element.parentElement?.offsetParent !== null && sponsorStrip.element.isConnected;
   const readSponsored = (): void => {
     void window.adcode.settings.read().then((values) => {
@@ -5776,6 +5778,14 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     }
     // Another chat's work: History shows it working, and opening that chat shows all of it.
     if (!eventIsShown(eventSession)) return;
+    // Gravity's card for a message (main/gravityAds.ts): kept until the reply finishes. Not a
+    // turn event - it must not start a turn or touch the transcript.
+    if (event.kind === "gravity-ad") {
+      if (eventSession === null || replaying) return;
+      if (event["pending"] === true) gravity.asked(eventSession);
+      else gravity.settle(eventSession, typeof event["ad"] === "object" && event["ad"] !== null && !Array.isArray(event["ad"]) ? event["ad"] as Record<string, unknown> : null);
+      return;
+    }
     if (!replaying && replayingFor !== null && eventSession === replayingFor) return;
     if (event.kind === "included-request") {
       includedFeedbackRequest = typeof event["requestId"] === "string" ? event["requestId"] : null;
@@ -6099,8 +6109,24 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
         if (finished && !replaying && sponsoredReplies) {
           const response = messageSources.get(finished) ?? "";
           if (lastUserPrompt.trim() !== "" && response.trim() !== "") sponsorExchange = { request: lastUserPrompt, response };
-          const next = nextSponsorExchange(eventSession ?? activeSessionId ?? launchSponsorSession);
-          if (next !== null) sponsorStrip.show(next);
+          const session = eventSession ?? activeSessionId ?? launchSponsorSession;
+          const exchange = sponsorExchange;
+          // Gravity's card first, when one came for this message: it was asked for beside the model
+          // call, so it is usually here already. It takes the slot, and no other partner is asked
+          // about this exchange. Without one - or beside a sponsored notification, which Gravity's
+          // card may not share the screen with - the partners are asked as before.
+          void gravity.take(session).then((ad) => {
+            if (!sponsoredReplies) return;
+            if (ad !== null && exchange !== null && !adFloor.toast) {
+              const turn = sponsorAsks.claim(session, exchange);
+              if (turn !== null) {
+                sponsorStrip.show({ ...exchange, sessionId: session, theme: document.documentElement.dataset["theme"] === "light" ? "light" : "dark", turn, layout: "banner", gravityAd: ad });
+                return;
+              }
+            }
+            const next = nextSponsorExchange(session);
+            if (next !== null) sponsorStrip.show(next);
+          });
         }
         void refreshHistory();
         // /goal: a turn that made progress is followed by the next one, unless the person queued theirs.

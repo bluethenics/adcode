@@ -45,7 +45,7 @@ import { installApplicationMenu } from "./menu.ts";
 import { loadKeybindings } from "./keybindings.ts";
 import { disposeAllTerminals } from "./terminal.ts";
 import { shutdownAllServers } from "./lsp.ts";
-import { stopPreview } from "./preview.ts";
+import { stopAllPreviews } from "./preview.ts";
 import { closeAgentBrowserWithLastWindow, hardenAgentBrowser, isAgentBrowserContents } from "./agentBrowser.ts";
 import { allowLiveBrowserWebview, hardenLiveBrowser, isLiveBrowserContents } from "./liveBrowser.ts";
 import { aiStopToolProcesses, bridgeToolDefinitions, bridgeToolRunner, flushCliSessions, refreshModelLists, stopLiveClis } from "./ai.ts";
@@ -480,7 +480,8 @@ app.on("before-quit", () => {
   // nobody says otherwise: an orphaned rust-analyzer keeps a core busy indexing a
   // workspace nobody has open, and an orphaned dev server keeps its port until reboot.
   void shutdownAllServers();
-  void stopPreview();
+  // Every project's preview, not only the one in focus.
+  void stopAllPreviews();
   // Dev servers and watchers the assistant started in the background, and its browser.
   aiStopToolProcesses();
 });

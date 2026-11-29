@@ -25,6 +25,7 @@ import {
   detectPreviewProject,
   previewLog,
   previewStatus,
+  runningPreviews,
   startPreview,
   stopPreview,
 } from "./preview.ts";
@@ -204,6 +205,7 @@ import {
   currentGroup,
   groupHasWindows,
   groupOfWindow,
+  groupShowing,
   MAIN_GROUP,
   openWorkspaceRoots,
   pickFolder,
@@ -311,11 +313,12 @@ function applyLanguageSettings(values: Record<string, unknown>): void {
 
 const previewEvents = {
   onStatus: (status: PreviewStatus) => broadcastPreview(status),
-  onOutput: (chunk: string) => {
+  onOutput: (chunk: string, root: string) => {
     const text = stripAnsi(chunk);
     // Both surfaces, deliberately. The preview drawer shows this while you are looking at
-    // the preview; the Output panel keeps it so it can still be read afterwards.
-    broadcast(CHANNELS.previewOutput, text);
+    // the preview; the Output panel keeps it so it can still be read afterwards. The folder
+    // goes with it, so a window shows only its own project's output (preview.ts).
+    broadcast(CHANNELS.previewOutput, text, root);
     appendOutput("dev-server", text);
   },
 };
@@ -371,6 +374,12 @@ export function registerIpc(
   // running: only a project that no window shows any more stops them.
   onWorkspaceRootChanged((_root, change) => {
     if (change.previous !== null && !openWorkspaceRoots().includes(change.previous)) aiStopToolProcesses();
+  });
+  // The same for the preview: each project has its own, and it stops only when no window shows
+  // that project any more - never because another window opened something else.
+  onWorkspaceRootChanged((_root, change) => {
+    const previous = change.previous;
+    if (previous !== null && groupShowing(previous) === null) void stopPreview(previous).then(broadcastPreview, () => undefined);
   });
 
   /*
@@ -477,6 +486,7 @@ export function registerIpc(
   );
 
   ipcMain.handle(CHANNELS.workspaceClose, async (event) => {
+    const closing = currentWorkspace()?.root ?? null;
     setWorkspaceRoot(null);
     tellOtherWindowsInGroup(event.sender, CHANNELS.workspaceChanged, null);
     // The quick-open index and the git handle were both bound to the old root. The
@@ -486,7 +496,8 @@ export function registerIpc(
     // So was the preview. Left running it would keep serving a folder the user has closed,
     // over a URL that is still live in whatever browser tab they opened it in - and in
     // project mode it would leave a dev server holding a port for the rest of the session.
-    broadcastPreview(await stopPreview());
+    // Only this folder's, and only when no other window still shows it.
+    if (closing !== null && groupShowing(closing) === null) broadcastPreview(await stopPreview(closing));
   });
 
   ipcMain.handle(CHANNELS.sessionRestore, async () => {
@@ -926,7 +937,8 @@ export function registerIpc(
   });
 
   ipcMain.handle(CHANNELS.previewStop, async () => {
-    const status = await stopPreview();
+    // This window's project only: another window's preview keeps running.
+    const status = await stopPreview(currentWorkspace()?.root ?? null);
     broadcastPreview(status);
     return status;
   });
@@ -951,7 +963,7 @@ export function registerIpc(
     if (typeof probe === "string") throw new Error(probe);
     return target.surface === "browser"
       ? annotateLiveTab(event.sender, target.tab, probe)
-      : annotatePreviewFrame(event.sender, previewStatus().url, probe);
+      : annotatePreviewFrame(event.sender, previewStatus(currentWorkspace()?.root ?? null).url, probe);
   });
   ipcMain.handle(CHANNELS.browserAnnotateCapture, (event, rawTarget: unknown) => {
     const target = parseAnnotateTarget(rawTarget);
@@ -965,7 +977,11 @@ export function registerIpc(
     const request = parseViewPageInput(input as Record<string, unknown>);
     if (typeof request === "string") throw new Error(request);
     const result = await viewPage(request, { previewUrl: async () => {
-      const status = await startPreview(currentWorkspace()?.root ?? null, undefined, previewEvents);
+      // This project's preview as it is, when it is serving; started only when it is not.
+      const root = currentWorkspace()?.root ?? null;
+      const running = previewStatus(root);
+      if (running.running && running.url !== null) return running.url;
+      const status = await startPreview(root, undefined, previewEvents);
       broadcastPreview(status);
       if (status.url === null) throw new Error(status.error ?? "The project preview is not ready");
       return status.url;
@@ -974,8 +990,8 @@ export function registerIpc(
     if (view === null || result.isError) throw new Error(result.content);
     return view;
   });
-  ipcMain.handle(CHANNELS.previewStatus, () => previewStatus());
-  ipcMain.handle(CHANNELS.previewLog, () => previewLog());
+  ipcMain.handle(CHANNELS.previewStatus, () => previewStatus(currentWorkspace()?.root ?? null));
+  ipcMain.handle(CHANNELS.previewLog, () => previewLog(currentWorkspace()?.root ?? null));
 
   ipcMain.handle(CHANNELS.previewDetect, () =>
     detectPreviewProject(currentWorkspace()?.root ?? null),
@@ -988,7 +1004,7 @@ export function registerIpc(
    * this process just bound anyway.
    */
   ipcMain.handle(CHANNELS.previewOpenExternal, async () => {
-    const { url } = previewStatus();
+    const { url } = previewStatus(currentWorkspace()?.root ?? null);
     if (url === null || !isLoopback(url)) return;
 
     await shell.openExternal(url);
@@ -1003,12 +1019,12 @@ export function registerIpc(
    */
   const ownedPorts = (): Map<number, string> => {
     const owned = new Map<number, string>();
-    const { url, running, mode } = previewStatus();
-    if (running && url !== null) {
+    // Every project's preview, each named by its folder, so two dev servers are told apart.
+    for (const { url, running, mode, root } of runningPreviews()) {
+      if (!running || url === null) continue;
       const port = Number(new URL(url).port);
-      if (Number.isInteger(port) && port > 0) {
-        owned.set(port, mode === "project" ? "Dev Server" : "Live Server");
-      }
+      const folder = root === null ? "" : ` (${basename(root)})`;
+      if (Number.isInteger(port) && port > 0) owned.set(port, `${mode === "project" ? "Dev Server" : "Live Server"}${folder}`);
     }
     return owned;
   };

@@ -97,6 +97,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.117.1",
+    "@gravity-ai/api": "1.5.0",
     "@modelcontextprotocol/sdk": "^1.30.1",
     "@supabase/supabase-js": "^2.112.3",
     "@xterm/addon-web-links": "^0.12.0",

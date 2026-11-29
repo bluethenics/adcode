@@ -54,6 +54,8 @@ export const handleApiRequest = createFetchHandler({
   mailing: mailingStore,
   adminConsole: { console: adminConsoleStore, sendTest: sendCampaignTest },
   mailingWebhookSecret: () => process.env["RESEND_WEBHOOK_SECRET"],
+  // Gravity's server key (`wrangler secret put GRAVITY_API_KEY`). Never sent to any client.
+  gravity: { apiKey: () => process.env["GRAVITY_API_KEY"] },
   reportReplyMailer: sendReportReplyEmail,
   statusAlerts: statusAlertStore,
   statusConfirmationMailer: sendStatusConfirmationEmail,

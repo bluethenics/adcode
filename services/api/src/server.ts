@@ -22,6 +22,7 @@ import { readAdNetworkArtwork } from "./adNetworkArtwork.ts";
 import { relayImprezia } from "./impreziaProxy.ts";
 import { MANUAL_PAUSE_REASON, UNVERIFIED_CARD_MESSAGE, parseAdSafety, parseHoldRelease, readAdSafety } from "./adSafety.ts";
 import { sponsoredNetworks } from "./sponsoredNetworks.ts";
+import { GRAVITY_REQUESTS_PER_MINUTE, parseGravityAdInput, requestGravityAds, type GravityDeps } from "./gravityAds.ts";
 import { checkClaim, createMemoryAdIntegrityStore, parseConversationId, withoutPausedNetworks } from "./adIntegrity.ts";
 import { creditNetworkImpression, parseNetworkImpression, sponsoredCardRate, withNetworkImpressions } from "./networkImpressions.ts";
 import { earningsHeld, isHeld, reviewAccount } from "./earningReview.ts";
@@ -321,6 +322,8 @@ export interface ApiOptions {
   payments?: PaymentProvider;
   webhookSecret?: string;
   siteOrigin?: string;
+  /** Gravity sponsored answers (gravityAds.ts). Absent, or no key: every ad request is answered "no ad". */
+  gravity?: Pick<GravityDeps, "apiKey" | "getAds">;
 }
 
 /** What both transports below are: a request in, a response written. */
@@ -1059,6 +1062,30 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       }
       await options.mailing.touch(auth.uid, clock.now());
       send(res, 200, await options.mailing.preferences(auth.uid), { ...cors, "cache-control": "no-store" });
+      return;
+    }
+    /*
+     * Gravity's card under an AI reply (gravityAds.ts). The editor asks the moment it sends a
+     * message to the model, and never waits on this before the answer streams. Signed in only,
+     * and paced per account, so nobody else can spend the key.
+     */
+    if (path === "/v1/gravity/ads" && req.method === "POST") {
+      const raw = await jsonBodyOr400();
+      if (raw === undefined) return;
+      const input = parseGravityAdInput(raw);
+      if (input === null) { send(res, 400, { error: "invalid-ad-request" }, cors); return; }
+      if ((await store.bumpRequestCount(`gravity:${auth.uid}`, windowStartFor(clock.now(), 60_000))) > GRAVITY_REQUESTS_PER_MINUTE) {
+        send(res, 429, { error: "rate-limited" }, cors);
+        return;
+      }
+      const outcome = await requestGravityAds({
+        apiKey: options.gravity?.apiKey ?? (() => undefined),
+        ...(options.gravity?.getAds === undefined ? {} : { getAds: options.gravity.getAds }),
+        hashUid: async (uid) => createHash("sha256").update("gravity-user:" + uid).digest("hex").slice(0, 32),
+      }, input, { uid: auth.uid, ip: firstHeader(req.headers["cf-connecting-ip"]), userAgent: firstHeader(req.headers["user-agent"]) });
+      // One line per request, its shape only, readable with `wrangler tail`.
+      console.log(`[gravity] ${JSON.stringify({ surface: input.surface, status: outcome.status, ads: outcome.ads.length })}`);
+      send(res, 200, { ads: outcome.ads }, { ...cors, "cache-control": "no-store" });
       return;
     }
     if (path === "/v1/me" && req.method === "GET") {

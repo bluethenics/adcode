@@ -178,7 +178,7 @@ export const SETTINGS_SCHEMA: readonly Setting[] = [
     "adcode.ads.chatSponsored",
     "ads",
     "Sponsored cards under AI replies",
-    "On unless you turn it off. A box above the message box shows a sponsored card from Zeekend, ADCode's ad partner, and a fresh one every 30 seconds while the chat is on screen. Sponsored messages must be on too, and Frequency must not be Off. Your latest message and the assistant's reply are sent to Zeekend to choose relevant cards. Nothing else from your project is sent.",
+    "On unless you turn it off. A box above the message box shows a sponsored card from Zeekend, ADCode's ad partner, and a fresh one every 30 seconds while the chat is on screen. Sponsored messages must be on too, and Frequency must not be Off. Your latest message and the assistant's reply are sent to one ad partner (Zeekend, Imprezia or Gravity) to choose a relevant card. Nothing else from your project is sent.",
     true,
     true,
   ),

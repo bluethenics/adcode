@@ -74,6 +74,8 @@ export interface PreviewPane {
   toggle(): Promise<void>;
   isOpen(): boolean;
   reload(): void;
+  /** Start this project's preview again with the same engine: after a crash, or a server that printed no address. */
+  restart(): Promise<void>;
   /** Restart under the other engine. Ignored when no dev script was detected. */
   switchMode(): Promise<void>;
   /** Fill the window, or go back to the size it had. */
@@ -116,6 +118,16 @@ const LOG_LIMIT = 40_000;
 const MAXIMISE = "M3 3h10v10H3z";
 const RESTORE = "M5 3h8v8M3 5h8v8H3z";
 const EDGES: readonly ResizeEdge[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
+
+/** One spelling for a project folder: no trailing slash, forward slashes, one case. */
+export function projectKey(root: string): string {
+  return root.replace(/[\\/]+$/, "").replace(/\\/g, "/").toLowerCase();
+}
+
+/** The folder's own name, as written, for the title. */
+export function folderName(root: string): string {
+  return root.replace(/[\\/]+$/, "").split(/[\\/]/).at(-1) ?? root;
+}
 
 function storageKey(workspace: string | null, part: string): string {
   return `adcode.preview.${part}.${workspace ?? "no-workspace"}`;
@@ -160,6 +172,18 @@ export function createPreviewPane(deps: PreviewPaneDeps): PreviewPane {
   address.textContent = "Not running";
 
   /*
+   * Restart, beside the error it fixes (2026-11-30). A dev server that crashed on a syntax
+   * error, or started without printing an address, used to need the preview closed and opened
+   * again; now the fix is one click, in the place the problem is shown. Hidden while it works.
+   */
+  const restartButton = document.createElement("button");
+  restartButton.type = "button";
+  restartButton.className = "preview-restart";
+  restartButton.textContent = "Restart";
+  restartButton.title = "Start this project's preview again";
+  restartButton.hidden = true;
+
+  /*
    * The address bar, once there is an address. Typing a path - /about.html, #pricing - and
    * pressing Enter opens that page; without it the only way to a second page was a link on
    * the first. The span above keeps saying "Starting…" and errors.
@@ -184,6 +208,7 @@ export function createPreviewPane(deps: PreviewPaneDeps): PreviewPane {
   bar.append(
     engine,
     address,
+    restartButton,
     pageField,
     deviceButton,
     inspectButton,
@@ -353,6 +378,7 @@ export function createPreviewPane(deps: PreviewPaneDeps): PreviewPane {
   function apply(status: PreviewStatus): void {
     currentUrl = status.url;
     mode = status.mode;
+    restartButton.hidden = status.error === null;
 
     engine.hidden = projectLabel === null;
     engine.textContent = status.mode === "project" ? "Project" : "Files";
@@ -457,15 +483,30 @@ export function createPreviewPane(deps: PreviewPaneDeps): PreviewPane {
   });
   pageField.addEventListener("focus", () => pageField.select());
 
+  /**
+   * Whether a status or output line is this window's project's (2026-11-30). Every project has
+   * its own preview now, and every window hears every project's news; before this, a second
+   * window's preview starting or stopping redrew - or closed - this one. A message naming no
+   * folder comes from the web version, which has one project, or an older main: it is ours.
+   */
+  function isMine(root: string | null | undefined): boolean {
+    if (root === null || root === undefined) return true;
+    return workspace !== null && projectKey(root) === projectKey(workspace);
+  }
+
   // The preview can change without the renderer asking: a dev server announces its address
   // a minute after starting, crashes on a syntax error, or is stopped because the folder
   // was closed. A bar that only updated on click would be wrong most of the time.
   window.adcode.preview.onChange((status) => {
+    if (!isMine(status.root)) return;
     apply(status);
-    if (!status.running && open && !status.starting) void api.close();
+    // Hidden, not stopped: closing the pane here would stop the server, and the status just
+    // said it has stopped. An error stays on screen with its output instead.
+    if (!status.running && open && !status.starting && status.error === null) hidePane();
   });
 
-  window.adcode.preview.onOutput((chunk) => {
+  window.adcode.preview.onOutput((chunk, root) => {
+    if (!isMine(root)) return;
     output.textContent = `${output.textContent ?? ""}${chunk}`.slice(-LOG_LIMIT);
     output.scrollTop = output.scrollHeight;
   });
@@ -589,6 +630,16 @@ export function createPreviewPane(deps: PreviewPaneDeps): PreviewPane {
   externalButton.addEventListener("click", () => void window.adcode.preview.openExternal());
   closeButton.addEventListener("click", () => void api.close());
   engine.addEventListener("click", () => void api.switchMode());
+  restartButton.addEventListener("click", () => void api.restart());
+
+  /** Out of sight without touching the server: it already stopped, or it belongs to another folder. */
+  function hidePane(): void {
+    annotator.stop();
+    open = false;
+    pane.hidden = true;
+    frame.removeAttribute("src");
+    pageUrl = null;
+  }
 
   async function start(requested?: PreviewMode): Promise<boolean> {
     try {
@@ -669,6 +720,19 @@ export function createPreviewPane(deps: PreviewPaneDeps): PreviewPane {
       if (target !== null) goTo(target);
     },
 
+    async restart(): Promise<void> {
+      if (workspace === null) return;
+      output.textContent = "";
+      frame.removeAttribute("src");
+      restartButton.hidden = true;
+      // The same engine as before: a restart is not a switch.
+      if (!(await start(mode))) return;
+      open = true;
+      pane.hidden = false;
+      dock.activate();
+      applyPlacement();
+    },
+
     async switchMode(): Promise<void> {
       if (projectLabel === null) {
         deps.notify("No dev script in this folder, so there is only one way to preview it.");
@@ -726,7 +790,23 @@ export function createPreviewPane(deps: PreviewPaneDeps): PreviewPane {
     toggleAnnotate: () => annotator.toggle(),
 
     setWorkspace(root: string | null): void {
+      const previous = workspace;
       workspace = root;
+      // Another folder in this window: its own preview, or none. The last folder's keeps
+      // running for any other window showing it, and main stops it when no window does.
+      if (open && (previous === null || root === null || projectKey(previous) !== projectKey(root))) {
+        hidePane();
+        output.textContent = "";
+        if (root !== null) {
+          void window.adcode.preview.status().then((status) => {
+            if (!isMine(status.root) || !(status.running || status.starting)) return;
+            open = true;
+            pane.hidden = false;
+            apply(status);
+            applyPlacement();
+          }, () => undefined);
+        }
+      }
 
       // Whatever this folder last used. A remembered geometry is clamped by `applyGeometry`
       // on the way in, never trusted as written - see `floatingLayout.ts` for why.
@@ -749,7 +829,8 @@ export function createPreviewPane(deps: PreviewPaneDeps): PreviewPane {
     },
   };
 
-  const dock = registerWorkspacePanel(pane, bar, () => "Preview", () => void api.close());
+  // The project's name in the title, so two windows' previews are never mistaken for each other.
+  const dock = registerWorkspacePanel(pane, bar, () => (workspace === null ? "Preview" : `Preview - ${folderName(workspace)}`), () => void api.close());
   applyPlacementChrome();
 
   return api;

@@ -13,7 +13,7 @@
  * One process serves a chat's every turn, as T3 Code runs them: only the first turn waits for
  * the agent to start. Pure apart from the injected `CliLiveSpawn`, so every rule is tested.
  */
-import { HEARTBEAT_MS, LIVE_IDLE_MS, LIVE_MAX, SIGNED_OUT, cliEffort, cliPrompt, cliProviderId, conversationKey, dropLive, outsideTool, permissionOutcome, permissionWaiting, unfinishedRunNote, withHeartbeat, type CliEvent, type CliLiveEntry, type CliLiveProcess, type CliMcpServer, type CliModelInfo, type CliPermissionAnswer, type CliPermissionAsk, type CliProviderOptions, isSafeCliToken } from "./cliAgents.ts";
+import { HEARTBEAT_MS, LIVE_IDLE_MS, LIVE_MAX, SIGNED_OUT, cliEffort, cliPicturesFor, cliPrompt, cliProviderId, conversationKey, dropLive, outsideTool, permissionOutcome, permissionWaiting, unfinishedRunNote, withHeartbeat, type CliEvent, type CliLiveEntry, type CliLiveProcess, type CliMcpServer, type CliModelInfo, type CliPermissionAnswer, type CliPermissionAsk, type CliProviderOptions, isSafeCliToken } from "./cliAgents.ts";
 import type { OutsideToolKind, Provider, ProviderEvent, ProviderRequest } from "./types.ts";
 
 export const ACP_PROTOCOL_VERSION = 1;
@@ -475,7 +475,9 @@ export function createAcpProvider(options: CliProviderOptions): Provider {
         signal.addEventListener("abort", stop, { once: true });
         let result: unknown = null;
         let failure: unknown = null;
-        const prompt = connection.request("session/prompt", { sessionId, prompt: [{ type: "text", text: cliPrompt(request, continued) }] })
+        // Pictures are saved in the project and named in the prompt: every ACP agent can open a file.
+        const pictures = await cliPicturesFor(request, cwd, options.savePictures);
+        const prompt = connection.request("session/prompt", { sessionId, prompt: [{ type: "text", text: cliPrompt(request, continued, pictures) }] })
           .then((value) => { result = value; }, (error: unknown) => { failure = error; })
           // A cancelled prompt that comes back leaves the agent ready for the next message.
           .finally(() => { promptDone = true; if (cancelled) kept.busy = false; queue.push({ kind: "end" }); });

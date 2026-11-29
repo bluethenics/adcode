@@ -87,7 +87,7 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
   "ads.networks": {
     added: "2026-10-25",
     actions: [command("ads.openNetworks", "Open ad network settings")],
-    keywords: ["ad networks", "provider api key", "imprezia", "zeekend", "traffic split", "network mix", "divide ad traffic", "share of slots", "beehiiv", "click payout", "view payout", "advertising inventory"],
+    keywords: ["ad networks", "provider api key", "imprezia", "zeekend", "gravity", "gravity api key", "gravity placement", "traffic split", "network mix", "divide ad traffic", "share of slots", "beehiiv", "click payout", "view payout", "advertising inventory"],
   },
   "workbench.modes": {
     actions: [command("workspace.vibe", "Vibe"), command("workspace.code", "Code"), command("workspace.project", "Project"), command("workspace.tasks", "AI tasks"), command("workspace.preview", "Preview")],
@@ -304,12 +304,13 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
     actions: [
       command("preview.toggle", "Open"),
       command("preview.reload", "Reload"),
+      command("preview.restart", "Restart its server"),
       command("preview.maximise", "Maximise or restore"),
       command("preview.switchMode", "Switch project or files"),
       command("preview.device", "Another screen size"),
       command("preview.inspect", "Inspect element size and spacing"),
     ],
-    keywords: ["browser", "website", "screen size", "responsive", "inspect element", "box model", "padding margin", "width height"],
+    keywords: ["browser", "website", "screen size", "responsive", "inspect element", "box model", "padding margin", "width height", "two projects", "multiple projects preview", "preview broken", "restart dev server", "port in use", "preview per project"],
   },
   "workbench.collab": {
     // Starting or joining a session is paused (docs/ui-restoration-2026-11-02.md); one already
@@ -604,7 +605,7 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
   },
   "adcode.ads.chatSponsored": {
     added: "2026-10-28",
-    keywords: ["imprezia", "zeekend", "ads in chat", "sponsored reply", "ad box above chat", "ad under answer", "chat ads", "phone ads", "send my prompt to advertisers", "ad partner", "which ad partner", "turn off chat ads"],
+    keywords: ["imprezia", "zeekend", "gravity", "gravity ads", "ads in chat", "sponsored reply", "ad box above chat", "ad under answer", "chat ads", "phone ads", "send my prompt to advertisers", "ad partner", "which ad partner", "turn off chat ads"],
   },
   "ai.toolBridge": {
     added: "2026-11-11",

@@ -58,6 +58,15 @@ export async function startLiveServer(root: string | null): Promise<PreviewStatu
   return status;
 }
 
+/**
+ * The same shape as main/liveServer.ts's `createLiveServer`, which main/preview.ts makes one of
+ * per project (2026-11-30). The web version has one project open per tab, so every "instance"
+ * is this tab's single preview.
+ */
+export function createLiveServer(): { status(): PreviewStatus; start(root: string | null): Promise<PreviewStatus>; stop(): Promise<PreviewStatus> } {
+  return { status: liveServerStatus, start: startLiveServer, stop: stopLiveServer };
+}
+
 export async function stopLiveServer(): Promise<PreviewStatus> {
   if (reloadTimer !== null) clearTimeout(reloadTimer);
   reloadTimer = null;

@@ -6494,6 +6494,7 @@ function registerCommands(): void {
   );
   add("preview.toggle", "Toggle Live Preview", () => void previewPane.toggle());
   add("preview.reload", "Reload Live Preview", () => previewPane.reload());
+  add("preview.restart", "Restart Live Preview Server", () => void previewPane.restart());
   add("preview.maximise", "Maximise or Restore Live Preview", () =>
     previewPane.toggleMaximised(),
   );

@@ -327,56 +327,128 @@ const STOPPED: LiveServerStatus = {
   starting: false,
 };
 
-let server: Server | null = null;
-let watcher: ReturnType<typeof watchForReload> | null = null;
-let clients: ServerResponse[] = [];
-let status: LiveServerStatus = STOPPED;
-let reloadTimer: ReturnType<typeof setTimeout> | null = null;
-
-export function liveServerStatus(): LiveServerStatus {
-  return status;
+/** One project's file server: its port, its watcher and the pages listening for reloads (2026-11-30: one per project). */
+export interface LiveServer {
+  status(): LiveServerStatus;
+  start(root: string | null): Promise<LiveServerStatus>;
+  stop(): Promise<LiveServerStatus>;
 }
 
-function broadcastReload(): void {
-  if (reloadTimer !== null) clearTimeout(reloadTimer);
+/** A file server of its own, for one project. Each listens on its own free port. */
+export function createLiveServer(): LiveServer {
+  let server: Server | null = null;
+  let watcher: ReturnType<typeof watchForReload> | null = null;
+  let clients: ServerResponse[] = [];
+  let status: LiveServerStatus = STOPPED;
+  let reloadTimer: ReturnType<typeof setTimeout> | null = null;
 
-  reloadTimer = setTimeout(() => {
-    reloadTimer = null;
-    for (const client of clients) {
-      // A stream can end between the debounce firing and this line - a page navigating
-      // away is exactly that - and writing to an ended response throws.
-      if (!client.writableEnded) client.write("event: reload\ndata: 1\n\n");
-    }
-  }, RELOAD_DEBOUNCE_MS);
-}
-
-async function handle(root: string, request: IncomingMessage, response: ServerResponse): Promise<void> {
-  const url = request.url ?? "/";
-
-  if (url === RELOAD_PATH) {
-    response.writeHead(200, {
-      "content-type": "text/event-stream",
-      "cache-control": "no-cache",
-      connection: "keep-alive",
-    });
-    response.write(": connected\n\n");
-
-    clients.push(response);
-    request.on("close", () => {
-      clients = clients.filter((client) => client !== response);
-    });
-    return;
+  function broadcastReload(): void {
+    if (reloadTimer !== null) clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(() => {
+      reloadTimer = null;
+      for (const client of clients) {
+        // A stream can end between the debounce firing and this line - a page navigating
+        // away is exactly that - and writing to an ended response throws.
+        if (!client.writableEnded) client.write("event: reload\ndata: 1\n\n");
+      }
+    }, RELOAD_DEBOUNCE_MS);
   }
 
+  async function handle(root: string, request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const url = request.url ?? "/";
+    if (url === RELOAD_PATH) {
+      response.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive" });
+      response.write(": connected\n\n");
+      clients.push(response);
+      request.on("close", () => {
+        clients = clients.filter((client) => client !== response);
+      });
+      return;
+    }
+    await serveFile(root, url, response);
+  }
+
+  async function stop(): Promise<LiveServerStatus> {
+    if (reloadTimer !== null) {
+      clearTimeout(reloadTimer);
+      reloadTimer = null;
+    }
+    watcher?.close();
+    watcher = null;
+    for (const client of clients) client.end();
+    clients = [];
+    const running = server;
+    server = null;
+    status = STOPPED;
+    if (running === null) return status;
+    await new Promise<void>((done) => {
+      running.close(() => done());
+      // An open SSE stream keeps a socket alive, and `close` waits for every one of them.
+      // The streams are already ended above; this is the belt for the braces.
+      running.closeAllConnections?.();
+    });
+    return status;
+  }
+
+  async function start(root: string | null): Promise<LiveServerStatus> {
+    if (root === null) {
+      status = { ...STOPPED, error: "Open a folder first - there is nothing to serve yet." };
+      return status;
+    }
+    await stop();
+    return new Promise<LiveServerStatus>((settle) => {
+      const created = createServer((request, response) => {
+        void handle(root, request, response).catch(() => {
+          // A failed request must never take the server with it: the user is mid-edit, and
+          // a preview that dies on one bad path is worse than one that 500s on it.
+          if (!response.headersSent) response.writeHead(500);
+          response.end();
+        });
+      });
+      created.on("error", (error: NodeJS.ErrnoException) => {
+        server = null;
+        status = {
+          ...STOPPED,
+          root,
+          error: error.code === "EADDRINUSE" ? "That port is already in use." : `The preview server could not start: ${error.message}`,
+        };
+        settle(status);
+      });
+      // Port 0 asks the OS for a free one. A fixed port would collide with whatever else the
+      // user has running - including another project's preview - and look like ADCode being broken.
+      created.listen(0, "127.0.0.1", () => {
+        const address = created.address();
+        if (address === null || typeof address === "string") {
+          status = { ...STOPPED, root, error: "The preview server started but reported no address." };
+          settle(status);
+          return;
+        }
+        server = created;
+        /*
+         * Recursive watching is supported on Windows and macOS but not on Linux, where the flag
+         * is silently useless or throws depending on the kernel. Falling back to a shallow watch
+         * means a Linux user still gets reloads for files in the folder they opened, which is
+         * where a beginner's index.html lives, rather than getting an error about inotify.
+         */
+        watcher = watchForReload(root, () => broadcastReload());
+        status = { ...STOPPED, running: true, url: `http://127.0.0.1:${address.port}/`, root };
+        settle(status);
+      });
+    });
+  }
+
+  return { status: () => status, start, stop };
+}
+
+/** A file request: the page, its index, or a listing of the folder. */
+async function serveFile(root: string, url: string, response: ServerResponse): Promise<void> {
   const pathname = url.split("?")[0] ?? "/";
   const resolved = resolveRequestPath(root, pathname);
-
   if (resolved === null) {
     response.writeHead(403, { "content-type": "text/plain; charset=utf-8" });
     response.end("Outside the open folder.");
     return;
   }
-
   let info: Awaited<ReturnType<typeof stat>>;
   try {
     info = await stat(resolved);
@@ -385,10 +457,8 @@ async function handle(root: string, request: IncomingMessage, response: ServerRe
     response.end(`Not found: ${pathname}`);
     return;
   }
-
   if (info.isDirectory()) {
     const index = join(resolved, "index.html");
-
     try {
       await stat(index);
       await sendFile(index, response);
@@ -396,16 +466,11 @@ async function handle(root: string, request: IncomingMessage, response: ServerRe
     } catch {
       const names = await readdir(resolved);
       const body = directoryListing(pathname, names);
-
-      response.writeHead(200, {
-        "content-type": "text/html; charset=utf-8",
-        "cache-control": "no-store",
-      });
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
       response.end(body);
       return;
     }
   }
-
   await sendFile(resolved, response);
 }
 
@@ -426,94 +491,17 @@ async function sendFile(path: string, response: ServerResponse): Promise<void> {
   createReadStream(path).pipe(response);
 }
 
-function startWatching(root: string): void {
-  /*
-   * Recursive watching is supported on Windows and macOS but not on Linux, where the flag
-   * is silently useless or throws depending on the kernel. Falling back to a shallow watch
-   * means a Linux user still gets reloads for files in the folder they opened, which is
-   * where a beginner's index.html lives, rather than getting an error about inotify.
-   */
-  watcher = watchForReload(root, () => broadcastReload());
+/** The first project's file server, for callers that only ever had one. */
+const shared = createLiveServer();
+
+export function liveServerStatus(): LiveServerStatus {
+  return shared.status();
 }
 
-export async function startLiveServer(root: string | null): Promise<LiveServerStatus> {
-  if (root === null) {
-    status = { ...STOPPED, error: "Open a folder first - there is nothing to serve yet." };
-    return status;
-  }
-
-  await stopLiveServer();
-
-  return new Promise<LiveServerStatus>((settle) => {
-    const created = createServer((request, response) => {
-      void handle(root, request, response).catch(() => {
-        // A failed request must never take the server with it: the user is mid-edit, and
-        // a preview that dies on one bad path is worse than one that 500s on it.
-        if (!response.headersSent) response.writeHead(500);
-        response.end();
-      });
-    });
-
-    created.on("error", (error: NodeJS.ErrnoException) => {
-      server = null;
-      status = {
-        ...STOPPED,
-        error:
-          error.code === "EADDRINUSE"
-            ? "That port is already in use."
-            : `The preview server could not start: ${error.message}`,
-      };
-      settle(status);
-    });
-
-    // Port 0 asks the OS for a free one. A fixed port would collide with whatever else the
-    // user has running, and the failure would look like ADCode being broken.
-    created.listen(0, "127.0.0.1", () => {
-      const address = created.address();
-      if (address === null || typeof address === "string") {
-        status = { ...STOPPED, error: "The preview server started but reported no address." };
-        settle(status);
-        return;
-      }
-
-      server = created;
-      startWatching(root);
-
-      status = {
-        ...STOPPED,
-        running: true,
-        url: `http://127.0.0.1:${address.port}/`,
-        root,
-      };
-      settle(status);
-    });
-  });
+export function startLiveServer(root: string | null): Promise<LiveServerStatus> {
+  return shared.start(root);
 }
 
-export async function stopLiveServer(): Promise<LiveServerStatus> {
-  if (reloadTimer !== null) {
-    clearTimeout(reloadTimer);
-    reloadTimer = null;
-  }
-
-  watcher?.close();
-  watcher = null;
-
-  for (const client of clients) client.end();
-  clients = [];
-
-  const running = server;
-  server = null;
-  status = STOPPED;
-
-  if (running === null) return status;
-
-  await new Promise<void>((done) => {
-    running.close(() => done());
-    // An open SSE stream keeps a socket alive, and `close` waits for every one of them.
-    // The streams are already ended above; this is the belt for the braces.
-    running.closeAllConnections?.();
-  });
-
-  return status;
+export function stopLiveServer(): Promise<LiveServerStatus> {
+  return shared.stop();
 }

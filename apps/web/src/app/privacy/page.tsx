@@ -70,6 +70,14 @@ For a card under an AI reply, Imprezia also receives **your message and the assi
 
 Imprezia may pass what it receives to the advertisers and ad exchanges that bid to fill the card, under its own privacy policy. Its code does not run its advertising-identity sync on ADCode's card page, which has no consent banner, so no advertising ID is set there.
 
+**Gravity** (being tested from 29 November 2026; it receives nothing until our administrators set it up) can fill the same card. When you send a message, our server asks Gravity for a card at the same time as the assistant starts answering, and Gravity receives:
+
+- **your message and the assistant's previous reply** (the last two messages of the conversation; a reply can contain code, and that code is included);
+- **an identifier for the conversation and one for your account**, each a one-way code of ADCode's, never the conversation's own id or your account;
+- **the kind of device and its operating system** (for example a Windows desktop), and **your IP address and the app's user-agent string**, which our server passes on so Gravity can place the ad in your country and check it is shown to a person.
+
+While a Gravity card is on screen, no other sponsored card or notification is. Gravity's own code draws the card on ADCode's card page and counts its views and clicks. Gravity's requests go through our server, which adds ADCode's key and keeps no copy of the message or the reply.
+
 Nothing else from your project is sent: no other files, file paths, or project names. The card is a separate page from adcode.bluethenics.com, shown inside the editor (or the Phone link page) but walled off from it, so no partner or anyone it works with can reach your files or the rest of the editor. The partner's own code loads inside that card to count views and clicks. Imprezia's requests go through our server, which adds ADCode's key and keeps no copy of the message or the reply.
 
 Each partner card you are shown credits your ADCode earnings at a rate that can depend on the country your connection comes from (Earnings shows yours), up to a daily number of cards counted across all partners. To pay you, the app tells our server which card was shown (the partner's id for it) along with your anonymous account. Our server reads the country that request comes from, as Cloudflare reports it, only to choose the rate; the rate is recorded with the payment, the country is not.

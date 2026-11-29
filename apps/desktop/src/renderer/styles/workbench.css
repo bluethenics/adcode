@@ -1964,6 +1964,24 @@ body[data-resizing] iframe {
   color: var(--accent);
 }
 
+/* Beside the error it fixes; the same pill as the engine switch, in the error's colour. */
+.preview-restart {
+  flex: none;
+  padding: 1px 8px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.preview-restart:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .preview-url[data-tone="pending"] {
   font-family: var(--font-ui);
   color: var(--text-tertiary);

@@ -13,7 +13,7 @@
  * Pure: no Node, no Electron. The desktop injects `spawn`, so every parser here is tested against
  * the CLIs' real output captured as strings.
  */
-import type { Message, OutsideToolActivity, OutsideToolKind, Provider, ProviderEvent, ProviderRequest } from "./types.ts";
+import type { ImageBlock, Message, OutsideToolActivity, OutsideToolKind, Provider, ProviderEvent, ProviderRequest } from "./types.ts";
 import { effortFor } from "./effort.ts";
 
 export type CliAgentId =
@@ -252,9 +252,13 @@ export function cliLiveArgs(id: CliAgentId, options: Parameters<typeof cliArgs>[
   return [print!, "--input-format", "stream-json", "--include-partial-messages", ...rest.slice(0, verbose), ...asks, ...rest.slice(verbose)];
 }
 
-/** One user message on Claude Code's stream-json input. */
-export function claudeUserLine(prompt: string): string {
-  return JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "text", text: prompt }] } });
+/**
+ * One user message on Claude Code's stream-json input. Pictures go in as Anthropic image
+ * blocks, ahead of the words, exactly as Claude Code's own paste does.
+ */
+export function claudeUserLine(prompt: string, images: readonly ImageBlock[] = []): string {
+  const pictures = images.map((image) => ({ type: "image", source: { type: "base64", media_type: image.mediaType, data: image.data } }));
+  return JSON.stringify({ type: "user", message: { role: "user", content: [...pictures, { type: "text", text: prompt }] } });
 }
 
 /** The line that ends a turn on Claude Code's stream-json output. */
@@ -391,10 +395,10 @@ function messageText(message: Message): string {
  * told Claude Code to "change files with edit_file" - a tool it does not have. Each copy then
  * stayed in the CLI's own history, paid for again on every later request.
  */
-export function cliPrompt(request: ProviderRequest, resume: boolean): string {
+export function cliPrompt(request: ProviderRequest, resume: boolean, pictures: CliPictures = NO_PICTURES): string {
   const users = request.messages.filter((message) => message.role === "user" && messageText(message) !== "");
   const latest = users.at(-1);
-  const ask = latest === undefined ? "" : messageText(latest);
+  const ask = `${latest === undefined ? "" : messageText(latest)}${picturesNote(pictures)}`;
   const parts: string[] = [];
   const earlier = resume ? [] : request.messages.slice(0, latest === undefined ? 0 : request.messages.lastIndexOf(latest));
   const lines = earlier.map((message) => ({ role: message.role === "user" ? "User" : "Assistant", text: messageText(message) })).filter((line) => line.text !== "");
@@ -406,6 +410,58 @@ export function cliPrompt(request: ProviderRequest, resume: boolean): string {
   parts.push(parts.length > 0 ? `Now:\n${ask}` : ask);
   return parts.join("\n\n");
 }
+
+/**
+ * The pictures attached to the newest message, and how this turn hands them over.
+ *
+ * A CLI reads its prompt as text, so a picture used to arrive as the word "[image]" and the
+ * agent answered about a screenshot it had never seen. Now each picture is either sent inline
+ * (Claude Code's kept process takes image blocks) or saved as a file in the project and named
+ * in the prompt, which every CLI's file-reading tool opens as an image.
+ */
+export interface CliPictures {
+  /** Saved copies the agent can open, relative to its working folder where possible. */
+  readonly paths: readonly string[];
+  /** Pictures sent inline with the message, which need no file. */
+  readonly inline: number;
+  /** Pictures that could not be handed over at all. */
+  readonly lost: number;
+}
+
+export const NO_PICTURES: CliPictures = { paths: [], inline: 0, lost: 0 };
+
+/** The pictures on the newest message the person sent. */
+export function latestImages(request: ProviderRequest): ImageBlock[] {
+  const latest = request.messages.filter((message) => message.role === "user").at(-1);
+  return latest === undefined ? [] : latest.content.filter((block): block is ImageBlock => block.type === "image");
+}
+
+/** What the prompt says about this turn's pictures. */
+export function picturesNote(pictures: CliPictures): string {
+  const parts: string[] = [];
+  if (pictures.paths.length > 0) {
+    const one = pictures.paths.length === 1;
+    parts.push(`The person attached ${one ? "a picture" : `${pictures.paths.length} pictures`} to this message, saved here:\n${pictures.paths.map((path) => `- ${path}`).join("\n")}\nOpen ${one ? "it" : "each one"} with your file-reading tool to look at ${one ? "it" : "them"} before you answer - do not guess what ${one ? "it shows" : "they show"}.`);
+  }
+  if (pictures.lost > 0) parts.push(`(${pictures.lost === 1 ? "A picture" : `${pictures.lost} pictures`} attached to this message could not be passed to you. Say so, and ask for a description if you need it.)`);
+  return parts.length === 0 ? "" : `\n\n${parts.join("\n\n")}`;
+}
+
+/**
+ * Saves the newest message's pictures where the CLI can open them. Without a saver, or when
+ * saving fails, the prompt says the pictures were lost rather than pretending they were sent.
+ */
+export async function cliPicturesFor(request: ProviderRequest, cwd: string, save: CliPictureSaver | undefined, inline = false): Promise<CliPictures> {
+  const images = latestImages(request);
+  if (images.length === 0) return NO_PICTURES;
+  if (inline) return { paths: [], inline: images.length, lost: 0 };
+  if (save === undefined) return { paths: [], inline: 0, lost: images.length };
+  const paths = await save(images, cwd).catch(() => [] as readonly string[]);
+  return { paths, inline: 0, lost: Math.max(0, images.length - paths.length) };
+}
+
+/** Writes pictures to disk for a CLI turn and returns the paths, in order. */
+export type CliPictureSaver = (images: readonly ImageBlock[], cwd: string) => Promise<readonly string[]>;
 
 /** A conversation's identity across turns: the CLI, the model, and how it began. */
 export function conversationKey(id: CliAgentId, model: string, request: ProviderRequest): string {
@@ -1015,6 +1071,8 @@ export interface CliProviderOptions {
   /** Shared across providers like `sessions`, so a rebuilt provider finds the running process. */
   readonly liveProcesses?: Map<string, CliLiveEntry>;
   readonly liveIdleMs?: number;
+  /** Saves attached pictures where the CLI can open them (see `CliPictures`). */
+  readonly savePictures?: CliPictureSaver;
 }
 
 export function dropLive(processes: Map<string, CliLiveEntry>, key: string): void {
@@ -1116,11 +1174,14 @@ export function createCliProvider(options: CliProviderOptions): Provider {
         }
         entry.busy = true;
         entry.usedAt = Date.now();
-        entry.process.send(claudeUserLine(cliPrompt(request, resume)));
+        // The kept Claude Code process takes pictures inline, as image blocks on the message.
+        const pictures = await cliPicturesFor(request, cwd, options.savePictures, true);
+        entry.process.send(claudeUserLine(cliPrompt(request, resume, pictures), pictures.inline > 0 ? latestImages(request) : []));
         lines = liveTurn(entry.process);
         process = entry.process;
       } else {
-        const once = options.spawn(spec.command, cliArgs(spec.id, { ...argOptions, ...(resume ? { session: prior.id } : {}) }), { cwd, env, input: cliPrompt(request, resume) });
+        const pictures = await cliPicturesFor(request, cwd, options.savePictures);
+        const once = options.spawn(spec.command, cliArgs(spec.id, { ...argOptions, ...(resume ? { session: prior.id } : {}) }), { cwd, env, input: cliPrompt(request, resume, pictures) });
         lines = once.lines;
         process = once;
       }
