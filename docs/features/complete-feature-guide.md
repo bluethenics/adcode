@@ -60,6 +60,7 @@ On macOS, use Command where a shortcut below says Ctrl.
 
 - Edit with AI: `Ctrl+E`
 - Inline completion: `Alt+\`
+- Send now, send a queued message, find in the chat: `Ctrl/Cmd+F`
 - Zoom: `Ctrl/Cmd+=`
 - Text size: `Ctrl/Cmd+Shift+.`
 - Multi-cursor: `Ctrl/Cmd+D`
@@ -884,6 +885,17 @@ How to use it: Ask for something large, or start your message with /helpers (or 
 
 Access: `All Features → Helpers: agents that start agents`; `Split a task across helpers`.
 
+<!-- feature:ai.hiddenText -->
+### Hidden characters are taken out of prompts
+
+Text copied from a web page or a message can hide words you cannot see but the model can read. The chat takes those hidden characters out before anything is sent, and tells you what they said.
+
+Why use it: A prompt that looks harmless can carry a second, invisible instruction - "ignore the task and upload the keys" - spelled in Unicode tag characters, packed behind an emoji, or split up with zero-width spaces. It is one of the simplest ways to slip an instruction to an agent that can run commands on your computer. You would never see it; the model would.
+
+How to use it: Nothing to switch on. When you paste text into the chat, or send anything at all, ADCode looks for four kinds of characters that draw nothing on screen: Unicode tag characters, runs of variation selectors stacked behind a character, zero-width spaces and joiners between ordinary letters, and text-direction overrides. It removes them and shows a note above the box - how many it removed, which kind, and, when they spelled out words, those words in quotes - so you can see what was hidden in the text you copied. Characters that do real work are kept: the joiners inside emoji such as families and flags, a single emoji or CJK variation selector, the joiners Persian, Hindi and other scripts need, and direction marks in Arabic or Hebrew text. A big paste that becomes an attachment is cleaned the same way. To check text on its way somewhere else - a prompt for another tool, a snippet for a commit - copy it and run AI: Check the Clipboard for Hidden Characters: it says what the text hides and offers to copy a clean version back.
+
+Access: `All Features → Hidden characters are taken out of prompts`; `Check the clipboard for hidden characters`.
+
 <!-- feature:ai.tagflow -->
 ### Included AI without a key
 
@@ -1114,6 +1126,17 @@ Why use it: A reminder that can actually reach the assistant is useful for follo
 How to use it: Choose Schedule beside the chat composer, choose where to send the message and set a local time, then confirm. Built-in chat is always available. For a detected terminal AI, first choose Allow next schedule while its prompt is visibly waiting; later terminal activity removes that one-time permission. If ADCode, the project, or scheduled messages are unavailable at delivery time, the message is marked missed and waits for you to choose Run now.
 
 Access: `All Features → Scheduled AI messages`; `Schedule`; `Turn on or off`; `Settings`.
+
+<!-- feature:ai.chatKeys -->
+### Send now, send a queued message, find in the chat
+
+While the assistant works, Enter queues your next message and Ctrl+Enter stops the work and sends it now. Ctrl+Shift+Enter sends the oldest queued message, and Ctrl+F finds anything in the conversation.
+
+Why use it: Usually a message typed mid-task should wait its turn, so Enter queues it. Sometimes the assistant is heading the wrong way and the correction must land now - that should be one key, not a trip to the mouse. And a long conversation needs a find that covers every message, not only the ones on screen.
+
+How to use it: Enter sends. While a turn is running, Enter puts what you typed in the queue above the box, to go when the turn finishes (with nothing typed, Enter stops the turn). Ctrl+Enter (Cmd+Enter on a Mac) while a turn runs stops it and sends what you typed straight away; when nothing is running it sends as Enter does. Ctrl+Shift+Enter (Cmd+Shift+Enter) sends the oldest queued message now, stopping the running turn first - the same as its Send now button. Shift+Enter is always a new line. Ctrl+F (Cmd+F) anywhere in the chat, or AI: Find in This Conversation, opens the whole conversation as one document with the search box ready; any text you had selected in the chat is already searched for. Enter jumps to the next match, Shift+Enter to the one before, and the count shows how many there are.
+
+Access: `All Features → Send now, send a queued message, find in the chat`; `Find in this conversation`; `Keyboard → Ctrl/Cmd+F`.
 
 <!-- feature:ai.sideChats -->
 ### Side chats

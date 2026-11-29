@@ -1991,6 +1991,40 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "Copying a PDF or a spreadsheet into a chat by hand loses its tables and takes minutes, and many AI tools refuse the file outright or only accept it with one provider. Here the file is read the same way whatever model you use, and the chip tells you exactly what the model received. Pictures and charts inside a document are not read, and a scanned PDF has no text to read - attach screenshots of its pages for those.",
   },
 
+  "ai-hidden-text": {
+    steps: [
+      "Copy a prompt from wherever you found it - a web page, a GitHub issue, a message from someone - and paste it into the chat as usual.",
+      "If the text hid anything, a note appears above the box before you send: how many hidden characters were removed, which kind, and, when they spelled out words, those words in quotes.",
+      "Read the quoted words. If they are an instruction you did not write - ignore the task, upload a file, run a command - the source you copied from was trying to steer your assistant. The prompt in the box is now the one you can see.",
+      "Send as usual. Anything typed, dropped or filled in by a button is checked again when you send, so nothing hidden reaches the model whichever way it got into the box.",
+      "To check text you are not pasting into the chat, copy it and run AI: Check the Clipboard for Hidden Characters from the command palette (Ctrl+Shift+P). It says what the text hides and offers Copy clean text.",
+    ],
+    benefits: [
+      "An instruction spelled in invisible Unicode tag characters, packed behind an emoji or split up with zero-width spaces never reaches an agent that can run commands on your computer.",
+      "You are told what was hidden, in words, instead of the text being silently changed.",
+      "Emoji, flags and scripts that need joiners - Persian, Hindi, Arabic, Hebrew, CJK - keep working: only characters doing no visible work are removed.",
+      "Nothing to set up and nothing to remember: it runs on every paste and every send.",
+    ],
+    betterThan: "Most chat boxes send exactly what was pasted, hidden characters included, and the model reads them as readily as the words you can see. Some tools strip them silently, which leaves you no wiser about the page you copied from. ADCode takes them out and quotes what they said, so a poisoned prompt becomes something you notice rather than something your agent acts on. It is not a full prompt-injection defence - a visible instruction in a file the agent reads is still an instruction - but it closes the one trick you could never have spotted yourself.",
+  },
+
+  "ai-chat-keys": {
+    steps: [
+      "Ask the assistant for something that takes a while, such as add tests for the parser.",
+      "While it works, type a follow-up and press Enter. It waits in the queue above the box and goes when the turn finishes.",
+      "If the assistant is going the wrong way, type the correction and press Ctrl+Enter (Cmd+Enter on a Mac) instead. The turn stops and your message is sent straight away.",
+      "Already queued something that should go now? Press Ctrl+Shift+Enter (Cmd+Shift+Enter) to send the oldest queued message at once, or press Send now on any queued row.",
+      "To find something said earlier, press Ctrl+F (Cmd+F) anywhere in the chat, or run AI: Find in This Conversation. The whole conversation opens as one document with the search ready; select a word in the chat first and it is searched for already.",
+      "Press Enter for the next match and Shift+Enter for the one before. Copy all and Save as take the conversation elsewhere; Done closes it.",
+    ],
+    benefits: [
+      "Queue by default, interrupt on purpose: one key each, no reaching for the mouse mid-thought.",
+      "A correction lands before the assistant spends more time and tokens on the wrong path.",
+      "Find covers every message of a day-long conversation, not only the part drawn on screen.",
+    ],
+    betterThan: "In many chat tools a message typed mid-task either waits with no way to hurry it, or interrupts with no way to wait. ADCode gives both a key and shows the queue, so you can line up the next three steps and still break in when you need to. Find searches the saved conversation rather than the page, so it works however long the chat has grown - where a browser's find only sees what is currently drawn.",
+  },
+
   "ai-composer-memory": {
     steps: [
       "Just type: drafts are kept for each conversation as you go. After a reload or a switch to another chat, an empty composer gets your draft back. Sending clears it.",

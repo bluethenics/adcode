@@ -34,6 +34,8 @@ import {
 import { CHAT_PINS_KEY, CHAT_SORT_KEY, CHAT_SORT_MODES, parseChatSort, parsePins, splitPinned, togglePin, type ChatSortMode } from "./chatSort.ts";
 import { CONTINUE_PROMPT, describeAiFailure, OUTPUT_LIMIT_AGAIN, resumeAfterModelSwitch, retryAfterFailure, type AiFailure } from "./aiFailure.ts";
 import { createChatQueue, type QueuedMessage } from "./chatQueue.ts";
+import { hiddenTextNotice, stripHiddenText } from "./hiddenText.ts";
+import { composerEnterAction, stopButtonTitle } from "./composerKeys.ts";
 import { sendWhenConversationIdle } from "./conversationSend.ts";
 import { createEditSummary } from "./editSummary.ts";
 import { chipLabel, rememberModel, switchedFrom, type ModelChoice, type ModelInUse } from "./modelSwitch.ts";
@@ -234,6 +236,8 @@ export interface ChatWidget {
   exportConversation(format?: "markdown" | "json"): void;
   /** Bring chat forward with its conversations listed: which are working, which finished. */
   showConversations(): void;
+  /** Bring chat forward and search every message of the open conversation (Ctrl+F in the chat). */
+  findInConversation(): void;
   close(): void;
   isOpen(): boolean;
   /**
@@ -1202,13 +1206,26 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   });
 
   /** Every message of a saved conversation, as one searchable document. */
-  async function readWholeConversation(id: string): Promise<void> {
+  async function readWholeConversation(id: string, query?: string): Promise<void> {
     const session = (await chatSessions().catch(() => [])).find((one) => one.id === id);
     if (session === undefined) {
       complain("This conversation could not be read. Send a message first, or open it from History.");
       return;
     }
-    openFullConversation({ title: session.title, messages: session.messages });
+    openFullConversation({ title: session.title, messages: session.messages, ...(query === undefined ? {} : { query }) });
+  }
+
+  /**
+   * Ctrl+F in the chat: find in the whole conversation, not just the messages drawn on screen.
+   * Selected text becomes the search, as in an editor.
+   */
+  function findInConversation(): void {
+    if (activeSessionId === null) {
+      complain("Nothing to find yet: send a message first.");
+      return;
+    }
+    const selection = window.getSelection()?.toString().trim() ?? "";
+    void readWholeConversation(activeSessionId, selection.length > 0 && selection.length <= 200 ? selection : undefined);
   }
 
   // Stick-to-bottom: the transcript follows the tail only while the user is
@@ -2586,7 +2603,9 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
       now.type = "button";
       now.className = "chat-queued-now";
       now.textContent = "Send now";
-      now.title = "Stop the current step and send this now";
+      now.title = items[0] === item
+        ? `Stop the current step and send this now (${modifier}+Shift+Enter)`
+        : "Stop the current step and send this now";
       now.addEventListener("click", () => sendFollowUpNow(item.id));
       const drop = document.createElement("button");
       drop.type = "button";
@@ -2661,12 +2680,25 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     }
   }
 
-  function complain(message: string): void {
+  function complain(message: string, showForMs = 5000): void {
     composerNotice.textContent = message;
     composerNotice.hidden = false;
     window.setTimeout(() => {
       if (composerNotice.textContent === message) composerNotice.hidden = true;
-    }, 5000);
+    }, showForMs);
+  }
+
+  /**
+   * Take hidden characters out of `text` and say so. Tag characters, stacked variation
+   * selectors, zero-width and direction characters draw nothing but the model reads them:
+   * the way an instruction gets smuggled inside text copied from a page.
+   */
+  function withoutHiddenText(text: string): string {
+    const result = stripHiddenText(text);
+    const notice = hiddenTextNotice(result);
+    // Long enough to read the quoted hidden words.
+    if (notice !== null) complain(notice, result.hiddenMessage.length > 0 ? 15_000 : 8_000);
+    return result.text;
   }
 
   function clearAttachments(): void {
@@ -6429,6 +6461,13 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
    */
   function submit(fromKey = false): void {
     closeOpenMenu();
+    // Nothing hidden reaches the model, however it got into the box: typed, dropped, a
+    // draft from a button or the phone. Paste already cleaned and said so.
+    const visible = withoutHiddenText(input.value);
+    if (visible !== input.value) {
+      input.value = visible;
+      autogrowComposer();
+    }
     // A Team suggestion still waiting on its debounce belongs to text that is leaving now.
     if (suggestionTimer !== null) {
       window.clearTimeout(suggestionTimer);
@@ -6604,8 +6643,21 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   input.addEventListener("paste", (event) => {
     const files = event.clipboardData === null ? [] : [...event.clipboardData.files];
     if (files.length === 0) {
+      const pasted = event.clipboardData?.getData("text/plain") ?? "";
+      const clean = stripHiddenText(pasted);
       // A log or a file's worth of text becomes an attachment instead of filling the box.
-      if (takeBigPaste(event.clipboardData?.getData("text/plain") ?? "")) event.preventDefault();
+      if (takeBigPaste(clean.text)) {
+        event.preventDefault();
+        if (clean.removed > 0) withoutHiddenText(pasted);
+        return;
+      }
+      // Hidden characters are taken out as the text lands, so the warning comes before Send.
+      if (clean.removed > 0) {
+        event.preventDefault();
+        input.setRangeText(withoutHiddenText(pasted), input.selectionStart ?? input.value.length, input.selectionEnd ?? input.value.length, "end");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        autogrowComposer();
+      }
       return;
     }
     // Pasting a screenshot must attach it, not dump binary into the prompt.
@@ -6680,12 +6732,44 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
       return;
     }
     // Enter sends, Shift+Enter is a newline - the convention every chat surface uses.
-    // While the assistant works, Enter queues what was typed for when it finishes.
-    if (event.key === "Enter" && !event.shiftKey) {
+    // While the assistant works, Enter queues what was typed for when it finishes, and
+    // Ctrl+Enter stops it and sends now; Ctrl+Shift+Enter sends the oldest queued message.
+    if (event.key === "Enter") {
+      const action = composerEnterAction(
+        { shift: event.shiftKey, mod: modifier === "Cmd" ? event.metaKey : event.ctrlKey },
+        { running: sendButton.dataset["mode"] === "stop", typed: input.value.trim().length > 0 || pending.length > 0, queued: followUps.items().length },
+      );
+      if (action === null) return;
       event.preventDefault();
-      submit(true);
+      if (action === "submit") submit(true);
+      else if (action === "sendNow") sendNowFromComposer();
+      else if (action === "sendFirstQueued") {
+        const first = followUps.items()[0];
+        if (first !== undefined) sendFollowUpNow(first.id);
+      }
     }
   });
+
+  /** Ctrl+Enter mid-turn: what is typed goes now, not after the turn - the turn stops for it. */
+  function sendNowFromComposer(): void {
+    // A typed command keeps its own path (an action acts at once; a review fetches its diff).
+    if (parseSlashCommand(input.value) !== null) {
+      submit(true);
+      return;
+    }
+    if (reading.size > 0) {
+      complain(`Still reading ${[...reading].join(", ")} - send again in a moment.`);
+      return;
+    }
+    const item = followUps.add(withoutHiddenText(input.value), pending);
+    if (item === null) return;
+    input.value = "";
+    autogrowComposer();
+    pending = [];
+    renderAttachments();
+    refreshStopTitle();
+    sendFollowUpNow(item.id);
+  }
   input.addEventListener("input", () => refreshStopTitle());
 
   /**
@@ -6708,6 +6792,13 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   // Esc stops a running turn from anywhere in the chat. Marked handled, so the floating
   // panel's own Escape (close) waits until there is nothing left to stop.
   card.addEventListener("keydown", (event) => {
+    // Ctrl+F (Cmd+F on a Mac) anywhere in the chat finds in this conversation.
+    const mod = modifier === "Cmd" ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+    if (mod && !event.shiftKey && !event.altKey && event.code === "KeyF" && !event.defaultPrevented) {
+      event.preventDefault();
+      findInConversation();
+      return;
+    }
     if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
     if (sendButton.dataset["mode"] !== "stop") return;
     event.preventDefault();
@@ -6717,8 +6808,7 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   /** The stop button says what Enter would do while a turn runs. */
   function refreshStopTitle(): void {
     if (sendButton.dataset["mode"] !== "stop") return;
-    const typed = input.value.trim().length > 0 || pending.length > 0;
-    sendButton.title = typed ? "Stop this turn - Enter queues your message for when it finishes" : "Stop this turn";
+    sendButton.title = stopButtonTitle(input.value.trim().length > 0 || pending.length > 0, modifier);
   }
 
   /** Send a queued follow-up as its own turn, retrying while the last turn finishes returning. */
@@ -6971,6 +7061,11 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     attachFiles(): void {
       api.open();
       filePicker.click();
+    },
+
+    findInConversation(): void {
+      api.open();
+      findInConversation();
     },
 
     showConversations(): void {

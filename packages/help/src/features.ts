@@ -198,6 +198,16 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
     actions: [command("ai.stashedPrompts", "Stashed prompts")],
     keywords: ["draft", "drafts", "lost my prompt", "reload", "autosave", "stash", "/stash", "save prompt for later", "paste large text", "big paste", "paste log", "paste as attachment", "ctrl+shift+v", "long conversation", "slow chat", "show earlier messages", "all day", "24 hours", "heavy use"],
   },
+  "ai.hiddenText": {
+    added: "2026-11-30",
+    actions: [command("ai.checkHiddenText", "Check the clipboard for hidden characters")],
+    keywords: ["hidden characters", "invisible characters", "invisible text", "zero-width", "zero width space", "unicode tags", "tag characters", "ascii smuggling", "emoji smuggling", "variation selectors", "prompt injection", "hidden instructions", "copied prompt", "trojan source", "bidi", "direction override", "pasted text safety"],
+  },
+  "ai.chatKeys": {
+    added: "2026-11-30",
+    actions: [command("ai.findInChat", "Find in this conversation")],
+    keywords: ["ctrl+enter", "cmd+enter", "send now", "interrupt", "steer", "correct the agent", "stop and send", "ctrl+shift+enter", "send queued", "queued message", "queue", "ctrl+f", "find in chat", "search chat", "search conversation", "find message", "keyboard shortcuts", "chat shortcuts"],
+  },
   "ai.attachments": {
     added: "2026-11-26",
     actions: [command("ai.attachFiles", "Attach files")],

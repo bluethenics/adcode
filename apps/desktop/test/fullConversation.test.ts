@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countMatches, nextMatch } from "../src/renderer/ai/fullConversation.ts";
+import { countMatches, nextMatch, previousMatch } from "../src/renderer/ai/fullConversation.ts";
 
 describe("finding in the whole conversation", () => {
   const text = "fix the pager. the pager test. done";
@@ -10,6 +10,14 @@ describe("finding in the whole conversation", () => {
     expect(nextMatch(text, "pager", 20)).toBe(8);
     expect(nextMatch(text, "missing", 0)).toBe(-1);
     expect(nextMatch(text, "", 0)).toBe(-1);
+  });
+
+  it("finds the match before, for Shift+Enter, and wraps round to the last", () => {
+    expect(previousMatch(text, "pager", 19)).toBe(8);
+    expect(previousMatch(text, "pager", 8)).toBe(19);
+    expect(previousMatch(text, "pager", 0)).toBe(19);
+    expect(previousMatch(text, "missing", 10)).toBe(-1);
+    expect(previousMatch(text, "", 10)).toBe(-1);
   });
 
   it("counts matches, and stops counting at a cap so a one-letter search stays instant", () => {

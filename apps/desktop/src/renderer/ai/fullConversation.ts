@@ -13,6 +13,8 @@ import { button, el, openFormModal } from "../dialogs/formDialog.ts";
 export interface FullConversationInput {
   readonly title: string;
   readonly messages: readonly { readonly role: "user" | "assistant"; readonly text: string }[];
+  /** Start with this in the search box and jump to its first match: Ctrl+F in the chat passes the selection. */
+  readonly query?: string;
 }
 
 /** Where the next match of `query` starts at or after `from`, wrapping round; -1 with none. */
@@ -21,6 +23,13 @@ export function nextMatch(haystack: string, query: string, from: number): number
   const at = haystack.indexOf(query, from);
   if (at !== -1) return at;
   return from > 0 ? haystack.indexOf(query) : -1;
+}
+
+/** Where the match before `from` starts, wrapping round to the last; -1 with none. Shift+Enter. */
+export function previousMatch(haystack: string, query: string, from: number): number {
+  if (query.length === 0) return -1;
+  const at = from > 0 ? haystack.lastIndexOf(query, from - 1) : -1;
+  return at !== -1 ? at : haystack.lastIndexOf(query);
 }
 
 /** How many times `query` appears, stopping at `cap` so a one-letter search stays instant. */
@@ -50,13 +59,13 @@ export function openFullConversation(input: FullConversationInput): void {
   box.setAttribute("aria-label", `The whole conversation: ${String(input.messages.length)} messages`);
 
   let cursor = 0;
-  function find(advance: boolean): void {
+  function find(advance: boolean, backwards = false): void {
     const query = search.value.trim().toLowerCase();
     if (query.length === 0) {
       found.textContent = "";
       return;
     }
-    const at = nextMatch(lower, query, advance ? cursor + 1 : cursor);
+    const at = backwards ? previousMatch(lower, query, cursor) : nextMatch(lower, query, advance ? cursor + 1 : cursor);
     const total = countMatches(lower, query);
     if (at === -1) {
       found.textContent = "No matches";
@@ -73,7 +82,7 @@ export function openFullConversation(input: FullConversationInput): void {
   search.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      find(true);
+      find(true, event.shiftKey);
     }
   });
 
@@ -91,4 +100,9 @@ export function openFullConversation(input: FullConversationInput): void {
   card.append(bar, box, footer);
   dialog.showModal();
   search.focus();
+  const query = input.query?.trim() ?? "";
+  if (query.length > 0 && !query.includes("\n")) {
+    search.value = query;
+    find(false);
+  }
 }

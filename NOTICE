@@ -29,3 +29,7 @@ THIRD-PARTY-NOTICES.txt. The Codex app-server client
 tokens from Codex's running thread totals (CodexTurnTokenUsage.ts) and of
 answering Codex's MCP tool approvals (CodexMcpElicitation.ts), under the same
 licence.
+The chat's hidden-character guard (apps/desktop/src/renderer/ai/hiddenText.ts),
+its Ctrl+Enter / Ctrl+Shift+Enter follow-up keys (composerKeys.ts) and Ctrl+F
+find in the conversation take their ideas from T3 Code; they are ADCode's own
+implementation and copy no T3 Code source.

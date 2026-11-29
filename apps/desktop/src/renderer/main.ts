@@ -101,6 +101,7 @@ import {
 } from "./appearanceModel.ts";
 import { openUsageDialog } from "./ai/usageDialog.ts";
 import { chatSessions } from "./ai/sessionList.ts";
+import { checkClipboardForHiddenText } from "./ai/hiddenTextCheck.ts";
 import { openChatAppearanceDialog } from "./ai/chatAppearanceDialog.ts";
 import "./ai/automationHost.ts";
 import { createSourceControlPanel } from "./panels/sourceControl.ts";
@@ -6601,6 +6602,8 @@ function registerCommands(): void {
   add("ai.setGoal", "AI: Set a Goal (Keep Going Until Done)", () => chat.startCommand("goal"));
   add("ai.sideChat", "AI: Ask on the Side", () => chat.startCommand("btw"));
   add("ai.stashedPrompts", "AI: Stashed Prompts", () => chat.openStash());
+  add("ai.findInChat", "AI: Find in This Conversation", () => chat.findInConversation());
+  add("ai.checkHiddenText", "AI: Check the Clipboard for Hidden Characters", () => void checkClipboardForHiddenText());
   add("ai.attachFiles", "AI: Attach Files to the Chat", () => chat.attachFiles());
   add("ai.buyTokens", "AI: Buy AI Credits", () => void window.open(BUY_TOKENS_URL, "_blank", "noopener"));
   add("ai.upgradePlan", "AI: Upgrade Plan", () => void window.open(BUY_TOKENS_URL, "_blank", "noopener"));
