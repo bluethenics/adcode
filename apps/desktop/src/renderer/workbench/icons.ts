@@ -40,6 +40,8 @@ const VIEW_BOX = "0 0 16 16";
  */
 export const ICON = {
   projects: "M2 5h4l1.5 2H14v7H2zM3.5 5V2h4l1.5 2h3.5v3",
+  /** </> - a coding chat, as Claude Code marks one in its sidebar. */
+  code: "M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5M9.25 3l-2.5 10",
   /* ── Dismissal ──────────────────────────────────────────────────────────── */
 
   /** Symmetric about (8, 8): the diagonals cross exactly at the centre. */

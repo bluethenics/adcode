@@ -1306,6 +1306,8 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   let pins: string[] = parsePins(readStored(CHAT_PINS_KEY));
   /** Project groups the person folded in History, by folder key. */
   let collapsedProjects: Set<string> = parseCollapsedProjects(readStored(CHAT_COLLAPSED_PROJECTS_KEY));
+  /** The Pinned section folds like a project; no folder path can be this. */
+  const PINNED_SECTION_KEY = " pinned";
   let projectGroupIds = 0;
   /** The other folders' chats, asked for again when the search changes or they are old. */
   let otherProjects: readonly ProjectChatsView[] = [];
@@ -1538,6 +1540,14 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     if (isFork) row.dataset["fork"] = "true";
     const pinned = pins.includes(session.id);
     if (pinned) row.dataset["pinned"] = "true";
+    // A pinned chat carries Claude Code's </> mark; a fork under it does not.
+    if (pinned && !isFork) {
+      const mark = document.createElement("span");
+      mark.className = "chat-history-kind";
+      mark.setAttribute("aria-hidden", "true");
+      mark.append(createIcon(ICON.code));
+      row.append(mark);
+    }
 
     // Status icon: spinner while this chat works, branch for a fork, dot for idle. A
     // renamed conversation is not a fork - the title belongs to the person, but the
@@ -1748,11 +1758,34 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     const sortable: HistoryEntry[] = roots.map((root) => ({ id: root.id, title: root.title, createdAt: root.createdAt, updatedAt: root.updatedAt, messageCount: root.messages.length, view: root }));
     const { pinned, rest } = searching ? { pinned: [] as HistoryEntry[], rest: sortable } : splitPinned(sortable, pins);
     if (pinned.length > 0) {
-      const node = document.createElement("h3");
-      node.className = "chat-history-group";
-      node.textContent = "Pinned";
-      historyList.append(node);
-      for (const entry of pinned) historyList.append(renderHistoryTree(entry.view as ChatSessionView, children.get(entry.id) ?? []));
+      // "Pinned ⌄", folding like a project, the way Claude Code's sidebar starts (2026-11-30).
+      const section = document.createElement("section");
+      section.className = "chat-pinned-group";
+      const open = groupExpanded(collapsedProjects, PINNED_SECTION_KEY, false);
+      section.dataset["collapsed"] = String(!open);
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "chat-history-group chat-pinned-toggle";
+      toggle.setAttribute("aria-expanded", String(open));
+      const label = document.createElement("span");
+      label.textContent = "Pinned";
+      const chevron = createIcon(ICON.chevronDown);
+      chevron.classList.add("chat-project-chevron");
+      toggle.append(label, chevron);
+      const body = document.createElement("div");
+      body.className = "chat-pinned-body";
+      body.hidden = !open;
+      toggle.addEventListener("click", () => {
+        collapsedProjects = new Set(toggleCollapsedProject(collapsedProjects, PINNED_SECTION_KEY));
+        writeStored(CHAT_COLLAPSED_PROJECTS_KEY, JSON.stringify([...collapsedProjects]));
+        const next = toggle.getAttribute("aria-expanded") !== "true";
+        toggle.setAttribute("aria-expanded", String(next));
+        section.dataset["collapsed"] = String(!next);
+        body.hidden = !next;
+      });
+      for (const entry of pinned) body.append(renderHistoryTree(entry.view as ChatSessionView, children.get(entry.id) ?? []));
+      section.append(toggle, body);
+      historyList.append(section);
     }
 
     const forksElsewhere = new Map<string, number>();

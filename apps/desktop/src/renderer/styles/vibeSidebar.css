@@ -527,3 +527,73 @@ body[data-workspace-mode="vibe"] :is(#status-position, #status-language, #status
 body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-tools { margin: 0 2px 6px; }
 body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-tools .chat-history-search { margin: 0; }
 body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-sort { min-height: 30px; padding: 4px 6px; border-radius: 8px; background: var(--bg-app); }
+
+/*
+ * The chat list, laid out like Claude Code's sidebar (2026-11-30): "Pinned ⌄" and each project
+ * "name ⌄" as plain section headers with their actions on the right, one-line rows in the
+ * primary colour, the chat's state at the row's right edge, forks indented under their chat
+ * with a thin guide instead of boxes, and the list given the room - the links above it tighter.
+ * Scoped to the sidebar's history; the chat card keeps its own look.
+ */
+body[data-workspace-mode="vibe"] .vibe-sidebar .vibe-nav-item { min-height: 30px; padding: 4px 10px; }
+body[data-workspace-mode="vibe"] .vibe-nav { margin-top: 6px; }
+body[data-workspace-mode="vibe"] .vibe-conversations { margin-top: 8px; min-height: 240px; }
+
+/* Section headers: Pinned and every project. */
+body[data-workspace-mode="vibe"] .vibe-history-host :is(.chat-pinned-toggle, .chat-project-toggle) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: auto;
+  max-width: 100%;
+  margin: 10px 0 2px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+body[data-workspace-mode="vibe"] .vibe-history-host :is(.chat-pinned-toggle, .chat-project-toggle):hover { background: var(--bg-hover); color: var(--text-primary); }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-pinned-group:first-child .chat-pinned-toggle { margin-top: 2px; }
+/* The fold mark after the name, pointing down when open and right when folded. */
+body[data-workspace-mode="vibe"] .vibe-history-host :is(.chat-pinned-toggle, .chat-project-toggle) .chat-project-chevron { order: 3; width: 13px; height: 13px; color: var(--text-tertiary); transition: transform 140ms ease; }
+body[data-workspace-mode="vibe"] .vibe-history-host :is(.chat-pinned-toggle, .chat-project-toggle)[aria-expanded="false"] .chat-project-chevron { transform: rotate(-90deg); }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-project-name { order: 1; color: inherit; font-weight: 600; }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-project-mark { order: 2; }
+/* The count is said to screen readers by the header's label; on screen the list shows it. */
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-project-count { display: none; }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-project-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin: 10px 0 2px; padding-right: 2px; }
+/* The header sizes to its name, so "+" sits at the far right and "Pinned" and every project line up. */
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-project-toggle { flex: 0 1 auto; height: auto; margin: 0; }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-project-new { opacity: .7; }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-project-head:hover .chat-project-new { opacity: 1; }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-pinned-body[hidden] { display: none; }
+
+/* Rows: [</>] title [fork fold] [state] [...]. */
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-row { min-height: 30px; padding: 2px 4px 2px 10px; gap: 6px; }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-kind { order: 0; display: inline-grid; place-items: center; flex: none; color: var(--text-secondary); }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-kind svg { width: 15px; height: 15px; }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-open { order: 1; flex: 1; color: var(--text-primary); font-size: 13.5px; }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-toggle { order: 2; width: 22px; height: 22px; }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-toggle svg { width: 13px; height: 13px; }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-status { order: 3; margin: 0 2px; }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-options { order: 4; }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-row[data-active="true"] { background: var(--bg-selected); }
+
+/* Forks: indented under their chat, no boxes, a thin guide to the left. */
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-tree[data-forks="true"] > .chat-history-row,
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-forks > .chat-history-row { border: 0; background: transparent; }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-tree[data-forks="true"] > .chat-history-row:hover,
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-forks > .chat-history-row:hover { background: var(--bg-hover); }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-tree[data-forks="true"] > .chat-history-row[data-active="true"],
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-forks > .chat-history-row[data-active="true"] { background: var(--bg-selected); }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-forks { margin-left: 18px; padding-left: 10px; }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-forks::before { top: 0; bottom: 6px; }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-forks > .chat-history-row::before { display: none; }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-forks .chat-history-open { color: var(--text-secondary); }
+body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-forks .chat-history-row:is(:hover, [data-active="true"]) .chat-history-open { color: var(--text-primary); }
