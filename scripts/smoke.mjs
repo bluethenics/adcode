@@ -1935,8 +1935,24 @@ async function chooseMenu(topLabel, itemLabel) {
     if (state.open !== true && attempt % 5 === 1) await clickAt(top.x, top.y);
   }
 
-  if (chosen !== true)
-    throw new Error(`${topLabel} > ${itemLabel}: no such row`);
+  if (chosen !== true) {
+    // Say what was on screen instead, so a failure here names its cause.
+    const seen = await evaluate(
+      `(() => ({
+         openDialogs: [...document.querySelectorAll('dialog[open]')].map((d) => d.dataset.popupId ?? d.className),
+         menubar: [...document.querySelectorAll('.menubar-item')].map((b) => b.textContent + (b.getAttribute('aria-expanded') === 'true' ? ' (open)' : '')),
+         rows: [...document.querySelectorAll('.menu-panel .menu-item .menu-item-label')].map((l) => l.textContent).slice(0, 40),
+         atButton: (() => {
+           const b = [...document.querySelectorAll('.menubar-item')].find((x) => x.textContent === ${JSON.stringify(topLabel)});
+           const r = b?.getBoundingClientRect();
+           if (!r) return null;
+           const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+           return { rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], hit: hit ? hit.tagName + "." + [...hit.classList].join(".") + "#" + hit.id : null, inert: b.closest("[inert]") !== null };
+         })(),
+       }))()`,
+    ).catch(() => null);
+    throw new Error(`${topLabel} > ${itemLabel}: no such row - ${JSON.stringify(seen)}`);
+  }
 
   await sleep(500);
 }
