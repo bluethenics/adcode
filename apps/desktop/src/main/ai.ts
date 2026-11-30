@@ -12,12 +12,12 @@
  */
 import { explainConnectionFailure } from "../shared/connectionCheck.ts";
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createCliSessionStore, type CliSessionStore } from "./cliSessionStore.ts";
 import { dirname, join, relative } from "node:path";
 import { homedir } from "node:os";
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, shell } from "electron";
 import {
   parseConnections,
   RequestScheduler,
@@ -211,6 +211,7 @@ import { saveCliPictures } from "./cliPictures.ts";
 import { apiBaseUrl, createBackendTokens } from "./backend.ts";
 import { DiskFileStore, FetchHttpTransport, SystemClock } from "./adPorts.ts";
 import { gravityOs, requestGravityAd } from "./gravityAds.ts";
+import { adtentionCategory, createAdtentionLines, reportAdtentionClick, requestAdtentionLine, type AdtentionLineView } from "./adtentionAds.ts";
 import { buildTagflowProvider, refreshTagflowModels, tagflowCatalogue, tagflowDefaultModel } from "./tagflowAi.ts";
 import { recordModelOutcome } from "./modelOutcomes.ts";
 import { expandSlashCommand } from "../shared/slashCommands.ts";
@@ -2430,19 +2431,60 @@ async function sendTeamMessage(chat: ChatSession, raw: string, attachments: read
  * when it comes, and shows it once the reply has finished. Only for a message a person sent, in a
  * chat that is not a side chat - never for "continue" or a hook's nudge.
  */
-function startGravityAd(chat: ChatSession, text: string): void {
-  if (text === CONTINUE_PROMPT || chat.side === true) return;
+function startSponsorAsks(chat: ChatSession, text: string, root: string | null): void {
+  if (text === CONTINUE_PROMPT || chat.side === true || !sponsoredCardsOn()) return;
+  // ADtention's line is asked for by the chat itself, only if its working row is on screen with
+  // no other ad holding the floor; here the message is only noted, and nothing leaves.
+  adtentionLines.noteMessage(chat.id, text, root);
+  chatEvents.push({ kind: "adtention-slot", sessionId: chat.id } as unknown as AgentEvent);
+  startGravityAd(chat, text);
+}
+
+/** Sponsored cards on, ads on, frequency not Off: the one condition for every sponsor ask. */
+function sponsoredCardsOn(): boolean {
   const settings = currentSettings();
-  const enabled = settings["adcode.ads.chatSponsored"] === true && settings["adcode.ads.enabled"] !== false && settings["adcode.ads.frequency"] !== "off";
-  if (!enabled) return;
+  return settings["adcode.ads.chatSponsored"] === true && settings["adcode.ads.enabled"] !== false && settings["adcode.ads.frequency"] !== "off";
+}
+
+/** The account's token for a sponsor ask, or null without one. */
+async function sponsorToken(): Promise<string | null> {
+  const result = await createBackendTokens({ http: new FetchHttpTransport([]), clock: new SystemClock(), store: new DiskFileStore(join(app.getPath("userData"), "ads")) }).getToken().catch(() => null);
+  return result !== null && result.ok ? result.value : null;
+}
+
+const adtentionLines = createAdtentionLines();
+
+/**
+ * ADtention's line for the message just sent in `sessionId` (adtentionAds.ts), asked for by the
+ * chat once its working row is showing. The category is chosen here, from the message and the
+ * project's top-level file names; only that word is sent. Null when cards are off, the window
+ * is not on screen, or the message was already asked about.
+ */
+export async function adtentionLineFor(sessionId: string): Promise<AdtentionLineView | null> {
+  const message = adtentionLines.take(sessionId);
+  if (message === null || !sponsoredCardsOn()) return null;
+  const web = process.env["ADCODE_PLATFORM"] === "web";
+  // ADtention counts a line when it serves it: never ask for one nobody can see.
+  if (!web && !BrowserWindow.getAllWindows().some((window) => window.isVisible() && !window.isMinimized())) return null;
+  const names = message.root === null ? [] : await readdir(message.root).catch(() => [] as string[]);
+  const line = await requestAdtentionLine({ apiBaseUrl, token: sponsorToken, fetch, surface: web ? "web" : "desktop" }, adtentionCategory(message.text, names));
+  return line === null ? null : adtentionLines.remember(line);
+}
+
+/** Opens a line ADtention served, through its click tracking, and counts the click for the admin. */
+export function openAdtentionLine(impressionId: string): void {
+  const url = adtentionLines.linkFor(impressionId);
+  if (url === null) return;
+  void shell.openExternal(url);
+  void reportAdtentionClick({ apiBaseUrl, fetch }, impressionId);
+}
+
+function startGravityAd(chat: ChatSession, text: string): void {
   const previousReply = [...chat.messages].reverse().find((message) => message.role === "assistant")?.text ?? null;
   chatEvents.push({ kind: "gravity-ad", pending: true, sessionId: chat.id } as unknown as AgentEvent);
   void requestGravityAd({
     apiBaseUrl,
-    token: async () => {
-      const result = await createBackendTokens({ http: new FetchHttpTransport([]), clock: new SystemClock(), store: new DiskFileStore(join(app.getPath("userData"), "ads")) }).getToken().catch(() => null);
-      return result !== null && result.ok ? result.value : null;
-    },
+    token: sponsorToken,
     fetch,
     enabled: () => true,
     surface: process.env["ADCODE_PLATFORM"] === "web" ? "web" : "desktop",
@@ -2496,8 +2538,6 @@ async function sendMessage(
   }
   thread.stopRequested = false;
   thread.hookAbort = new AbortController();
-  // Beside the model call, never in front of it (gravityAds.ts).
-  startGravityAd(chat, text);
   powerTurnStarted();
   announceRuns();
   let prompt = text;
@@ -2505,6 +2545,10 @@ async function sendMessage(
   let outcome: TurnOutcome = { kind: "done", ok: false, ended: "failed" };
   let stopHookRounds = 0;
   let stallNudges = 0;
+  // Beside the model call, never in front of it (gravityAds.ts, adtentionAds.ts). Until
+  // 2026-11-29 this sat after the first turn had finished, so Gravity was asked only once the
+  // answer was done - and again after every stop-hook round.
+  startSponsorAsks(chat, text, thread.root);
   try {
     for (;;) {
       outcome = await runTurn(thread, prompt, files, editor);

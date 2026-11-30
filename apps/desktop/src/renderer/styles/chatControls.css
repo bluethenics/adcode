@@ -134,6 +134,41 @@ body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-row {
 }
 
 .chat-card .chat-working[hidden] { display: none; }
+
+/*
+ * ADtention's sponsor line in the working row (adtentionLine.ts): labelled, quieter than the
+ * row's own words, one line that gives way before the Stop button does. Never styled as the
+ * assistant's text, so it always reads as an ad.
+ */
+.chat-card .chat-working-sponsor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+}
+.chat-card .chat-working-sponsor[hidden] { display: none; }
+.chat-card .chat-working-sponsor-label { flex: none; font-weight: 600; color: var(--text-secondary); }
+.chat-card .chat-working-sponsor-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-card .chat-working-sponsor-open {
+  flex: none;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chat-card .chat-working-sponsor-open:hover { background: var(--bg-hover); }
+.chat-card .chat-working-sponsor-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .chat-card .chat-working::before { content: none; }
 .chat-card .chat-working > :last-child { overflow: visible; text-overflow: clip; white-space: normal; }
 

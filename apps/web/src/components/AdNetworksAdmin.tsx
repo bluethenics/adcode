@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useAuth } from "./AuthProvider";
 import { adNetworkReadiness, CARD_MAX_PAID_PER_DAY, CARD_MAX_PAY_MICROS, CARD_PLACES, cardPay, MAX_SHARE, networkMix, parseAdNetworkConfig, type AdNetworkConfig, type AdNetworkProvider, type CardPlace, type HttpAdNetworkConfig, type NetworkMix } from "@adcode/api/src/adNetworkConfig.ts";
@@ -13,7 +13,10 @@ import "./adNetworksAdmin.css";
 export interface AdNetworkView extends AdNetworkConfig { keyConfigured: boolean; readiness: string; keyMode?: "sandbox" | "beta" | "live" }
 /** Each partner's cards counted in the last day and week, by network ("zeekend", "imprezia"); null when they cannot be read. */
 export type ShownByNetwork = Readonly<Record<string, { last1d: number; last7d: number }>> | null;
-interface NetworksView { networks: AdNetworkView[]; credentialsManageable: boolean; shown?: ShownByNetwork }
+/** ADtention as the server reports it (services/api adtentionAds.ts): live or test, the secret set, subjects honoured. */
+export interface AdtentionView { live: boolean; configured: boolean; subjectIsolation: boolean }
+/** clicked: each network's card clicks in the last day and week (networkClicks.ts); null before migration 20261129120000. */
+interface NetworksView { networks: AdNetworkView[]; credentialsManageable: boolean; shown?: ShownByNetwork; clicked?: ShownByNetwork; adtention?: AdtentionView }
 interface TestView { sandbox?: boolean; sdk?: { endpoint: string; placementId: string }; zeekend?: { placementId: string; keyMode: "sandbox" | "live"; validKey: boolean }; creative?: ServedCreative | null; advertisements?: { id: string; name: string; headline: string; text: string; description: string }[] }
 const ImpreziaSdkPreview = dynamic(() => import("./ImpreziaSdkPreview"), { ssr: false, loading: () => <p role="status">Loading Imprezia&apos;s SDK…</p> });
 type Request = <T>(path: string, method?: "GET" | "PUT" | "POST", body?: unknown) => Promise<T>;
@@ -390,7 +393,7 @@ const count = (value: number | undefined): string => value === undefined ? "-" :
  * and the places it may appear, and sees, beside each, how many of its cards were actually seen
  * in the last day and week, so a split that is not landing shows at a glance.
  */
-export function NetworkMixPanel({ networks, shown, request, onSaved }: { networks: readonly AdNetworkView[]; shown: ShownByNetwork | undefined; request: Request; onSaved: (mix: readonly ({ id: string } & NetworkMix)[]) => void }) {
+export function NetworkMixPanel({ networks, shown, clicked, request, onSaved }: { networks: readonly AdNetworkView[]; shown: ShownByNetwork | undefined; clicked?: ShownByNetwork | undefined; request: Request; onSaved: (mix: readonly ({ id: string } & NetworkMix)[]) => void }) {
   const chat = networks.filter(isChat);
   const initial = (): Record<string, { share: string; places: CardPlace[] }> => Object.fromEntries(chat.map((network) => [network.id, { share: String(networkMix(network).share), places: networkMix(network).places }]));
   const [drafts, setDrafts] = useState(initial);
@@ -458,10 +461,12 @@ export function NetworkMixPanel({ networks, shown, request, onSaved }: { network
           <dl className="network-mix-shown">
             <div><dt>Seen, 24 h</dt><dd>{count(shown?.[network.provider]?.last1d)}{on && shownTotal > 0 ? <small>{Math.round(((shown?.[network.provider]?.last1d ?? 0) / shownTotal) * 100)}% of cards</small> : null}</dd></div>
             <div><dt>Seen, 7 days</dt><dd>{count(shown?.[network.provider]?.last7d)}</dd></div>
+            <div><dt>Clicks, 7 days</dt><dd>{clicked === null ? "-" : count(clicked?.[network.provider]?.last7d)}{clickRate(clicked?.[network.provider]?.last7d, shown?.[network.provider]?.last7d)}</dd></div>
           </dl>
         </fieldset>)}
       </div>
       {shown === null && <p className="row-sub">Cards seen per partner appear once the database has migration 20261125120000.</p>}
+      {clicked === null && <p className="row-sub">Clicks per partner appear once the database has migration 20261129120000.</p>}
       {live.length === 0 && <p className="notice" role="status">No partner is live, so no partner cards show. Turn one on in the table below.</p>}
       {live.length > 0 && live.every((row) => row.share === 0) && <p className="notice" role="status">Every live partner is a backup, so slots go to them in priority order.</p>}
       {uncovered.length > 0 && <p className="notice" role="status">No live partner shows in: {uncovered.map((place) => PLACE_LABELS[place]).join(", ")}. Those slots stay empty.</p>}
@@ -546,7 +551,8 @@ export function AdNetworksAdmin() {
       <PartnerGoLive partner={ZEEKEND_PARTNER} network={zeekend} manageable={view.credentialsManageable} request={request} busy={toggling !== null} onToggle={(network) => void toggle(network)} onLive={load} />
       <PartnerGoLive partner={IMPREZIA_PARTNER} network={imprezia} manageable={view.credentialsManageable} request={request} busy={toggling !== null} onToggle={(network) => void toggle(network)} onLive={load} />
     </div>}
-    {view !== null && <NetworkMixPanel networks={view.networks} shown={view.shown} request={request} onSaved={(mix) => setView((previous) => previous === null ? previous : { ...previous, networks: previous.networks.map((network) => { const saved = mix.find((one) => one.id === network.id); return saved === undefined ? network : { ...network, mix: { share: saved.share, places: saved.places } }; }) })} />}
+    {view !== null && <SponsorLinesPanel adtention={view.adtention} shown={view.shown} clicked={view.clicked} />}
+    {view !== null && <NetworkMixPanel networks={view.networks} shown={view.shown} clicked={view.clicked} request={request} onSaved={(mix) => setView((previous) => previous === null ? previous : { ...previous, networks: previous.networks.map((network) => { const saved = mix.find((one) => one.id === network.id); return saved === undefined ? network : { ...network, mix: { share: saved.share, places: saved.places } }; }) })} />}
     <section className="admin-models-provider"><header className="admin-card-head"><h3>Ad network connections</h3><button type="button" className="btn" disabled={loading} onClick={() => void load()}>{loading ? "Loading…" : "Refresh"}</button></header>
       <p className="row-sub">Connect ad providers with encrypted API keys. Generic JSON APIs can pay users per view or click. Zeekend and Imprezia use their own SDKs for sponsored cards, dividing the slots by the traffic split above and filling each other&apos;s gaps.</p>
       {error && <p className="notice" data-tone="error" role="alert">{error} Use Refresh to retry.</p>}
@@ -558,4 +564,43 @@ export function AdNetworksAdmin() {
     {saved && newNetwork === null && view !== null && <section className="admin-models-provider"><SecretEditor key={saved.id} focus={keyFocus} network={saved} manageable={view.credentialsManageable} request={request} onChange={(configured, keyMode) => setView((previous) => previous === null ? previous : { ...previous, networks: previous.networks.map((network) => { if (network.id !== saved.id) return network; const { keyMode: _old, ...rest } = network; return { ...rest, keyConfigured: configured, readiness: adNetworkReadiness(network, configured), ...(configured && keyMode !== undefined ? { keyMode } : {}) }; }) })} /></section>}
     {draft && <NetworkEditor key={`${newNetwork ? "new" : "saved"}:${draft.provider}:${draft.id}`} initial={draft} saved={saved !== undefined && newNetwork === null} onSave={save} onCancel={() => { setSelected(null); setNewNetwork(null); }} />}
   </div>;
+}
+
+/** Click-through as a percentage beside a click count; nothing until something was seen. */
+function clickRate(clicks: number | undefined, seen: number | undefined): ReactNode {
+  if (clicks === undefined || seen === undefined || seen <= 0) return null;
+  const percent = (clicks / seen) * 100;
+  return <small>{percent >= 10 ? percent.toFixed(0) : percent.toFixed(1)}% click-through</small>;
+}
+
+/**
+ * The sponsors set up outside the traffic split (2026-11-29): ADtention's line in the chat's
+ * working row and Gravity's card under a reply. Both keys are Worker secrets, never pasted here,
+ * and both go live only by a change to ADCode's code, so this panel only reports.
+ */
+export function SponsorLinesPanel({ adtention, shown, clicked }: { adtention: AdtentionView | undefined; shown: ShownByNetwork | undefined; clicked: ShownByNetwork | undefined }) {
+  const state = adtention === undefined ? "Unknown" : adtention.live ? (adtention.configured ? "Live" : "Live, no publisher id") : "Test mode";
+  return <section className="admin-models-provider network-mix" aria-labelledby="sponsor-lines-title">
+    <header className="admin-card-head"><h3 id="sponsor-lines-title">ADtention and Gravity</h3></header>
+    <div className="network-mix-rows">
+      <div className="network-mix-row" data-live={adtention?.live === true}>
+        <div className="network-mix-name"><strong>ADtention</strong><span className="ad-network-state" data-state={adtention?.live === true && adtention.configured ? "ready" : "disabled"}>{state}</span></div>
+        <p className="row-sub">One labelled line of text in the chat&apos;s working row while the assistant answers. Only a category chosen on the person&apos;s machine is sent; ADtention never sees the conversation. {adtention?.live === true ? "" : "While in test mode ADtention is never called: administrators see a test line, everyone else nothing. "}Publisher id: {adtention?.configured === true ? "set" : "not set"} (wrangler secret put ADTENTION_PUBLISHER_ID). Lines pay users nothing.</p>
+        {adtention !== undefined && !adtention.subjectIsolation && <p className="notice" role="status">ADtention has not yet approved multi-tenant mode, so every ADCode user shares one 15-second window: at most about four lines a minute earn, across everybody. Expect low fill until it does.</p>}
+        <dl className="network-mix-shown">
+          <div><dt>Lines served, 24 h</dt><dd>{count(shown?.["adtention"]?.last1d)}</dd></div>
+          <div><dt>Lines served, 7 days</dt><dd>{count(shown?.["adtention"]?.last7d)}</dd></div>
+          <div><dt>Clicks, 7 days</dt><dd>{clicked === null ? "-" : count(clicked?.["adtention"]?.last7d)}{clickRate(clicked?.["adtention"]?.last7d, shown?.["adtention"]?.last7d)}</dd></div>
+        </dl>
+      </div>
+      <div className="network-mix-row">
+        <div className="network-mix-name"><strong>Gravity</strong><span className="ad-network-state" data-state="disabled">Test mode</span></div>
+        <p className="row-sub">A card under an AI reply, asked for beside the model call. Gravity&apos;s own SDK counts its views, so only clicks are counted here.</p>
+        <dl className="network-mix-shown">
+          <div><dt>Clicks, 24 h</dt><dd>{clicked === null ? "-" : count(clicked?.["gravity"]?.last1d)}</dd></div>
+          <div><dt>Clicks, 7 days</dt><dd>{clicked === null ? "-" : count(clicked?.["gravity"]?.last7d)}</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>;
 }

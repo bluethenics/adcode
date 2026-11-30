@@ -31,6 +31,7 @@ import type { ModelCatalogRecord } from "./modelCatalog.ts";
 import type { ModelOutcomeRow } from "./modelOutcomes.ts";
 import type { StatusIncidentRecord, StatusIncidentUpdateRecord } from "./status.ts";
 import { createMemoryNetworkImpressionStore } from "./networkImpressions.ts";
+import { createMemoryNetworkClickStore } from "./networkClicks.ts";
 import { createMemoryEarningReviewStore } from "./earningReview.ts";
 import { createMemoryAdSafetyStore, createMemoryEarningHoldStore } from "./adSafety.ts";
 import type {
@@ -160,6 +161,7 @@ export function createMemoryStore(): Store & { reset(): void } {
     ...tagflow,
     adNetworks,
     networkImpressions: createMemoryNetworkImpressionStore(),
+    networkClicks: createMemoryNetworkClickStore(),
     earningReviews,
     adSafety: createMemoryAdSafetyStore(),
     earningHolds: createMemoryEarningHoldStore(),

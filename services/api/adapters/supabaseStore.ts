@@ -126,7 +126,7 @@ import {
 } from "./supabaseRows.ts";
 import { DEFAULT_REFERRAL_CONFIG, type AttributionRecord } from "../src/store.ts";
 import { createAdNetworkStore } from "./adNetworkStore.ts";
-import { createNetworkImpressionStore } from "./networkImpressionStore.ts";
+import { createNetworkClickStore, createNetworkImpressionStore } from "./networkImpressionStore.ts";
 import { createEarningReviewStore } from "./earningReviewStore.ts";
 import { createAdIntegrityStore } from "./adIntegrityStore.ts";
 import { createAdSafetyStore, createEarningHoldStore } from "./adSafetyStore.ts";
@@ -1354,6 +1354,7 @@ export function createSupabaseStore(options: SupabaseStoreOptions = {}): Store {
     ...createTagflowStore(lazy),
     adNetworks: createAdNetworkStore(lazy),
     networkImpressions: createNetworkImpressionStore(lazy),
+    networkClicks: createNetworkClickStore(lazy),
     earningReviews: createEarningReviewStore(lazy),
     adIntegrity: createAdIntegrityStore(lazy),
     adSafety: createAdSafetyStore(lazy),

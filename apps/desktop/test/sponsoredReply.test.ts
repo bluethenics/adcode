@@ -189,6 +189,7 @@ describe("the ad box keeps itself filled", () => {
     parentElement: FakeElement | null = null;
     contentWindow = null;
     setAttribute(): void {}
+    addEventListener(): void {}
     append(child: FakeElement): void { child.parentElement = this; this.children.push(child); }
     remove(): void { const list = this.parentElement?.children; if (list) list.splice(list.indexOf(this), 1); this.parentElement = null; }
     get isConnected(): boolean { return this.parentElement !== null; }

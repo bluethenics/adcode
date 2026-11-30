@@ -23,6 +23,8 @@ import { relayImprezia } from "./impreziaProxy.ts";
 import { MANUAL_PAUSE_REASON, UNVERIFIED_CARD_MESSAGE, parseAdSafety, parseHoldRelease, readAdSafety } from "./adSafety.ts";
 import { sponsoredNetworks } from "./sponsoredNetworks.ts";
 import { GRAVITY_REQUESTS_PER_MINUTE, parseGravityAdInput, requestGravityAds, type GravityDeps } from "./gravityAds.ts";
+import { ADTENTION_REQUESTS_PER_MINUTE, adtentionCardId, parseAdtentionLineInput, requestAdtentionLine, type AdtentionDeps } from "./adtentionAds.ts";
+import { SPONSORED_CLICKS_PER_MINUTE, parseNetworkClick } from "./networkClicks.ts";
 import { checkClaim, createMemoryAdIntegrityStore, parseConversationId, withoutPausedNetworks } from "./adIntegrity.ts";
 import { creditNetworkImpression, parseNetworkImpression, sponsoredCardRate, withNetworkImpressions } from "./networkImpressions.ts";
 import { earningsHeld, isHeld, reviewAccount } from "./earningReview.ts";
@@ -324,6 +326,8 @@ export interface ApiOptions {
   siteOrigin?: string;
   /** Gravity sponsored answers (gravityAds.ts). Absent, or no key: every ad request is answered "no ad". */
   gravity?: Pick<GravityDeps, "apiKey" | "getAds">;
+  /** ADtention sponsor lines (adtentionAds.ts). Absent, or no publisher id: no line, except the test line for admins while not live. */
+  adtention?: AdtentionDeps;
 }
 
 /** What both transports below are: a request in, a response written. */
@@ -676,6 +680,26 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         return;
       }
       const counted = await impressions.record(impression, clock.now()).catch(() => false);
+      send(res, 200, { counted }, { ...cors, "cache-control": "no-store" });
+      return;
+    }
+
+    // A click on a partner card, or on an ADtention line (networkClicks.ts), for the admin's
+    // clicks and click-through beside "Seen". No sign-in, like the impression above: rate
+    // limited per address, one count per card, counts only.
+    if (path === "/v1/sponsored/clicks" && req.method === "POST") {
+      const clicks = store.networkClicks;
+      if (clicks === undefined) { send(res, 204, null, cors); return; }
+      let raw: unknown = null;
+      try { raw = JSON.parse(await readBody(req)); } catch { send(res, 400, { error: "invalid-body" }, cors); return; }
+      const click = parseNetworkClick(raw);
+      if (click === null) { send(res, 400, { error: "invalid-click" }, cors); return; }
+      const ip = firstHeader(req.headers["cf-connecting-ip"]) ?? firstHeader(req.headers["x-forwarded-for"])?.split(",")[0]?.trim() ?? "unknown";
+      if ((await store.bumpRequestCount(`sponsored-click-ip:${ip}`, windowStartFor(clock.now(), 60_000))) > SPONSORED_CLICKS_PER_MINUTE) {
+        send(res, 429, { error: "rate-limited" }, cors);
+        return;
+      }
+      const counted = await clicks.record(click, clock.now()).catch(() => false);
       send(res, 200, { counted }, { ...cors, "cache-control": "no-store" });
       return;
     }
@@ -1086,6 +1110,29 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       // One line per request, its shape only, readable with `wrangler tail`.
       console.log(`[gravity] ${JSON.stringify({ surface: input.surface, status: outcome.status, ads: outcome.ads.length })}`);
       send(res, 200, { ads: outcome.ads }, { ...cors, "cache-control": "no-store" });
+      return;
+    }
+    /*
+     * ADtention's line in the chat's working row (adtentionAds.ts). The app sends only a
+     * category it chose on the person's machine. Signed in only and paced per account. While
+     * not live, ADtention is never called: an administrator gets a test line, others nothing.
+     */
+    if (path === "/v1/adtention/line" && req.method === "POST") {
+      const raw = await jsonBodyOr400();
+      if (raw === undefined) return;
+      const input = parseAdtentionLineInput(raw);
+      if (input === null) { send(res, 400, { error: "invalid-line-request" }, cors); return; }
+      if ((await store.bumpRequestCount(`adtention:${auth.uid}`, windowStartFor(clock.now(), 60_000))) > ADTENTION_REQUESTS_PER_MINUTE) {
+        send(res, 429, { error: "rate-limited" }, cors);
+        return;
+      }
+      const outcome = await requestAdtentionLine(options.adtention ?? { publisherId: () => undefined }, input, { isAdmin: auth.isAdmin });
+      // A real served line is counted for the admin here, where it was served, never from a report.
+      if (outcome.line !== null && !outcome.line.test) {
+        await store.networkImpressions?.record({ slotId: adtentionCardId(outcome.line.impressionId), network: "adtention", layout: "working" }, clock.now()).catch(() => false);
+      }
+      console.log(`[adtention] ${JSON.stringify({ surface: input.surface, category: input.category, status: outcome.status })}`);
+      send(res, 200, { line: outcome.line }, { ...cors, "cache-control": "no-store" });
       return;
     }
     if (path === "/v1/me" && req.method === "GET") {
@@ -2048,7 +2095,7 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
     if (path === "/v1/admin/ad-networks" || path.startsWith("/v1/admin/ad-networks/")) {
       const raw = req.method === "GET" ? undefined : await jsonBodyOr400();
       if (req.method !== "GET" && raw === undefined) return;
-      const result = await handleAdNetworkAdmin({ store, clock, ids, ...options.adNetworks }, auth.uid, path, req.method ?? "GET", raw);
+      const result = await handleAdNetworkAdmin({ store, clock, ids, ...options.adNetworks, adtentionConfigured: () => (options.adtention?.publisherId()?.trim() ?? "") !== "" }, auth.uid, path, req.method ?? "GET", raw);
       send(res, result.status, result.body, cors);
       return;
     }

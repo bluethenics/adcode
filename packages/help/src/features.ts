@@ -87,7 +87,7 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
   "ads.networks": {
     added: "2026-10-25",
     actions: [command("ads.openNetworks", "Open ad network settings")],
-    keywords: ["ad networks", "provider api key", "imprezia", "zeekend", "gravity", "gravity api key", "gravity placement", "traffic split", "network mix", "divide ad traffic", "share of slots", "beehiiv", "click payout", "view payout", "advertising inventory"],
+    keywords: ["ad networks", "provider api key", "imprezia", "zeekend", "gravity", "gravity api key", "gravity placement", "adtention", "adtention publisher id", "ad clicks", "click-through rate", "ctr", "clicks per network", "traffic split", "network mix", "divide ad traffic", "share of slots", "beehiiv", "click payout", "view payout", "advertising inventory"],
   },
   "workbench.modes": {
     actions: [command("workspace.vibe", "Vibe"), command("workspace.code", "Code"), command("workspace.project", "Project"), command("workspace.tasks", "AI tasks"), command("workspace.preview", "Preview")],
@@ -609,7 +609,7 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
   },
   "adcode.ads.chatSponsored": {
     added: "2026-10-28",
-    keywords: ["imprezia", "zeekend", "gravity", "gravity ads", "ads in chat", "sponsored reply", "ad box above chat", "ad under answer", "chat ads", "phone ads", "send my prompt to advertisers", "ad partner", "which ad partner", "turn off chat ads"],
+    keywords: ["imprezia", "zeekend", "gravity", "gravity ads", "adtention", "sponsor line", "sponsored line while thinking", "ad in thinking row", "ads in chat", "sponsored reply", "ad box above chat", "ad under answer", "chat ads", "phone ads", "send my prompt to advertisers", "ad partner", "which ad partner", "turn off chat ads"],
   },
   "ai.toolBridge": {
     added: "2026-11-11",

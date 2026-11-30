@@ -464,6 +464,16 @@ export interface PinResult {
  * admin's split), filling a slot no direct campaign could. The window hands `request`/`response`
  * to the sandboxed /sponsored/chat frame and reports whether a card came back.
  */
+/** ADtention's sponsor line as the window may show it (main/adtentionAds.ts). Never its link. */
+export interface AdtentionLineView {
+  readonly text: string;
+  readonly impressionId: string;
+  /** A test line, shown to administrators while ADtention is not live: it opens nothing. */
+  readonly test: boolean;
+  /** Whether clicking it opens anything. */
+  readonly opens: boolean;
+}
+
 export interface PartnerToast {
   readonly id: string;
   /** What the partner picks a card for: the project's topic tags in words, nothing more. */
@@ -758,6 +768,8 @@ export const CHANNELS = {
   adPartnerShow: "ads:partner-show",
   adPartnerResult: "ads:partner-result",
   adPartnerImpression: "ads:partner-impression",
+  adAdtentionLine: "ads:adtention-line",
+  adAdtentionOpen: "ads:adtention-open",
   adPainted: "ads:painted",
   adDismissed: "ads:dismissed",
   adClicked: "ads:clicked",
@@ -2930,6 +2942,14 @@ export interface AdcodeApi {
     partnerResult(id: string, outcome: "shown" | "empty"): void;
     /** A partner counted an impression of this card on screen: the main process claims its payout. */
     partnerImpression(slotId: string, conversationId?: string): void;
+    /**
+     * ADtention's sponsor line for the message just sent in this conversation, asked for once the
+     * chat's working row shows it (main/adtentionAds.ts). Null when there is none; the link
+     * stays in the main process.
+     */
+    adtentionLine(sessionId: string): Promise<AdtentionLineView | null>;
+    /** Open a line ADtention served, in the browser, through its click tracking. */
+    openAdtentionLine(impressionId: string): void;
     onEarnings(listener: (earnings: EarningsSnapshot) => void): () => void;
     /**
      * The toast actually painted. One of the three conditions §1 requires before an

@@ -96,6 +96,7 @@
     "electron@43.8.3": true
   },
   "dependencies": {
+    "@adtention/sdk": "0.4.0",
     "@anthropic-ai/sdk": "^0.117.1",
     "@gravity-ai/api": "1.5.0",
     "@jitl/quickjs-singlefile-cjs-release-sync": "0.32.0",

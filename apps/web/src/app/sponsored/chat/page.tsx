@@ -6,8 +6,8 @@ import { hasCards } from "@adimpress/imprezia-sdk/utils/cardHelpers";
 import { Zeekend, type ZeekendClient, type ZeekendSlot } from "@zeekend/sdk";
 import { GravityAd } from "@gravity-ai/react";
 import {
-  IMPREZIA_BANNER_PLACEMENT, IMPREZIA_BANNER_SIZE, IMPREZIA_IMPRESSION_PATH, impreziaCardId, networksFor, parseNetworks, partnerSessionId,
-  reportNetworkImpression, slotPosition, SPONSORED_EMBEDDERS, watchImpreziaImpressions, withDeadline, withoutPrices, ZEEKEND_COLOURS, zeekendTransport,
+  IMPREZIA_BANNER_PLACEMENT, IMPREZIA_BANNER_SIZE, IMPREZIA_IMPRESSION_PATH, impreziaCardId, networksFor, newCardId, parseNetworks, partnerSessionId,
+  reportNetworkClick, reportNetworkImpression, slotPosition, watchCardClicks, SPONSORED_EMBEDDERS, watchImpreziaImpressions, withDeadline, withoutPrices, ZEEKEND_COLOURS, zeekendTransport,
   type Layout, type SponsoredNetwork,
 } from "@/lib/sponsoredNetworks";
 import { admitExchange } from "@/lib/sponsoredAsks";
@@ -86,7 +86,9 @@ function readGravityAd(value: unknown): GravityAdData | null {
 /** Which partners to ask, from this site's API; none if the list cannot be read. */
 async function loadNetworks(): Promise<SponsoredNetwork[]> {
   try {
-    const response = await fetch("/v1/sponsored/networks", { cache: "no-store" });
+    // The API lets the browser keep this list for a minute (cache-control max-age=60), and every
+    // card is a fresh page: since 2026-11-29 a card no longer waits on a round trip for it.
+    const response = await fetch("/v1/sponsored/networks");
     return (response.ok ? parseNetworks(await response.json()) : null) ?? [];
   } catch {
     return [];
@@ -154,7 +156,7 @@ async function askImprezia(network: Extract<SponsoredNetwork, { id: "imprezia" }
   const sessionId = await partnerSessionId("imprezia", exchange.sessionId);
   impreziaSession = sessionId;
   const started = Date.now();
-  if (exchange.layout === "banner" && holder !== null) {
+  if (IMPREZIA_ASK_BANNER && exchange.layout === "banner" && holder !== null) {
     const slot = document.createElement("div");
     slot.id = `imprezia-banner-${exchange.turn}-${Date.now().toString(36)}`;
     slot.className = "sponsored-imprezia-banner";
@@ -177,6 +179,13 @@ async function askImprezia(network: Extract<SponsoredNetwork, { id: "imprezia" }
 
 /** How long Imprezia's banner may take before its chat card is asked for instead. */
 const IMPREZIA_BANNER_MS = 4_000;
+/**
+ * Whether the ad box asks for Imprezia's 320x50 banner before its chat card. Off since
+ * 2026-11-29: the banner had filled next to nothing since 25 Nov, yet every ad box waited up to
+ * four seconds for it, and it is chosen without the conversation. The chat card is chosen from
+ * the exchange and now arrives that much sooner, while the person is still looking.
+ */
+const IMPREZIA_ASK_BANNER = false;
 
 export default function SponsoredChat() {
   const [exchange, setExchange] = useState<Exchange | null>(null);
@@ -184,6 +193,8 @@ export default function SponsoredChat() {
   const box = useRef<HTMLDivElement>(null);
   const zeekendMount = useRef<HTMLDivElement>(null);
   const impreziaHolder = useRef<HTMLDivElement>(null);
+  /** This page's one card, for the admin's click count. */
+  const [cardId] = useState(newCardId);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent): void => {
@@ -234,6 +245,13 @@ export default function SponsoredChat() {
     const unit = result.client.render(withoutPrices(result.slot), mount, { theme: { ...ZEEKEND_COLOURS[exchange.theme] } });
     return () => { unit?.remove(); };
   }, [result, exchange]);
+
+  // A real click on the card is counted for the admin; a slip as it arrives opens nothing (watchCardClicks).
+  useEffect(() => {
+    const element = box.current;
+    if (element === null || result === null || exchange === null) return;
+    return watchCardClicks(element, Date.now(), () => reportNetworkClick(cardId, result.network, exchange.layout));
+  }, [result, exchange, cardId]);
 
   // The frame takes this page's height, so a card never scrolls inside the chat.
   useEffect(() => {

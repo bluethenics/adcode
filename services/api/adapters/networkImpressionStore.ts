@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { NetworkImpressionStore, NetworkImpressionSummary, NetworkShown } from "../src/networkImpressions.ts";
+import type { NetworkClickStore, NetworkClicked } from "../src/networkClicks.ts";
 
 /**
  * Partner-card impressions in Postgres: `network_impressions`, one row per card, and the two
@@ -40,6 +41,32 @@ export function createNetworkImpressionStore(lazy: () => Promise<SupabaseClient>
       }
       const summary: NetworkImpressionSummary = { total: count(raw.total), last1d: count(raw.last1d), last7d: count(raw.last7d), last30d: count(raw.last30d), daily, ...(split === undefined ? {} : { byNetwork }) };
       return summary;
+    },
+  };
+}
+
+/**
+ * Clicks per network in Postgres: `network_clicks`, one row per card clicked, and the two
+ * functions of migration 20261129120000 (services/api/src/networkClicks.ts).
+ */
+export function createNetworkClickStore(lazy: () => Promise<SupabaseClient>): NetworkClickStore {
+  return {
+    async record(click, at) {
+      const { data, error } = await (await lazy()).rpc("record_network_click", { p_network: click.network, p_card_id: click.cardId, p_layout: click.layout, p_at: at });
+      if (error) throw new Error(`record_network_click failed: ${error.message}`);
+      return data === true;
+    },
+    async summary(now) {
+      const { data, error } = await (await lazy()).rpc("network_click_summary", { p_now: now });
+      if (error) throw new Error(`network_click_summary failed: ${error.message}`);
+      const count = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) ? value : Number(value ?? 0) || 0);
+      const out: Record<string, NetworkClicked> = {};
+      if (typeof data === "object" && data !== null && !Array.isArray(data)) {
+        for (const [network, clicked] of Object.entries(data as Record<string, { last1d?: unknown; last7d?: unknown } | null>)) {
+          if (clicked !== null && typeof clicked === "object") out[network] = { last1d: count(clicked.last1d), last7d: count(clicked.last7d) };
+        }
+      }
+      return out;
     },
   };
 }

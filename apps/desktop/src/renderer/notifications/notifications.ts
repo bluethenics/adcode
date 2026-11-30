@@ -351,7 +351,7 @@ export function createNotificationCentre(host: HTMLElement): NotificationCentre 
     showSponsored(toast: SponsoredToast): void {
       // One sponsored toast at a time. Replacing a live one would cost the user the
       // impression they were part way through earning. None while Gravity's card is on screen.
-      if (live !== null || adFloor.gravity) return;
+      if (live !== null || adFloor.gravity || adFloor.adtention) return;
 
       const card = document.createElement("article");
       card.className = "toast toast-sponsored";
@@ -474,7 +474,7 @@ export function createNotificationCentre(host: HTMLElement): NotificationCentre 
       const answer = (outcome: "shown" | "empty"): void => window.adcode.ads.partnerResult(toast.id, outcome);
       // One sponsored card at a time; a busy slot is an empty answer, and the slot goes back.
       // Nor beside Gravity's card, which may not share the screen with another ad.
-      if (live !== null || adFloor.gravity) { answer("empty"); return; }
+      if (live !== null || adFloor.gravity || adFloor.adtention) { answer("empty"); return; }
 
       const card = document.createElement("article");
       card.className = "toast toast-partner";

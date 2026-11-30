@@ -244,3 +244,50 @@ export function reportNetworkImpression(slotId: string, layout: Layout, fetchImp
     keepalive: true,
   }).catch(() => undefined);
 }
+
+/**
+ * A click on the card this page drew, for the admin's clicks and click-through per partner
+ * (services/api networkClicks.ts, 2026-11-29). Counts only: nobody is paid for a click. `cardId`
+ * is this page's own random id for the card, so one card's click counts once.
+ */
+export function reportNetworkClick(cardId: string, network: "zeekend" | "imprezia" | "gravity", layout: Layout, fetchImpl: typeof fetch = fetch, origin = ""): void {
+  void fetchImpl(`${origin}/v1/sponsored/clicks`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ cardId, network, layout }),
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
+/** A fresh id for the one card a sponsored page shows: `card_` and 16 random characters. */
+export function newCardId(random: (bytes: Uint8Array) => Uint8Array = (bytes) => crypto.getRandomValues(bytes)): string {
+  return `card_${Array.from(random(new Uint8Array(12)), (byte) => byte.toString(36).padStart(2, "0")).join("").slice(0, 16)}`;
+}
+
+/** A click this soon after the card appeared opens nothing and counts nothing (renderer sponsoredReply.ts CLICK_GUARD_MS). */
+export const CARD_CLICK_GUARD_MS = 600;
+
+/**
+ * Watches one card's clicks (2026-11-29): a trusted click on a link inside it, the first one,
+ * is reported once; a click in the first moments after the card appeared - one that landed as
+ * the card slid in under a moving pointer - is stopped before the partner's own SDK hears it,
+ * so it opens nothing and counts nowhere. Returns the stop.
+ */
+export function watchCardClicks(box: HTMLElement, shownAt: number, onClick: () => void, now: () => number = Date.now): () => void {
+  let reported = false;
+  const listener = (event: MouseEvent): void => {
+    const link = event.target instanceof Element ? event.target.closest("a[href], button, [role='link']") : null;
+    if (link === null || !box.contains(link)) return;
+    if (now() - shownAt < CARD_CLICK_GUARD_MS) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (!event.isTrusted || reported) return;
+    reported = true;
+    onClick();
+  };
+  box.addEventListener("click", listener, true);
+  box.addEventListener("auxclick", listener, true);
+  return () => { box.removeEventListener("click", listener, true); box.removeEventListener("auxclick", listener, true); };
+}

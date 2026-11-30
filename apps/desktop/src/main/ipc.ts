@@ -166,6 +166,8 @@ import {
   aiTeamSuggestion,
   aiTeamTraces,
   createAiTeamId,
+  adtentionLineFor,
+  openAdtentionLine,
 } from "./ai.ts";
 import { parseAiAttachments } from "./aiAttachmentsIpcValidation.ts";
 import { parseAiEditorContext } from "./aiWorkspaceContext.ts";
@@ -1427,6 +1429,12 @@ export function registerIpc(
 
   ipcMain.on(CHANNELS.adPartnerImpression, (_event, slotId: unknown, conversationId?: unknown) => {
     if (isString(slotId)) void ads.notePartnerImpression(slotId, partnerConversationId(conversationId));
+  });
+
+  // ADtention's line in the working row (main/adtentionAds.ts): asked for by the chat, opened by id only.
+  ipcMain.handle(CHANNELS.adAdtentionLine, async (_event, sessionId: unknown) => (isString(sessionId) && sessionId.length <= 200 ? adtentionLineFor(sessionId) : null));
+  ipcMain.on(CHANNELS.adAdtentionOpen, (_event, impressionId: unknown) => {
+    if (isString(impressionId)) openAdtentionLine(impressionId);
   });
 
   ipcMain.on(CHANNELS.adPartnerResult, (_event, id: unknown, outcome: unknown) => {

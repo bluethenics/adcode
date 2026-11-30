@@ -1204,7 +1204,7 @@
 /* A direct ADCode card has the floor: the partner's card is out of sight, its room kept so nothing jumps. */
 .chat-sponsor-strip[data-yielding="true"] > .chat-sponsored-frame { visibility: hidden; }
 .chat-sponsor-strip > .chat-sponsored-frame {
-  grid-area: 1 / 1; align-self: end; margin: 0; max-height: 180px;
+  grid-area: 1 / 1; align-self: end; margin: 0; max-height: 220px; /* room for a taller chat card's button (2026-11-29; was 180) */
   /* A waiting card is never seen until it has arrived; then it rises in, and a replaced one fades. */
   opacity: 0;
   transition: height var(--duration-enter) var(--ease-toast), opacity var(--duration-exit) ease;

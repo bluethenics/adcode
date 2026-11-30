@@ -56,6 +56,9 @@ export const handleApiRequest = createFetchHandler({
   mailingWebhookSecret: () => process.env["RESEND_WEBHOOK_SECRET"],
   // Gravity's server key (`wrangler secret put GRAVITY_API_KEY`). Never sent to any client.
   gravity: { apiKey: () => process.env["GRAVITY_API_KEY"] },
+  // ADtention's publisher id (`wrangler secret put ADTENTION_PUBLISHER_ID`). Never sent to any client;
+  // unused until ADTENTION_LIVE is switched on in services/api/src/adtentionAds.ts.
+  adtention: { publisherId: () => process.env["ADTENTION_PUBLISHER_ID"] },
   reportReplyMailer: sendReportReplyEmail,
   statusAlerts: statusAlertStore,
   statusConfirmationMailer: sendStatusConfirmationEmail,

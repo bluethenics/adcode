@@ -9,9 +9,14 @@ import { impreziaSdkPreviewEndpoint } from "./impreziaSdkPreview.ts";
 import { isZeekendKey, zeekendKeyMode, type ZeekendKeyMode } from "./sponsoredNetworks.ts";
 import type { AdNetworkConfig } from "./adNetworkConfig.ts";
 import type { Clock, IdGen, Store } from "./store.ts";
+import { adtentionStatus } from "./adtentionAds.ts";
 const isImpreziaChat = (config: AdNetworkConfig): boolean => config.provider === "imprezia" && config.imprezia?.kind === "chat";
 export interface AdNetworkRuntime { fetchImpl?: typeof fetch; encryptionKeys?: () => readonly string[]; assetOrigin?: string }
-export interface AdNetworkDeps extends AdNetworkRuntime { store: Store; clock: Clock; ids: IdGen }
+export interface AdNetworkDeps extends AdNetworkRuntime {
+  store: Store; clock: Clock; ids: IdGen;
+  /** Whether the ADtention publisher id is set as a Worker secret (adtentionAds.ts), for the admin panel. */
+  adtentionConfigured?: () => boolean;
+}
 const keysFor = (deps: AdNetworkRuntime): readonly string[] => (deps.encryptionKeys ?? adNetworkEncryptionKeys)();
 /** The saved Imprezia or Zeekend key's environment, read on the server; undefined when there is none or it cannot be read. */
 function keyModeOf(deps: AdNetworkRuntime, config: AdNetworkConfig, encrypted: Parameters<typeof decryptAdNetworkKey>[1] | null): ImpreziaKeyMode | ZeekendKeyMode | undefined {
@@ -114,7 +119,9 @@ export async function handleAdNetworkAdmin(deps: AdNetworkDeps, adminUid: string
       // Each network's cards in the last day and week, beside the shares the admin set. Null
       // when they cannot be read (no impressions store, or the database is a migration behind).
       const summary = await deps.store.networkImpressions?.summary(deps.clock.now()).catch(() => null) ?? null;
-      return response(200, { networks, credentialsManageable: keysFor(deps).length > 0, shown: summary?.byNetwork ?? null });
+      // And their clicks (networkClicks.ts): null before migration 20261129120000.
+      const clicked = await deps.store.networkClicks?.summary(deps.clock.now()).catch(() => null) ?? null;
+      return response(200, { networks, credentialsManageable: keysFor(deps).length > 0, shown: summary?.byNetwork ?? null, clicked, adtention: adtentionStatus(deps.adtentionConfigured?.() ?? false) });
     }
     if (method === "PUT") {
       const config = parseAdNetworkConfig(raw);

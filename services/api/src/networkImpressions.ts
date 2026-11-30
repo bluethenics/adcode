@@ -25,13 +25,21 @@ interface AdsShownFigures {
 }
 
 export const NETWORK_IDS = ["zeekend", "imprezia"] as const;
+/** The partners whose cards pay people. */
 export type NetworkId = (typeof NETWORK_IDS)[number];
-export const NETWORK_LAYOUTS = ["reply", "notification", "banner"] as const;
+/**
+ * Every network counted for the admin. ADtention's lines (adtentionAds.ts, 2026-11-29) are
+ * counted by the server as it serves one, never from a report anybody could send, and pay
+ * nobody: `cardNetwork` refuses their ids.
+ */
+export type CountedNetwork = NetworkId | "adtention";
+/** `working`: ADtention's line in the chat's working row (migration 20261129120000). */
+export const NETWORK_LAYOUTS = ["reply", "notification", "banner", "working"] as const;
 export type NetworkLayout = (typeof NETWORK_LAYOUTS)[number];
 
 export interface NetworkImpression {
   readonly slotId: string;
-  readonly network: NetworkId;
+  readonly network: CountedNetwork;
   readonly layout: NetworkLayout;
 }
 
@@ -62,10 +70,12 @@ const SLOT_ID = /^slot_[A-Za-z0-9_-]{4,64}$/;
 /** An Imprezia card: its impression uuid behind `slot_imp_`. */
 export const IMPREZIA_CARD_PREFIX = "slot_imp_";
 const IMPREZIA_CARD = /^slot_imp_[0-9A-Fa-f-]{8,55}$/;
+/** An ADtention line the server served (adtentionAds.ts adtentionCardId). */
+const ADTENTION_CARD_PREFIX = "slot_adt_";
 
-/** Which network a card id belongs to; null when it is no card id at all. */
+/** Which paying network a card id belongs to; null when it is no card id at all, or an ADtention line. */
 export function cardNetwork(slotId: string): NetworkId | null {
-  if (!SLOT_ID.test(slotId)) return null;
+  if (!SLOT_ID.test(slotId) || slotId.startsWith(ADTENTION_CARD_PREFIX)) return null;
   if (slotId.startsWith(IMPREZIA_CARD_PREFIX)) return IMPREZIA_CARD.test(slotId) ? "imprezia" : null;
   return "zeekend";
 }
@@ -75,7 +85,7 @@ export function cardNetwork(slotId: string): NetworkId | null {
  * which network it is; a `network` that is not a known one is refused, and a known one that
  * disagrees with the id gives way to it (the 2.6.5 app calls every card Zeekend's).
  */
-export function parseNetworkImpression(raw: unknown): NetworkImpression | null {
+export function parseNetworkImpression(raw: unknown): (NetworkImpression & { readonly network: NetworkId }) | null {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
   const value = raw as Record<string, unknown>;
   const sent = value["network"];
@@ -114,7 +124,7 @@ const utcDay = (at: number): string => new Date(at).toISOString().slice(0, 10);
 
 /** In memory, for tests and the local server. */
 export function createMemoryNetworkImpressionStore(): NetworkImpressionStore {
-  const rows = new Map<string, { network: NetworkId; layout: NetworkLayout; at: number }>();
+  const rows = new Map<string, { network: CountedNetwork; layout: NetworkLayout; at: number }>();
   return {
     async record(impression, at) {
       if (rows.has(impression.slotId)) return false;

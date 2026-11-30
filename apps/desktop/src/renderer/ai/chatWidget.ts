@@ -30,6 +30,7 @@ import { createChatLiveRoom } from "../liveAgents/chatLiveRoom.ts";
 import { createTaskDetailsDialog } from "./taskDetailsDialog.ts";
 import { createTasksPopupDialog } from "./tasksPopupDialog.ts";
 import { SPONSORED_SETTING, SPONSOR_ROTATE_MS, adFloor, createSponsorAsks, createSponsorStrip, gravityCards, type SponsoredExchange } from "./sponsoredReply.ts";
+import { createAdtentionLine } from "./adtentionLine.ts";
 import { exportConversationText } from "./chatExport.ts";
 import { DONE_SOUND_SETTING, playDoneSound, shouldChime } from "./doneSound.ts";
 import { createDotField } from "../onboarding/dotField.ts";
@@ -3860,7 +3861,18 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   workingStopKey.setAttribute("aria-hidden", "true");
   workingStop.append(workingStopIcon, document.createTextNode("Stop"), workingStopKey);
   workingStop.addEventListener("click", () => stopTurn());
-  working.append(workingMascot.element, workingText, workingElapsed, workingStop);
+  /*
+   * ADtention's sponsor line (adtentionLine.ts, 2026-11-29): one labelled line of plain text in
+   * this row while the assistant works, asked for only when the row is on screen and no other ad
+   * holds the floor, and gone with the row.
+   */
+  const adtentionLine = createAdtentionLine({
+    fetchLine: (sessionId) => window.adcode.ads.adtentionLine(sessionId),
+    open: (impressionId) => window.adcode.ads.openAdtentionLine(impressionId),
+    workingFor: () => (working.hidden || !working.isConnected ? null : activeSessionId),
+    yielding: () => sponsorStrip.element.dataset["yielding"] === "true",
+  });
+  working.append(workingMascot.element, workingText, workingElapsed, adtentionLine.element, workingStop);
   let workingSince = 0;
   let workingClock: number | null = null;
   function paintElapsed(): void {
@@ -5726,6 +5738,7 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     } else {
       working.remove();
       hideLimitCard();
+      adtentionLine.clear();
     }
     const wasWorking = card.dataset["working"] === "true";
     card.dataset["working"] = String(mode === "stop");
@@ -5778,6 +5791,11 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     }
     // Gravity's card for a message (main/gravityAds.ts): kept until the reply finishes. Not a
     // turn event - it must not start a turn or touch the transcript.
+    // A message went to the model (main/adtentionAds.ts): the working row may ask for ADtention's line.
+    if (event.kind === "adtention-slot") {
+      if (eventSession !== null && !replaying) adtentionLine.ask(eventSession);
+      return;
+    }
     if (event.kind === "gravity-ad") {
       if (eventSession === null || replaying) return;
       if (event["pending"] === true) gravity.asked(eventSession);

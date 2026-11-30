@@ -714,6 +714,8 @@ export interface Store extends TagflowStore {
   adNetworks?: import("./adNetworkConfig.ts").AdNetworkStore;
   /** Zeekend cards seen on the sponsored page, for the admin's "Ads shown" (networkImpressions.ts). */
   networkImpressions?: import("./networkImpressions.ts").NetworkImpressionStore;
+  /** Clicks on partner cards and ADtention lines, per network, for the admin (networkClicks.ts). */
+  networkClicks?: import("./networkClicks.ts").NetworkClickStore;
   /** Accounts held for ad-farming review (earningReview.ts). Absent: nobody is held. */
   earningReviews?: import("./earningReview.ts").EarningReviewStore;
   /** Claim guards and the per-network circuit breaker (adIntegrity.ts). */

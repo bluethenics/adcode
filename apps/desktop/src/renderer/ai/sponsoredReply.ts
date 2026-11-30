@@ -64,7 +64,23 @@ export interface SponsoredExchange {
  * (2026-11-29). The sponsor strip sets `gravity`; the notification centre sets `toast` while a
  * sponsored or partner notification is up, and shows none while `gravity` is set.
  */
-export const adFloor = { gravity: false, toast: false };
+export const adFloor = { gravity: false, toast: false, adtention: false };
+
+/**
+ * A click this soon after an ad appeared is taken as a slip, not a choice (2026-11-29): a card
+ * that slides in under a moving pointer catches clicks meant for what was there. Such a click
+ * opens nothing and counts nothing, so every click an advertiser sees was meant.
+ */
+export const CLICK_GUARD_MS = 600;
+export const clickTooSoon = (shownAt: number, at: number, guardMs = CLICK_GUARD_MS): boolean => at - shownAt < guardMs;
+
+/**
+ * How long a card stays before the next reply's card may replace it (2026-11-29). Replies can
+ * come seconds apart, and each used to swap the card at once - out from under somebody reading
+ * it, or pointing at it. The next card is now asked for only once the one on show has had this
+ * long on screen and the pointer is not on it; until then the newest reply waits its turn.
+ */
+export const MIN_CARD_MS = 20_000;
 
 /** How long a finished reply waits for a Gravity card still on its way before asking the partners. */
 export const GRAVITY_WAIT_MS = 7_000;
@@ -268,6 +284,16 @@ export function createSponsorStrip(origin = SPONSORED_ORIGIN, now: () => number 
   /** Until when a direct ADCode card has the floor. */
   let yieldingUntil = 0;
   let yieldTimer: ReturnType<typeof setTimeout> | null = null;
+  /** When the card on show arrived, whether the pointer is on it, and the newest reply waiting its turn. */
+  let currentSince = 0;
+  let pointerOn = false;
+  let deferred: SponsoredExchange | null = null;
+  let deferTimer: ReturnType<typeof setTimeout> | null = null;
+  element.addEventListener("pointerenter", () => { pointerOn = true; });
+  element.addEventListener("pointerleave", () => {
+    pointerOn = false;
+    if (deferred !== null) { const next = deferred; deferred = null; strip.show(next); }
+  });
   // The transcript leaves this much room at its foot (conversation.css), so the strip covers nothing.
   if (typeof ResizeObserver === "function") {
     new ResizeObserver(() => {
@@ -309,6 +335,21 @@ export function createSponsorStrip(origin = SPONSORED_ORIGIN, now: () => number 
     },
     show(exchange: SponsoredExchange) {
       if (now() < yieldingUntil) return;
+      // The card on show keeps the strip until it has been seen long enough and is not being pointed at.
+      const shownFor = now() - currentSince;
+      if (current !== null && (shownFor < MIN_CARD_MS || pointerOn)) {
+        deferred = exchange;
+        if (deferTimer !== null) clearTimeout(deferTimer);
+        deferTimer = setTimeout(() => {
+          deferTimer = null;
+          if (deferred === null) return;
+          const next = deferred;
+          deferred = null;
+          strip.show(next);
+        }, Math.max(1_000, MIN_CARD_MS - shownFor));
+        return;
+      }
+      deferred = null;
       // A newer reply replaces a card that was still on its way; the one on show is untouched.
       waiting?.remove();
       const next = sponsoredReplyFrame(exchange, origin, (outcome) => {
@@ -319,6 +360,7 @@ export function createSponsorStrip(origin = SPONSORED_ORIGIN, now: () => number 
         // fades and then leaves, so the strip never jumps or blinks between two cards.
         const leaving = current;
         current = next;
+        currentSince = now();
         next.dataset["state"] = "in";
         const gravity = exchange.gravityAd !== undefined;
         adFloor.gravity = gravity;
@@ -340,6 +382,8 @@ export function createSponsorStrip(origin = SPONSORED_ORIGIN, now: () => number 
       element.append(next);
     },
     clear() {
+      deferred = null;
+      if (deferTimer !== null) { clearTimeout(deferTimer); deferTimer = null; }
       current?.remove();
       waiting?.remove();
       current = null;
