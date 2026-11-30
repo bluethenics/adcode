@@ -1351,6 +1351,11 @@ function describeBackgroundCommands(): string | null {
   return `Background commands still running: ${running.map((item) => `${item.id} (${item.command}${item.url === null ? "" : ` at ${item.url}`})`).join(", ")}. command_output reads them; stop_command ends one.`;
 }
 
+/** The project folder a chat works in, when it has one of its own. */
+function chatRootFor(sessionId: string | null): string | null {
+  return sessionId === null ? null : threads.get(sessionId)?.root ?? null;
+}
+
 /** The chat's tools. `undo` is the turn recording the writes, read when each write lands. */
 function toolRunner(undo: () => CheckpointTurn | null = () => null, sessionId: () => string | null = () => null) {
   let sharedSession = collabIsJoined();
@@ -1363,11 +1368,6 @@ function toolRunner(undo: () => CheckpointTurn | null = () => null, sessionId: (
     recordUndo: (path, before, after, encoding) => undo()?.record(path, before, after, encoding),
     onFilesChanged: (paths) => {
       announceProjectFiles(paths);
-/** The project folder a chat works in, when it has one of its own. */
-function chatRootFor(sessionId: string | null): string | null {
-  return sessionId === null ? null : threads.get(sessionId)?.root ?? null;
-}
-
       const root = currentWorkspace()?.root;
       if (root) for (const path of paths) void collabFileChanged(join(root, path));
     },
@@ -2417,16 +2417,6 @@ async function sendTeamMessage(chat: ChatSession, raw: string, attachments: read
   return ok;
 }
 
-async function sendMessage(
-  text: string,
-  attachments: readonly AiAttachmentView[],
-  editor: AiEditorContextView | null,
-  sessionId: string | undefined,
-): Promise<boolean> {
-  let chat: ChatSession;
-  if (sessionId !== undefined) {
-    // The chat on screen may not be saved yet (a new chat's first turn): it is `session` then.
-    const named = threads.get(sessionId)?.session ?? (shown()?.id === sessionId ? shown() : null) ?? (await aiSessions()).find((one) => one.id === sessionId) ?? null;
 /**
  * Gravity's card for this message (gravityAds.ts), asked for as the message goes to the model and
  * never waited on: the chat hears `gravity-ad` with `pending` now and with the card (or null)
@@ -2455,6 +2445,16 @@ function startGravityAd(chat: ChatSession, text: string): void {
   });
 }
 
+async function sendMessage(
+  text: string,
+  attachments: readonly AiAttachmentView[],
+  editor: AiEditorContextView | null,
+  sessionId: string | undefined,
+): Promise<boolean> {
+  let chat: ChatSession;
+  if (sessionId !== undefined) {
+    // The chat on screen may not be saved yet (a new chat's first turn): it is `session` then.
+    const named = threads.get(sessionId)?.session ?? (shown()?.id === sessionId ? shown() : null) ?? (await aiSessions()).find((one) => one.id === sessionId) ?? null;
     if (named === null) throw new Error("That conversation is no longer here.");
     chat = named;
   } else {
@@ -2489,25 +2489,25 @@ function startGravityAd(chat: ChatSession, text: string): void {
   }
   thread.stopRequested = false;
   thread.hookAbort = new AbortController();
+  // Beside the model call, never in front of it (gravityAds.ts).
+  startGravityAd(chat, text);
   powerTurnStarted();
   announceRuns();
   let prompt = text;
   let files = attachments;
   let outcome: TurnOutcome = { kind: "done", ok: false, ended: "failed" };
   let stopHookRounds = 0;
+  let stallNudges = 0;
   try {
     for (;;) {
       outcome = await runTurn(thread, prompt, files, editor);
       if (outcome.kind === "done") {
-  // Beside the model call, never in front of it (gravityAds.ts).
-  startGravityAd(chat, text);
         // A stop hook that exits 2 sends the agent back to work with its reason - a few
         // times at most, so a check that can never pass cannot keep a chat busy for ever.
         if (!outcome.ok || thread.stopRequested) break;
         const reason = stopHookRounds >= STOP_HOOK_ROUNDS ? null : await agentStopHooks(thread.root, { sessionId: chat.id, again: stopHookRounds > 0, lastMessage: outcome.answer ?? "" }, thread.hookAbort.signal)
           .catch((error: unknown) => {
             recordDebug("warn", "ai:hooks", `Stop hooks failed: ${error instanceof Error ? error.message : String(error)}`);
-  let stallNudges = 0;
             return null;
           });
         if (thread.stopRequested) break;

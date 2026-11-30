@@ -2315,10 +2315,10 @@ export interface AdcodeApi {
      *
      * Surfaced rather than swallowed: when a project fails to start, the toolchain's own
      * words are the useful thing, and every message we could invent instead is worse.
-     */
-    onOutput(listener: (chunk: string, root?: string | null) => void): () => void;
      * `root` names the project it came from (each project has its own preview); the web
      * version, with one project, may leave it out.
+     */
+    onOutput(listener: (chunk: string, root?: string | null) => void): () => void;
     log(): Promise<string>;
   };
   /**

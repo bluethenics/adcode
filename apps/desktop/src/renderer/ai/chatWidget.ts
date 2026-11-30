@@ -5776,8 +5776,6 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
       if (eventSession !== null && (ended === "finished" || ended === "stopped" || ended === "failed")) runEndings.set(eventSession, ended);
       return;
     }
-    // Another chat's work: History shows it working, and opening that chat shows all of it.
-    if (!eventIsShown(eventSession)) return;
     // Gravity's card for a message (main/gravityAds.ts): kept until the reply finishes. Not a
     // turn event - it must not start a turn or touch the transcript.
     if (event.kind === "gravity-ad") {
@@ -5786,6 +5784,8 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
       else gravity.settle(eventSession, typeof event["ad"] === "object" && event["ad"] !== null && !Array.isArray(event["ad"]) ? event["ad"] as Record<string, unknown> : null);
       return;
     }
+    // Another chat's work: History shows it working, and opening that chat shows all of it.
+    if (!eventIsShown(eventSession)) return;
     if (!replaying && replayingFor !== null && eventSession === replayingFor) return;
     if (event.kind === "included-request") {
       includedFeedbackRequest = typeof event["requestId"] === "string" ? event["requestId"] : null;

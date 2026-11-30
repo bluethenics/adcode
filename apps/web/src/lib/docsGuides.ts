@@ -175,12 +175,12 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "In each partner's Edit form, User pay sets what a person earns per card and how many cards a day pay. The daily count is shared by all partners, so splitting the traffic never pays more cards a day than one partner did.",
       "For a documented ad-serving API, choose Generic JSON API: enter its HTTPS serve and event-verification URLs (same origin), authentication header and prefix, request templates and response field mappings, and the payout per verified view and click. Save it disabled, save its API key, Test the preview, then enable it. Direct campaigns always come first.",
       "For beehiiv, supply the publication ID and offer ID, save the API key, and test the newsletter content preview. It supplies newsletter content, not desktop delivery or verified earnings.",
+      "Gravity is set up outside this panel. Sign up at Gravity, copy the key from its Settings, and store it as a secret on the website's Worker: run wrangler secret put GRAVITY_API_KEY in apps/web. In Gravity's dashboard, under Placements, make two placements of type below_response named adcode-desktop-chat-below-answer and adcode-web-chat-below-answer. Until ADCode is approved by Gravity and its code is switched to production, Gravity serves test ads that earn nothing.",
     ],
     benefits: [
       "No dependence on one network: if a partner slows down, runs out of ads or is switched off, the other fills its slots straight away.",
       "Dividing the traffic never costs a card: a slot the first partner cannot fill goes to the next one.",
       "Adding the next network is a share and a few ticks in the same panel, with no app release: the split is decided on ADCode's server.",
-      "Gravity is set up outside this panel. Sign up at Gravity, copy the key from its Settings, and store it as a secret on the website's Worker: run wrangler secret put GRAVITY_API_KEY in apps/web. In Gravity's dashboard, under Placements, make two placements of type below_response named adcode-desktop-chat-below-answer and adcode-web-chat-below-answer. Until ADCode is approved by Gravity and its code is switched to production, Gravity serves test ads that earn nothing.",
       "Provider credentials stay on the server and are encrypted in storage; payout amounts are fixed when a card is counted, and a card can pay only once.",
       "Existing sponsored-message preferences and direct campaigns still control delivery.",
     ],
@@ -2508,25 +2508,25 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
     steps: [
       "Open any HTML file and start the live preview.",
       "Edit - the preview reloads itself on save.",
+      "Working on more than one project? Open each in its own window and press Preview in each. Every project gets its own preview on its own address, running side by side; closing or restarting one leaves the others alone. The title says which project a preview belongs to, and a chat working in one project previews that project even while you look at another.",
+      "If the project's dev server crashes or starts without printing an address, the error stays in the preview's bar with the server's own output under it. Fix what it says, then press Restart beside the error - or run Restart Live Preview Server from the command palette.",
       "To see another page, click the address in the preview's bar, type its path - /about.html or #pricing - and press Enter. The address follows the links you click, and when the assistant opens a page for you, the preview goes there too.",
       "Switch device sizes from the preview toolbar to check layouts: one click for Phone, Tablet, or Desktop, labelled W and H boxes with minus and plus steppers, a preset list, or drag the frame's visible edges. The page reshapes in place without reloading, and Fit scales it to fit so you never scroll to see it.",
       "Turn on Inspect, then right-click anything in the preview to see its width, height, padding, margin, and highlighted markup for restyling. If it grabs an inner piece instead of the card you meant, walk up the breadcrumb to the parent. The page flashes each level as you pick it. Choose List all to see every element's spacing with a filter.",
       "The preview floats over your work instead of taking a column: drag it by its bar, resize it from any edge, and double-click the bar (or press Maximise) to fill the window.",
       "To change something you can see, pick it with Inspect and press Change this with AI. New task opens with that element attached - page, selector, size and markup - so you only type what should change, like Make this button bigger and green.",
-      "Working on more than one project? Open each in its own window and press Preview in each. Every project gets its own preview on its own address, running side by side; closing or restarting one leaves the others alone. The title says which project a preview belongs to, and a chat working in one project previews that project even while you look at another.",
-      "If the project's dev server crashes or starts without printing an address, the error stays in the preview's bar with the server's own output under it. Fix what it says, then press Restart beside the error - or run Restart Live Preview Server from the command palette.",
       "On the web version, press Preview the same way. A site made of plain files (HTML, CSS, JavaScript, images) is served from the files in your browser tab at preview.web.bluethenics.com and reloads on every edit. A project that needs its dev server or a build step - Vite, Next.js, a bundled React app - says it needs the desktop app instead of showing a blank page.",
     ],
     benefits: [
       "Save-and-switch-to-browser becomes a thing you used to do.",
       "Layout experiments iterate at the speed of typing.",
       "Box-model numbers live where the page is, so fixing spacing means no devtools detour.",
+      "Several projects preview at once without fighting over a port: each dev server is offered a free port of its own, so two Next.js apps no longer both reach for 3000.",
     ],
     betterThan:
       "External live-reload setups mean installing a server and managing a port per project. A built-in preview pointed at the open file makes the loop part of the editor, not an assembly project.",
   },
 
-      "Several projects preview at once without fighting over a port: each dev server is offered a free port of its own, so two Next.js apps no longer both reach for 3000.",
   "workbench-universal-search": {
     steps: [
       "Click the search box in the title bar.",
