@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { stripAnsi, visibleWidth } from "../src/tui/ansi.ts";
@@ -14,6 +15,9 @@ import { removeDir, seedTagflow, tempDir } from "./helpers.ts";
  */
 
 const CLI = join(REPOSITORY_ROOT, "apps", "cli", "src", "index.ts");
+// The `@adcode/*` hook `adcode` installs before it loads the CLI (scripts/cli-aliases.mjs): run the
+// entry the same way, or every command that reaches the agent fails to resolve its packages.
+const ALIASES = ["--import", pathToFileURL(join(REPOSITORY_ROOT, "scripts", "cli-aliases.mjs")).href];
 const DISPATCHER = join(REPOSITORY_ROOT, "scripts", "adcode.mjs");
 
 let dataDir = "";
@@ -39,7 +43,7 @@ afterAll(() => {
 });
 
 function runCli(args: readonly string[], options: { cwd?: string } = {}) {
-  return spawnSync(process.execPath, [CLI, ...args], {
+  return spawnSync(process.execPath, [...ALIASES, CLI, ...args], {
     cwd: options.cwd ?? REPOSITORY_ROOT,
     env,
     encoding: "utf8",
@@ -153,7 +157,7 @@ describe("choosing a model", () => {
     const ownDesktop = tempDir();
     seedTagflow(ownData);
     const scoped = { ...env, ADCODE_CLI_DATA_DIR: ownData, ADCODE_DESKTOP_DATA_DIR: ownDesktop };
-    const run = (args: readonly string[]) => spawnSync(process.execPath, [CLI, ...args], {
+    const run = (args: readonly string[]) => spawnSync(process.execPath, [...ALIASES, CLI, ...args], {
       cwd: REPOSITORY_ROOT,
       env: scoped,
       encoding: "utf8",

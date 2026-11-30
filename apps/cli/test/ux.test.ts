@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
@@ -155,6 +156,9 @@ describe("naming a saved conversation", () => {
 
 describe("through a real process", () => {
   const CLI = join(REPOSITORY_ROOT, "apps", "cli", "src", "index.ts");
+  // The `@adcode/*` hook `adcode` installs before it loads the CLI (scripts/cli-aliases.mjs): run the
+  // entry the same way, or every command that reaches the agent fails to resolve its packages.
+  const ALIASES = ["--import", pathToFileURL(join(REPOSITORY_ROOT, "scripts", "cli-aliases.mjs")).href];
   let dataDir = "";
   let desktopDir = "";
   let homeDir = "";
@@ -180,7 +184,7 @@ describe("through a real process", () => {
     removeDir(homeDir);
   });
 
-  const run = (args: readonly string[]) => spawnSync(process.execPath, [CLI, ...args], { cwd: REPOSITORY_ROOT, env, encoding: "utf8", timeout: 20_000 });
+  const run = (args: readonly string[]) => spawnSync(process.execPath, [...ALIASES, CLI, ...args], { cwd: REPOSITORY_ROOT, env, encoding: "utf8", timeout: 20_000 });
 
   it("keeps every help line inside the width, with descriptions in their own column", () => {
     for (const width of [60, 80, 120]) {
