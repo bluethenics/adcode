@@ -140,6 +140,8 @@ export interface ToolRunResult {
   readonly content: string;
   readonly isError: boolean;
   readonly images?: readonly ImageBlock[];
+  /** A file edit's lines, for the chat to show (editDiff.ts). Never sent to the model. */
+  readonly diff?: import("./editDiff.ts").FileEditDiff;
 }
 
 export interface ToolRunner {
@@ -224,6 +226,8 @@ export type AgentEvent =
       readonly isError: boolean;
       /** Pictures the tool returned, so the conversation can show what the agent saw. */
       readonly images?: readonly ImageBlock[];
+      /** The edit the tool made, line by line, for the chat (editDiff.ts). */
+      readonly diff?: import("./editDiff.ts").FileEditDiff;
     }
   | { readonly kind: "turn-end"; readonly reason: StopReason }
   /** The provider declined. Not an error - a normal, reportable outcome. */

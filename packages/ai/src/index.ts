@@ -41,6 +41,7 @@ export {
   type CompactOutcome,
 } from "./agent.ts";
 export { computeHunks, applyHunks, type Hunk } from "./diff.ts";
+export { fileEditDiff, type FileEditDiff, type FileEditDiffLine } from "./editDiff.ts";
 export {
   IDLE_MS,
   MAX_INLINE_COMPLETION_CHARS,

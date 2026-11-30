@@ -4096,6 +4096,47 @@ button.chat-setup-action {
 .chat-checkpoint-counts { display: inline-flex; align-items: center; gap: 8px; flex: none; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .chat-edit-added { color: var(--success); }
 .chat-edit-removed { color: var(--danger); }
+
+/*
+ * One edit in the timeline, Claude Code-style (editDiffView.ts, 2026-11-30): "+6 −5" beside
+ * the file and on its step's row, then the changed lines with the file's own line numbers on
+ * soft red and green rows, in the code font. Colours come from --danger and --success, so every
+ * theme gets matching ones.
+ */
+.chat-edit-counts { display: inline-flex; align-items: baseline; gap: 6px; flex: none; margin-left: 8px; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chat-step-edits { display: inline-flex; flex: none; }
+.chat-step-edits[hidden] { display: none; }
+.chat-step-call.has-edit { flex-wrap: wrap; }
+.chat-edit-diff {
+  flex: 1 0 100%;
+  margin: 6px 0 4px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  overflow: auto;
+  max-height: 420px;
+  font: calc(12px * var(--text-scale, 1)) / 1.55 var(--font-mono);
+  background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+}
+.chat-edit-line { display: flex; min-width: max-content; padding-right: 12px; white-space: pre; }
+.chat-edit-number {
+  flex: none;
+  box-sizing: content-box;
+  width: var(--edit-gutter, 3ch);
+  padding: 0 8px 0 10px;
+  text-align: right;
+  color: var(--text-tertiary);
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.chat-edit-sign { flex: none; width: 2ch; color: var(--text-tertiary); user-select: none; }
+.chat-edit-code { flex: none; color: var(--text-primary); }
+.chat-edit-line[data-kind="removed"] { background: color-mix(in srgb, var(--danger) 16%, transparent); }
+.chat-edit-line[data-kind="removed"] .chat-edit-sign,
+.chat-edit-line[data-kind="removed"] .chat-edit-number { color: var(--danger); }
+.chat-edit-line[data-kind="added"] { background: color-mix(in srgb, var(--success) 16%, transparent); }
+.chat-edit-line[data-kind="added"] .chat-edit-sign,
+.chat-edit-line[data-kind="added"] .chat-edit-number { color: var(--success); }
+.chat-edit-line[data-kind="gap"] { padding-left: 12px; color: var(--text-tertiary); font-family: var(--font-ui); white-space: normal; }
 .chat-checkpoint-actions { display: flex; gap: 8px; align-items: center; flex: none; }
 .chat-checkpoint-undo, .chat-checkpoint-review { min-height: 30px; padding: 4px 10px; border-radius: 7px; border: 1px solid var(--border-subtle); background: transparent; color: var(--text-primary); font: 12px var(--font-ui); cursor: pointer; }
 .chat-checkpoint-undo { border-color: transparent; color: var(--accent); }

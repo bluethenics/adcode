@@ -28,6 +28,7 @@
  *   when it ends.
  */
 
+import { editCounts, renderEditDiff, type EditDiffView } from "./editDiffView.ts";
 import { createIcon, ICON } from "../workbench/icons.ts";
 import { renderChatMessageHtml } from "./chatMarkdown.ts";
 import type { MascotHandle, MascotMood } from "./mascot.ts";
@@ -354,8 +355,11 @@ export interface TurnTimeline {
   /** A thinking delta: extends the live thinking row, or starts one. */
   thinking(text: string): void;
   toolCall(call: ToolCallInput): void;
-  /** A tool finished. Without an id, the newest running call is the one that finished. */
-  toolResult(id: string | null, ok: boolean): void;
+  /**
+   * A tool finished. Without an id, the newest running call is the one that finished. An edit
+   * brings its lines (editDiffView.ts): its row gets "+N −M" and the diff under it.
+   */
+  toolResult(id: string | null, ok: boolean, diff?: EditDiffView | null): void;
   /** A helper's live line ("Helper 2 of 3 · Tests: editing src/a.ts"): true when it was one. */
   helperStatus(text: string): boolean;
   /** A finished delegate_task result: settle its rows and file each helper's report. */
@@ -380,6 +384,10 @@ interface GroupStep {
   readonly name: string;
   readonly element: HTMLElement;
   readonly count: HTMLElement;
+  /** "+N −M" for the edits in this step, once one has landed. */
+  readonly edits: HTMLElement;
+  added: number;
+  removed: number;
   readonly detail: HTMLElement;
   readonly list: HTMLElement;
   calls: number;
@@ -672,10 +680,30 @@ export function createTurnTimeline(options?: { readonly startedAt?: number }): T
     last = step;
   };
 
+  /**
+   * An edit's lines under its row, Claude Code-style: "+6 −5" beside the file, the diff below,
+   * and the step opened so the change is in front of you as it happens. The step's own row adds
+   * up every edit in it.
+   */
+  const showEdit = (row: CallRow, diff: EditDiffView): void => {
+    const text = row.element.querySelector(".chat-step-call-text");
+    text?.after(editCounts(diff.added, diff.removed));
+    row.element.append(renderEditDiff(diff));
+    row.element.classList.add("has-edit");
+    const group = row.group;
+    group.added += diff.added;
+    group.removed += diff.removed;
+    group.edits.replaceChildren(editCounts(group.added, group.removed));
+    group.edits.hidden = false;
+    group.element.dataset["open"] = "true";
+    group.element.querySelector(".chat-step-row")?.setAttribute("aria-expanded", "true");
+  };
+
   /** The plain tool settling, shared by `toolResult` and `helperResult`'s fallback. */
-  const settleToolResult = (id: string | null, ok: boolean): void => {
+  const settleToolResult = (id: string | null, ok: boolean, diff?: EditDiffView | null): void => {
     const row = (id === null ? undefined : calls.get(id)) ?? running[running.length - 1];
     if (row !== undefined) settleCall(row, ok);
+    if (row !== undefined && ok && diff !== undefined && diff !== null) showEdit(row, diff);
     if (!ok && element.dataset["state"] === "running") mascot.setMood("error");
   };
 
@@ -755,13 +783,16 @@ export function createTurnTimeline(options?: { readonly startedAt?: number }): T
         count.hidden = true;
         const detail = document.createElement("span");
         detail.className = "chat-step-summary";
-        shell.row.append(count, detail, chevron());
+        const edits = document.createElement("span");
+        edits.className = "chat-step-edits";
+        edits.hidden = true;
+        shell.row.append(count, detail, edits, chevron());
         const list = document.createElement("ol");
         list.className = "chat-step-calls";
         shell.body.append(list);
         append(shell.element);
         stepsSeen += 1;
-        group = { kind: "tools", name: call.name, element: shell.element, count, detail, list, calls: 0, running: 0 };
+        group = { kind: "tools", name: call.name, element: shell.element, count, edits, added: 0, removed: 0, detail, list, calls: 0, running: 0 };
         last = group;
       }
       group.calls += 1;

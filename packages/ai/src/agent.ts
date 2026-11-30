@@ -959,6 +959,7 @@ export function createAgent(deps: AgentDeps): Agent {
           content: result.content,
           isError: result.isError,
           ...(images.length > 0 ? { images } : {}),
+          ...(result.diff === undefined ? {} : { diff: result.diff }),
         };
       }
 

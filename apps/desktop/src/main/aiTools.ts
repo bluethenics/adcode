@@ -15,7 +15,7 @@
 import type { Dirent } from "node:fs";
 import { mkdir, readFile, readdir, rename, rm, rmdir, stat } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, sep } from "node:path";
-import { computeHunks, type AiFileChange, type ImageMediaType, type ToolCallBlock, type ToolRunner, type ToolRunResult } from "@adcode/ai";
+import { computeHunks, fileEditDiff, type AiFileChange, type ImageMediaType, type ToolCallBlock, type ToolRunner, type ToolRunResult } from "@adcode/ai";
 import type { NodeMemory } from "@adcode/memory";
 import { isBinaryByName, loadDirectoryFilter, type DirectoryFilter } from "@adcode/search";
 import { resolveSandboxPath } from "./aiSandbox.ts";
@@ -617,19 +617,25 @@ export function createAiToolRunner(deps: AiToolDeps): ToolRunner {
       hunks,
     });
 
+    // The chat shows the edit line by line, Claude Code-style (editDiff.ts); the model gets the sentence only.
+    const diff = fileEditDiff(relativePath, original, stored.proposed, hunks);
     if (direct()) {
-      return ok(
-        `Updated ${relativePath} in your project (+${hunks.reduce((n, hunk) => n + hunk.replacement.length, 0)} −${hunks.reduce((n, hunk) => n + hunk.original.length, 0)}).${noted}`,
-      );
+      return {
+        ...ok(`Updated ${relativePath} in your project (+${diff.added} −${diff.removed}).${noted}`),
+        diff,
+      };
     }
     // Written only to the sandbox. The model is told that plainly so it can read its own new version on the next tool call without assuming the human file changed.
-    return ok(
-      `Proposed ${hunks.length} change${hunks.length === 1 ? "" : "s"} to ${relativePath}. ` +
-        (deps.reviewPolicy?.() === "trusted"
-          ? "It is isolated now and will be auto-applied with a rollback checkpoint after this turn succeeds."
-          : "It is staged in an isolated copy of the project and waits for the user to review and apply it.") +
-        noted,
-    );
+    return {
+      ...ok(
+        `Proposed ${hunks.length} change${hunks.length === 1 ? "" : "s"} to ${relativePath}. ` +
+          (deps.reviewPolicy?.() === "trusted"
+            ? "It is isolated now and will be auto-applied with a rollback checkpoint after this turn succeeds."
+            : "It is staged in an isolated copy of the project and waits for the user to review and apply it.") +
+          noted,
+      ),
+      diff,
+    };
   }
 
   /** Every file under a path, for keeping a moved folder's contents in the turn's Undo. */

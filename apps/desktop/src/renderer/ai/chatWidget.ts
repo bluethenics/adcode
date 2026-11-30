@@ -13,6 +13,7 @@
  * Only `transform` and `opacity` animate (§1) - the card is positioned with a translate,
  * never with `left`/`top`, so dragging never triggers layout.
  */
+import { parseEditDiff } from "./editDiffView.ts";
 import { continueHint, streakLine } from "./comeback.ts";
 import {
   CHAT_COLLAPSED_PROJECTS_KEY,
@@ -6272,7 +6273,8 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
         ensureTimeline();
         // A delegation's result is its helpers' endings and reports, not one row's outcome.
         if (event["name"] === "delegate_task") timeline?.helperResult(toolCallId, typeof event["content"] === "string" ? event["content"] : "", !isError);
-        else timeline?.toolResult(toolCallId, !isError);
+        // An edit brings its lines: "+6 −5" and the diff under its row (editDiffView.ts).
+        else timeline?.toolResult(toolCallId, !isError, parseEditDiff(event["diff"]));
         scrollToEnd();
         break;
       }
