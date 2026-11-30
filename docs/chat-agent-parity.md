@@ -213,6 +213,7 @@ finds features with `adcode_features`, runs their commands and changes their set
 | Mods | `workbench.mods` | dedicated tool | `customize_adcode`: apply or adjust a mod (confirmed), list, on, off, remove (confirmed). Also adcode_action: commands `mods.open` |
 | Solo and Team | `workbench.soloTeam` | adcode_action | adcode_action: commands `collab.teamArea`, `collab.soloArea`, `collab.connectGitHub` |
 | Sort and pin conversations | `ai.sortConversations` | adcode_action | adcode_action: commands `chat.sortConversations` |
+| Chats grouped by project | `ai.projectGroups` | adcode_action | adcode_action: commands `chat.projectGroups` |
 | Floating panels | `workbench.floatingPanels` | adcode_action | adcode_action: commands `view.resetFloatingPanels` |
 | Connect your apps (Gmail, Supabase, Cloudflare and more) | `community.apps` | dedicated tool | `adcode_connectors` adds and connects them; signing in to the app stays with the person. Also adcode_action: commands `community.apps` |
 | A live room's shared context and chat | `community.roomContext` | dedicated tool | `adcode_room`: read, say, note, shared plan. Also adcode_action: commands `collab.liveRoom`; settings `adcode.collab.chatNotify` |

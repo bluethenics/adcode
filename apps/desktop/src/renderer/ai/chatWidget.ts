@@ -14,7 +14,24 @@
  * never with `left`/`top`, so dragging never triggers layout.
  */
 import { continueHint, streakLine } from "./comeback.ts";
-import { CHAT_PINS_KEY, CHAT_SORT_KEY, CHAT_SORT_MODES, parseChatSort, parsePins, sortChats, splitPinned, togglePin, type ChatSortMode } from "./chatSort.ts";
+import {
+  CHAT_COLLAPSED_PROJECTS_KEY,
+  CHAT_HANDOFF_KEY,
+  countLabel,
+  distinctGroupNames,
+  encodeHandoff,
+  groupChatsByProject,
+  groupExpanded,
+  parseCollapsedProjects,
+  projectKey,
+  projectLabel,
+  readHandoff,
+  summarizeGroupMarks,
+  toggleCollapsedProject,
+  type ChatMark,
+  type ChatProjectGroup,
+} from "./chatProjectGroups.ts";
+import { CHAT_PINS_KEY, CHAT_SORT_KEY, CHAT_SORT_MODES, parseChatSort, parsePins, splitPinned, togglePin, type ChatSortMode } from "./chatSort.ts";
 import { CONTINUE_PROMPT, describeAiFailure, OUTPUT_LIMIT_AGAIN, resumeAfterModelSwitch, retryAfterFailure, type AiFailure } from "./aiFailure.ts";
 import { createChatQueue, type QueuedMessage } from "./chatQueue.ts";
 import { sendWhenConversationIdle } from "./conversationSend.ts";
@@ -52,6 +69,7 @@ import type {
   AiWorkspaceChangeView,
   AiWorkspaceTaskView,
   ChatSessionView,
+  ProjectChatsView,
   PhoneLinkStateView,
   PowerStateView,
 } from "../../shared/api.ts";
@@ -87,7 +105,6 @@ import { button as dialogButton, el as dialogEl, openFormModal } from "../dialog
 import type { CodeReference } from "../editor/codeReferences.ts";
 import {
   groupChatForks,
-  groupChatSessions,
   EMPTY_CHAT_MESSAGE_HTML,
   renderChatBlocksHtml,
   renderChatMessageHtml,
@@ -1258,7 +1275,7 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   let historySearchTimer: ReturnType<typeof setTimeout> | undefined;
   historySearch.addEventListener("input", () => {
     clearTimeout(historySearchTimer);
-    historySearchTimer = setTimeout(() => renderHistory(), 150);
+    historySearchTimer = setTimeout(() => { renderHistory(); void refreshOtherProjects(); }, 150);
   });
 
   const historyList = document.createElement("div");
@@ -1269,6 +1286,15 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   const writeStored = (key: string, value: string): void => { try { localStorage.setItem(key, value); } catch { /* private mode: this session only */ } };
   let sortMode: ChatSortMode = parseChatSort(readStored(CHAT_SORT_KEY));
   let pins: string[] = parsePins(readStored(CHAT_PINS_KEY));
+  /** Project groups the person folded in History, by folder key. */
+  let collapsedProjects: Set<string> = parseCollapsedProjects(readStored(CHAT_COLLAPSED_PROJECTS_KEY));
+  let projectGroupIds = 0;
+  /** The other folders' chats, asked for again when the search changes or they are old. */
+  let otherProjects: readonly ProjectChatsView[] = [];
+  /** The search the list above answers. */
+  let otherProjectsQuery = "";
+  let otherProjectsFor = "";
+  let otherProjectsAt = 0;
   const historySort = document.createElement("select");
   historySort.className = "chat-history-sort";
   historySort.title = "Sort conversations";
@@ -1451,6 +1477,8 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     renderLineage(current);
     renderHistory();
     void paintFolderBanner();
+    void refreshOtherProjects();
+    takeChatHandoff();
   }
 
   /** Copy the conversation into a new visible chat and open it, leaving the original here. */
@@ -1665,7 +1693,14 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
       return session.messages.some((message) => message.text.toLowerCase().includes(needle));
     });
 
-    if (shown.length === 0) {
+    // Other folders' chats come from main already searched; while a new search is still on its
+    // way, the titles narrow them so a stale list never reads as matches.
+    const elsewhereFresh = otherProjectsQuery === needle;
+    const elsewhere = otherProjects
+      .map((project) => ({ root: project.root, chats: project.chats.filter((one) => elsewhereFresh || needle.length === 0 || one.title.toLowerCase().includes(needle)) }))
+      .filter((project) => project.chats.length > 0);
+
+    if (shown.length === 0 && elsewhere.length === 0) {
       const empty = document.createElement("p");
       empty.className = "chat-history-empty";
       empty.textContent =
@@ -1688,41 +1723,217 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     }
 
     const { roots, children, activity } = groupChatForks(shown);
-    const recency = (session: ChatSessionView): number => activity.get(session.id) ?? session.updatedAt;
-    if (needle.length > 0) {
-      for (const root of [...roots].sort((a, b) => recency(b) - recency(a))) {
-        historyList.append(renderHistoryTree(root, children.get(root.id) ?? []));
-      }
-      return;
-    }
+    const searching = needle.length > 0;
 
-    const heading = (label: string): void => {
+    // Pinned chats keep their own section at the top, as before; searching shows every match
+    // in its folder's group instead, so a pin never hides where a chat lives.
+    const sortable: HistoryEntry[] = roots.map((root) => ({ id: root.id, title: root.title, createdAt: root.createdAt, updatedAt: root.updatedAt, messageCount: root.messages.length, view: root }));
+    const { pinned, rest } = searching ? { pinned: [] as HistoryEntry[], rest: sortable } : splitPinned(sortable, pins);
+    if (pinned.length > 0) {
       const node = document.createElement("h3");
       node.className = "chat-history-group";
-      node.textContent = label;
+      node.textContent = "Pinned";
       historyList.append(node);
-    };
-    const sortable = roots.map((root) => ({ id: root.id, title: root.title, createdAt: root.createdAt, updatedAt: root.updatedAt, messageCount: root.messages.length, root }));
-    const { pinned, rest } = splitPinned(sortable, pins);
-    if (pinned.length > 0) {
-      heading("Pinned");
-      for (const entry of pinned) historyList.append(renderHistoryTree(entry.root, children.get(entry.root.id) ?? []));
+      for (const entry of pinned) historyList.append(renderHistoryTree(entry.view as ChatSessionView, children.get(entry.id) ?? []));
     }
-    if (sortMode !== "recent") {
-      // Any other order is one list: date buckets would split a name or a length order apart.
-      if (rest.length > 0) heading(CHAT_SORT_MODES.find((mode) => mode.id === sortMode)?.label ?? "Conversations");
-      for (const entry of sortChats(rest, sortMode, activity)) historyList.append(renderHistoryTree(entry.root, children.get(entry.root.id) ?? []));
+
+    const forksElsewhere = new Map<string, number>();
+    for (const project of elsewhere) for (const one of project.chats) if (one.parentId !== undefined) forksElsewhere.set(one.parentId, (forksElsewhere.get(one.parentId) ?? 0) + 1);
+    const groups = groupChatsByProject<HistoryEntry>(
+      [
+        { root: currentFolderRoot, chats: rest },
+        ...elsewhere.map((project) => ({ root: project.root, chats: project.chats.map((one): HistoryEntry => ({ ...one, root: project.root })) })),
+      ],
+      currentFolderRoot,
+      { mode: sortMode, activity, recentOrder: elsewhere.flatMap((project) => project.root === null ? [] : [project.root]) },
+    );
+    const names = distinctGroupNames(groups);
+    for (const group of groups) {
+      if (searching && group.chats.length === 0) continue;
+      const count = group.chats.reduce((sum, entry) => sum + 1 + (entry.view !== undefined ? children.get(entry.id)?.length ?? 0 : forksElsewhere.get(entry.id) ?? 0), 0);
+      historyList.append(renderProjectGroup(group, names.get(group.key) ?? group.name, count, searching, (body) => {
+        for (const entry of group.chats) {
+          body.append(entry.view !== undefined ? renderHistoryTree(entry.view, children.get(entry.id) ?? []) : renderElsewhereRow(entry, group.root));
+        }
+      }));
+    }
+    paintGroupMarks();
+  }
+
+  /* -- History, grouped by project (chatProjectGroups.ts) ------------------ */
+
+  /** A History row's data: this folder's chats carry their view, another folder's only a summary. */
+  interface HistoryEntry {
+    readonly id: string;
+    readonly title: string;
+    readonly createdAt: number;
+    readonly updatedAt: number;
+    readonly messageCount: number;
+    readonly parentId?: string | undefined;
+    readonly view?: ChatSessionView;
+    readonly root?: string | null;
+  }
+
+  /** One folder's header - fold, count, what is happening inside, New chat - and its chats. */
+  function renderProjectGroup(group: ChatProjectGroup<HistoryEntry>, name: string, count: number, searching: boolean, fill: (body: HTMLElement) => void): HTMLElement {
+    const section = document.createElement("section");
+    section.className = "chat-project-group";
+    section.dataset["projectKey"] = group.key;
+    section.dataset["current"] = String(group.current);
+    const expanded = groupExpanded(collapsedProjects, group.key, searching);
+    section.dataset["collapsed"] = String(!expanded);
+    const bodyId = `chat-project-${String(++projectGroupIds)}`;
+
+    const head = document.createElement("div");
+    head.className = "chat-project-head";
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "chat-project-toggle";
+    toggle.setAttribute("aria-expanded", String(expanded));
+    toggle.setAttribute("aria-controls", bodyId);
+    // The full path on hover; the folder's name is what the row says.
+    toggle.title = group.root ?? "Chats started with no project folder open";
+    const chevron = createIcon(ICON.chevronDown);
+    chevron.classList.add("chat-project-chevron");
+    const label = document.createElement("span");
+    label.className = "chat-project-name";
+    label.textContent = name;
+    const mark = document.createElement("span");
+    mark.className = "chat-history-status chat-project-mark";
+    mark.setAttribute("aria-hidden", "true");
+    mark.hidden = true;
+    const tally = document.createElement("span");
+    tally.className = "chat-project-count";
+    tally.textContent = String(count);
+    toggle.setAttribute("aria-label", `${name}${group.current ? ", this project" : ""}, ${countLabel(count)}`);
+    toggle.dataset["label"] = toggle.getAttribute("aria-label") ?? name;
+    toggle.append(chevron, label, mark, tally);
+
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "chat-project-new";
+    add.append(createIcon(ICON.plus));
+    const addLabel = group.current
+      ? `New chat in ${name}`
+      : group.root === null ? "New chat with no folder (opens a new window)" : `New chat in ${name} (opens that project)`;
+    add.title = addLabel;
+    add.setAttribute("aria-label", addLabel);
+    add.addEventListener("click", () => openChatInProject(group.root, null));
+    head.append(toggle, add);
+
+    const body = document.createElement("div");
+    body.className = "chat-project-body";
+    body.id = bodyId;
+    body.setAttribute("role", "group");
+    body.setAttribute("aria-label", `Chats in ${name}`);
+    body.hidden = !expanded;
+    fill(body);
+    if (group.chats.length === 0) {
+      const none = document.createElement("p");
+      none.className = "chat-project-empty";
+      none.textContent = "No chats in this folder yet.";
+      body.append(none);
+    }
+
+    toggle.addEventListener("click", () => {
+      const next = toggle.getAttribute("aria-expanded") !== "true";
+      // Remembered only when the person folds it, not when a search opened it for them.
+      if (!searching) {
+        collapsedProjects = new Set(toggleCollapsedProject(collapsedProjects, group.key));
+        writeStored(CHAT_COLLAPSED_PROJECTS_KEY, JSON.stringify([...collapsedProjects]));
+      }
+      toggle.setAttribute("aria-expanded", String(next));
+      section.dataset["collapsed"] = String(!next);
+      body.hidden = !next;
+    });
+    section.append(head, body);
+    return section;
+  }
+
+  /** Another folder's chat: opening it opens that folder's window, which opens the chat. */
+  function renderElsewhereRow(entry: HistoryEntry, root: string | null): HTMLElement {
+    const row = document.createElement("div");
+    row.className = "chat-history-row";
+    row.dataset["sessionId"] = entry.id;
+    row.dataset["elsewhere"] = "true";
+    if (pins.includes(entry.id)) row.dataset["pinned"] = "true";
+    const status = document.createElement("span");
+    status.className = "chat-history-status";
+    status.setAttribute("aria-hidden", "true");
+    status.dataset["status"] = "idle";
+    status.title = "Idle";
+    const openIt = document.createElement("button");
+    openIt.type = "button";
+    openIt.className = "chat-history-open";
+    openIt.textContent = entry.title;
+    const where = projectLabel(root);
+    openIt.title = `${entry.title} - opens in ${where}`;
+    openIt.setAttribute("aria-label", `${entry.title}, in ${where}. Opens that project`);
+    openIt.addEventListener("click", () => openChatInProject(root, entry.id));
+    row.append(status, openIt);
+    return row;
+  }
+
+  /**
+   * Open chat `id` (or a new chat) in the folder `root`. Here when it is this window's folder;
+   * otherwise the folder opens - its own window on the desktop, this tab on the web - and the
+   * chat waits in a handoff that window reads once it shows that folder.
+   */
+  function openChatInProject(root: string | null, id: string | null): void {
+    if (projectKey(root) === projectKey(currentFolderRoot)) {
+      if (id === null) api.newConversation();
+      else void resume(id);
       return;
     }
-    const rootsById = new Map(rest.map((entry) => [entry.id, entry.root] as const));
-    const dated = rest.map((entry) => ({ id: entry.id, title: entry.title, updatedAt: recency(entry.root) }));
-    for (const group of groupChatSessions(dated)) {
-      heading(group.label);
-      for (const entry of group.sessions) {
-        const root = rootsById.get(entry.id);
-        if (root) historyList.append(renderHistoryTree(root, children.get(root.id) ?? []));
+    writeStored(CHAT_HANDOFF_KEY, encodeHandoff(root, id, Date.now()));
+    if (root === null) deps.runCommand?.("workspace.newWindow");
+    else deps.runCommand?.("workspace.openRecentAt", root);
+  }
+
+  /** Act on a handoff meant for this window's folder, once. */
+  function takeChatHandoff(): void {
+    const handoff = readHandoff(readStored(CHAT_HANDOFF_KEY), currentFolderRoot, Date.now());
+    if (handoff === null) return;
+    try { localStorage.removeItem(CHAT_HANDOFF_KEY); } catch { /* private mode: nothing was stored */ }
+    if (handoff.id === null) api.newConversation();
+    else void resume(handoff.id);
+  }
+  // A window that already shows the folder hears the handoff; a new one reads it as it loads.
+  window.addEventListener("storage", (event) => { if (event.key === CHAT_HANDOFF_KEY) takeChatHandoff(); });
+
+  /** Each header shows the most urgent marker of the chats inside it, folded or not. */
+  function paintGroupMarks(): void {
+    for (const section of historyList.querySelectorAll<HTMLElement>(".chat-project-group")) {
+      const marks = [...section.querySelectorAll<HTMLElement>(".chat-project-body .chat-history-status")].map((icon) => (icon.dataset["status"] ?? "idle") as ChatMark);
+      const summary = summarizeGroupMarks(marks);
+      const mark = section.querySelector<HTMLElement>(".chat-project-mark");
+      const toggle = section.querySelector<HTMLElement>(".chat-project-toggle");
+      if (mark !== null) {
+        mark.hidden = summary.top === null;
+        if (summary.top === null) delete mark.dataset["status"];
+        else mark.dataset["status"] = summary.top;
+      }
+      if (toggle !== null) {
+        const base = toggle.dataset["label"] ?? "";
+        toggle.setAttribute("aria-label", summary.label === "" ? base : `${base}, ${summary.label}`);
       }
     }
+  }
+
+  async function refreshOtherProjects(force = false): Promise<void> {
+    const chat = window.adcode.chat;
+    // An older host without the channel: this folder's group alone, as before.
+    if (typeof chat.projectSessions !== "function") return;
+    const query = historySearch.value.trim().toLowerCase();
+    const key = `${projectKey(currentFolderRoot)}\n${query}`;
+    if (!force && key === otherProjectsFor && Date.now() - otherProjectsAt < 30_000) return;
+    otherProjectsFor = key;
+    otherProjectsAt = Date.now();
+    const list = await chat.projectSessions(query).catch(() => null);
+    if (list === null || key !== otherProjectsFor) return;
+    otherProjects = list;
+    otherProjectsQuery = query;
+    renderHistory();
   }
 
   /** True while a reopened conversation is drawn, which should appear at once. */
@@ -4395,6 +4606,7 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
         icon.title = "Idle";
       }
     }
+    paintGroupMarks();
   }
 
   function messageTime(at: number): HTMLElement {
@@ -6901,6 +7113,8 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
       tasksPopup.close();
       reviewShownFor.clear();
       currentFolderRoot = root;
+      otherProjects = [];
+      otherProjectsFor = "";
       liveDock.setWorkspace(root);
       paintFolderBanner();
       paintSetup();

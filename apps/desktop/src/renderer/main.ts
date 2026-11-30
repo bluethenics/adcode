@@ -6545,6 +6545,13 @@ function registerCommands(): void {
     assistantDock?.revealHistory();
     requestAnimationFrame(() => document.querySelector<HTMLSelectElement>(".vibe-history-host .chat-history-sort, .chat-history-sort")?.focus());
   });
+  // History grouped by project folder: opens the list at this project's group header.
+  add("chat.projectGroups", "Conversations: Show Chats by Project", () => {
+    if (workAreaSwitch.current() === "team") switchWorkArea("solo");
+    showChatSurface();
+    assistantDock?.revealHistory();
+    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".vibe-history-host .chat-project-toggle, .chat-project-toggle")?.focus());
+  });
   // The welcome tour, on demand. It does not yet open by itself: see welcomeTour.ts.
   add("onboarding.tour", "Show the Welcome Tour", () => openWelcomeTour(true, () => undefined));
   add("ai.importChats", "Import Conversations from Claude Code, Codex and OpenCode", () => openMoveInDialog());

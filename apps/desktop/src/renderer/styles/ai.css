@@ -4721,3 +4721,78 @@ input[type="checkbox"]:checked + .chat-question-mark::after { content: ""; width
 }
 .chat-stopped .chat-nudge-action { margin-top: 0; }
 .chat-loading-note { padding: var(--space-6) 0; }
+
+/*
+ * History grouped by project folder (chatProjectGroups.ts): a header per folder with a fold
+ * chevron, the folder's name, the busiest chat's marker, a count, and a New chat button.
+ */
+.chat-project-group { margin: 2px 0 6px; }
+.chat-project-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 8px 8px 2px;
+}
+.chat-project-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.chat-project-toggle:hover { background: var(--bg-hover); color: var(--text-primary); }
+.chat-project-toggle:focus-visible,
+.chat-project-new:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.chat-project-group[data-current="true"] .chat-project-name { color: var(--text-primary); }
+.chat-project-chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 140ms ease;
+}
+.chat-project-toggle[aria-expanded="false"] .chat-project-chevron { transform: rotate(-90deg); }
+.chat-project-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-project-mark[hidden] { display: none; }
+.chat-project-count {
+  margin-left: auto;
+  flex: none;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.chat-project-new {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+.chat-project-new svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.chat-project-new:hover { background: var(--bg-hover); color: var(--text-primary); }
+.chat-project-empty { margin: 2px 16px 6px; color: var(--text-tertiary); font-size: 12px; }
+.chat-history-row[data-elsewhere="true"] .chat-history-open { color: var(--text-secondary); }
+@media (prefers-reduced-motion: reduce) { .chat-project-chevron { transition: none; } }
+:root[data-reduced-motion="true"] .chat-project-chevron { transition: none; }

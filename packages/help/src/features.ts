@@ -424,6 +424,11 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
     actions: [command("chat.sortConversations", "Sort conversations")],
     keywords: ["sort chats", "sort conversations", "sort sessions", "order chats", "pin chat", "pinned", "oldest first", "by name", "alphabetical", "most messages", "organise chats", "organize sessions"],
   },
+  "ai.projectGroups": {
+    added: "2026-11-29",
+    actions: [command("chat.projectGroups", "Show chats by project")],
+    keywords: ["chats by project", "sessions by project", "group by folder", "group chats", "project folders", "other projects", "chats in another project", "new chat in this project", "collapse project", "like claude code", "sidebar groups", "no folder"],
+  },
   "workbench.agentsBoard": {
     actions: [command("agents.open", "Open Agents"), command("agents.newTask", "New task")],
     keywords: ["agents", "agent board", "parallel agents", "background agents", "multiple agents", "run in background", "kanban", "boxes", "tasks", "ai tasks", "queued", "needs you", "ready to review", "apply and continue", "cost cap", "starter agents", "reviewer", "tester", "bug fixer", "like cursor agents", "like devin"],

@@ -128,7 +128,7 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
   "ai-sort-conversations": {
     steps: [
       "Open the conversation list (the left sidebar in the Vibe window, or History in the assistant).",
-      "Open the menu beside Search conversations and choose an order: Recent activity, Newest first, Oldest first, Name (A-Z) or Most messages. ADCode remembers your choice.",
+      "Open the menu beside Search conversations and choose an order: Recent activity, Newest first, Oldest first, Name (A-Z) or Most messages. The order applies inside each project folder's group, and ADCode remembers your choice.",
       "To keep a chat at the top, open its ... menu and choose Pin to top. Pinned chats sit under Pinned, newest pin first.",
       "To unpin, open the same menu and choose Unpin.",
       "The command palette has it too: Conversations: Sort and Pin jumps straight to the menu.",
@@ -137,6 +137,24 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "Find the long conversation with the decisions in it, or the oldest task still open, without scrolling.",
       "The chats you return to every day stay in one place however the rest are sorted.",
     ],
+  },
+  "ai-project-groups": {
+    steps: [
+      "Open the conversation list: the left sidebar in the Vibe window, or History in the assistant. The command palette has it too: Conversations: Show Chats by Project.",
+      "Find the header with your folder's name. This window's project is first, then the project you used most recently, and so on; chats started with no folder open are under No folder, last. Hover a header to see the folder's full path; the number on the right is how many chats it holds.",
+      "Inside each group the newest chat is at the top (or the order you picked in the sort menu). Click a chat in this project to open it.",
+      "Click a chat in another project to open that project with the chat in it - a window of its own on the desktop, this tab on the web. If that project is already open in a window, ADCode brings it forward and opens the chat there.",
+      "Press + on any header to start a new chat in that project.",
+      "Click a header, or press Enter or Space on it, to fold its chats away. ADCode remembers which groups you folded. A spinner or a coloured dot on a folded header means a chat inside is working, finished, or needs your answer.",
+      "Type in Search conversations to search every project at once: groups with a match open while you search, and matches inside another project's chats count too. Pinned chats stay under Pinned at the top.",
+    ],
+    benefits: [
+      "Everything you have been working on is in one list, so yesterday's chat in another project is one click away instead of a folder switch and a hunt.",
+      "The folder name on each header says which project a chat is about before you open it.",
+      "A folded project still tells you when a chat inside is working or waiting for you.",
+      "New chat in the right project from its header, without opening the folder first.",
+    ],
+    betterThan: "Most AI coding tools keep one flat history per window, so a chat about another project is invisible until you open that folder. ADCode groups every recent project's chats under its folder, the way Claude Code's desktop app lists sessions, and searches all of them at once - while another project's transcripts stay on this computer, read by the app itself and never sent to the window as anything but titles.",
   },
   "phone-link": {
     steps: [

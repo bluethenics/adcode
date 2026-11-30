@@ -85,6 +85,23 @@ await writeFile(
   "utf8",
 );
 
+// A second project with one chat, in the recents list, so History has a group per folder:
+// this project first, the other one under its own header (chatProjectGroups.ts).
+const OTHER_PROJECT = await mkdtemp(join(tmpdir(), "adcode-smoke-other-"));
+const OTHER_PROJECT_KEY = process.platform === "win32" ? OTHER_PROJECT.replace(/[\\/]+$/, "").toLowerCase() : OTHER_PROJECT.replace(/\/+$/, "");
+const otherChatDirectory = join(userData, "ai-sessions", createHash("sha256").update(OTHER_PROJECT_KEY).digest("hex").slice(0, 16));
+await mkdir(otherChatDirectory, { recursive: true });
+await writeFile(
+  join(otherChatDirectory, "smoke-other-project-chat.json"),
+  JSON.stringify({ ...CHAT_SMOKE_SESSION, id: "smoke-other-project-chat", title: "Smoke chat in another project", createdAt: 3, updatedAt: 4 }),
+  "utf8",
+);
+await writeFile(
+  join(userData, "recents.json"),
+  JSON.stringify([{ path: OTHER_PROJECT, name: OTHER_PROJECT.split(/[\\/]/).filter(Boolean).pop(), openedAt: Date.now() - 60_000 }]),
+  "utf8",
+);
+
 // Codex and some CI launchers use Electron's executable as a Node runtime. That inherited
 // switch would make the child run this package as a script and no renderer could exist.
 /*
@@ -159,9 +176,12 @@ child.stderr.on("data", (chunk) => (output += chunk.toString()));
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const EVALUATE_TIMEOUT_MS = 15_000;
 
-/** Poll the DevTools endpoint until the renderer target shows up. */
+/**
+ * Poll the DevTools endpoint until the renderer target shows up. A minute, not twenty
+ * seconds: a cold start from the FAT32 checkout while the disk is busy takes about twenty.
+ */
 async function findTarget() {
-  for (let attempt = 0; attempt < 40; attempt++) {
+  for (let attempt = 0; attempt < 120; attempt++) {
     try {
       const response = await fetch(`http://127.0.0.1:${PORT}/json/list`);
       const targets = await response.json();
@@ -362,6 +382,50 @@ const vibeNavigation = await evaluate(`(() => {
     inboxClosed: document.querySelector('.notification-inbox')?.hidden === true,
   };
 })()`);
+// History grouped by project folder: this project's header first with its chat, the other
+// project's chat under its own header, a New chat button on each, and a header that folds.
+const historyProjectGroups = await evaluate(`(async () => {
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const host = document.querySelector('.vibe-history-host > .chat-history') ?? document.querySelector('.chat-history');
+  let other = null;
+  for (let i = 0; i < 40 && other === null; i += 1) {
+    other = host?.querySelector('.chat-project-group[data-current="false"] [data-session-id="smoke-other-project-chat"]') ?? null;
+    if (other === null) await wait(100);
+  }
+  const groups = [...(host?.querySelectorAll('.chat-project-group') ?? [])];
+  const current = groups[0];
+  const toggle = current?.querySelector('.chat-project-toggle');
+  const body = current?.querySelector('.chat-project-body');
+  toggle?.click();
+  const folded = toggle?.getAttribute('aria-expanded') === 'false' && body?.hidden === true;
+  toggle?.click();
+  const unfolded = toggle?.getAttribute('aria-expanded') === 'true' && body?.hidden === false;
+  return {
+    names: groups.map((group) => group.querySelector('.chat-project-name')?.textContent ?? ''),
+    counts: groups.map((group) => group.querySelector('.chat-project-count')?.textContent ?? ''),
+    currentFirst: current?.dataset.current === 'true' && toggle?.title === ${JSON.stringify(REPO)},
+    currentHasChat: !!current?.querySelector('.chat-project-body [data-session-id="smoke-chat-history"]'),
+    otherProject: other !== null && other.closest('.chat-project-group')?.querySelector('.chat-project-toggle')?.title === ${JSON.stringify(OTHER_PROJECT)},
+    newChatButtons: groups.length > 1 && groups.every((group) => (group.querySelector('.chat-project-new')?.getAttribute('aria-label') ?? '').startsWith('New chat')),
+    folded,
+    unfolded,
+  };
+})()`);
+console.log(`history project groups: ${JSON.stringify(historyProjectGroups)}`);
+{
+  // The welcome tour covers the window this early; hidden for the picture only, because its
+  // own check (welcomeTourIsSkippable) still needs it open later.
+  await evaluate(`(() => { const style = document.createElement('style'); style.id = 'smoke-hide-tour'; style.textContent = 'dialog.welcome-tour, dialog.onboarding { visibility: hidden !important; } dialog::backdrop { display: none !important; }'; document.head.append(style); return true; })()`);
+  await sleep(200);
+  const shot = await send("Page.captureScreenshot", { format: "png", fromSurface: true }).catch(() => null);
+  await evaluate(`(() => { document.getElementById('smoke-hide-tour')?.remove(); return true; })()`);
+  const data = shot?.result?.data;
+  if (typeof data === "string") {
+    const path = join(tmpdir(), "adcode-history-project-groups.png");
+    await writeFile(path, Buffer.from(data, "base64"));
+    console.log(`history project groups screenshot: ${path}`);
+  }
+}
 // Agent controls in the chat: Stop where the work shows, menus that tint rather than fill,
 // Customise chat and Usage that open, and Zoom and Text size that reach the window.
 const chatControls = await evaluate(`(async () => {
@@ -659,6 +723,9 @@ const checks = {
   separateWindows: vibeModeBefore === "vibe" && vibeModeAfter === "vibe" && ideMode === "code" && rendererCount === 2,
   vibeNavigation: Object.values(vibeNavigation).every(Boolean),
   vibeNavigationEvidence: vibeNavigation,
+  historyProjectGroups: typeof historyProjectGroups === "object" && historyProjectGroups !== null &&
+    Object.entries(historyProjectGroups).filter(([key]) => key !== "names" && key !== "counts").every(([, value]) => value === true),
+  historyProjectGroupsEvidence: historyProjectGroups,
   chatControls: typeof chatControls === "object" && chatControls !== null &&
     Object.entries(chatControls).filter(([key]) => key !== "evidence").every(([, value]) => value === true),
   chatControlsEvidence: chatControls,

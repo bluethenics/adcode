@@ -79,6 +79,7 @@ const api: AdcodeApi = {
   chat: {
     sessions: () => ipcRenderer.invoke(CHANNELS.aiSessions),
     sessionsDelta: (known) => ipcRenderer.invoke(CHANNELS.aiSessionsDelta, known),
+    projectSessions: (query) => ipcRenderer.invoke(CHANNELS.aiProjectSessions, query),
     resume: (id) => ipcRenderer.invoke(CHANNELS.aiResumeSession, id),
     fork: (id, options) => ipcRenderer.invoke(CHANNELS.aiForkSession, id, options),
     rename: (id, title) => ipcRenderer.invoke(CHANNELS.aiRenameSession, id, title),

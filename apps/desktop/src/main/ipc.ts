@@ -100,6 +100,7 @@ import { openAgentSettings } from "./agentRules.ts";
 import { registerGitIpc } from "./gitIpc.ts";
 import { installApplicationMenu } from "./menu.ts";
 import { clearRecents, forgetRecent, recentFolders, rememberRecent } from "./recents.ts";
+import { chatSummaries, sameWorkspace } from "./aiSessions.ts";
 import { collabFileChanged, disposeCollab, registerCollabIpc } from "./collabIpc.ts";
 import { registerCommunityIpc } from "./community.ts";
 import { registerAppUsage } from "./appUsage.ts";
@@ -731,6 +732,14 @@ export function registerIpc(
   ipcMain.handle(CHANNELS.aiSessions, () => aiSessions());
   // Only what changed since the window's copy: a day-long chat is not resent after every reply.
   ipcMain.handle(CHANNELS.aiSessionsDelta, async (_event, known: unknown) => sessionsDelta(await aiSessions(), known));
+  // Other folders' chats for History's project groups: the folders come from main's own recents
+  // list, never from the window, and only titles, times and counts come back (aiSessions.ts).
+  ipcMain.handle(CHANNELS.aiProjectSessions, async (_event, query: unknown) => {
+    const here = currentWorkspace()?.root ?? null;
+    const recents = (await recentFolders().catch(() => [])).slice(0, 12).map((folder) => folder.path);
+    const others = [...recents, ...(here === null ? [] : [null])].filter((root) => !sameWorkspace(root, here));
+    return chatSummaries(others, typeof query === "string" ? query : "");
+  });
   // Other tools' conversations: found in three known folders, listed without their text, saved only when chosen.
   ipcMain.handle(CHANNELS.aiImportScan, (_event, options: unknown) => scanChatImports(app.getPath("home"), typeof options === "object" && options !== null ? options as ChatImportScanOptions : undefined, currentWorkspace()?.root ?? null));
   ipcMain.handle(CHANNELS.aiImportFolder, async (event) => {

@@ -730,6 +730,17 @@ How to use it: Press Ctrl+Shift+N or choose New conversation to start fresh; the
 
 Access: `All Features → Chat history and memory`; `Open Assistant`; `New conversation`.
 
+<!-- feature:ai.projectGroups -->
+### Chats grouped by project
+
+Your conversation list shows every recent project's chats, each under a header with the folder's name: this window's project first, then the one you used most recently. Chats started with no folder open sit under No folder.
+
+Why use it: A chat belongs to the folder it was started in, and the list used to show only the open folder's chats - yesterday's conversation in another project was invisible until you switched to it. Grouped by folder, everything you have been working on is in one list, and the header tells you at a glance which project a chat is about and whether anything there is still working or needs you.
+
+How to use it: Open the conversation list (the Vibe window's sidebar, or History in the assistant). Each project has a header with its folder name - hover it for the full path - and a count of its chats; newest chats come first inside each. Press the header (or Enter on it) to fold or unfold the group; ADCode remembers which you folded. A spinner or dot on a folded header means a chat inside is working, finished or needs you. Press + on a header to start a new chat in that project. Opening a chat or + in another project opens that project - in its own window on the desktop, in this tab on the web - and the chat opens there. Search conversations searches every group and opens them while you type; pinned chats stay under Pinned at the top. Run Conversations: Show Chats by Project from the command palette to jump to the list.
+
+Access: `All Features → Chats grouped by project`; `Show chats by project`.
+
 <!-- feature:ai.backgroundChats -->
 ### Chats that keep working
 
@@ -1144,7 +1155,7 @@ Order your conversation list by recent activity, newest or oldest first, name, o
 
 Why use it: Recent activity is the right order for the chat you had this morning and the wrong one for everything else: the long conversation with the decisions in it, the oldest task still open, the one whose name you remember. Pinning keeps the few that matter in one place however the rest are sorted.
 
-How to use it: In the conversation list, choose an order from the menu beside Search conversations: Recent activity (grouped by Today, Yesterday and so on), Newest first, Oldest first, Name (A-Z) or Most messages. The choice is remembered. To pin a chat, open its ... menu and choose Pin to top; pinned chats sit under Pinned, newest pin first, and Unpin puts one back.
+How to use it: In the conversation list, choose an order from the menu beside Search conversations: Recent activity, Newest first, Oldest first, Name (A-Z) or Most messages; the order applies inside each project folder's group. The choice is remembered. To pin a chat, open its ... menu and choose Pin to top; pinned chats sit under Pinned, newest pin first, and Unpin puts one back.
 
 Access: `All Features → Sort and pin conversations`; `Sort conversations`.
 

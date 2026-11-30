@@ -214,6 +214,54 @@ export async function clearSessions(workspace: string | null): Promise<void> {
   }
 }
 
+/** A chat in another folder, as History lists it: no transcript crosses IPC. */
+export interface ChatSummary {
+  readonly id: string;
+  readonly title: string;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+  readonly messageCount: number;
+  readonly parentId?: string;
+}
+
+/** Chats a folder's search can match: the title, or a phrase from anywhere inside. */
+function matches(session: ChatSession, needle: string): boolean {
+  if (needle === "") return true;
+  if (session.title.toLowerCase().includes(needle)) return true;
+  return session.messages.some((message) => message.text.toLowerCase().includes(needle));
+}
+
+/**
+ * The chats of several folders, for History's per-project groups (`chatProjectGroups.ts`).
+ *
+ * Searched here rather than in the window, so another folder's transcripts never cross IPC:
+ * only titles, times and counts do. Team chats live in Team and side chats with their parent,
+ * so neither is listed, as in this folder's own list.
+ */
+export async function chatSummaries(workspaces: readonly (string | null)[], query = ""): Promise<{ readonly root: string | null; readonly chats: readonly ChatSummary[] }[]> {
+  const needle = query.trim().toLowerCase().slice(0, 200);
+  const seen = new Set<string>();
+  const out: { root: string | null; chats: ChatSummary[] }[] = [];
+  for (const workspace of workspaces) {
+    const key = workspaceKey(workspace);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const sessions = await readSessions(workspace).catch((): ChatSession[] => []);
+    const chats = sessions
+      .filter((session) => session.team === undefined && session.side !== true && matches(session, needle))
+      .map((session) => ({
+        id: session.id,
+        title: session.title,
+        createdAt: session.createdAt,
+        updatedAt: session.updatedAt,
+        messageCount: session.messages.length,
+        ...(session.parentId === undefined ? {} : { parentId: session.parentId }),
+      }));
+    if (chats.length > 0) out.push({ root: workspace, chats });
+  }
+  return out;
+}
+
 /** Whether two workspace roots are the same project, by the same rule history is filed under. */
 export const sameWorkspace = (a: string | null, b: string | null): boolean => workspaceKey(a) === workspaceKey(b);
 

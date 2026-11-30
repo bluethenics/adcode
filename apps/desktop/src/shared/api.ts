@@ -825,6 +825,7 @@ export const CHANNELS = {
   aiSessionChanged: "ai:session-changed",
   aiSessions: "ai:sessions",
   aiSessionsDelta: "ai:sessions-delta",
+  aiProjectSessions: "ai:project-sessions",
   aiResumeSession: "ai:resume-session",
   aiForkSession: "ai:fork-session",
   aiRenameSession: "ai:rename-session",
@@ -1643,6 +1644,19 @@ export interface ChatSessionView {
   readonly team?: { readonly projectId: string; readonly sessionId: string; readonly projectName: string; readonly aiReplies: boolean };
   /** The model this chat uses; each chat keeps its own. Absent until its first turn. */
   readonly model?: { readonly provider: string; readonly model: string };
+}
+
+/** One folder's chats as History's project groups list them: no transcript. */
+export interface ProjectChatsView {
+  readonly root: string | null;
+  readonly chats: readonly {
+    readonly id: string;
+    readonly title: string;
+    readonly createdAt: number;
+    readonly updatedAt: number;
+    readonly messageCount: number;
+    readonly parentId?: string;
+  }[];
 }
 
 /** How full the chat's context is. Token counts are estimates. */
@@ -2690,6 +2704,11 @@ export interface AdcodeApi {
     sessions(): Promise<readonly ChatSessionView[]>;
     /** The list as changes to what the window already holds (`shared/sessionDelta.ts`). */
     sessionsDelta(known: readonly import("./sessionDelta.ts").KnownSession[]): Promise<import("./sessionDelta.ts").SessionsDelta<ChatSessionView, ChatMessageView>>;
+    /**
+     * Chats in the other recent folders (and with no folder), for History's per-project groups.
+     * Titles, times and counts only; `query` is matched against titles and text in main.
+     */
+    projectSessions(query?: string): Promise<readonly ProjectChatsView[]>;
     resume(id: string): Promise<ChatSessionView | null>;
     /**
      * Copy this conversation into its own visible chat. Null when it cannot be forked.
