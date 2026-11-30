@@ -755,7 +755,7 @@ Access: `All Features → Claude Code and Codex usage`; `Show Claude Code and Co
 <!-- feature:ai.codeMode -->
 ### Code mode: one script instead of many tool calls
 
-The assistant can write one short script that calls its own tools - read twenty files, search them, count or compare - and only what the script prints comes back into the conversation, instead of one tool call per step with every file carried along.
+The assistant can write one short script that calls its own tools - read twenty files, search, count, compare - and only what the script prints comes back into the conversation, not every file it read.
 
 Why use it: Every tool result a model reads stays in the conversation and is paid for again on every later step. A task that reads a dozen files to answer one question carries all twelve to the end of the turn. In a script the files are read, filtered and summarised in the sandbox, and the model reads a paragraph. Loops, retries and data shaping run as code instead of as model turns, so multi-step work takes fewer steps and far fewer tokens.
 
