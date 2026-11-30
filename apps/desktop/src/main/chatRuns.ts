@@ -26,6 +26,27 @@ export const MAX_PARALLEL_CHATS = 4;
  */
 export const KEEP_GOING_LIMIT = 20;
 
+type Values = Readonly<Record<string, boolean | string | undefined>>;
+
+/** AI > Keep going limit: how many times one chat may continue itself. 20 unless chosen. */
+export function keepGoingLimit(values: Values): number {
+  const chosen = values["adcode.ai.keepGoingLimit"];
+  return chosen === "5" || chosen === "10" || chosen === "20" ? Number(chosen) : KEEP_GOING_LIMIT;
+}
+
+/**
+ * How many times a turn that ended on a promise ("I will now run the tests") is asked to
+ * carry on: `max` while AI > Carry on when a reply stops mid-promise is on, none while off.
+ */
+export function stallNudgeLimit(values: Values, max: number): number {
+  return values["adcode.ai.carryOnStalled"] === false ? 0 : max;
+}
+
+/** AI > Notify me when a chat finishes in the background. On unless switched off. */
+export function finishedNoticeOn(values: Values): boolean {
+  return values["adcode.ai.finishedNotice"] !== false;
+}
+
 /** What the transcript draws. Usage and context readings feed meters, and are not replayed. */
 const REPLAYED = new Set(["thinking", "text", "tool-call", "tool-result", "agent-tool", "tool-draft", "status", "compacting", "continuing"]);
 

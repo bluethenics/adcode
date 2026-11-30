@@ -87,6 +87,11 @@ describe("editorOptionsFor", () => {
       "adcode.editing.suggestions",
       "adcode.editing.acceptOnEnter",
       "adcode.editing.wordSuggestions",
+      "adcode.editing.wordWrap",
+      "adcode.editing.tabSize",
+      "adcode.editing.lineNumbers",
+      "adcode.editing.fontLigatures",
+      "adcode.editing.cursorBlinking",
     ]);
 
     const unmapped = SETTINGS_SCHEMA.filter(

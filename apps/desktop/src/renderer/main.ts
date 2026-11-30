@@ -198,7 +198,8 @@ import { createToolsPage, type ToolsTab } from "./tools/toolsPage.ts";
 import { createProjectContext } from "./workbench/projectContext.ts";
 import { createConnectView } from "./ai/connectView.ts";
 import { ICON, createIcon, iconButton } from "./workbench/icons.ts";
-import { createSettingsView } from "./settings/settingsView.ts";
+import { createSettingsView, settingsFileMessage } from "./settings/settingsView.ts";
+import { autoSaveDelayMs } from "./editor/editorOptions.ts";
 import {
   colorizeFile,
   languageForFilename,
@@ -2843,6 +2844,12 @@ const settingsView = createSettingsView({
   read: () => window.adcode.settings.read(),
   write: (id, value) => window.adcode.settings.write(id, value),
   reset: () => window.adcode.settings.reset(),
+  resetMany: (ids) => window.adcode.settings.resetMany(ids),
+  exportToFile: () => window.adcode.settings.exportToFile(),
+  importFromFile: () => window.adcode.settings.importFromFile(),
+  // The registry is built further down; this runs on a click, long after it exists.
+  runCommand: (id) => commands.run(id),
+  web: isWebSurface(),
   mcpConnection: () => window.adcode.memory.connection(),
 });
 
@@ -3066,8 +3073,6 @@ window.adcode.settings.onChanged((values) => applySettings(values));
 
 /* ── Auto-save and crash recovery (§4) ────────────────────────────────── */
 
-/** Long enough that it fires in a pause, short enough to be worth having. */
-const AUTO_SAVE_MS = 1200;
 /** A draft is a safety net, so it is written sooner and more often than a save. */
 const DRAFT_MS = 800;
 
@@ -3112,7 +3117,7 @@ function scheduleAutoSave(path: string): void {
     window.setTimeout(() => {
       pendingSaves.delete(path);
       void savePath(path);
-    }, AUTO_SAVE_MS),
+    }, autoSaveDelayMs(settingsValues)),
   );
 }
 
@@ -6233,6 +6238,20 @@ function registerCommands(): void {
     for (const tab of [...tabs]) closeTab(tab.path);
   });
   add("settings.open", "Preferences", () => openSettings("keyboard"));
+  // Settings to and from a file, for a second computer or a reinstall. The same as the Settings footer.
+  const settingsFile = (kind: "export" | "import"): void => {
+    if (isWebSurface()) {
+      setStatus("Export and import of settings are in the desktop app.", 4000);
+      return;
+    }
+    const run = kind === "export" ? window.adcode.settings.exportToFile() : window.adcode.settings.importFromFile();
+    void run.then((outcome) => {
+      const message = settingsFileMessage(kind, outcome);
+      if (message !== null) setStatus(message, 6000);
+    }, () => setStatus(kind === "export" ? "Could not export settings." : "Could not import settings.", 4000));
+  };
+  add("settings.export", "Settings: Export to a File", () => settingsFile("export"));
+  add("settings.import", "Settings: Import from a File", () => settingsFile("import"));
   add("account.open", "Open Account", () => accountMenu.open());
   // Asks the server now. Banned: the banned screen comes up (renderer/accountBan.ts); otherwise say so.
   add("account.checkStanding", "Account: Check Account Standing", () => {
@@ -6737,7 +6756,14 @@ function registerCommands(): void {
   });
   add("editor.splitRight", "Split Editor Right", () => editorHost.split());
   add("editor.mergePanels", "Merge Editor Panels", () => editorHost.collapse());
-  add("view.toggleWordWrap", "Toggle Word Wrap", () => editorHost.toggleWordWrap());
+  // Writes the Word wrap row, so the choice survives a restart and the next settings change.
+  add("view.toggleWordWrap", "Toggle Word Wrap", () => {
+    const next = settingsValues["adcode.editing.wordWrap"] !== true;
+    void window.adcode.settings.write("adcode.editing.wordWrap", next).then(
+      () => setStatus(next ? "Word wrap on" : "Word wrap off", 1500),
+      () => editorHost.toggleWordWrap(),
+    );
+  });
 
   /* Go */
   add("go.file", "Go to File", () => quickOpen.toggle());

@@ -157,6 +157,9 @@ describe("feature catalogue", () => {
       "adcode.appearance.density",
       "adcode.appearance.motion",
       "adcode.appearance.theme",
+      "adcode.editing.cursorBlinking",
+      "adcode.editing.lineNumbers",
+      "adcode.editing.tabSize",
       "adcode.language.customServers",
       "ai.workspaceStorage",
     ]);

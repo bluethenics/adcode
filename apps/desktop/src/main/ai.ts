@@ -145,7 +145,7 @@ import { createCheckpointStore, type CheckpointTurn, type UndoResult } from "./a
 import { outsideToolForChat, startCliTurnSnapshot, workspaceSnapshotDeps, writesUnnamed, type CliTurnSnapshot } from "./cliTurnSnapshot.ts";
 import { announceFinishedUnseen, keepAwakeWhileWorking } from "./backgroundWork.ts";
 import { powerTurnEnded, powerTurnStarted } from "./powerAfterTasks.ts";
-import { createChatRuns, KEEP_GOING_LIMIT, MAX_PARALLEL_CHATS, shouldKeepGoing } from "./chatRuns.ts";
+import { createChatRuns, finishedNoticeOn, keepGoingLimit, MAX_PARALLEL_CHATS, shouldKeepGoing, stallNudgeLimit } from "./chatRuns.ts";
 import { activeFlowFor, flowContext, flowTaskAgents, readFlows, type AgentFlow } from "@adcode/ai/agentFlow";
 import { describeInstalledMods, describeMod, modToolDefinition, readMod, MOD_TOOL_NAME } from "@adcode/community";
 import { builtInSlashCommands, installedPlugins, installLocalPlugin, setPluginEnabled, uninstallPlugin } from "./community.ts";
@@ -2566,7 +2566,7 @@ async function sendMessage(
           // The turn ended on a promise ("I'll wait for the exploration to complete") with nothing
           // running and nothing asked of the person: carry it on, as they would have had to.
           // Never in a side chat, which answers and stops by design.
-          if (thread.session.side === true || stallNudges >= STALL_NUDGES || !endedOnPromise(outcome.answer ?? "")) break;
+          if (thread.session.side === true || stallNudges >= stallNudgeLimit(currentSettings(), STALL_NUDGES) || !endedOnPromise(outcome.answer ?? "")) break;
           stallNudges += 1;
           recordDebug("info", "ai", "The turn ended on a promise of more work - continuing it");
           chatEvents.push({ kind: "status", text: "The agent said it would carry on but ended its turn - asking it to continue.", sessionId: chat.id } as unknown as AgentEvent);
@@ -2599,7 +2599,7 @@ async function sendMessage(
     chatEvents.flush();
     runs.end(chat.id);
     announceRuns();
-    announceFinishedUnseen(thread.session.title, ended);
+    if (finishedNoticeOn(currentSettings())) announceFinishedUnseen(thread.session.title, ended);
     // Last of all: the computer may go to sleep once nothing is left working.
     powerTurnEnded(ended, runs.list().length);
   }
@@ -2778,11 +2778,12 @@ async function runTurn(
         detail: event.detail,
         keepGoing: currentSettings()["adcode.ai.keepGoing"] !== false,
         continued: runs.list().find((run) => run.sessionId === sessionId)?.continued ?? 0,
+        limit: keepGoingLimit(currentSettings()),
       })) {
         keepGoing = true;
         turnSucceeded = false;
         lastError = event.detail;
-        send({ kind: "continuing", count: runs.noteContinued(sessionId), limit: KEEP_GOING_LIMIT });
+        send({ kind: "continuing", count: runs.noteContinued(sessionId), limit: keepGoingLimit(currentSettings()) });
         recordDebug("info", "ai", "Reached the step limit - keeping going");
         continue;
       }

@@ -28,6 +28,13 @@ export interface SettingsStore {
   read(): Promise<SettingsValues>;
   write(id: string, value: boolean | string): Promise<SettingsValues>;
   reset(): Promise<SettingsValues>;
+  /** Put these settings back to their defaults - one section of the screen - in one write. */
+  resetMany(ids: readonly string[]): Promise<SettingsValues>;
+  /**
+   * Write several settings at once (an imported file), in one write. Each value goes through
+   * the same validator as a single write; invalid ones are left as they were.
+   */
+  apply(values: Readonly<Record<string, unknown>>): Promise<SettingsValues>;
   onChanged(listener: (values: SettingsValues) => void): void;
 }
 
@@ -142,6 +149,38 @@ export function createSettingsStore(directory: string, io: {
         const previous = await load();
         const next = defaultSettings();
         await persist(next, previous);
+        cache = next;
+        announce(cache);
+        return { ...cache };
+      });
+    },
+
+    resetMany(ids): Promise<SettingsValues> {
+      return mutate(async () => {
+        const current = await load();
+        const next = { ...current };
+        for (const id of ids) {
+          const setting = getSetting(id);
+          if (setting !== undefined) next[id] = setting.default;
+        }
+        await persist(next, current);
+        cache = next;
+        announce(cache);
+        return { ...cache };
+      });
+    },
+
+    apply(values): Promise<SettingsValues> {
+      return mutate(async () => {
+        const current = await load();
+        const next = { ...current };
+        for (const [id, value] of Object.entries(values)) {
+          const setting = getSetting(id);
+          // Full access is never turned on by a file, whatever wrote it.
+          if (setting === undefined || id === "adcode.ai.fullAccess" || !isValidSettingValue(setting, value)) continue;
+          next[id] = value;
+        }
+        await persist(next, current);
         cache = next;
         announce(cache);
         return { ...cache };

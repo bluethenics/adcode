@@ -285,6 +285,39 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
     actions: [command("help.shortcuts", "Open")],
     keywords: ["keys", "hotkeys", "accelerators"],
   },
+  "workbench.settings": {
+    added: "2026-11-30",
+    actions: [command("settings.export", "Export settings to a file"), command("settings.import", "Import settings from a file")],
+    keywords: ["settings", "preferences", "search settings", "find a setting", "reset section", "reset settings", "restore defaults", "export settings", "import settings", "backup settings", "sync settings", "new computer", "reinstall", "move settings", "settings file", "copy settings"],
+  },
+  "adcode.editing.wordWrap": {
+    added: "2026-11-30",
+    keywords: ["wrap", "word wrap", "soft wrap", "line wrap", "long lines", "horizontal scroll", "alt+z"],
+  },
+  "adcode.editing.tabSize": {
+    added: "2026-11-30",
+    keywords: ["tabs", "tab width", "indent", "indentation", "spaces", "2 spaces", "4 spaces", "indent size"],
+  },
+  "adcode.editing.lineNumbers": {
+    added: "2026-11-30",
+    keywords: ["line numbers", "relative line numbers", "vim", "gutter numbers", "hide line numbers"],
+  },
+  "adcode.editing.fontLigatures": {
+    added: "2026-11-30",
+    keywords: ["ligatures", "font", "arrows", "fira code", "joined characters", "code font"],
+  },
+  "adcode.editing.cursorBlinking": {
+    added: "2026-11-30",
+    keywords: ["cursor", "caret", "blink", "blinking", "solid cursor", "cursor style"],
+  },
+  "adcode.ai.finishedNotice": {
+    added: "2026-11-30",
+    keywords: ["notifications", "notify", "system notification", "chat finished", "done", "background", "alert", "toast"],
+  },
+  "adcode.ai.carryOnStalled": {
+    added: "2026-11-30",
+    keywords: ["stalled", "stopped early", "ended turn", "continue", "carry on", "nudge", "half done", "i'll now"],
+  },
   "structure.popup": {
     actions: [command("view.structure", "Open")],
     keywords: ["file outline", "project map", "calls"],

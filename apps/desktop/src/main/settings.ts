@@ -21,6 +21,8 @@ export const loadSettings = (): Promise<SettingsValues> => get().load();
 export const readSettings = (): Promise<SettingsValues> => get().read();
 export const currentSettings = (): SettingsValues => get().current();
 export const resetSettings = (): Promise<SettingsValues> => get().reset();
+export const resetSomeSettings = (ids: readonly string[]): Promise<SettingsValues> => get().resetMany(ids);
+export const applySettings = (values: Readonly<Record<string, unknown>>): Promise<SettingsValues> => get().apply(values);
 
 export const writeSetting = async (
   id: string,

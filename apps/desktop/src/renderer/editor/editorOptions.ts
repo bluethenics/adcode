@@ -39,6 +39,18 @@ export interface EditorOptions {
   readonly tabCompletion: "on" | "off";
   readonly wordBasedSuggestions: "off" | "currentDocument";
   readonly suggestSelection: "first";
+  readonly wordWrap: "on" | "off";
+  readonly lineNumbers: "on" | "relative" | "off";
+  readonly fontLigatures: boolean;
+  readonly cursorBlinking: "blink" | "smooth" | "solid";
+  /** The indent for new files; a file that is already indented keeps its own (detectIndentation). */
+  readonly tabSize: number;
+  readonly detectIndentation: true;
+}
+
+/** An enum row read defensively: a value off the disk that is not an option falls back. */
+function pick<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+  return typeof value === "string" && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 }
 
 /** Monaco's own default cap. Only the lower bound of one is load-bearing. */
@@ -115,5 +127,23 @@ export function editorOptionsFor(values: Record<string, boolean | string>): Edit
 
     // Pre-select the first entry so Enter has something to take without an arrow press.
     suggestSelection: "first",
+
+    // Layout rows. Word wrap is a setting rather than only a menu toggle, because applying
+    // settings re-sends every option here - a toggle that lived only in the editor was undone
+    // by the next unrelated settings change.
+    wordWrap: values["adcode.editing.wordWrap"] === true ? "on" : "off",
+    lineNumbers: pick(values["adcode.editing.lineNumbers"], ["on", "relative", "off"], "on"),
+    fontLigatures: values["adcode.editing.fontLigatures"] !== false,
+    cursorBlinking: pick(values["adcode.editing.cursorBlinking"], ["blink", "smooth", "solid"], "blink"),
+    tabSize: Number(pick(values["adcode.editing.tabSize"], ["2", "4", "8"], "4")),
+    detectIndentation: true,
   };
+}
+
+/**
+ * How long typing must pause before auto-save writes the file (Session > Auto-save delay).
+ * Long enough that it fires in a pause, short enough to be worth having; 1.2 s unless chosen.
+ */
+export function autoSaveDelayMs(values: Record<string, boolean | string>): number {
+  return Number(pick(values["adcode.session.autoSaveDelay"], ["500", "1200", "3000", "10000"], "1200"));
 }

@@ -64,6 +64,7 @@ On macOS, use Command where a shortcut below says Ctrl.
 - Zoom: `Ctrl/Cmd+=`
 - Text size: `Ctrl/Cmd+Shift+.`
 - Multi-cursor: `Ctrl/Cmd+D`
+- Word wrap: `Alt+Z`
 - Built-in formatter: `Shift+Alt+F`
 - Format on save: `Ctrl/Cmd+S`
 - Debug adapter client: `F5`
@@ -171,6 +172,17 @@ How to use it: Off by default, because it is a mode: while it is on, every mouse
 
 Access: `All Features → Column selection mode`; `Turn on or off`; `Settings`.
 
+<!-- feature:adcode.editing.cursorBlinking -->
+### Cursor blinking
+
+Decide whether the text cursor in the editor blinks, fades in and out, or stays still.
+
+Why use it: A blinking cursor is easy to find, but some people find the movement tiring or distracting, and a still one looks better in screen recordings.
+
+How to use it: Settings > Editing > Cursor blinking: Blink (the default), Fade or Solid. Solid never blinks.
+
+Access: `All Features → Cursor blinking`; `Settings`.
+
 <!-- feature:adcode.editing.plainEnglishErrors -->
 ### Explain errors in plain English
 
@@ -181,6 +193,17 @@ Why use it: Compiler messages are written for people who already know the compil
 How to use it: On by default. The rewritten sentence is shown first and the compiler's original wording is always kept underneath, because sometimes the exact words are what you need to search for.
 
 Access: `All Features → Explain errors in plain English`; `Turn on or off`; `Settings`.
+
+<!-- feature:adcode.editing.fontLigatures -->
+### Font ligatures
+
+Pairs of characters like => and != can be drawn as a single joined symbol in the code font.
+
+Why use it: Some people find joined arrows and comparisons easier to read; others want to see every character exactly as typed, especially when learning.
+
+How to use it: On by default. Settings > Editing > Font ligatures. Off draws every character separately. Only how code looks changes - the file still holds the same characters.
+
+Access: `All Features → Font ligatures`; `Turn on or off`; `Settings`.
 
 <!-- feature:adcode.editing.indentGuides -->
 ### Indent guides
@@ -214,6 +237,17 @@ Why use it: Reading somebody else's code, the useful question is often not what 
 How to use it: Off by default, because it puts text beside your cursor all day. Turn it on and click a line; the note appears at the end of it.
 
 Access: `All Features → Inline git blame`; `Turn on or off`; `Settings`.
+
+<!-- feature:adcode.editing.lineNumbers -->
+### Line numbers
+
+Show the number of every line down the left of the editor, count them from where your cursor is, or hide them.
+
+Why use it: Numbers help when an error message names a line. Relative numbers suit Vim-style jumps (5j moves down five lines), and hiding them gives prose more room.
+
+How to use it: Settings > Editing > Line numbers: On, Relative or Off. Ctrl+G still goes to a line by its real number whichever you choose.
+
+Access: `All Features → Line numbers`; `Settings`.
 
 <!-- feature:adcode.editing.minimap -->
 ### Minimap
@@ -303,6 +337,17 @@ How to use it: On by default. Keep typing to narrow the list, press Tab or Enter
 
 Access: `All Features → Suggestions as you type`; `Undo`; `Redo`; `Find`; `Replace`; `Toggle line comment`; `Toggle block comment`; `Cut`; `Copy`; `Paste`; `Toggle word wrap`; `Turn on or off`; `Settings`.
 
+<!-- feature:adcode.editing.tabSize -->
+### Tab size
+
+Choose whether one press of Tab indents by 2, 4 or 8 spaces in new files.
+
+Why use it: Many JavaScript and web projects use 2 spaces; Python and C# usually use 4. Starting new files with the size your projects use saves fixing every line later.
+
+How to use it: Settings > Editing > Tab size: 2, 4 (the default) or 8 spaces. It applies to new files and files with no indentation yet. A file that is already indented keeps the size it uses, so opening someone else's project never re-indents it.
+
+Access: `All Features → Tab size`; `Settings`.
+
 <!-- feature:adcode.editing.todoHighlighting -->
 ### TODO and FIXME highlighting
 
@@ -313,6 +358,17 @@ Why use it: A note you cannot find is a note you did not leave. These are the co
 How to use it: On by default, and only inside real comments - the word TODO in a piece of text or a string is left alone. Edit → List TODOs and FIXMEs collects them from every open file into the Problems panel, and says when there are none.
 
 Access: `All Features → TODO and FIXME highlighting`; `List them`; `Turn on or off`; `Settings`.
+
+<!-- feature:adcode.editing.wordWrap -->
+### Word wrap
+
+Long lines bend onto the next line at the edge of the editor, so you never scroll sideways to read one.
+
+Why use it: Markdown, prose, long strings and minified files are much easier to read when the whole line is on screen.
+
+How to use it: Off by default. Settings > Editing > Word wrap, or View > Toggle Word Wrap (Alt+Z) from any file - both change the same setting, so your choice survives a restart. Wrapping changes only how lines are shown; the file itself is not changed.
+
+Access: `All Features → Word wrap`; `Turn on or off`; `Settings`; `Keyboard → Alt+Z`.
 
 ## Finding your way
 
@@ -720,6 +776,17 @@ How to use it: Press Attach under the message box, drag files onto the chat, or 
 
 Access: `All Features → Attach files: pictures, PDFs, Word, Excel, PowerPoint and code`; `Attach files`.
 
+<!-- feature:adcode.ai.carryOnStalled -->
+### Carry on when a reply stops mid-promise
+
+If the assistant ends its reply saying it will do something next but then stops, ADCode asks it to carry on.
+
+Why use it: Models sometimes write "Now I'll run the tests" and end the turn with nothing running. Without a nudge you come back to find the work half done.
+
+How to use it: On by default. It happens at most twice per message, never in a side chat, and only when nothing is running and the assistant has not asked you anything; the chat shows a line each time. Turn it off in Settings > AI if you want every turn to stop exactly where the assistant ended it.
+
+Access: `All Features → Carry on when a reply stops mid-promise`; `Turn on or off`; `Settings`.
+
 <!-- feature:ai.sessions -->
 ### Chat history and memory
 
@@ -925,7 +992,7 @@ When the assistant stops at its step limit in the middle of a long job, it carri
 
 Why use it: Long builds - a whole site, a refactor across many files - can need more than one turn's worth of steps. With this on, you can hand over a big job and come back to it finished.
 
-How to use it: On by default. Turn it off from the approval menu in the chat's composer or in Settings. When a turn ends at the step limit, ADCode carries on by itself, up to twenty times in a row - about a thousand steps - and the timeline says so each time. It is the app that carries on, not the chat window, so it keeps going while ADCode is minimised, while you work in another chat, and on the web with the tab in the background. Pressing Stop ends it. With it off, the assistant stops at its step limit and a Continue button picks up where it left off. Together with Apply automatically, and Automations to schedule the job, work runs start to finish without you.
+How to use it: On by default. Turn it off from the approval menu in the chat's composer or in Settings. When a turn ends at the step limit, ADCode carries on by itself, up to twenty times in a row - about a thousand steps - and the timeline says so each time. Keep going limit, just below it in Settings, lowers that to five or ten for a cheaper ceiling on a runaway task. It is the app that carries on, not the chat window, so it keeps going while ADCode is minimised, while you work in another chat, and on the web with the tab in the background. Pressing Stop ends it. With it off, the assistant stops at its step limit and a Continue button picks up where it left off. Together with Apply automatically, and Automations to schedule the job, work runs start to finish without you.
 
 Access: `All Features → Keep going until done`; `Turn on or off`; `Settings`.
 
@@ -1027,6 +1094,17 @@ Why use it: Trying a new editor usually means paying for another AI and starting
 How to use it: Press Import from other apps under the greeting on an empty conversation, or in an empty conversation list; it opens Move in. You can also run Move In from the command palette, or choose Import from other apps on the welcome screen. Your AI accounts lists Claude Code, Codex (your ChatGPT account), OpenCode, Gemini CLI and Freebuff: Use in ADCode makes an installed one answer in ADCode's chat with its own subscription and models (Claude Code stays running for each chat between messages, so after the first message its replies start within a second or two and appear word by word as it writes them), Sign in or Install opens a terminal with the right command, and Check again looks afresh. ADCode never sees a password or key for any of them. Your conversations: first choose what to scan under What to scan - which tools (Claude Code, Codex, OpenCode), how far back (any time, or the last 7, 30 or 90 days, or year), how many per tool (50 to 1,000), and Only the project open now. Press Scan this computer and ADCode looks in the folders those tools keep their sessions in, nowhere else, and lists what it finds by project with titles, dates and message counts. Scan a folder reads a folder you choose instead - a copy of another computer's ~/.claude/projects or ~/.codex/sessions, or session files a teammate sent you - and finds Claude Code and Codex sessions and exported files anywhere inside it. Then narrow the list: search titles and folders, show one tool's conversations with its chip, hide ones already imported, sort by newest, oldest, most messages or title, and Select shown or Clear. Preview opens the first few messages of any conversation before you bring it over; nothing else of its text is read into the window. Everything not imported yet starts ticked; conversations you imported before are marked Imported and start unticked. Under the list choose how they come in: Put them each under its own project (so it is in that project's conversation list when you open it) or all in the project open now; Already imported: update them or leave them as they are; Keep every message, or only the latest 200 or 50. Press Import: a long import says how far it has got, and what was imported is marked at once. Your choices are remembered for next time. Only what you and the assistant said is imported; tool output and system prompts are left behind. Nothing is uploaded and the other tools' files are only read. Claude Desktop and ChatGPT keep conversations online, so export them there and use Import an exported file with the conversations.json you get. Importing the same conversation again replaces it rather than duplicating it. The welcome tour does the same in four guided steps: run Show the Welcome Tour. After a scan, Where ADCode looked lists each tool with the folder on this computer it read (for example ~/.claude/projects) and what was there, or Not on this computer. Below it, every project those conversations belong to: its folder, which tools worked in it and how many conversations each had, when it was last used, and Open to work on it in ADCode - or Moved or deleted if the folder is gone.
 
 Access: `All Features → Move in: bring your AI accounts and conversations`; `Open Move in`; `Import conversations`; `Show the welcome tour`.
+
+<!-- feature:adcode.ai.finishedNotice -->
+### Notify me when a chat finishes in the background
+
+When you are in another app and a chat finishes, stops or needs you, your computer shows a notification saying so.
+
+Why use it: You can hand ADCode a long task, go and do something else, and find out the moment it is done or waiting for an answer - without checking back every few minutes.
+
+How to use it: On by default. Settings > AI > Notify me when a chat finishes in the background. It only appears while every ADCode window is behind another app or minimised; click it to bring ADCode back. Pair it with Play a sound when the assistant finishes for a chime as well.
+
+Access: `All Features → Notify me when a chat finishes in the background`; `Turn on or off`; `Settings`.
 
 <!-- feature:adcode.phone.link -->
 ### Phone link: chat from your phone
@@ -1402,7 +1480,7 @@ Stop typing for a moment and your file saves itself.
 
 Why use it: So losing work stops being possible, and so you stop pressing Ctrl+S out of habit every few seconds.
 
-How to use it: Off by default. Turn it on and it waits until you pause, so it never saves a half-typed word. You can still save whenever you like with Ctrl+S.
+How to use it: Off by default. Turn it on and it waits until you pause, so it never saves a half-typed word. Auto-save delay sets how long the pause is: half a second, 1 second (the default), 3 or 10 seconds - longer suits a dev server that rebuilds on every save. You can still save whenever you like with Ctrl+S.
 
 Access: `All Features → Auto-save after delay`; `Turn on or off`; `Settings`; `Keyboard → Ctrl/Cmd+S`.
 
@@ -1606,6 +1684,17 @@ How to use it: Open Plugins › Your plugins or Artifacts › Your shared projec
 
 Access: `All Features → Creator profile`; `Open my profile`.
 
+<!-- feature:workbench.settings -->
+### Find, reset and move your settings
+
+Search every setting by what it does, put one section back to how it started, and copy your choices to another computer in a file.
+
+Why use it: With well over a hundred choices, scrolling is slow, and a setting is often called something other than what you remember. Moving to a new computer or reinstalling should not mean setting everything up again.
+
+How to use it: Open Settings and type in the search box: a word from the row, the feature it belongs to, or what you want - tabs, hooks, telemetry, notifications. Each row shows one line; More shows the rest and ? explains it in full. Reset this section, beside each section's title, asks once and then puts that section back to its defaults. Export… in the footer saves the settings you changed to a file; Import… on another computer applies it and says how many it applied and skipped. Model connections, Full access, Phone link and When the assistant finishes stay on the computer they were set on. Export and import are in the desktop app.
+
+Access: `All Features → Find, reset and move your settings`; `Export settings to a file`; `Import settings from a file`.
+
 <!-- feature:workbench.floatingPanels -->
 ### Floating panels
 
@@ -1635,7 +1724,7 @@ Every shortcut can be changed to whatever keys you prefer.
 
 Why use it: Keeping the shortcuts you already know makes changing editors much easier.
 
-How to use it: Keyboard shortcuts at the bottom of the Vibe sidebar, or Help, Keyboard Shortcuts. Search for a command, click its keys, and press the combination you want. Conflicts are pointed out rather than silently taking over.
+How to use it: Keyboard shortcuts at the bottom of the Vibe sidebar, or Help, Keyboard Shortcuts. Settings > Editing > Keyboard shortcuts opens the same list. Search for a command, click its keys, and press the combination you want. Conflicts are pointed out rather than silently taking over.
 
 Access: `All Features → Keyboard shortcuts`; `Open`.
 

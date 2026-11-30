@@ -289,7 +289,7 @@ describe("migrate", () => {
 describe("grouping and search", () => {
   it("returns settings for a group in schema order", () => {
     const editing = settingsForGroup("editing");
-    expect(editing.length).toBe(21);
+    expect(editing.length).toBe(26);
     expect(editing.every((s) => s.group === "editing")).toBe(true);
   });
 

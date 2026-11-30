@@ -14,13 +14,14 @@
  * being hidden. Hiding them would misrepresent the roster; showing them live would
  * misrepresent the build. Neither is worth doing to avoid an honest third state.
  */
-import { helpForSetting } from "@adcode/help";
-import type { McpConnectionInfo } from "../../shared/api.ts";
+import { helpForSetting, searchSettingRows } from "@adcode/help";
+import type { McpConnectionInfo, SettingsFileOutcome } from "../../shared/api.ts";
 import { MCP_NODE_REQUIREMENT, mcpNodeNote } from "../../shared/mcpNode.ts";
 import { copyText } from "../clipboard.ts";
 import {
   GROUPS,
-  searchSettings,
+  settingSummary,
+  settingsForGroup,
   type Setting,
   type SettingGroupId,
   type SettingValue,
@@ -29,6 +30,7 @@ import { Braces, ChartColumn, CircleArrowDown, Compass, GitBranch, Megaphone, Ne
 import { createIcon } from "../workbench/icons.ts";
 import { createHelpButton, createHelpPopover } from "../help/helpPopover.ts";
 import { themePicker } from "./themePicker.ts";
+import { searchSettingsLinks, type SettingsLink } from "./settingsLinks.ts";
 
 export interface SettingsView {
   readonly element: HTMLElement;
@@ -58,6 +60,30 @@ export interface SettingsViewDeps {
   readonly reset: () => Promise<Record<string, SettingValue>>;
   /** How to connect an external agent to the shared memory (§5.2). */
   readonly mcpConnection?: () => Promise<McpConnectionInfo>;
+  /** Back to defaults for one section's rows. */
+  readonly resetMany?: (ids: readonly string[]) => Promise<Record<string, SettingValue>>;
+  readonly exportToFile?: () => Promise<SettingsFileOutcome>;
+  readonly importFromFile?: () => Promise<SettingsFileOutcome>;
+  /** Runs a registered command - the link rows (shortcuts, agent rules) use it. */
+  readonly runCommand?: (command: string) => void;
+  /** The web version: link rows that need this computer, and Export and Import, are left out. */
+  readonly web?: boolean;
+}
+
+/** What the footer says after Export or Import. Null when there is nothing to say (cancelled). */
+export function settingsFileMessage(kind: "export" | "import", outcome: SettingsFileOutcome): string | null {
+  if (!outcome.ok) return outcome.canceled ? null : outcome.message;
+  const name = outcome.path.split(/[\\/]/).at(-1) ?? outcome.path;
+  const count = `${String(outcome.count)} setting${outcome.count === 1 ? "" : "s"}`;
+  if (kind === "export") {
+    return outcome.count === 0
+      ? `Saved ${name}. Every setting is at its default, so it holds none.`
+      : `Saved the ${count} you changed to ${name}.`;
+  }
+  const skipped = outcome.skipped.length === 0
+    ? ""
+    : ` Skipped ${String(outcome.skipped.length)} this version cannot use or that stay on one computer.`;
+  return `Imported ${count} from ${name}.${skipped}`;
 }
 
 /**
@@ -297,7 +323,7 @@ export function createSettingsView(deps: SettingsViewDeps): SettingsView {
   const search = document.createElement("input");
   search.className = "settings-search";
   search.type = "search";
-  search.placeholder = "Search settings";
+  search.placeholder = "Search settings, shortcuts and features";
   search.setAttribute("aria-label", "Search settings");
   search.addEventListener("input", () => {
     query = search.value;
@@ -380,7 +406,38 @@ export function createSettingsView(deps: SettingsViewDeps): SettingsView {
   about.className = "settings-about";
   about.textContent = "";
 
-  footer.append(resetButton, about);
+  /*
+   * Export and Import. A file the person picks with the system dialog; what happened is said
+   * in the footer in words ("Imported 12 settings, skipped 1"), never a silent success.
+   */
+  const fileStatus = document.createElement("p");
+  fileStatus.className = "settings-file-status";
+  fileStatus.setAttribute("role", "status");
+  const fileButton = (label: string, kind: "export" | "import", run: (() => Promise<SettingsFileOutcome>) | undefined): HTMLButtonElement | null => {
+    if (run === undefined || deps.web === true) return null;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "ghost-button settings-file-button";
+    button.dataset["settingsFile"] = kind;
+    button.textContent = label;
+    button.addEventListener("click", () => {
+      button.disabled = true;
+      void run().then((outcome) => {
+        fileStatus.textContent = settingsFileMessage(kind, outcome) ?? "";
+        if (kind === "import" && outcome.ok) return deps.read().then((next) => { values = next; renderBody(); });
+        return undefined;
+      }, () => {
+        fileStatus.textContent = kind === "export" ? "Could not export settings." : "Could not import settings.";
+      }).finally(() => { button.disabled = false; });
+    });
+    return button;
+  };
+  const exportButton = fileButton("Export…", "export", deps.exportToFile);
+  const importButton = fileButton("Import…", "import", deps.importFromFile);
+  exportButton?.setAttribute("title", "Save the settings you changed to a file, to bring them to another computer");
+  importButton?.setAttribute("title", "Apply settings from a file exported by ADCode");
+
+  footer.append(resetButton, ...[exportButton, importButton].filter((button): button is HTMLButtonElement => button !== null), fileStatus, about);
   panel.append(stickyHeader, layout, footer);
 
   // One popover for the whole screen, not one per row. It remains a descendant of the
@@ -440,6 +497,101 @@ export function createSettingsView(deps: SettingsViewDeps): SettingsView {
     });
   }
 
+  /*
+   * One short line on every row, with More for the rest.
+   *
+   * A few descriptions are the whole manual, and three of those fill the screen. The first
+   * sentence answers "what is this"; More shows the rest word for word, and the `?` beside
+   * the label still has the full plain-English entry.
+   */
+  function describe(text: string): HTMLElement {
+    const description = document.createElement("div");
+    description.className = "settings-row-description";
+    const { summary, more } = settingSummary(text);
+    const lead = document.createElement("span");
+    lead.className = "settings-row-summary";
+    lead.textContent = summary;
+    description.append(lead);
+    if (more === null) return description;
+
+    const rest = document.createElement("span");
+    rest.className = "settings-row-more-text";
+    rest.textContent = ` ${more}`;
+    rest.hidden = true;
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "settings-row-more";
+    toggle.textContent = "More";
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.addEventListener("click", () => {
+      const open = rest.hidden;
+      rest.hidden = !open;
+      // A cut-off summary ends in an ellipsis; opened, the sentence reads through without it.
+      lead.textContent = open && summary.endsWith("…") ? summary.slice(0, -1) : summary;
+      toggle.textContent = open ? "Less" : "More";
+      toggle.setAttribute("aria-expanded", String(open));
+    });
+    description.append(rest, " ", toggle);
+    return description;
+  }
+
+  function linkRowFor(link: SettingsLink): HTMLElement {
+    const row = document.createElement("div");
+    row.className = "settings-row settings-link-row";
+    row.dataset["settingsLink"] = link.id;
+    const text = document.createElement("div");
+    text.className = "settings-row-text";
+    const label = document.createElement("div");
+    label.className = "settings-row-label";
+    label.textContent = link.label;
+    text.append(label, describe(link.description));
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "ghost-button";
+    open.textContent = link.button;
+    open.addEventListener("click", () => {
+      // Settings closes first: the shortcuts dialog and the rules file both want the window.
+      deps.onRequestClose();
+      deps.runCommand?.(link.command);
+    });
+    row.append(text, open);
+    return row;
+  }
+
+  /*
+   * "Reset this section", asked twice. The first press says how many rows it will put back;
+   * the second does it. One click that silently undoes a section is too easy to hit.
+   */
+  function sectionReset(group: SettingGroupId): HTMLElement | null {
+    if (deps.resetMany === undefined) return null;
+    const resetMany = deps.resetMany;
+    const rows = settingsForGroup(group).filter((setting) => setting.available);
+    const ids = rows.map((setting) => setting.id);
+    const changed = rows.filter((setting) => (values[setting.id] ?? setting.default) !== setting.default);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "ghost-button settings-section-reset";
+    button.dataset["resetGroup"] = group;
+    button.disabled = changed.length === 0;
+    button.textContent = "Reset this section";
+    button.title = changed.length === 0 ? "Every setting here is at its default" : "Put this section's settings back to their defaults";
+    let armed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    button.addEventListener("click", () => {
+      if (!armed) {
+        armed = true;
+        button.dataset["armed"] = "true";
+        button.textContent = `Reset ${String(changed.length)} setting${changed.length === 1 ? "" : "s"}?`;
+        timer = setTimeout(() => { armed = false; delete button.dataset["armed"]; button.textContent = "Reset this section"; }, 4000);
+        return;
+      }
+      clearTimeout(timer);
+      button.disabled = true;
+      void resetMany(ids).then((next) => { values = next; renderBody(); }, () => renderBody());
+    });
+    return button;
+  }
+
   function rowFor(setting: Setting): HTMLElement {
     const row = document.createElement("div");
     row.className = "settings-row";
@@ -473,11 +625,7 @@ export function createSettingsView(deps: SettingsViewDeps): SettingsView {
     const help = helpForSetting(setting.id);
     if (help !== undefined) label.append(createHelpButton(help, popover));
 
-    const description = document.createElement("div");
-    description.className = "settings-row-description";
-    description.textContent = setting.description;
-
-    text.append(label, description);
+    text.append(label, describe(setting.description));
     row.append(text);
 
     const current = values[setting.id] ?? setting.default;
@@ -549,14 +697,16 @@ export function createSettingsView(deps: SettingsViewDeps): SettingsView {
   function renderBody(): void {
     body.replaceChildren();
 
-    const found = searchSettings(query);
+    // Found by label, by the help entry that explains a row, and by its feature's keywords.
+    const found = searchSettingRows(query);
     const matches = new Set(found.map((setting) => setting.id));
+    const links = searchSettingsLinks(query, deps.web === true);
     const searching = query.trim().length > 0;
     let shown = 0;
     layout.dataset["searching"] = String(searching);
     // The sidebar says where the matches are while searching, and which section is open otherwise.
     for (const [id, button] of navButtons) {
-      const hits = found.filter((setting) => setting.group === id).length;
+      const hits = found.filter((setting) => setting.group === id).length + links.filter((link) => link.group === id).length;
       const count = button.querySelector<HTMLElement>(".settings-nav-count")!;
       count.textContent = searching && hits > 0 ? String(hits) : "";
       button.dataset["empty"] = String(searching && hits === 0);
@@ -569,14 +719,24 @@ export function createSettingsView(deps: SettingsViewDeps): SettingsView {
       const inGroup = found.filter(
         (setting) => setting.group === group.id,
       );
-      if (inGroup.length === 0) continue;
+      const linksHere = links.filter((link) => link.group === group.id);
+      if (inGroup.length === 0 && linksHere.length === 0) continue;
 
       const section = document.createElement("section");
       section.className = "settings-group";
+      section.dataset["group"] = group.id;
 
       const heading = document.createElement("h2");
       heading.className = "settings-group-title";
       heading.textContent = group.title;
+
+      // Reset this section, beside the heading - not while searching, when a section shows
+      // only some of its rows and "this section" would reset rows nobody can see.
+      const reset = searching ? null : sectionReset(group.id);
+      const head = document.createElement("div");
+      head.className = "settings-group-head";
+      head.append(heading);
+      if (reset !== null) head.append(reset);
 
       const caption = document.createElement("p");
       caption.className = "settings-group-caption";
@@ -590,8 +750,12 @@ export function createSettingsView(deps: SettingsViewDeps): SettingsView {
         list.append(rowFor(setting));
         shown += 1;
       }
+      for (const link of linksHere) {
+        list.append(linkRowFor(link));
+        shown += 1;
+      }
 
-      section.append(heading, caption, list);
+      section.append(head, caption, list);
 
       // The AI group carries the onboarding §5.2 requires, but only when the user is not
       // filtering - a search for "minimap" should not surface MCP setup.
@@ -656,7 +820,7 @@ export function createSettingsView(deps: SettingsViewDeps): SettingsView {
       // jump that lands nowhere is worse than not offering one.
       query = "";
       search.value = "";
-      const group = searchSettings("").find((setting) => setting.id === settingId)?.group;
+      const group = searchSettingRows("").find((setting) => setting.id === settingId)?.group;
       if (group !== undefined) activeGroup = group;
       targetLifecycle.openAt(settingId);
     },

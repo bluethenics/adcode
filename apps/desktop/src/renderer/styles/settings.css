@@ -644,3 +644,36 @@
 .settings-save-state[data-state="failed"] { color: var(--danger); }
 .settings-save-state[data-state="saving"] { opacity: 0.75; }
 @keyframes settings-save-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+
+/* ── Section heading with its reset, one-line summaries, link rows, file status ──────── */
+.settings-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.settings-section-reset {
+  flex: none;
+  font-size: var(--text-xs);
+}
+.settings-section-reset[data-armed="true"] { color: var(--danger); }
+.settings-row-more {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.settings-row-more:hover { text-decoration: underline; }
+.settings-row-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.settings-link-row > .ghost-button { flex: none; align-self: center; }
+.settings-file-status {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+.settings-file-status:empty { display: none; }
+.settings-file-button { font-size: var(--text-xs); }

@@ -12,7 +12,7 @@ import { parseAnnotateProbe, parseAnnotateTarget } from "./liveBrowserModel.ts";
  * - a compromised renderer talks to `ipcRenderer` directly.
  */
 import { stat } from "node:fs/promises";
-import { basename } from "node:path";
+import { basename, join } from "node:path";
 import { createProjectFolder } from "./newProject.ts";
 import { recordMilestone } from "./milestones.ts";
 import { GEMINI_KEY_PAGE, OLLAMA_DOWNLOAD_PAGE } from "../shared/quickConnect.ts";
@@ -89,10 +89,13 @@ import { getAdRuntime } from "./adRuntime.ts";
 import {
   currentSettings,
   onSettingsChanged,
+  applySettings,
   readSettings,
   resetSettings,
+  resetSomeSettings,
   writeSetting,
 } from "./settings.ts";
+import { settingsExportFile, settingsImportFile } from "./settingsFiles.ts";
 import { mcpConnection, memoryList, memoryRemove, memoryWrite } from "./memory.ts";
 import { parseMemoryName, parseMemoryWrite } from "./memoryIpcValidation.ts";
 import { assistantControls } from "./assistantControls.ts";
@@ -1213,6 +1216,36 @@ export function registerIpc(
   });
 
   ipcMain.handle(CHANNELS.settingsReset, () => resetSettings());
+
+  ipcMain.handle(CHANNELS.settingsResetMany, (_event, ids: unknown) => {
+    if (!Array.isArray(ids) || !ids.every(isString)) throw new Error("expected setting ids");
+    return resetSomeSettings(ids);
+  });
+
+  // Export and import go through the system file dialogs, so the person picks every path.
+  ipcMain.handle(CHANNELS.settingsExport, async (event) => {
+    const owner = BrowserWindow.fromWebContents(event.sender);
+    const options: Electron.SaveDialogOptions = {
+      title: "Export settings",
+      buttonLabel: "Export",
+      defaultPath: join(app.getPath("documents"), "adcode-settings.json"),
+      filters: [{ name: "ADCode settings", extensions: ["json"] }],
+    };
+    const picked = owner === null ? await dialog.showSaveDialog(options) : await dialog.showSaveDialog(owner, options);
+    return settingsExportFile(picked.canceled ? null : picked.filePath ?? null, currentSettings());
+  });
+
+  ipcMain.handle(CHANNELS.settingsImport, async (event) => {
+    const owner = BrowserWindow.fromWebContents(event.sender);
+    const options: Electron.OpenDialogOptions = {
+      title: "Import settings",
+      buttonLabel: "Import",
+      properties: ["openFile"],
+      filters: [{ name: "ADCode settings", extensions: ["json"] }],
+    };
+    const picked = owner === null ? await dialog.showOpenDialog(options) : await dialog.showOpenDialog(owner, options);
+    return settingsImportFile(picked.canceled ? null : picked.filePaths[0] ?? null, applySettings);
+  });
 
   /* ── Keyboard shortcuts ───────────────────────────────────────────────── */
 

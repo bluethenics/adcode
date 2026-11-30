@@ -378,6 +378,56 @@ export const SETTINGS_SCHEMA: readonly Setting[] = [
   bool("adcode.editing.columnSelection", "editing", "Column selection mode", "Dragging with the mouse selects a rectangular block instead of flowing text.", false, true),
 
   /*
+   * How the editor lays text out. Each of these used to be fixed in `editorHost.ts`; word
+   * wrap was a menu toggle that forgot itself on restart and was undone by any other
+   * settings change, because applying settings re-sends every option.
+   */
+  bool("adcode.editing.wordWrap", "editing", "Word wrap", "Wrap long lines at the edge of the editor instead of scrolling sideways. View > Toggle Word Wrap (Alt+Z) flips this row too.", false, true),
+  {
+    id: "adcode.editing.tabSize",
+    group: "editing",
+    kind: "enum",
+    label: "Tab size",
+    description: "How many spaces one indent is in a new file, or in a file that has no indentation yet. A file that is already indented keeps its own size, so opening a 2-space project never re-indents it.",
+    default: "4",
+    available: true,
+    options: [
+      { value: "2", label: "2 spaces" },
+      { value: "4", label: "4 spaces", detail: "Default" },
+      { value: "8", label: "8 spaces" },
+    ],
+  },
+  {
+    id: "adcode.editing.lineNumbers",
+    group: "editing",
+    kind: "enum",
+    label: "Line numbers",
+    description: "The numbers down the left of the editor. Relative counts from the cursor's line, which is what Vim-style jumps such as 5j want.",
+    default: "on",
+    available: true,
+    options: [
+      { value: "on", label: "On" },
+      { value: "relative", label: "Relative", detail: "Counted from the cursor" },
+      { value: "off", label: "Off" },
+    ],
+  },
+  bool("adcode.editing.fontLigatures", "editing", "Font ligatures", "Draw pairs such as => and != as one joined symbol when the code font has them. Off shows every character on its own.", true, true),
+  {
+    id: "adcode.editing.cursorBlinking",
+    group: "editing",
+    kind: "enum",
+    label: "Cursor blinking",
+    description: "How the text cursor blinks in the editor. Solid never blinks, which is easier on the eyes and on screen recordings.",
+    default: "blink",
+    available: true,
+    options: [
+      { value: "blink", label: "Blink", detail: "Default" },
+      { value: "smooth", label: "Fade" },
+      { value: "solid", label: "Solid", detail: "Never blinks" },
+    ],
+  },
+
+  /*
    * Suggestions and plain-English errors.
    *
    * `acceptOnEnter` is its own row rather than folded into `suggestions` because it is the
@@ -453,6 +503,21 @@ export const SETTINGS_SCHEMA: readonly Setting[] = [
   /* ── Session (§4) ───────────────────────────────────────────────────── */
   bool("adcode.session.workspaceRestore", "session", "Restore workspace", "Reopen the last folder and editors on launch.", true, true),
   bool("adcode.session.autoSave", "session", "Auto-save after delay", "Save automatically once typing pauses.", false, true),
+  {
+    id: "adcode.session.autoSaveDelay",
+    group: "session",
+    kind: "enum",
+    label: "Auto-save delay",
+    description: "How long typing has to pause before auto-save writes the file. Longer suits a dev server that rebuilds on every save. Used only while Auto-save after delay is on.",
+    default: "1200",
+    available: true,
+    options: [
+      { value: "500", label: "Half a second" },
+      { value: "1200", label: "1 second", detail: "Default" },
+      { value: "3000", label: "3 seconds" },
+      { value: "10000", label: "10 seconds" },
+    ],
+  },
   bool("adcode.session.localFileHistory", "session", "Local file history", "Keep local versions of edited files.", true, true),
   bool("adcode.session.crashRecovery", "session", "Crash recovery", "Recover unsaved buffers after an unexpected exit.", true, true),
 
@@ -624,6 +689,14 @@ export const SETTINGS_SCHEMA: readonly Setting[] = [
     true,
   ),
   bool(
+    "adcode.ai.finishedNotice",
+    "ai",
+    "Notify me when a chat finishes in the background",
+    "When a chat finishes, stops or needs you while every ADCode window is in the background, show a system notification; clicking it brings ADCode back. Nothing is shown while you are looking at ADCode.",
+    true,
+    true,
+  ),
+  bool(
     "adcode.collab.chatNotify",
     "ai",
     "Notify me about live session messages",
@@ -643,7 +716,29 @@ export const SETTINGS_SCHEMA: readonly Setting[] = [
     "adcode.ai.keepGoing",
     "ai",
     "Keep going until done",
-    "When the assistant stops at its step limit, continue automatically - up to five times - instead of waiting for you.",
+    "When the assistant stops at its step limit, continue automatically instead of waiting for you - as many times as Keep going limit allows.",
+    true,
+    true,
+  ),
+  {
+    id: "adcode.ai.keepGoingLimit",
+    group: "ai",
+    kind: "enum",
+    label: "Keep going limit",
+    description: "How many times in a row Keep going until done may continue one chat by itself before it stops and waits for you. Lower keeps a runaway task cheaper.",
+    default: "20",
+    available: true,
+    options: [
+      { value: "5", label: "5 times" },
+      { value: "10", label: "10 times" },
+      { value: "20", label: "20 times", detail: "Default" },
+    ],
+  },
+  bool(
+    "adcode.ai.carryOnStalled",
+    "ai",
+    "Carry on when a reply stops mid-promise",
+    "When a reply ends with \"I'll now...\" but nothing is running and nothing is asked of you, ask the assistant to continue - twice at most. Off, a turn always stops where the assistant stopped it.",
     true,
     true,
   ),
@@ -950,6 +1045,126 @@ export function migrate(stored: StoredSettings): MigratedSettings {
 
 export function settingsForGroup(group: SettingGroupId): readonly Setting[] {
   return SETTINGS_SCHEMA.filter((setting) => setting.group === group);
+}
+
+/* ── Moving settings between machines ─────────────────────────────────────── */
+
+/**
+ * Settings that stay on the computer they were set on.
+ *
+ * - Full access is session-only by design; a file must never be able to switch it on.
+ * - Model connections pair with API keys in this computer's keychain, which an export does
+ *   not carry. Importing profiles whose keys are not here would list connections that fail.
+ * - Phone link and "when the assistant finishes" are about this machine: importing a
+ *   colleague's "shut down when done" is not a preference anybody chose.
+ */
+export const LOCAL_ONLY_SETTINGS: ReadonlySet<SettingId> = new Set([
+  "adcode.ai.fullAccess",
+  "adcode.ai.connections",
+  "adcode.phone.link",
+  "adcode.power.whenDone",
+]);
+
+export const SETTINGS_EXPORT_FORMAT = "adcode-settings";
+
+export interface SettingsExport {
+  readonly format: typeof SETTINGS_EXPORT_FORMAT;
+  readonly version: number;
+  readonly exported: string;
+  readonly values: SettingsValues;
+}
+
+/**
+ * What an exported file holds: only the choices that differ from the defaults.
+ *
+ * Writing every value would freeze today's defaults into the file, so importing it after a
+ * release that improved a default would quietly undo the improvement.
+ */
+export function exportSettings(values: SettingsValues, now: Date = new Date()): SettingsExport {
+  const changed: SettingsValues = {};
+  for (const setting of SETTINGS_SCHEMA) {
+    if (LOCAL_ONLY_SETTINGS.has(setting.id)) continue;
+    const value = values[setting.id];
+    if (value === undefined || value === setting.default) continue;
+    if (!isValidSettingValue(setting, value)) continue;
+    changed[setting.id] = value;
+  }
+  return { format: SETTINGS_EXPORT_FORMAT, version: SETTINGS_VERSION, exported: now.toISOString(), values: changed };
+}
+
+export type SettingsImport =
+  | { readonly ok: true; readonly values: SettingsValues; readonly skipped: readonly string[] }
+  | { readonly ok: false; readonly message: string };
+
+/**
+ * Read a file somebody chose to import.
+ *
+ * Accepts an export from this screen, a copied `settings.json` (`{ version, values }`), or a
+ * flat `{ id: value }` object. Every key goes through the same validator as a write from
+ * the screen; unknown ids, wrong types and local-only settings are skipped and named, so
+ * "imported 12, skipped 2" is something the screen can say rather than guess.
+ */
+export function parseSettingsImport(raw: unknown): SettingsImport {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return { ok: false, message: "That file is not an ADCode settings file." };
+  }
+  const record = raw as Record<string, unknown>;
+  const nested = record["values"];
+  const source = typeof nested === "object" && nested !== null && !Array.isArray(nested)
+    ? (nested as Record<string, unknown>)
+    : record;
+
+  const values: SettingsValues = {};
+  const skipped: string[] = [];
+  for (const [key, value] of Object.entries(source)) {
+    if (POLLUTING.has(key)) continue;
+    const setting = BY_ID.get(key);
+    if (setting === undefined || LOCAL_ONLY_SETTINGS.has(key) || !isValidSettingValue(setting, value)) {
+      skipped.push(key);
+      continue;
+    }
+    values[key] = value;
+  }
+  // An export of untouched settings is legitimately empty; a file of unknown keys is not ours.
+  if (Object.keys(values).length === 0 && skipped.length > 0) {
+    return { ok: false, message: "Nothing in that file is a setting this version of ADCode can use." };
+  }
+  return { ok: true, values, skipped };
+}
+
+/* ── The short line under each row ────────────────────────────────────────── */
+
+/** Longest summary a row shows before its More button. */
+export const SUMMARY_MAX = 160;
+
+export interface SettingSummary {
+  /** One short line, always shown. */
+  readonly summary: string;
+  /** The rest of the description behind More, or null when the summary is all of it. */
+  readonly more: string | null;
+}
+
+/**
+ * Split a description into the line a row always shows and the rest.
+ *
+ * Some descriptions are the whole manual (Full access mode is nine hundred characters), and
+ * a list where three rows fill the screen is a list nobody scans. The first sentence is
+ * nearly always the answer to "what is this"; the rest is behind More, word for word.
+ */
+export function settingSummary(description: string): SettingSummary {
+  const text = description.trim();
+  if (text.length <= SUMMARY_MAX) return { summary: text, more: null };
+
+  const end = /[.!?](?=\s+["(A-Z])/.exec(text);
+  const first = end === null ? text : text.slice(0, end.index + 1);
+  if (first.length <= SUMMARY_MAX) {
+    const rest = text.slice(first.length).trim();
+    return { summary: first, more: rest.length === 0 ? null : rest };
+  }
+
+  const cut = text.lastIndexOf(" ", SUMMARY_MAX - 1);
+  const head = text.slice(0, cut > 40 ? cut : SUMMARY_MAX - 1).replace(/[\s,;:-]+$/, "");
+  return { summary: `${head}…`, more: text.slice(head.length).trim() };
 }
 
 /** §3: the settings screen has a search field at the top. */

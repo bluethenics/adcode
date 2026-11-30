@@ -320,6 +320,9 @@ export const BRIDGE = [
   { path: "settings.read", kind: "invoke", channel: CHANNELS.settingsRead },
   { path: "settings.write", kind: "invoke", channel: CHANNELS.settingsWrite },
   { path: "settings.reset", kind: "invoke", channel: CHANNELS.settingsReset },
+  { path: "settings.resetMany", kind: "invoke", channel: CHANNELS.settingsResetMany },
+  { path: "settings.exportToFile", kind: "invoke", channel: CHANNELS.settingsExport },
+  { path: "settings.importFromFile", kind: "invoke", channel: CHANNELS.settingsImport },
   { path: "settings.onChanged", kind: "subscribe", channel: CHANNELS.settingsChanged },
 
   // account

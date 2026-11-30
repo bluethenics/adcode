@@ -7004,6 +7004,58 @@ checks.settingsMcpCardStatesNode = await (async () => {
 })();
 
 /*
+ * Settings is easier to use (30 Nov): search finds rows by feature words, not only labels;
+ * the shortcut editor has a door; every section has Reset this section; a long row shows one
+ * line and More; the footer has Export and Import. Read off the window, because each of
+ * these can pass its unit test and still not be drawn.
+ */
+checks.settingsFindAndMove = await (async () => {
+  if ((await openSettingsSheet()) !== true) return "settings would not open";
+  const searchFor = async (text) => {
+    await evaluate(
+      `(() => {
+         const search = document.querySelector('.settings-sheet:not(.help-sheet) .settings-search');
+         search.value = ${JSON.stringify(text)};
+         search.dispatchEvent(new Event('input', { bubbles: true }));
+         return true;
+       })()`,
+    );
+    await sleep(250);
+  };
+  const has = (selector) => evaluate(`document.querySelector('.settings-sheet:not(.help-sheet) ${selector}') !== null`);
+
+  await searchFor("tabs");
+  const tabsFindsTabSize = (await has('[data-setting-id="adcode.editing.tabSize"]')) === true;
+  await searchFor("telemetry");
+  const telemetryFindsUsageStats = (await has('[data-setting-id="adcode.privacy.usageStats"]')) === true;
+  await searchFor("keybindings");
+  const keybindingsFindsShortcuts = (await has('[data-settings-link="link.shortcuts"]')) === true;
+  await searchFor("");
+  await evaluate(`document.querySelector('.settings-nav-item[data-group="ai"]')?.click(); true`);
+  await sleep(250);
+
+  return await evaluate(
+    `(() => {
+       const sheet = document.querySelector('.settings-sheet:not(.help-sheet)');
+       const fullAccess = sheet.querySelector('[data-setting-id="adcode.ai.fullAccess"]');
+       const summary = fullAccess?.querySelector('.settings-row-summary')?.textContent ?? '';
+       return {
+         tabsFindsTabSize: ${tabsFindsTabSize},
+         telemetryFindsUsageStats: ${telemetryFindsUsageStats},
+         keybindingsFindsShortcuts: ${keybindingsFindsShortcuts},
+         sectionReset: sheet.querySelector('.settings-section-reset[data-reset-group="ai"]') !== null,
+         longRowShortLine: summary.length > 0 && summary.length <= 160,
+         longRowHasMore: fullAccess?.querySelector('.settings-row-more') !== null,
+         agentRulesDoor: sheet.querySelector('[data-settings-link="link.agentRules"]') !== null,
+         exportButton: sheet.querySelector('[data-settings-file="export"]') !== null,
+         importButton: sheet.querySelector('[data-settings-file="import"]') !== null,
+         newRows: ['adcode.ai.keepGoingLimit', 'adcode.ai.carryOnStalled', 'adcode.ai.finishedNotice'].every((id) => sheet.querySelector('[data-setting-id="' + id + '"]') !== null),
+       };
+     })()`,
+  );
+})();
+
+/*
  * Does Midnight actually repaint the window?
  *
  * Written directly rather than clicked, so this cannot fail for want of an open panel.

@@ -734,6 +734,11 @@ export interface OutputLine {
   readonly text: string;
 }
 
+/** What Export or Import settings did, in words the Settings footer can show. */
+export type SettingsFileOutcome =
+  | { readonly ok: true; readonly path: string; readonly count: number; readonly skipped: readonly string[] }
+  | { readonly ok: false; readonly canceled: boolean; readonly message: string };
+
 export const CHANNELS = {
   workspaceOpen: "workspace:open",
   workspaceCurrent: "workspace:current",
@@ -782,6 +787,9 @@ export const CHANNELS = {
   settingsRead: "settings:read",
   settingsWrite: "settings:write",
   settingsReset: "settings:reset",
+  settingsResetMany: "settings:reset-many",
+  settingsExport: "settings:export",
+  settingsImport: "settings:import",
   settingsChanged: "settings:changed",
   memoryConnection: "memory:connection",
   memoryList: "memory:list",
@@ -2774,6 +2782,12 @@ export interface AdcodeApi {
     read(): Promise<Record<string, boolean | string>>;
     write(id: string, value: boolean | string): Promise<Record<string, boolean | string>>;
     reset(): Promise<Record<string, boolean | string>>;
+    /** Back to defaults for these ids only - "Reset this section". */
+    resetMany(ids: readonly string[]): Promise<Record<string, boolean | string>>;
+    /** Save the changed settings to a file the person picks. Never rejects. */
+    exportToFile(): Promise<SettingsFileOutcome>;
+    /** Read a settings file the person picks and apply what is valid. Never rejects. */
+    importFromFile(): Promise<SettingsFileOutcome>;
     onChanged(listener: (values: Record<string, boolean | string>) => void): () => void;
   };
   readonly account: {

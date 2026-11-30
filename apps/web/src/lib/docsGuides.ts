@@ -2505,6 +2505,57 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "Feature discovery in most editors is word of mouth and digging menus. A searchable library with Open and ? beside every entry turns 'does this editor do X' into a question you can answer alone.",
   },
 
+  "workbench-settings": {
+    steps: [
+      "Open Settings: the gear on the left rail, Ctrl+, (Cmd+, on a Mac), or Preferences in the command palette (Ctrl+Shift+P).",
+      "Type what you are after in the search box at the top. It matches a row's name, its explanation, the feature it belongs to and the words people use for it - tabs finds Tab size, telemetry finds Help improve ADCode, hooks finds the agent rules files. Add a second word to narrow the list; the sidebar counts the matches in each section.",
+      "Read the one line under a row to see what it does. Press More to read the rest of its description, or ? beside its name for the full explanation with when you would want it.",
+      "To undo your experiments in one section, press Reset this section beside the section's title. It says how many settings it will put back; press it again to confirm. Reset all settings in the footer still resets everything.",
+      "To move your setup to another computer, press Export… in the footer and save the file. It holds only the settings you changed, so a later improvement to a default is not frozen out.",
+      "On the other computer, open Settings, press Import… and choose the file. The footer says how many settings it applied and how many it skipped - settings from a newer version, and the ones that stay on one computer: model connections (their keys live in this computer's keychain), Full access, Phone link and When the assistant finishes.",
+      "Some things in Settings open an editor instead of holding a value: Keyboard shortcuts under Editing, and this project's or your own agent rules and hooks under AI. Each opens the real thing, and search finds them too.",
+    ],
+    benefits: [
+      "Find a setting by what it does, not only by what it happens to be called.",
+      "Long rows no longer fill the screen: one line each, the rest a click away.",
+      "Undo one section's changes without losing the rest of your setup.",
+      "A reinstall or a second machine takes one file, and the file never carries API keys or switches on Full access.",
+    ],
+    betterThan:
+      "Most editors search settings by name and keep a JSON file for everything else, so moving to a new machine means copying a config folder and hoping. ADCode's search reads the same explanations as its help and feature library, so the word you remember works. Export writes only what you changed, and Import checks every value the same way the screen does, says what it skipped, and refuses to carry the risky or machine-specific ones - nothing is applied silently. Desktop only for Export and Import; search and Reset this section work on the web too.",
+  },
+
+  "editing-word-wrap": {
+    steps: [
+      "Open Settings and choose Editing, or search for wrap.",
+      "Switch on Word wrap. Long lines now bend at the edge of the editor.",
+      "From any file, View > Toggle Word Wrap (Alt+Z) flips the same setting, so the choice is still there after a restart.",
+      "While you are in Editing, set Tab size (2, 4 or 8 spaces for new files), Line numbers (On, Relative or Off), Font ligatures and Cursor blinking the way you like them.",
+    ],
+    benefits: [
+      "Markdown, prose and long strings read without scrolling sideways.",
+      "Your editor layout is saved as settings, so it survives restarts and moves with Export.",
+      "Tab size never re-indents an existing file: a file that is already indented keeps its own size.",
+    ],
+    betterThan:
+      "In many editors word wrap is a per-window toggle that forgets itself, and tab size lives in a config file. Here each is a row with a one-line explanation, found by search, and the menu toggle and the row are the same setting.",
+  },
+
+  "ai-finished-notice": {
+    steps: [
+      "Give a chat a long task, then switch to another app.",
+      "When the chat finishes, stops, or needs an answer from you, your computer shows a notification with the chat's title. Click it to bring ADCode back.",
+      "Prefer silence? Open Settings > AI and switch off Notify me when a chat finishes in the background. Nothing changes while ADCode is the window in front - the chat list already shows what finished.",
+      "In the same section, Carry on when a reply stops mid-promise asks the assistant to continue when it ends a reply with \"I'll now...\" and nothing running, and Keep going limit sets how many times a long task may continue itself (5, 10 or 20).",
+    ],
+    benefits: [
+      "Walk away from a long task without checking back every few minutes.",
+      "Every automatic carry-on has a switch and a limit you can see, so a runaway task has a ceiling you chose.",
+    ],
+    betterThan:
+      "Coding assistants usually either stop silently mid-task or keep going with no visible limit. ADCode tells you when work ends while you are away, nudges a turn that stopped on a promise at most twice, and lets you cap how far it continues on its own - each one a switch in Settings with its explanation.",
+  },
+
   "workbench-keybindings": {
     steps: [
       "Help - Keyboard Shortcuts opens the searchable list.",

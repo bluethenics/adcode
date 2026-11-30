@@ -332,6 +332,9 @@ const api: AdcodeApi = {
     read: () => ipcRenderer.invoke(CHANNELS.settingsRead),
     write: (id, value) => ipcRenderer.invoke(CHANNELS.settingsWrite, id, value),
     reset: () => ipcRenderer.invoke(CHANNELS.settingsReset),
+    resetMany: (ids) => ipcRenderer.invoke(CHANNELS.settingsResetMany, ids),
+    exportToFile: () => ipcRenderer.invoke(CHANNELS.settingsExport),
+    importFromFile: () => ipcRenderer.invoke(CHANNELS.settingsImport),
     onChanged: (listener) => subscribe(CHANNELS.settingsChanged, listener),
   },
   account: {
