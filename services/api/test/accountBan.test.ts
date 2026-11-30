@@ -40,7 +40,8 @@ function routes(): string[] {
 /**
  * Answers anybody, so a banned account too - each one decided, not inherited:
  * public pages and catalogues, the status page's email alerts, webhooks signed by providers,
- * the sponsored page's ad partners (no account involved), the invite page a stranger reads,
+ * the sponsored page's ad partners and its view and click counts (no account involved, no
+ * money - the admin's Seen and Clicks figures only), the invite page a stranger reads,
  * the site assistant Buck (no account), an email verification link opened from a mail app,
  * and the release-draft hook, which takes a CI token rather than a sign-in.
  */
@@ -49,7 +50,7 @@ const PUBLIC = new Set([
   "GET /v1/releases", "GET /v1/posts", "GET /v1/posts/x", "GET /v1/invite/x", "GET /v1/ai/tagflow/config",
   "POST /v1/status/subscribe", "POST /v1/status/confirm", "GET /v1/status/unsubscribe", "POST /v1/status/unsubscribe",
   "GET /v1/email/unsubscribe", "POST /v1/email/unsubscribe", "POST /v1/email/webhook", "POST /v1/webhooks/dodo",
-  "GET /v1/sponsored/networks", "POST /v1/sponsored/impression", "POST /v1/website-events",
+  "GET /v1/sponsored/networks", "POST /v1/sponsored/impression", "POST /v1/sponsored/clicks", "POST /v1/website-events",
   "POST /v1/provider-applications", "POST /v1/provider-models", "POST /v1/releases/draft", "POST /v1/ai/buck",
   "GET /v1/ai/account/verify-email", "POST /v1/ai/account/verify-email",
 ]);

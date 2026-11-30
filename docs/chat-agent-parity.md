@@ -7,7 +7,7 @@ Every feature in the catalogue (`packages/help`), and how the in-app chat reache
 finds features with `adcode_features`, runs their commands and changes their settings with
 `adcode_action`, and has dedicated tools where a feature needs more than a button.
 
-- 181 features: 26 with a dedicated tool, 143 through `adcode_action`, 10 only after the person confirms, 1 refused by design, 1 with nothing to run (explained by `adcode_features`).
+- 194 features: 26 with a dedicated tool, 156 through `adcode_action`, 10 only after the person confirms, 1 refused by design, 1 with nothing to run (explained by `adcode_features`).
 - Every command the window registers belongs to a feature (`featureCommandCoverage.test.ts`), so every command except `ai.fullAccess` and `app.quit` is runnable.
 - Guarded settings (ads, updates, edit approval, Full access, connector approvals, AI file tools, custom endpoint, provider, connections, agent profiles, language servers) and every text setting ask in the app's dialog first. Full access is refused outright.
 - Every change the chat makes through these tools is written to the debug log.
@@ -78,6 +78,11 @@ finds features with `adcode_features`, runs their commands and changes their set
 | Accept suggestion with Enter | `adcode.editing.acceptOnEnter` | adcode_action | adcode_action: settings `adcode.editing.acceptOnEnter` |
 | Suggest words already in the file | `adcode.editing.wordSuggestions` | adcode_action | adcode_action: settings `adcode.editing.wordSuggestions` |
 | Explain errors in plain English | `adcode.editing.plainEnglishErrors` | adcode_action | adcode_action: settings `adcode.editing.plainEnglishErrors` |
+| Word wrap | `adcode.editing.wordWrap` | adcode_action | adcode_action: settings `adcode.editing.wordWrap` |
+| Tab size | `adcode.editing.tabSize` | adcode_action | adcode_action: settings `adcode.editing.tabSize` |
+| Line numbers | `adcode.editing.lineNumbers` | adcode_action | adcode_action: settings `adcode.editing.lineNumbers` |
+| Font ligatures | `adcode.editing.fontLigatures` | adcode_action | adcode_action: settings `adcode.editing.fontLigatures` |
+| Cursor blinking | `adcode.editing.cursorBlinking` | adcode_action | adcode_action: settings `adcode.editing.cursorBlinking` |
 | Built-in formatter | `adcode.formatting.formatter` | adcode_action | adcode_action: commands `edit.format`; settings `adcode.formatting.formatter` |
 | Format on save | `adcode.formatting.formatOnSave` | adcode_action | adcode_action: settings `adcode.formatting.formatOnSave` |
 | Lint diagnostics | `adcode.formatting.lintDiagnostics` | adcode_action | adcode_action: settings `adcode.formatting.lintDiagnostics` |
@@ -105,7 +110,7 @@ finds features with `adcode_features`, runs their commands and changes their set
 | Debug adapter client | `adcode.language.dapClient` | adcode_action | adcode_action: commands `debug.start`, `debug.stop`, `debug.stepOver`, `debug.stepInto`, `debug.stepOut`, `view.debugConsole`; settings `adcode.language.dapClient` |
 | Tree-sitter highlighting | `adcode.language.treeSitterHighlighting` | adcode_action | adcode_action: settings `adcode.language.treeSitterHighlighting` |
 | Restore workspace | `adcode.session.workspaceRestore` | adcode_action | adcode_action: settings `adcode.session.workspaceRestore` |
-| Auto-save after delay | `adcode.session.autoSave` | adcode_action | adcode_action: settings `adcode.session.autoSave` |
+| Auto-save after delay | `adcode.session.autoSave` | adcode_action | adcode_action: settings `adcode.session.autoSave`, `adcode.session.autoSaveDelay` |
 | Local file history | `adcode.session.localFileHistory` | adcode_action | adcode_action: commands `file.localHistory`; settings `adcode.session.localFileHistory` |
 | Crash recovery | `adcode.session.crashRecovery` | adcode_action | adcode_action: commands `session.recover`; settings `adcode.session.crashRecovery` |
 | Install updates automatically | `adcode.updates.auto` | adcode_action | adcode_action: commands `updates.check`, `updates.restart`; after confirming: `adcode.updates.auto` |
@@ -113,6 +118,8 @@ finds features with `adcode_features`, runs their commands and changes their set
 | When the assistant finishes: sleep or shut down | `adcode.power.whenDone` | adcode_action | adcode_action: commands `power.whenDone`, `power.cancel`; settings `adcode.power.whenDone`, `adcode.power.whenDoneRepeat`, `adcode.power.graceSeconds` |
 | Phone link: chat from your phone | `adcode.phone.link` | adcode_action | adcode_action: commands `phone.link`; settings `adcode.phone.link` |
 | Play a sound when the assistant finishes | `adcode.ai.doneSound` | adcode_action | adcode_action: settings `adcode.ai.doneSound` |
+| Notify me when a chat finishes in the background | `adcode.ai.finishedNotice` | adcode_action | adcode_action: settings `adcode.ai.finishedNotice` |
+| Carry on when a reply stops mid-promise | `adcode.ai.carryOnStalled` | adcode_action | adcode_action: settings `adcode.ai.carryOnStalled` |
 | Let the assistant use the Browser | `adcode.browser.agentControl` | adcode_action | adcode_action: settings `adcode.browser.agentControl` |
 | Export a conversation | `ai.exportChat` | adcode_action | adcode_action: commands `ai.exportChat`, `ai.exportChatJson` |
 | Move in: bring your AI accounts and conversations | `ai.moveIn` | adcode_action | adcode_action: commands `onboarding.moveIn`, `ai.importChats`, `onboarding.tour` |
@@ -148,7 +155,7 @@ finds features with `adcode_features`, runs their commands and changes their set
 | Full access mode | `adcode.ai.fullAccess` | refused | adcode_action: refused: `adcode.ai.fullAccess`, `ai.fullAccess` |
 | Ask before connector tools | `adcode.ai.askBeforeConnectorTools` | adcode_action, asks first | adcode_action: after confirming: `adcode.ai.askBeforeConnectorTools` |
 | Sign in to a connector | `ai.mcpSignIn` | dedicated tool | `adcode_connectors` connects; the sign-in page is the person's (credentials). Also adcode_action: commands `tools.signInConnector` |
-| Keep going until done | `adcode.ai.keepGoing` | adcode_action | adcode_action: settings `adcode.ai.keepGoing` |
+| Keep going until done | `adcode.ai.keepGoing` | adcode_action | adcode_action: settings `adcode.ai.keepGoing`, `adcode.ai.keepGoingLimit` |
 | Chats that keep working | `ai.backgroundChats` | adcode_action | adcode_action: commands `ai.showConversations` |
 | Task token budget | `adcode.ai.taskTokenBudget` | explained only | Paused in this version: its setting is not available, in the chat or in Settings. |
 | AI workspace storage | `ai.workspaceStorage` | adcode_action | adcode_action: settings `adcode.ai.sandboxQuota`, `adcode.ai.sandboxRetention`, `adcode.ai.checkpointRetention` |
@@ -170,6 +177,8 @@ finds features with `adcode_features`, runs their commands and changes their set
 | Goals: keep going until it is done | `ai.goal` | adcode_action | adcode_action: commands `ai.setGoal` |
 | Side chats | `ai.sideChats` | adcode_action | adcode_action: commands `ai.sideChat` |
 | All-day chat: drafts, stash, big pastes and long conversations | `ai.composerMemory` | adcode_action | adcode_action: commands `ai.stashedPrompts` |
+| Hidden characters are taken out of prompts | `ai.hiddenText` | adcode_action | adcode_action: commands `ai.checkHiddenText` |
+| Send now, send a queued message, find in the chat | `ai.chatKeys` | adcode_action | adcode_action: commands `ai.findInChat` |
 | Attach files: pictures, PDFs, Word, Excel, PowerPoint and code | `ai.attachments` | adcode_action | adcode_action: commands `ai.attachFiles` |
 | This chat's usage | `ai.chatUsage` | adcode_action | adcode_action: commands `ai.chatUsage` |
 | Prompt caching | `ai.promptCaching` | adcode_action | adcode_action: commands `ai.showCacheSavings` |
@@ -210,12 +219,13 @@ finds features with `adcode_features`, runs their commands and changes their set
 | Changes panel | `workbench.changes` | adcode_action | adcode_action: commands `workspace.changes` |
 | Agents board | `workbench.agentsBoard` | dedicated tool | `create_agent` and `delegate_task`; `agents.newTask`, `agents.editAgent` (arg: agent id) open the board. Also adcode_action: commands `agents.open`, `agents.newTask` |
 | Tools page | `workbench.toolsPage` | dedicated tool | `adcode_connectors`: list, add (preset or custom), connect, enable tools, disconnect, remove (confirmed). Also adcode_action: commands `tools.open`, `tools.addServer`, `tools.servers`, `tools.skills` |
-| Agent flow | `workbench.agentFlow` | dedicated tool | `manage_agent_flow`: create, edit, rename, delete, turn on or off for all or chosen chats, share, import. Every change is confirmed. Also adcode_action: commands `agents.flow`; after confirming: `adcode.ai.agentFlows` |
+| Agent flow | `workbench.agentFlow` | dedicated tool | `manage_agent_flow`: create, edit, rename, delete, turn on or off for all or chosen chats, share, import. Every change is confirmed. Also adcode_action: commands `agents.flow`, `agents.flowPanels`; after confirming: `adcode.ai.agentFlows` |
 | Mods | `workbench.mods` | dedicated tool | `customize_adcode`: apply or adjust a mod (confirmed), list, on, off, remove (confirmed). Also adcode_action: commands `mods.open` |
 | Solo and Team | `workbench.soloTeam` | adcode_action | adcode_action: commands `collab.teamArea`, `collab.soloArea`, `collab.connectGitHub` |
 | Sort and pin conversations | `ai.sortConversations` | adcode_action | adcode_action: commands `chat.sortConversations` |
 | Chats grouped by project | `ai.projectGroups` | adcode_action | adcode_action: commands `chat.projectGroups` |
 | Floating panels | `workbench.floatingPanels` | adcode_action | adcode_action: commands `view.resetFloatingPanels` |
+| Find, reset and move your settings | `workbench.settings` | adcode_action | adcode_action: commands `settings.export`, `settings.import` |
 | Connect your apps (Gmail, Supabase, Cloudflare and more) | `community.apps` | dedicated tool | `adcode_connectors` adds and connects them; signing in to the app stays with the person. Also adcode_action: commands `community.apps` |
 | A live room's shared context and chat | `community.roomContext` | dedicated tool | `adcode_room`: read, say, note, shared plan. Also adcode_action: commands `collab.liveRoom`; settings `adcode.collab.chatNotify` |
 | Plugins | `community.plugins` | adcode_action | adcode_action: commands `community.plugins`, `community.installed` |
