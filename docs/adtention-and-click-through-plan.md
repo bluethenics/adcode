@@ -164,3 +164,23 @@ Everything above is in, with these differences:
 - Apply migration `20261129120000_network_clicks.sql` to production.
 - Decide whether ADtention lines pay users (they pay nothing now).
 - Deploy the site and release the desktop app.
+
+### Verification (30 Nov 2026)
+
+This worktree's `npm ci` failed on the FAT32 volume (tar write errors while several sessions
+installed at once), so checks ran against the main checkout's packages through scratch configs:
+
+- Types: root and `apps/desktop` projects clean. `apps/web` clean apart from 9 errors that come
+  only from resolving website packages outside this worktree (package subpath exports, one
+  `../node_modules` import); none is in a file this change touches.
+- Firewall: 0 errors (35 warnings, all existing orphans).
+- Tests: every file this change touches or could affect, 263 tests in 23 files, all pass
+  (Adtention, clicks, impressions, Gravity, strip, sponsored page, admin, help, docs seed, feature
+  catalogue and command coverage). The full suite was not run: vitest workers could not start
+  inside vitest's fixed 60 s limit on the overloaded disk, so files had to run one at a time.
+- Desktop build: succeeds, and the bundle contains the new route call and working-row line.
+- Smoke: did not complete. The first run stopped at the Feature Guide step (palette did not open
+  in its 1 s window); three later runs stopped at `View > All Features…` because the Team panel
+  (`floating-shared-projects`, the Team on GitHub feature) was open over the whole window and
+  covered the menu bar. Nothing in this change opens or styles that panel, but a smoke run on the
+  base commit was not done to prove it.
