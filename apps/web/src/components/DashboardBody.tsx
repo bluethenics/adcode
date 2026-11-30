@@ -5,6 +5,7 @@ import { AdcodeLoader } from "@/components/AdcodeLoader";
 import { useAuth } from "@/components/AuthContext";
 import { CopyField } from "@/components/CopyField";
 import { EmailPreferences } from "@/components/EmailPreferences";
+import { DeleteAccount } from "@/components/DeleteAccount";
 import { InvitePanel } from "@/components/InvitePanel";
 import { EarningsHero, EarningsMonth } from "@/components/EarningsOverview";
 import { LedgerRows } from "@/components/LedgerRows";
@@ -361,6 +362,8 @@ export function DashboardBody() {
           </p>
         </>
       </section>
+
+      <DeleteAccount />
     </>
   );
 }

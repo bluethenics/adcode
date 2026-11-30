@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { verifyIdToken } from "../../cloud/src/auth.ts";
-import { boundedJson, projectRoute, ProjectDirectory, SharedProject } from "./projects.ts";
+import { boundedJson, forgetAccount, projectRoute, ProjectDirectory, SharedProject } from "./projects.ts";
 import { communityRoute, CommunityHub, ArtifactVault } from "./community.ts";
 import { ArtifactRoom } from "./artifactRoom.ts";
 import { PhoneLink, PHONE_ORIGINS, phoneLinkRoute } from "./phoneLink.ts";
@@ -120,6 +120,14 @@ export default {
     if (url.pathname === "/health") return json({ ok: true });
     if (url.pathname === "/phone/host" || url.pathname === "/phone/phone") {
       return phoneLinkRoute(request, env, (token) => verifyIdToken(token, env.FIREBASE_PROJECT_ID), PHONE_ORIGINS, (uid) => isBanned(env, uid));
+    }
+    // Account deletion (services/api accountDeletion.ts sends the person's own token). Only ever
+    // the token's own account; nothing in the request can name another.
+    if (url.pathname === "/account/delete" && request.method === "POST") {
+      const who = await verifyIdToken((request.headers.get("authorization") ?? "").replace(/^Bearer /, ""), env.FIREBASE_PROJECT_ID);
+      if (!who) return json({ error: "Your ADCode sign-in has expired. Sign in again." }, 401);
+      try { return json({ summary: await forgetAccount(env, who.uid) }); }
+      catch { return json({ error: "Shared projects couldn't be cleared. Try again." }, 503); }
     }
     if (url.pathname === "/community" || url.pathname.startsWith("/community/")) {
       // Reading the directory is public; the route itself decides what needs an account.

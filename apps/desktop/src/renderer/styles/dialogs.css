@@ -914,3 +914,100 @@ textarea.form-input { resize: vertical; line-height: 1.5; }
   .pin-card-body, .pin-card-steps, .pin-card-status { font-size: 13px; line-height: 1.45; }
   .pin-card-actions :is(.pin-card-later, .pin-card-primary) { min-height: 36px; }
 }
+
+/* ── Delete account (dialogs/accountDeletionDialog.ts) ─────────────────── */
+
+/* Left-aligned like the report form: it is a list of consequences, not a one-line verdict. */
+.account-delete-dialog {
+  max-width: min(560px, calc(100vw - 48px));
+}
+
+.account-delete-card {
+  justify-items: stretch;
+  gap: 12px;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  text-align: left;
+}
+
+.account-delete-section {
+  display: grid;
+  gap: 6px;
+}
+
+.account-delete-heading {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.account-delete-lose {
+  display: grid;
+  gap: 6px;
+}
+
+.account-delete-loss {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.account-delete-loss span,
+.account-delete-note,
+.account-delete-list {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.account-delete-list {
+  padding-left: 18px;
+}
+
+.account-delete-before,
+.account-delete-reauth {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.account-delete-password {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  width: 100%;
+}
+
+.account-delete-label {
+  display: grid;
+  gap: 6px;
+  font-size: var(--text-sm);
+}
+
+.account-delete-input {
+  font-family: var(--font-mono, var(--font-ui));
+  letter-spacing: 0.04em;
+}
+
+.account-delete-blocker {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--danger);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.account-delete-card .confirm-buttons {
+  justify-content: flex-end;
+}
+
+.account-delete-card .result-close:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

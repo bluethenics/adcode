@@ -11,6 +11,7 @@ import { isWebSurface, openWebAccount } from "../surface.ts";
 import type { ConfirmDialog } from "../dialogs/confirmDialog.ts";
 import type { AccountState, LinkOutcome } from "../../shared/api.ts";
 import { BUY_TOKENS_URL, aiPlanName } from "../../shared/tagflow.ts";
+import { openAccountDeletion } from "../dialogs/accountDeletionDialog.ts";
 
 export interface AccountMenu {
   isOpen(): boolean;
@@ -112,6 +113,17 @@ export function createAccountMenu(
   signOut.textContent = "Sign out";
   signOut.hidden = true;
 
+  /*
+   * Delete account. Quiet on purpose - it is not what anyone opens this panel for - but always
+   * there for a linked account, so nobody has to email to find it. The dialog says what is lost.
+   */
+  const deleteAccount = document.createElement("button");
+  deleteAccount.type = "button";
+  deleteAccount.className = "account-signout account-delete";
+  deleteAccount.textContent = "Delete account…";
+  deleteAccount.hidden = true;
+  deleteAccount.addEventListener("click", () => { setOpen(false); openAccountDeletion(); });
+
   const verificationBox = document.createElement("section");
   verificationBox.className = "account-plan"; verificationBox.hidden = true;
   const verificationTitle = document.createElement("strong"); verificationTitle.textContent = "Verify your email";
@@ -184,7 +196,7 @@ export function createAccountMenu(
    * the accent fill separates it from the row of neutral buttons it would otherwise be
    * mistaken for a third member of.
    */
-  panel.append(heading, body, verificationBox, planBox, codeBox, signInInstead, actions, cancel, signOut, footnote);
+  panel.append(heading, body, verificationBox, planBox, codeBox, signInInstead, actions, cancel, signOut, deleteAccount, footnote);
   host.append(panel);
 
   let state: AccountState = { state: "anonymous" };
@@ -243,6 +255,7 @@ export function createAccountMenu(
       cancel.hidden = true;
       signInInstead.hidden = true;
       signOut.hidden = false;
+      deleteAccount.hidden = embedded;
 
       if (photo !== null && state.photoUrl !== null) {
         photo.src = state.photoUrl;
@@ -268,6 +281,7 @@ export function createAccountMenu(
     footnote.hidden = false;
     signInInstead.hidden = true;
     signOut.hidden = true;
+    deleteAccount.hidden = true;
 
     if (photo !== null) photo.hidden = true;
     delete button.dataset["photo"];

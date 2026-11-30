@@ -41,6 +41,7 @@ import { startReleasePolling } from "./releases.ts";
 import { registerLicenceIpc } from "./licences.ts";
 import { refreshMcpServer } from "./memory.ts";
 import { registerAccountIpc } from "./accountIpc.ts";
+import { registerAccountDeletionIpc } from "./accountDeletion.ts";
 import { installApplicationMenu } from "./menu.ts";
 import { loadKeybindings } from "./keybindings.ts";
 import { disposeAllTerminals } from "./terminal.ts";
@@ -396,6 +397,7 @@ void app.whenReady().then(() => {
   registerPinPromptIpc();
   registerUpdateIpc(() => allWindows().map(window => window.webContents));
   registerAccountIpc();
+  registerAccountDeletionIpc();
 
   // Broadcast status to whatever window is open. Not awaited, and failures inside are
   // swallowed by the module: an update check must never delay first paint.

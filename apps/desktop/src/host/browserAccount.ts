@@ -121,5 +121,9 @@ export function createBrowserAccount(options: BrowserAccountOptions): BrowserAcc
     signInGoogle: () => refused(),
     signInGitHub: () => refused(),
     signInPassword: () => refused(),
+    // The web version confirms a deletion in the browser's own Firebase session (the account panel).
+    reauthenticateGoogle: () => refused(),
+    reauthenticateGitHub: () => refused(),
+    reauthenticatePassword: () => refused(),
   };
 }

@@ -215,6 +215,10 @@ export type AccountState =
       readonly uid?: string;
     };
 
+/** The server's answer to an account-deletion request, as it came (parsed by @adcode/help/accountDeletion). */
+export interface AccountDeletionAnswer { status: number; body: unknown }
+export type AccountReauthOutcome = { ok: true } | { ok: false; message: string };
+
 export type LinkOutcome =
   | { readonly ok: true; readonly state: AccountState }
   /**
@@ -1143,6 +1147,10 @@ export const CHANNELS = {
   accountSignOut: "account:sign-out",
   accountCancelLink: "account:cancel-link",
   accountSignInInstead: "account:sign-in-instead",
+  accountDeletionPreview: "account:deletion-preview",
+  accountReauth: "account:reauth",
+  accountDelete: "account:delete",
+  accountClearLocalData: "account:clear-local-data",
   updateChanged: "update:changed",
   runtimeCheck: "runtime:check",
   runtimeOpenInstall: "runtime:open-install",
@@ -2831,6 +2839,14 @@ export interface AdcodeApi {
      */
     ban(recheck: boolean): Promise<AccountBanState>;
     onBan(listener: (state: AccountBanState) => void): () => void;
+    /** What deleting the account would cost (`GET /v1/account/deletion`, main/accountDeletion.ts). */
+    deletionPreview(): Promise<AccountDeletionAnswer>;
+    /** Sign in again as this same account; a different account is refused and changes nothing. */
+    reauth(method: "google" | "github" | { email: string; password: string }): Promise<AccountReauthOutcome>;
+    /** Delete the account. Signs this machine out when the server says it is done. */
+    deleteAccount(confirm: string): Promise<AccountDeletionAnswer>;
+    /** Clear ADCode's data on this computer at the next start, and restart now. */
+    clearLocalData(): Promise<boolean>;
   };
   readonly notices: {
     onShow(listener: (notices: readonly ServiceNotice[]) => void): () => void;

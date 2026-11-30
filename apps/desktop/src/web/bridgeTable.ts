@@ -337,6 +337,10 @@ export const BRIDGE = [
   { path: "account.onDeviceCode", kind: "subscribe", channel: CHANNELS.accountDeviceCode },
   { path: "account.ban", kind: "invoke", channel: CHANNELS.accountBan },
   { path: "account.onBan", kind: "subscribe", channel: CHANNELS.accountBanChanged },
+  { path: "account.deletionPreview", kind: "invoke", channel: CHANNELS.accountDeletionPreview },
+  { path: "account.reauth", kind: "invoke", channel: CHANNELS.accountReauth },
+  { path: "account.deleteAccount", kind: "invoke", channel: CHANNELS.accountDelete },
+  { path: "account.clearLocalData", kind: "invoke", channel: CHANNELS.accountClearLocalData },
 
   // notices
   { path: "notices.onShow", kind: "subscribe", channel: CHANNELS.serviceNotice },

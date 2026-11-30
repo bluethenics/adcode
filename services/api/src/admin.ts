@@ -55,7 +55,8 @@ export async function handleSetUserStatus(
   status: UserStatus,
 ): Promise<void> {
   const user = await deps.store.getUser(subjectUid);
-  if (user === null) throw new Error(`no such user: ${subjectUid}`);
+  // A deleted account is a tombstone, not an account: an administrator cannot bring it back.
+  if (user === null || user.status === "deleted") throw new Error(`no such user: ${subjectUid}`);
   // An administrator who bans their own account is refused by the next request they make -
   // including the one that would unban it. Somebody else has to do it.
   if (status === "banned" && subjectUid === adminUid) throw new CannotBanSelfError();

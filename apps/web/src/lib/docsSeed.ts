@@ -2037,6 +2037,17 @@ export const DOC_SEED: readonly DocSeed[] = [
     related: ["workbench-tools-page", "ai-ask-before-connector-tools", "ai-move-in"],
   },
   {
+    slug: "account-delete",
+    title: "Deleting your account",
+    section: "Account",
+    description: "You can delete your ADCode account yourself, from the app or the website. Before anything happens it shows exactly what goes and what you would lose.",
+    why: "Your account, your data: leaving should not need an email to support, and nobody should lose money they did not know was there.",
+    how: "Open the account button and choose Delete account… (or run Account: Delete Account… from the command palette). On the website it is the last section of your account page; in the web version, the Delete account tab of Your account. First you see what you would lose, in money: unpaid earnings, AI credits, purchased tokens, a plan and an advertiser balance. If you have earnings, Withdraw earnings and Turn into AI credits are offered first. Continue, type DELETE, and press Delete my account. If you signed in more than five minutes ago you are asked to sign in again with the same account - a different account is refused and changes nothing. A withdrawal on its way, or being an administrator, has to be dealt with first and the screen says so. Deleting stops your plan renewing, hands shared projects with other members to the member who joined first (your messages stay as \"Former member\"), deletes projects only you are in and everything you published, removes your sign-in, email, name, photo, activity, reports and payout details, and keeps payment and earnings records with no name or email on them. Afterwards you are signed out, and you can clear ADCode's data on this computer (or this browser) too; your project folders are never touched.",
+    keywords: ["Deleting your account", "Account", "delete account", "remove account", "close account", "erase my data", "delete my data", "gdpr", "right to be forgotten", "data deletion", "cancel account", "leave adcode", "deactivate", "privacy", "unsubscribe everything"],
+    access: ["All Features → Deleting your account", "Delete my account (command:account.delete)"],
+    related: ["account-sign-in", "account-earnings", "ads-withdraw-earnings", "ads-convert-earnings"],
+  },
+  {
     slug: "account-earnings",
     title: "Earnings",
     section: "Account",

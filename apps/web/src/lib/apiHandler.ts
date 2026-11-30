@@ -66,4 +66,7 @@ export const handleApiRequest = createFetchHandler({
   verifier: createFirebaseJwksVerifier(),
   payments: createDodoProvider(),
   siteOrigin: process.env["NEXT_PUBLIC_SITE_ORIGIN"] ?? "https://adcode.bluethenics.com",
+  // Account deletion clears shared projects and published work on the collab relay with the
+  // person's own token (accountDeletion.ts). The relay must be deployed with `/account/delete` first.
+  relayOrigin: () => process.env["COLLAB_RELAY_ORIGIN"]?.trim() || "https://projects.bluethenics.com",
 });

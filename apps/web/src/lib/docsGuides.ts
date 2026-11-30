@@ -2944,6 +2944,27 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "A balance figure on any platform is only as trustworthy as the promise not to change it. An append-only ledger removes the need for trust entirely - the balance is the rows.",
   },
 
+  "account-delete": {
+    steps: [
+      "In the desktop app, open the account button (the foot of the Vibe rail, or the Code window's title bar) and choose Delete account…, or run Account: Delete Account… from the command palette. On the website, open your account page and scroll to Delete account; in the web version, open Your account and choose the Delete account tab.",
+      "Read You would lose. It names, in dollars, every unpaid earning, AI credit, purchased token, plan and advertiser balance on the account - and says when there is nothing with money on it.",
+      "If you have earnings, use Withdraw earnings to cash them out (wait until the payout is paid, then come back) or Turn into AI credits to spend them. Both are lost with the account otherwise.",
+      "Read Deleted and Kept. Press Continue - or, if the screen says a withdrawal is on its way or the account is an administrator, deal with that first.",
+      "Type DELETE in the box and press Delete my account.",
+      "If you signed in more than five minutes ago, confirm it's you: sign in again with Google, GitHub or your password. It has to be the same account; a different one is refused and nothing changes.",
+      "When it says Your account is deleted, choose whether to clear ADCode's data on this computer (settings, chat history, caches, saved keys; the app restarts fresh) or in this browser. Your project folders are never touched.",
+    ],
+    benefits: [
+      "No email to support and no waiting: it happens while you watch, and it says exactly what goes before it does.",
+      "Money is never lost by surprise. Every balance is listed in dollars first, with a way to withdraw or convert it, and deletion is refused while a withdrawal is still travelling to you.",
+      "No further charges: a plan is stopped from renewing at the payment provider before anything else is deleted. If that step fails, nothing is deleted.",
+      "Your team is not left stranded: a shared project with other members passes to the member who joined first instead of vanishing.",
+      "What has to be kept is kept honestly: payment and earnings records stay for bookkeeping law and refund disputes, with no name, email or bank details on them.",
+    ],
+    betterThan:
+      "Many tools hide deletion behind a support form and keep everything \"just in case\". ADCode lists what you would lose, deletes in one step you can retry safely, and keeps only the money records the law needs - with nothing that names you.",
+  },
+
   "ads-convert-earnings": {
     steps: [
       "Open Earnings: the Earnings row in the Vibe sidebar, or run Earnings: Convert to AI Credits from the command palette (Ctrl+Shift+P).",

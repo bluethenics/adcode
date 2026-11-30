@@ -406,6 +406,11 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
     actions: [command("account.checkStanding", "Check account standing")],
     keywords: ["banned", "ban", "account banned", "suspended", "blocked account", "appeal", "unban", "account disabled", "why can't i use adcode"],
   },
+  "account.delete": {
+    added: "2026-11-30",
+    actions: [command("account.delete", "Delete my account")],
+    keywords: ["delete account", "remove account", "close account", "erase my data", "delete my data", "gdpr", "right to be forgotten", "data deletion", "cancel account", "leave adcode", "deactivate", "privacy", "unsubscribe everything"],
+  },
   "gestures.multiSelect": {
     actions: [
       command("view.explorer", "Open Explorer"),

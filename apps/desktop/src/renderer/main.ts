@@ -1,4 +1,5 @@
 import { createAgentBrowserPane } from "./preview/agentBrowserPane.ts";
+import { openAccountDeletion } from "./dialogs/accountDeletionDialog.ts";
 import { liveBrowserSupported } from "./preview/liveBrowserPane.ts";
 import { openMoveIn } from "./onboarding/moveIn.ts";
 import { createWelcomeTour } from "./onboarding/welcomeTour.ts";
@@ -240,7 +241,7 @@ import {
 } from "../shared/keybindings.ts";
 import type { BindingOverrides } from "../shared/keybindings.ts";
 import { webShortcutOverrides } from "../shared/webShortcuts.ts";
-import { isWebSurface, OPEN_CREDIT_CONVERSION_EVENT, OPEN_FROM_GITHUB_EVENT, usesWebFrame } from "./surface.ts";
+import { isWebSurface, openWebAccount, OPEN_CREDIT_CONVERSION_EVENT, OPEN_FROM_GITHUB_EVENT, usesWebFrame } from "./surface.ts";
 import { scaffoldFor, todoMarksIn } from "@adcode/structure";
 import { createAccountMenu } from "./workbench/accountMenu.ts";
 import { createOnboardingSheet } from "./onboarding/onboardingSheet.ts";
@@ -6253,6 +6254,12 @@ function registerCommands(): void {
   add("settings.export", "Settings: Export to a File", () => settingsFile("export"));
   add("settings.import", "Settings: Import from a File", () => settingsFile("import"));
   add("account.open", "Open Account", () => accountMenu.open());
+  // What it would cost, typed confirmation, then the server deletes it (dialogs/accountDeletionDialog.ts).
+  // The web version deletes through its account panel, which signs in again in the browser.
+  add("account.delete", "Account: Delete Account…", () => {
+    if (isWebSurface()) openWebAccount("delete-account");
+    else openAccountDeletion();
+  });
   // Asks the server now. Banned: the banned screen comes up (renderer/accountBan.ts); otherwise say so.
   add("account.checkStanding", "Account: Check Account Standing", () => {
     void window.adcode.account.ban(true)

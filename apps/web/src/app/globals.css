@@ -5402,3 +5402,14 @@ section[aria-busy="true"] { opacity: .82; }
   .btn-spinner { animation-duration: 1.6s; }
   .go-live-pulse { animation: none; }
 }
+
+/* -- Delete account (components/DeleteAccount.tsx) ----------------------- */
+
+.delete-account { display: grid; gap: 12px; max-width: 64ch; }
+.delete-account h3 { margin: 10px 0 0; font-size: 13.5px; font-weight: 600; }
+.delete-account ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+.delete-account .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.delete-account-losses { list-style: none; padding-left: 0 !important; display: grid; gap: 8px; }
+.delete-account-losses li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: var(--radius-sm); color: var(--text); }
+.delete-account-losses li span { color: var(--muted); font-size: 12.5px; }
+.delete-account-blocker { margin: 0; padding: 10px 12px; border: 1px solid #b3261e; border-radius: var(--radius-sm); font-size: 13.5px; }

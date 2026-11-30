@@ -200,6 +200,15 @@ export interface FirebaseAuth extends TokenProvider {
 
   /** Null when the account is still anonymous. */
   profile(): Promise<Result<LinkedProfile | null, AuthError>>;
+
+  /**
+   * Sign in again as the account this machine already is, for an action that needs a recent
+   * sign-in (deleting the account). The fresh tokens are kept only when the credential names
+   * this same UID; a different account is refused and this machine stays exactly as it was.
+   */
+  reauthenticateGoogle(googleIdToken: string): Promise<Result<LinkedProfile, AuthError>>;
+  reauthenticateGitHub(githubAccessToken: string): Promise<Result<LinkedProfile, AuthError>>;
+  reauthenticatePassword(email: string, password: string): Promise<Result<LinkedProfile, AuthError>>;
 }
 
 /**
@@ -567,8 +576,35 @@ export function createFirebaseAuth(deps: FirebaseAuthDeps): FirebaseAuth {
     return settle(body.value);
   }
 
+  /** A sign-in that must land on the UID already here (see `reauthenticate*`). */
+  async function reauthenticate(
+    url: string,
+    payload: Record<string, unknown>,
+  ): Promise<Result<LinkedProfile, AuthError>> {
+    const before = identity?.uid ?? null;
+    if (before === null) return authError("there is no account on this machine to confirm");
+    const body = await post(url, payload);
+    if (!body.ok) return body;
+    if (body.value["localId"] !== before) {
+      return authError("that is a different account. Sign in with the account you are deleting");
+    }
+    return settle(body.value);
+  }
+
   return {
     uid: () => identity?.uid ?? null,
+
+    async reauthenticateGoogle(googleIdToken: string): Promise<Result<LinkedProfile, AuthError>> {
+      return reauthenticate(IDP_URL, idpPayload("google.com", "id_token", googleIdToken));
+    },
+
+    async reauthenticateGitHub(githubAccessToken: string): Promise<Result<LinkedProfile, AuthError>> {
+      return reauthenticate(IDP_URL, idpPayload("github.com", "access_token", githubAccessToken));
+    },
+
+    async reauthenticatePassword(email: string, password: string): Promise<Result<LinkedProfile, AuthError>> {
+      return reauthenticate(SIGN_IN_PASSWORD_URL, { email, password });
+    },
 
     load,
 

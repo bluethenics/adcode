@@ -332,3 +332,6 @@ export function registerAccountIpc(): void {
     },
   );
 }
+
+/** For account deletion (accountDeletion.ts), which signs in again and out through the same identity. */
+export { account as backendAuth, broadcast as broadcastAccount };

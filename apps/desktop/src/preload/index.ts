@@ -349,6 +349,10 @@ const api: AdcodeApi = {
     onDeviceCode: (listener) => subscribe(CHANNELS.accountDeviceCode, listener),
     ban: (recheck) => ipcRenderer.invoke(CHANNELS.accountBan, recheck),
     onBan: (listener) => subscribe(CHANNELS.accountBanChanged, listener),
+    deletionPreview: () => ipcRenderer.invoke(CHANNELS.accountDeletionPreview),
+    reauth: (method) => ipcRenderer.invoke(CHANNELS.accountReauth, method),
+    deleteAccount: (confirm) => ipcRenderer.invoke(CHANNELS.accountDelete, confirm),
+    clearLocalData: () => ipcRenderer.invoke(CHANNELS.accountClearLocalData),
   },
   notices: {
     onShow: (listener) => subscribe(CHANNELS.serviceNotice, listener),

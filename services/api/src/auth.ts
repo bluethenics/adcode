@@ -29,7 +29,7 @@ export interface AuthDeps {
 }
 
 /** `account-banned` is the wire code too (`accountBan.ts`): every route sends it unchanged. */
-export type AuthFailure = "missing-token" | "bad-token" | "account-banned" | "not-admin";
+export type AuthFailure = "missing-token" | "bad-token" | "account-banned" | "account-deleted" | "not-admin";
 
 export type AuthResult =
   | { ok: true; uid: string; isAdmin: boolean }
@@ -61,6 +61,9 @@ export async function authenticate(
   const [user, isAdmin] = await Promise.all([ensureUser(deps, verified), adminFromEmail(deps, verified)]);
 
   if (user.status === "banned") return { ok: false, failure: "account-banned" };
+  // Deleted by its owner (accountDeletion.ts). A token minted before then stays valid for up to an
+  // hour, and must not bring the account back.
+  if (user.status === "deleted") return { ok: false, failure: "account-deleted" };
 
   return { ok: true, uid: verified.uid, isAdmin };
 }
@@ -72,6 +75,8 @@ export async function authenticate(
  */
 async function ensureUser(deps: AuthDeps, verified: VerifiedToken): Promise<UserRecord> {
   let user = await deps.store.getUser(verified.uid);
+  // A deleted account keeps no identity: never write the token's email and name back onto it.
+  if (user?.status === "deleted") return user;
   if (user === null) {
     user = { uid: verified.uid, status: "active", createdAt: deps.clock.now(), ...identityOf(verified) };
     await deps.store.putUser(user);

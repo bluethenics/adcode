@@ -542,6 +542,9 @@ export class ArtifactRoom extends DurableObject<Env> {
     return this.snapshot(uid);
   }
 
+  /** The artifact was deleted with its owner's account: the room goes with it. */
+  async destroy(): Promise<void> { await this.ctx.storage.deleteAll(); }
+
   removeAccount(uid: string): void {
     const room = this.room();
     if (room.hostUid === uid) { this.close(uid); return; }

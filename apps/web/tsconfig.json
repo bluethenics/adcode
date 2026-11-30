@@ -35,6 +35,9 @@
       "@adcode/help/accountBan": [
         "../../packages/help/src/accountBan.ts"
       ],
+      "@adcode/help/accountDeletion": [
+        "../../packages/help/src/accountDeletion.ts"
+      ],
       "@adcode/api/*": [
         "../../services/api/*"
       ]

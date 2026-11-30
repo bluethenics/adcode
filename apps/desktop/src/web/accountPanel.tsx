@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { useEffect, useRef, useState } from "react";
 import { AuthContext, type AuthState } from "../../../web/src/components/AuthContext";
 import { DashboardBody } from "../../../web/src/components/DashboardBody";
+import { ACCOUNT_DELETED_EVENT } from "../../../web/src/components/DeleteAccount";
 import { currentUser } from "./firebaseAuth.ts";
 import type { WebSession } from "./gate.ts";
 import baseStyles from "../../../web/src/app/globals.css?inline";
@@ -16,7 +17,7 @@ import { OPEN_CREDIT_CONVERSION_EVENT } from "../renderer/surface.ts";
 const SECTIONS = [
   ["overview", "Overview"], ["earnings", "Earnings"], ["invites", "Invites"],
   ["payouts", "Payouts"], ["activity", "Activity"], ["ledger", "Ledger"],
-  ["email-preferences", "Email preferences"],
+  ["email-preferences", "Email preferences"], ["delete-account", "Delete account"],
 ] as const;
 type Section = typeof SECTIONS[number][0];
 export function accountSection(value: unknown): Section {
@@ -102,6 +103,12 @@ function Account({ initial, close, session }: { initial: Section; close: () => v
     main.current?.scrollTo({ top: 0 });
     nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
   }, [section]);
+  // Deleted from the Delete account tab: this session signs itself out (DeleteAccount.tsx).
+  useEffect(() => {
+    const deleted = (event: Event): void => { event.preventDefault(); close(); void session.signOut().catch(() => window.location.reload()); };
+    window.addEventListener(ACCOUNT_DELETED_EVENT, deleted);
+    return () => window.removeEventListener(ACCOUNT_DELETED_EVENT, deleted);
+  }, [close, session]);
   const signOut = (): void => {
     setLeaving(true); setError("");
     void session.signOut().catch(() => { setLeaving(false); setError("Couldn't sign out. Please try again."); });

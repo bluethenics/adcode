@@ -333,7 +333,7 @@ export const ACTIVITY_COLS =
 export function toUser(row: UserRow): UserRecord {
   return {
     uid: row.uid,
-    status: row.status === "banned" ? "banned" : "active",
+    status: row.status === "banned" ? "banned" : row.status === "deleted" ? "deleted" : "active",
     createdAt: row.created_at,
     ...(row.linked_at !== null ? { linkedAt: row.linked_at } : {}),
     // Absent rather than null: `exactOptionalPropertyTypes` is on, and "never been told"

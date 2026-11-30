@@ -21,7 +21,8 @@ export interface IdGen {
   next(prefix: string): string;
 }
 
-export type UserStatus = "active" | "banned";
+/** `deleted` is a tombstone: the person deleted the account (accountDeletion.ts); no identity is kept on it. */
+export type UserStatus = "active" | "banned" | "deleted";
 
 export interface UserRecord {
   uid: string;
@@ -724,6 +725,8 @@ export interface Store extends TagflowStore {
   adSafety?: import("./adSafety.ts").AdSafetyStore;
   /** Earnings held while an ad partner reviews them (adSafety.ts). Absent: nothing is held here. */
   earningHolds?: import("./adSafety.ts").EarningHoldStore;
+  /** Self-service account deletion (accountDeletion.ts). Absent: the route answers 503 and deletes nothing. */
+  accountDeletion?: import("./accountDeletionTypes.ts").AccountDeletionStore;
   /**
    * Anonymous lifetime totals, plus accounts created in the seven days before `now`.
    * Excludes zero-cost test receipts; counts active users only; no account data.

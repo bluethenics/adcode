@@ -27,6 +27,8 @@ import type { AdvertiserView, CampaignView, CreativeView, SeriesPointView } from
  * must be non-empty, or static generation hangs rather than failing.
  */
 const apiBase = (): string => (typeof window === "undefined" ? API_ORIGIN : "");
+/** An API URL, for a caller that needs the raw status and body (account deletion reads both). */
+export const apiUrl = (path: string): string => `${apiBase()}/v1${path}`;
 
 export type ApiError =
   | "unauthenticated"

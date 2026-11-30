@@ -18,12 +18,18 @@ export interface AccountIdentity {
   lookup(idToken: string): Promise<{ email: string | null; emailVerified: boolean } | null>;
   sendVerification(idToken: string): Promise<boolean>;
   testVerification?(idToken: string): Promise<{ sent: boolean; reason: string | null }>;
+  /**
+   * Delete the Firebase Auth user the token belongs to (`accounts:delete`, account deletion).
+   * `too-old`: Firebase wants a sign-in from the last five minutes (CREDENTIAL_TOO_OLD_LOGIN_AGAIN).
+   * Already gone (USER_NOT_FOUND) counts as deleted, so a retry finishes cleanly.
+   */
+  deleteAccount?(idToken: string): Promise<"deleted" | "too-old" | "failed">;
 }
 
 const IDENTITY_TOOLKIT = "https://identitytoolkit.googleapis.com/v1/accounts:";
 
 export function createFirebaseIdentity(apiKey: () => string, fetchImpl: typeof fetch = fetch): AccountIdentity {
-  const post = (method: "lookup" | "sendOobCode", body: Record<string, unknown>): Promise<Response> =>
+  const post = (method: "lookup" | "sendOobCode" | "delete", body: Record<string, unknown>): Promise<Response> =>
     fetchImpl(`${IDENTITY_TOOLKIT}${method}?key=${encodeURIComponent(apiKey())}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -42,6 +48,18 @@ export function createFirebaseIdentity(apiKey: () => string, fetchImpl: typeof f
   };
   return {
     testVerification,
+    async deleteAccount(idToken) {
+      if (apiKey().trim().length === 0) return "failed";
+      try {
+        const response = await post("delete", { idToken });
+        if (response.ok) return "deleted";
+        const data = await response.json().catch(() => ({})) as { error?: { message?: unknown } };
+        const code = typeof data.error?.message === "string" ? data.error.message : "";
+        if (code.startsWith("USER_NOT_FOUND")) return "deleted";
+        if (code.startsWith("CREDENTIAL_TOO_OLD")) return "too-old";
+        return "failed";
+      } catch { return "failed"; }
+    },
     async lookup(idToken) {
       if (apiKey().length === 0) return null;
       try {

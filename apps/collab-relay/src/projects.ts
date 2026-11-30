@@ -41,6 +41,12 @@ export class ProjectDirectory extends DurableObject<CollabRelayEnv> {
   }
   archive(id: string) { this.ctx.storage.sql.exec("UPDATE entries SET archived=1 WHERE id=?", id); }
   forget(id: string) { this.ctx.storage.sql.exec("DELETE FROM entries WHERE id=? AND owned=0", id); }
+  /** A project handed on when its owner deleted their account. Not counted against a plan: nobody chose it. */
+  adopt(entry: Omit<IndexEntry, "owned" | "archived">) {
+    this.ctx.storage.sql.exec("INSERT INTO entries VALUES(?,?,?,?,1,0) ON CONFLICT(id) DO UPDATE SET owned=1, ownerId=excluded.ownerId", entry.id, entry.name, entry.repository, entry.ownerId);
+  }
+  /** Account deletion: the whole library goes. */
+  erase() { this.ctx.storage.sql.exec("DELETE FROM entries"); this.ctx.storage.sql.exec("DELETE FROM entitlement"); }
 }
 
 /** One project coordinates persistent membership and conversations independently of file hosts. */
@@ -148,11 +154,71 @@ export class SharedProject extends DurableObject<CollabRelayEnv> {
     if (invite === null && this.meta().liveHost !== uid) return;
     this.ctx.storage.sql.exec("UPDATE project SET liveInvite=?,liveHost=?,liveUntil=?", invite, uid, invite ? Date.now()+24*60*60_000 : 0);
   }
+  /**
+   * Account deletion (POST /account/delete).
+   *
+   * The person leaves. What they wrote stays for the people still working here, credited to
+   * "Former member" with no account id. An owner hands the project to the member who joined
+   * first; an owner with nobody else here takes the project with them.
+   */
+  forgetAccount(uid: string): { kind: "left" } | { kind: "deleted" } | { kind: "handed-over"; heir: string; name: string; repository: string } {
+    return this.ctx.storage.transactionSync(() => {
+      const sql = this.ctx.storage.sql;
+      const meta = sql.exec<Meta>("SELECT * FROM project").toArray()[0];
+      if (!meta) return { kind: "left" as const };
+      sql.exec("DELETE FROM members WHERE uid=?", uid);
+      const heir = meta.ownerId === uid ? sql.exec<{ uid: string }>("SELECT uid FROM members ORDER BY joinedAt LIMIT 1").toArray()[0] : undefined;
+      if (meta.ownerId === uid && heir === undefined) {
+        for (const table of ["messages", "sessions", "members", "project"]) sql.exec(`DELETE FROM ${table}`);
+        return { kind: "deleted" as const };
+      }
+      sql.exec("UPDATE messages SET authorId='deleted', authorName=CASE WHEN kind='member' THEN 'Former member' ELSE authorName END WHERE authorId=?", uid);
+      sql.exec("UPDATE sessions SET createdBy='deleted' WHERE createdBy=?", uid);
+      sql.exec("UPDATE sessions SET pendingUid=NULL,pendingKey=NULL,pendingUntil=0 WHERE pendingUid=?", uid);
+      // A new invite either way: the old one may sit in the departed person's history.
+      sql.exec("UPDATE project SET invite=?", secret());
+      if (meta.liveHost === uid) sql.exec("UPDATE project SET liveInvite=NULL,liveHost=NULL,liveUntil=0");
+      if (heir === undefined) return { kind: "left" as const };
+      sql.exec("UPDATE project SET ownerId=?", heir.uid);
+      return { kind: "handed-over" as const, heir: heir.uid, name: meta.name, repository: meta.repository };
+    });
+  }
   endLive(key: string) {
     // A delayed close from an old room cannot clear a replacement session.
     const meta=this.meta();
     if(meta.liveInvite && decodeInvite(meta.liveInvite)?.token===key) this.ctx.storage.sql.exec("UPDATE project SET liveInvite=NULL,liveHost=NULL,liveUntil=0");
   }
+}
+
+/**
+ * Everything the relay holds for one account, for account deletion (services/api accountDeletion.ts
+ * calls POST /account/delete with the person's own token). Idempotent: a second run finds an empty
+ * library and nothing published.
+ */
+export async function forgetAccount(env: CollabRelayEnv, uid: string): Promise<Record<string, number>> {
+  const summary = { projectsHandedOver: 0, projectsDeleted: 0, projectsLeft: 0, plugins: 0, artifacts: 0 };
+  const directory = env.PROJECT_ACCOUNTS.getByName(uid);
+  for (const entry of await directory.entries()) {
+    const outcome = await env.SHARED_PROJECTS.getByName(entry.id).forgetAccount(uid);
+    const room = env.ROOMS.getByName(entry.id);
+    if (outcome.kind === "handed-over") {
+      await env.PROJECT_ACCOUNTS.getByName(outcome.heir).adopt({ id: entry.id, name: outcome.name, repository: outcome.repository, ownerId: outcome.heir });
+      await room.removeAccount(uid); summary.projectsHandedOver++;
+    } else if (outcome.kind === "deleted") { await room.endProject(); summary.projectsDeleted++; }
+    else { await room.removeAccount(uid); summary.projectsLeft++; }
+  }
+  await directory.erase();
+  // The person's own one-off live share, keyed by a hash of their uid (index.ts /rooms).
+  const own = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(uid)))).map((x) => x.toString(16).padStart(2, "0")).join("");
+  await env.ROOMS.getByName(own).endProject();
+  const published = await (env.COMMUNITY.getByName("global") as unknown as { forgetAccount(uid: string): Promise<{ plugins: number; artifacts: number; artifactIds: string[] }> }).forgetAccount(uid);
+  for (const id of published.artifactIds) {
+    await env.ARTIFACT_VAULTS.getByName(id).destroy();
+    await (env.ARTIFACT_ROOMS.getByName(id) as unknown as { destroy(): Promise<void> }).destroy();
+  }
+  summary.plugins = published.plugins; summary.artifacts = published.artifacts;
+  await (env.PHONE_LINKS.getByName(uid) as unknown as { forget(): Promise<void> }).forget();
+  return summary;
 }
 
 export async function boundedJson(request: Request): Promise<Record<string, unknown>> {

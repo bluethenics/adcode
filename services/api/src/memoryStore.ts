@@ -1130,5 +1130,66 @@ export function createMemoryStore(): Store & { reset(): void } {
     async countAdmins() {
       return admins.size;
     },
+
+    /*
+     * Account deletion (accountDeletion.ts), as `delete_account` does it in Postgres (migration
+     * 20261129120000): rows only about this person go, money records stay with no name or email,
+     * unpaid earnings are forfeited by a ledger entry, and the user row becomes a tombstone.
+     */
+    accountDeletion: {
+      async renewingSubscriptions(uid, now) {
+        return (await tagflow.listActiveSubscriptions(now, "", 10_000))
+          .filter((one) => one.uid === uid && !one.cancelAtPeriodEnd && !["cancelled", "expired", "failed"].includes(one.status))
+          .map((one) => one.subscriptionId);
+      },
+      async erase(uid, now) {
+        const counts: Record<string, number> = {};
+        const drop = <V>(name: string, map: Map<string, V>, matches: (key: string, value: V) => boolean): void => {
+          let n = 0;
+          for (const [key, value] of [...map]) if (matches(key, value)) { map.delete(key); n++; }
+          if (n > 0) counts[name] = (counts[name] ?? 0) + n;
+        };
+        const keyedBy = (key: string): boolean => key.startsWith(`${uid}\u0000`) || key.startsWith(`${uid} `) || key.startsWith(`${uid}:`);
+        drop("serves", serves, (_key, serve) => serve.uid === uid);
+        drop("activity_daily", activity, keyedBy);
+        drop("activity_seen", activitySeen, keyedBy);
+        drop("milestones", milestones, keyedBy);
+        drop("milestone_days", milestoneDays, keyedBy);
+        drop("request_counts", requestCounts, keyedBy);
+        drop("reports", reports, (_key, report) => report.uid === uid);
+        drop("payout_profiles", payoutProfiles, (key) => key === uid);
+        drop("test_serves", testServes, (key) => key === uid);
+        counts["tagflow"] = tagflow.eraseTagflowAccount(uid);
+
+        // Kept for the books, with no name, address or bank details on them.
+        for (const [id, withdrawal] of withdrawals) {
+          if (withdrawal.uid !== uid) continue;
+          withdrawals.set(id, { ...withdrawal, destination: { ...withdrawal.destination, legalName: "", email: null, bankDetails: null, fields: {} } });
+          counts["withdrawals_anonymised"] = (counts["withdrawals_anonymised"] ?? 0) + 1;
+        }
+        for (const [code, record] of refCodes) {
+          if (record.ownerUid === uid && (record.active || record.showName)) refCodes.set(code, { ...record, active: false, showName: false });
+        }
+
+        // Unpaid earnings are forfeited, in the ledger rather than by editing the balance.
+        const balance = balances.get(uid) ?? EMPTY_BALANCE;
+        if (balance.availableMicros > 0n) {
+          const entry: LedgerEntry = {
+            entryId: `account-deleted-${uid}`, uid, kind: "adjustment", micros: -balance.availableMicros, refId: null,
+            createdAt: now, description: "Account deleted: unpaid earnings forfeited", reason: "account-deleted", adminUid: uid,
+          };
+          if (!entries.some((existing) => existing.entryId === entry.entryId)) {
+            entries.push(entry);
+            balances.set(uid, applyEntry(balance, entry));
+            counts["earnings_forfeited_micros"] = Number(balance.availableMicros);
+          }
+        }
+
+        const user = users.get(uid);
+        users.set(uid, { uid, status: "deleted", createdAt: user?.createdAt ?? now });
+        audit.push({ adminUid: uid, action: "account-deleted", subjectUid: uid, at: now });
+        return counts;
+      },
+    },
   };
 }

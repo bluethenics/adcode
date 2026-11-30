@@ -16,6 +16,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { createHash, timingSafeEqual } from "node:crypto";
 import { once } from "node:events";
 import { createTagflowHandler, isTagflowPath } from "./tagflow.ts";
+import { createRelayCleaner, deleteAccount, readDeletionPreview, type AccountDeletionDeps } from "./accountDeletion.ts";
 import { authenticate, type TokenVerifier } from "./auth.ts";
 import { handleAdNetworkAdmin, servesTestCards, type AdNetworkRuntime } from "./adNetworks.ts";
 import { readAdNetworkArtwork } from "./adNetworkArtwork.ts";
@@ -324,6 +325,11 @@ export interface ApiOptions {
   payments?: PaymentProvider;
   webhookSecret?: string;
   siteOrigin?: string;
+  /**
+   * The collab relay (apps/collab-relay), whose `POST /account/delete` clears shared projects and
+   * published work when an account is deleted (accountDeletion.ts). Absent: that step is skipped.
+   */
+  relayOrigin?: () => string | undefined;
   /** Gravity sponsored answers (gravityAds.ts). Absent, or no key: every ad request is answered "no ad". */
   gravity?: Pick<GravityDeps, "apiKey" | "getAds">;
   /** ADtention sponsor lines (adtentionAds.ts). Absent, or no publisher id: no line, except the test line for admins while not live. */
@@ -352,6 +358,13 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
   const clock = options.clock ?? { now: () => Date.now() };
   const tagflow = createTagflowHandler({ store, verifier, clock,
     ...(options.payments === undefined ? {} : { payments: options.payments }), ...(options.siteOrigin === undefined ? {} : { siteOrigin: options.siteOrigin }), ...options.tagflow });
+
+  // Self-service account deletion (accountDeletion.ts). Answered before the general auth gate,
+  // because a half-finished deletion (a tombstoned account) must still be able to finish.
+  const deletion: AccountDeletionDeps = { store, verifier, clock,
+    ...(options.payments === undefined ? {} : { payments: options.payments }),
+    ...(options.tagflow?.identity === undefined ? {} : { identity: options.tagflow.identity }),
+    ...(options.relayOrigin === undefined ? {} : { relay: createRelayCleaner(options.relayOrigin) }) };
 
   let counter = 0;
   const ids = options.ids ?? { next: (prefix: string) => `${prefix}-${++counter}-${Date.now()}` };
@@ -875,6 +888,19 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       send(res, 200, { received: true }, { ...cors, "cache-control": "no-store" });
       return;
     }
+    if (path === "/v1/account/deletion" && req.method === "GET") {
+      const result = await readDeletionPreview(deletion, req.headers.authorization);
+      send(res, result.status, result.body, { ...cors, "cache-control": "no-store", ...result.headers });
+      return;
+    }
+    if (path === "/v1/account/delete" && req.method === "POST") {
+      let raw: unknown = null;
+      try { raw = JSON.parse(await readBody(req)); } catch { send(res, 400, { error: "malformed body" }, cors); return; }
+      const result = await deleteAccount(deletion, req.headers.authorization, raw);
+      send(res, result.status, result.body, { ...cors, "cache-control": "no-store", ...result.headers });
+      return;
+    }
+
     const jsonBodyOr400 = async (): Promise<unknown | undefined> => {
       try {
         return JSON.parse(await readBody(req)) as unknown;
@@ -1029,6 +1055,7 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       // line - AI, the wallet, earning, converting, withdrawing, invites, reports, /v1/me -
       // is refused here, before routing, so none can forget to ask (accountBan.ts).
       if (auth.failure === "account-banned") send(res, 403, bannedBody(), { ...cors, ...BANNED_HEADERS });
+      else if (auth.failure === "account-deleted") send(res, 410, { error: "account-deleted" }, cors);
       else send(res, 401, { error: auth.failure }, cors);
       return;
     }

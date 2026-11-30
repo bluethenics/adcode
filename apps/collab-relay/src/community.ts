@@ -385,6 +385,37 @@ export class CommunityHub extends DurableObject<Env> {
     return result;
   }
 
+  /**
+   * Account deletion: what this person published goes (unlike removing one plugin, which keeps it
+   * hidden so the id stays theirs - there is no "theirs" any more). Improvements and versions they
+   * sent to other people's artifacts stay, credited to "Former member". Copies other people
+   * already installed stay on their machines.
+   */
+  forgetAccount(uid: string): { plugins: number; artifacts: number; artifactIds: string[] } {
+    return this.ctx.storage.transactionSync(() => {
+      const sql = this.sql;
+      const plugins = sql.exec<{ id: string }>("SELECT id FROM plugins WHERE ownerId=?", uid).toArray().map((row) => row.id);
+      const artifacts = sql.exec<{ id: string }>("SELECT id FROM artifacts WHERE ownerId=?", uid).toArray().map((row) => row.id);
+      for (const id of plugins) {
+        sql.exec("DELETE FROM plugin_versions WHERE pluginId=?", id);
+        sql.exec("DELETE FROM installs WHERE pluginId=?", id);
+        for (const table of ["stars", "remixes", "reports"]) sql.exec(`DELETE FROM ${table} WHERE kind='plugin' AND targetId=?`, id);
+      }
+      for (const id of artifacts) {
+        sql.exec("DELETE FROM artifact_versions WHERE artifactId=?", id);
+        sql.exec("DELETE FROM improvements WHERE artifactId=?", id);
+        sql.exec("DELETE FROM live_rooms WHERE artifactId=?", id);
+        for (const table of ["stars", "remixes", "reports"]) sql.exec(`DELETE FROM ${table} WHERE kind='artifact' AND targetId=?`, id);
+      }
+      sql.exec("DELETE FROM plugins WHERE ownerId=?", uid);
+      sql.exec("DELETE FROM artifacts WHERE ownerId=?", uid);
+      sql.exec("UPDATE improvements SET authorId='deleted', authorName='Former member' WHERE authorId=?", uid);
+      sql.exec("UPDATE artifact_versions SET authorId='deleted', authorName='Former member' WHERE authorId=?", uid);
+      for (const table of ["installs", "stars", "remixes", "reports", "activity", "active_days", "quota", "waitlist", "names"]) sql.exec(`DELETE FROM ${table} WHERE uid=?`, uid);
+      return { plugins: plugins.length, artifacts: artifacts.length, artifactIds: artifacts };
+    });
+  }
+
   removePlugin(uid: string, id: string): void {
     const row = this.pluginRow(id, true);
     if (row.ownerId !== uid) deny(403, "Only its creator can remove a plugin.");

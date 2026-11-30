@@ -125,6 +125,12 @@ export class PhoneLink extends DurableObject<CollabRelayEnv> {
     }
   }
 
+  /** Account deletion: every paired computer and phone is disconnected, and nothing is kept. */
+  async forget(): Promise<void> {
+    for (const socket of this.ctx.getWebSockets()) try { socket.close(1008, "Account deleted"); } catch { /* Already closed. */ }
+    await this.ctx.storage.deleteAll();
+  }
+
   webSocketClose(socket: WebSocket): void {
     this.presence(socket);
   }

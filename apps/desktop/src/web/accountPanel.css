@@ -55,7 +55,8 @@
 .account-content[data-section="payouts"] > .workspace-section:not(#payouts),
 .account-content[data-section="activity"] > .workspace-section:not(#activity),
 .account-content[data-section="ledger"] > .workspace-section:not(#ledger),
-.account-content[data-section="email-preferences"] > .workspace-section:not(#email-preferences) { display:none; }
+.account-content[data-section="email-preferences"] > .workspace-section:not(#email-preferences),
+.account-content[data-section="delete-account"] > .workspace-section:not(#delete-account) { display:none; }
 .account-loading,.account-local { padding:40px; max-width:620px; }
 .account-loading { min-height:240px; }
 .account-local h2 { font-size:26px; letter-spacing:-.035em; }

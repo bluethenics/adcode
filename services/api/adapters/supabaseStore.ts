@@ -130,6 +130,7 @@ import { createNetworkClickStore, createNetworkImpressionStore } from "./network
 import { createEarningReviewStore } from "./earningReviewStore.ts";
 import { createAdIntegrityStore } from "./adIntegrityStore.ts";
 import { createAdSafetyStore, createEarningHoldStore } from "./adSafetyStore.ts";
+import { createAccountDeletionStore } from "./accountDeletionStore.ts";
 import { createTagflowStore } from "./tagflowStore.ts";
 import { createAiPlanCache } from "./aiPlanCache.ts";
 import { cached, cachedBy, createBreaker } from "./dbGuard.ts";
@@ -1358,6 +1359,7 @@ export function createSupabaseStore(options: SupabaseStoreOptions = {}): Store {
     earningReviews: createEarningReviewStore(lazy),
     adIntegrity: createAdIntegrityStore(lazy),
     adSafety: createAdSafetyStore(lazy),
+    accountDeletion: createAccountDeletionStore(lazy),
     earningHolds: createEarningHoldStore(lazy),
     async getModelCatalog() {
       const row = await maybe<{ overrides: unknown; updated_at: number | string; updated_by: string }>("getModelCatalog", (db) =>
