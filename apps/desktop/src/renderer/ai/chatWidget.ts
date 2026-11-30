@@ -1307,7 +1307,7 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   /** Project groups the person folded in History, by folder key. */
   let collapsedProjects: Set<string> = parseCollapsedProjects(readStored(CHAT_COLLAPSED_PROJECTS_KEY));
   /** The Pinned section folds like a project; no folder path can be this. */
-  const PINNED_SECTION_KEY = " pinned";
+  const PINNED_SECTION_KEY = "\u0000pinned";
   let projectGroupIds = 0;
   /** The other folders' chats, asked for again when the search changes or they are old. */
   let otherProjects: readonly ProjectChatsView[] = [];
