@@ -41,6 +41,7 @@ import { recordDebug } from "./debugLog.ts";
 import { chooseInWindow, confirmInWindow } from "./themedConfirm.ts";
 import { currentSettings } from "./settings.ts";
 import { fullAccessApplies } from "./fullAccess.ts";
+import { pluginHooksInForce } from "./community.ts";
 
 const askBeforeConnectorTools = (): boolean => currentSettings()["adcode.ai.askBeforeConnectorTools"] === true;
 
@@ -163,11 +164,28 @@ async function readBoth(root: string | null): Promise<{ readonly user: AgentSett
   return { user, project };
 }
 
+/**
+ * The hooks of installed plugins the person turned on and approved, read as a hooks file.
+ * The OK was given on the Plugins page for this exact set, so nothing is asked here; a plugin
+ * whose hooks changed since then contributes none until it is approved again.
+ */
+async function pluginHooks(): Promise<AgentSettings> {
+  const plugins = await pluginHooksInForce().catch(() => []);
+  if (plugins.length === 0) return EMPTY_AGENT_SETTINGS;
+  const table: Record<string, unknown[]> = {};
+  for (const { hooks } of plugins) for (const hook of hooks) {
+    (table[hook.event] ??= []).push({ ...(hook.matcher === null ? {} : { matcher: hook.matcher }), hooks: [{ type: "command", command: hook.command, ...(hook.timeout === null ? {} : { timeout: hook.timeout }) }] });
+  }
+  const settings = parseAgentSettings(JSON.stringify({ hooks: table }), "project");
+  for (const problem of settings.problems) recordDebug("warn", "ai:hooks", `plugin hook skipped: ${problem}`);
+  return { ...settings, rules: [] };
+}
+
 /** The rules and hooks in force for a project now. */
 export async function agentPolicy(root: string | null, signal?: AbortSignal): Promise<AgentPolicy> {
   const { user, project } = await readBoth(root);
   const hooks = root !== null && project.hooks.length > 0 && (await projectHooksApproved(root, project.hooks, signal)) ? project.hooks : [];
-  return { root, settings: mergeAgentSettings(user, { ...project, hooks }) };
+  return { root, settings: mergeAgentSettings(user, { ...project, hooks }, await pluginHooks()) };
 }
 
 /* ── Running a hook ───────────────────────────────────────────────────────── */

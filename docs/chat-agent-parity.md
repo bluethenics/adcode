@@ -218,6 +218,7 @@ finds features with `adcode_features`, runs their commands and changes their set
 | Connect your apps (Gmail, Supabase, Cloudflare and more) | `community.apps` | dedicated tool | `adcode_connectors` adds and connects them; signing in to the app stays with the person. Also adcode_action: commands `community.apps` |
 | A live room's shared context and chat | `community.roomContext` | dedicated tool | `adcode_room`: read, say, note, shared plan. Also adcode_action: commands `collab.liveRoom`; settings `adcode.collab.chatNotify` |
 | Plugins | `community.plugins` | adcode_action | adcode_action: commands `community.plugins`, `community.installed` |
+| Claude Code plugins and marketplaces | `community.claudePlugins` | adcode_action | adcode_action: commands `community.marketplaces`, `community.installFolder` |
 | Add-ons | `community.addons` | adcode_action | adcode_action: commands `community.addons` |
 | Plugin Studio | `community.studio` | adcode_action | adcode_action: commands `community.studio`, `community.remixFeature` (arg: a feature id) |
 | Artifacts | `community.artifacts` | adcode_action | adcode_action: commands `community.artifacts`, `community.shareProject`, `community.inbox` |

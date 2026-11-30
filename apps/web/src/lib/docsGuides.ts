@@ -18,6 +18,8 @@ interface DocGuide {
   readonly benefits?: readonly string[];
   /** The comparison paragraph, specific to this feature. */
   readonly betterThan?: string;
+  /** Extra reference sections after the steps, such as a field list for authors. Items are Markdown. */
+  readonly sections?: readonly { readonly title: string; readonly intro?: string; readonly items: readonly string[] }[];
 }
 
 export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
@@ -3178,19 +3180,67 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
   "community-plugins": {
     steps: [
       "Choose Plugins in the Vibe sidebar. In the Code window, open the command palette (Ctrl+Shift+P) and run Plugins: Browse.",
-      "Start with Made by ADCode: eight plugins that install in one click, without an account - Usage meter, Quick prompts, Git at a glance, Focus timer, Problems at a glance, Earnings ticker, Strict reviewer and Explain simply.",
-      "Below them, browse the community directory by category, or sort by Trending, New or Most used.",
-      "Click a plugin's name to read what it adds - every command, skill, add-on, theme and setting - before you install it.",
-      "Press Install. AI actions appear in the command palette, chat commands behind / in the chat, add-ons where they belong, and a theme recolours the app at once.",
-      "Open the Installed tab to switch a plugin off, update it or uninstall it. Settings changes a plugin's own options; Versions installs any published version and can keep it there.",
+      "Discover shows every plugin from every source in one list: the eight made by ADCode (they install in one click, without an account), the community directory, and any Claude Code marketplace you added.",
+      "Narrow it down: type in the search box, pick a category, choose a source, or show only Installed, Not installed or Updates. Sort the community's plugins by Trending, New or Most used.",
+      "Click a plugin's name to open its page: what the author says it is for, screenshots, the README, its homepage, source code and licence, and the version installed next to the one available.",
+      "Read \"What this plugin will be able to do\". Lines marked Needs your OK are code that would run on your computer - hooks and MCP servers - and stay off after installing.",
+      "Read \"What it adds\": every skill, chat command, agent, hook, MCP server, AI action, macro and add-on, each with its own explanation.",
+      "Press Install. Skills, chat commands, agents and actions work straight away; add-ons appear where they belong and a theme recolours the app.",
+      "If the plugin has hooks or MCP servers, press Review and allow on its page. ADCode lists every command exactly as it will run; allow only plugins you trust. For servers, then press Add its servers in Tools to connect them.",
+      "Use the buttons on the page, or the Installed tab, to turn a plugin off, stop its hooks and servers, update it or uninstall it. Settings changes a plugin's own options; Versions installs any published version and can keep it there.",
     ],
     benefits: [
+      "Installing never runs anything. Hooks and MCP servers wait for your OK, and an update that changes any of their commands asks again.",
+      "You see exactly what a plugin can do before you install it, in plain sentences, with the author's reason for each part that runs code.",
       "Turning a plugin off or uninstalling it puts back every setting it changed, unless you changed that setting yourself since.",
-      "A plugin cannot change your model, API keys, ads, updates or the setting that asks before tools run.",
-      "You are told when a plugin you installed gets a new version.",
+      "A plugin cannot change your model, API keys, ads, updates or the setting that asks before tools run, and its agents run on your chat's model.",
+      "You are told when a plugin you installed gets a new version, from the directory or from its marketplace.",
     ],
     betterThan:
-      "Extension marketplaces usually install code that runs with your full permissions, so a bad extension can read every file you open. Most of an ADCode plugin is words - prompts, skills, colours and settings - and the one part that is code, an add-on, runs sealed with no internet, no files and no account access.",
+      "Extension marketplaces usually install code that runs with your full permissions the moment you click Install, and the listing tells you little about what it does. An ADCode plugin's page lists every command, skill, agent, hook and server it brings, says which parts run code, and keeps those off until you have read them and said yes. Most of a plugin is words - prompts, skills, colours and settings - and add-ons run sealed with no internet, no files and no account access.",
+    sections: [
+      {
+        title: "For plugin authors: what a manifest can say",
+        intro: "A plugin is one file, `adcode-plugin.json`. Write it in the Studio (Plugins › Studio), or by hand. Every field below shows on the plugin's page; only id, name, version, description, category and one contribution are required.",
+        items: [
+          "`id`, `name`, `version` (x.y.z), `description` (one sentence, up to 300 characters), `icon`, `category` - the basics every card shows.",
+          "`longDescription` - a few paragraphs of Markdown shown as About, above the README: who it is for and what changes once it is installed.",
+          "`readme` - Markdown, up to 20,000 characters. Rendered safely: nothing in it can become HTML or run.",
+          "`author` - a name, or `{ \"name\", \"email\", \"url\" }`. `homepage` and `repository` - https links shown as Homepage and Source code. `license` - an SPDX id such as `MIT`.",
+          "`tags` (up to 6, lowercase-with-hyphens), `keywords` (up to 12 short phrases for search) and `categories` (more categories beside `category`).",
+          "`screenshots` - up to 6, each an https image link or a `data:image/png;base64,…` image, as a string or `{ \"url\", \"caption\" }`.",
+          "`permissions` - why the plugin needs each thing it can do, in your words: `{ \"run-commands\": \"Formats files after the assistant edits them\" }`. The permissions themselves come from what the plugin contains: run-commands (hooks), start-programs (local MCP servers), network (remote MCP servers), guide-assistant, run-app-commands, see-data, change-settings and change-look. A reason for something the plugin does not do is refused.",
+          "`contributes.skills` - `{ name, description, body }`; the assistant reads the body when a task matches the description.",
+          "`contributes.slashCommands` - `{ id, hint, prompt, kind }`. Words typed after the command go after the prompt, or where it says `$ARGUMENTS` (`$1`, `$2` for single words). Set `overrides: true` to replace a built-in command such as /review.",
+          "`contributes.agents` - `{ name, description, prompt, tools }`: helpers the assistant can hand work to. They run on the chat's model and under the person's tool rules.",
+          "`contributes.hooks` - `{ event, matcher, command, timeout, description }`, with event one of preToolUse, postToolUse, sessionStart, userPromptSubmit or stop (Claude Code's PascalCase works too). Off until the person allows them.",
+          "`contributes.mcpServers` - `{ name, description, command, args, env }` for a local server or `{ name, description, url, transport }` for a remote one (https only). Off until allowed, then added on the Tools page.",
+          "`contributes.actions`, `macros`, `addons`, `theme` and `settings` - AI actions for the command palette, runs of ADCode commands, sealed panels, a colour theme and a settings preset. Each action, macro, add-on, hook and server takes an optional `description` that the page shows.",
+          "Already have a Claude Code plugin? ADCode reads `.claude-plugin/plugin.json`, `skills/*/SKILL.md`, `commands/*.md`, `agents/*.md`, `hooks/hooks.json` and `.mcp.json` as they are, and a `.claude-plugin/marketplace.json` catalogue. Publish your repository and people add it with owner/repo.",
+        ],
+      },
+    ],
+  },
+
+  "community-claude-plugins": {
+    steps: [
+      "Open Plugins › Discover and scroll to Claude Code marketplaces, or run Plugins: Claude Code Marketplaces from the command palette.",
+      "Type a marketplace the way Claude Code's /plugin marketplace add takes it: owner/repo (for example anthropics/claude-code), owner/repo@branch, a github.com link, an https link to a marketplace.json, or a folder on this computer. Press Add marketplace. Only its catalogue is read; nothing is installed.",
+      "Its plugins join the list with a Claude Code chip. Pick the marketplace in the source menu to see only its plugins.",
+      "Open a plugin. ADCode downloads it from GitHub, or reads it from the folder, and shows its page: its skills, commands, agents, hooks and MCP servers, each with its description, and anything ADCode cannot carry over under From Claude Code.",
+      "Press Install. Skills, commands and agents work at once: type / for its commands, and words after a command fill its $ARGUMENTS.",
+      "If it has hooks or MCP servers, press Review and allow, read each command, and allow only what you trust. Then press Add its servers in Tools to connect its servers and give them any keys.",
+      "Have a plugin on disk? Press Install from a folder… and choose the folder that holds .claude-plugin/plugin.json.",
+      "On the Installed tab, Check for updates reads each marketplace again and offers newer versions.",
+    ],
+    benefits: [
+      "Your team's Claude Code plugins work in ADCode without rewriting a line.",
+      "Hooks and servers never run on install. You approve the exact commands, and any change to them asks again.",
+      "A plugin's agents run on your chosen model, so a plugin cannot send your work, or the bill, somewhere else.",
+      "Removing a marketplace keeps the plugins you installed from it.",
+    ],
+    betterThan:
+      "Elsewhere a plugin's hooks start running as soon as it is installed, and the only way to see what they do is to read its files. ADCode reads the same plugin, shows every hook and server command on one page before any of it runs, and asks for your OK - again whenever an update changes them.",
   },
 
   "privacy-usage-stats": {

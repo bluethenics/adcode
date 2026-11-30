@@ -15,16 +15,22 @@
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import { app, BrowserWindow, ipcMain } from "electron";
+import { app, BrowserWindow, dialog, ipcMain } from "electron";
 import {
   ARTIFACT_LIMITS, PLUGIN_FILE, REMIX_BASE, REMIX_RECORD, STARTER_PLUGINS, applyChanges, artifactFileVerdict, artifactFolderAllowed,
   changeStats, checkSnapshot, compareVersions, decodeArtifactShare, diffSnapshots, findSecrets, gitignoreMatcher,
   isArtifactShareKey, isSafeArtifactPath, notAProjectReason, fillOptions, optionDisplay, optionValues,
   parseArtifactVisibility, parsePluginManifest, parseRemixRecord, remixFolderName, skillMarkdown,
-  type ArtifactFile, type ArtifactSnapshot, type ArtifactVisibility, type PluginAddon, type PluginManifest, type RemixRecord,
+  agentMarkdown, activeParts, approve, claudePluginId, looksLikeClaudePlugin, manifestFromClaudePlugin, needsApproval, revoke, riskFingerprint, stateAfterUpdate,
+  type ArtifactFile, type ArtifactSnapshot, type ArtifactVisibility, type PluginAddon, type PluginHook, type PluginManifest, type RemixRecord,
 } from "@adcode/community";
+import { safeEntryPath } from "@adcode/connect";
+import {
+  addMarketplace, entryProblem, fetchEntryFiles, listMarketplaces, marketplaceEntry, readPluginFolder, refreshMarketplaces, removeMarketplace,
+  type PluginFolderFiles, type SavedMarketplace,
+} from "./pluginMarketplaces.ts";
 import { CHANNELS } from "../shared/api.ts";
-import type { ArtifactPreview, InstalledPluginView, ProjectLinkView, PublishArtifactInput } from "../shared/community.ts";
+import type { ArtifactPreview, InstalledPluginView, MarketplaceView, ProjectLinkView, PublishArtifactInput } from "../shared/community.ts";
 import { SLASH_COMMANDS, setPluginSlashCommands } from "../shared/slashCommands.ts";
 import { backendAccount } from "./backend.ts";
 import { DiskFileStore, FetchHttpTransport, SystemClock } from "./adPorts.ts";
@@ -33,6 +39,7 @@ import { currentSettings, writeSetting } from "./settings.ts";
 import { currentWorkspace } from "./workspace.ts";
 import type { ArtifactRoomSnapshot } from "@adcode/collab";
 import { forgetRoom, rememberRoom, setRoomRequest, type RoomRequest } from "./liveRoom.ts";
+import { recordDebug } from "./debugLog.ts";
 
 const BUILT_IN_SLASH = SLASH_COMMANDS.map((command) => command.id);
 export const communityOrigin = (): string => process.env["ADCODE_COMMUNITY_ORIGIN"] ?? process.env["ADCODE_COLLAB_ORIGIN"] ?? "https://projects.bluethenics.com";
@@ -75,7 +82,11 @@ async function request<T>(path: string, body?: unknown, auth: "optional" | "requ
 
 interface PluginState {
   enabled: boolean;
-  source: "directory" | "local" | "starter";
+  source: "directory" | "local" | "starter" | "marketplace";
+  /** The fingerprint of the hooks and MCP servers the person said yes to, or null. */
+  approved: string | null;
+  /** The Claude Code marketplace it was installed from, for updates. */
+  marketplace: string | null;
   installedAt: number;
   update: string | null;
   /** Setting values this plugin replaced, keyed by setting id. */
@@ -96,18 +107,23 @@ async function readInstalled(): Promise<{ manifest: PluginManifest; state: Plugi
     const folder = join(pluginsRoot(), entry.name);
     try {
       const manifest = parsePluginManifest(await readFile(join(folder, PLUGIN_FILE), "utf8"), BUILT_IN_SLASH);
-      let state: PluginState = { enabled: true, source: "directory", installedAt: 0, update: null, previous: {}, options: {}, pinned: false };
+      let state: PluginState = { enabled: true, source: "directory", approved: null, marketplace: null, installedAt: 0, update: null, previous: {}, options: {}, pinned: false };
       try { state = { ...state, ...JSON.parse(await readFile(join(folder, ".state.json"), "utf8")) as Partial<PluginState> }; } catch { /* A missing state file means on, with nothing to restore. */ }
       found.push({ manifest, state });
-    } catch {
-      // A plugin this version cannot read is left on disk and ignored, never half-applied.
+    } catch (error) {
+      // A plugin this version cannot read is left on disk and ignored, never half-applied - and the debug log says why.
+      recordDebug("warn", "plugins", `${entry.name} could not be read: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
   return found.sort((a, b) => b.state.installedAt - a.state.installedAt);
 }
 
 const view = ({ manifest, state }: { manifest: PluginManifest; state: PluginState }): InstalledPluginView =>
-  ({ manifest, enabled: state.enabled, source: state.source, installedAt: state.installedAt, update: state.pinned ? null : state.update, options: optionValues(manifest.options, state.options), pinned: state.pinned });
+  ({
+    manifest, enabled: state.enabled, source: state.source, installedAt: state.installedAt, update: state.pinned ? null : state.update,
+    options: optionValues(manifest.options, state.options), pinned: state.pinned, marketplace: state.marketplace,
+    approval: riskFingerprint(manifest) === "" ? "none" : needsApproval(manifest, state) ? "waiting" : "approved",
+  });
 
 /**
  * Progress for anything that downloads or writes: an install, a remix, a pull. The window
@@ -141,7 +157,13 @@ async function restoreSettings(manifest: PluginManifest, state: PluginState): Pr
   state.previous = {};
 }
 
-async function writePlugin(manifest: PluginManifest, source: PluginState["source"], pinned = false, key = `install:${manifest.id}`): Promise<void> {
+interface WriteExtras {
+  /** The plugin's original files (a Claude Code plugin's scripts), kept in `source/` for its hooks and servers. */
+  readonly files?: ReadonlyMap<string, Uint8Array>;
+  readonly marketplace?: string | null;
+}
+
+async function writePlugin(manifest: PluginManifest, source: PluginState["source"], pinned = false, key = `install:${manifest.id}`, extras: WriteExtras = {}): Promise<void> {
   const folder = folderFor(manifest.id);
   const existing = (await readInstalled()).find((one) => one.manifest.id === manifest.id);
   if (existing?.state.enabled) await restoreSettings(existing.manifest, existing.state);
@@ -149,15 +171,38 @@ async function writePlugin(manifest: PluginManifest, source: PluginState["source
   await rm(folder, { recursive: true, force: true });
   await mkdir(folder, { recursive: true });
   await writeFile(join(folder, PLUGIN_FILE), JSON.stringify(manifest, null, 2));
-  const total = manifest.contributes.skills.length + 2;
-  progress(key, "install", 1, total);
-  for (const [index, skill] of manifest.contributes.skills.entries()) {
+  const agents = manifest.contributes.agents ?? [];
+  const total = manifest.contributes.skills.length + agents.length + (extras.files === undefined ? 0 : 1) + 2;
+  let step = 1;
+  progress(key, "install", step, total);
+  for (const skill of manifest.contributes.skills) {
     await mkdir(join(folder, "skills", skill.name), { recursive: true });
     await writeFile(join(folder, "skills", skill.name, "SKILL.md"), skillMarkdown(skill, manifest.name));
-    progress(key, "install", index + 2, total);
+    progress(key, "install", ++step, total);
+  }
+  // Agents in the agent-file format, read by the same loader as a team's .claude/agents.
+  if (agents.length > 0) await mkdir(join(folder, "agents"), { recursive: true });
+  for (const agent of agents) {
+    await writeFile(join(folder, "agents", `${agent.name}.md`), agentMarkdown(agent, manifest.name));
+    progress(key, "install", ++step, total);
+  }
+  // Copied, never run: hooks and servers that point at these files wait for the person's OK.
+  if (extras.files !== undefined) {
+    const base = join(folder, "source");
+    for (const [path, bytes] of extras.files) {
+      const target = join(base, ...safeEntryPath(path).split("/"));
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, bytes);
+    }
+    progress(key, "install", ++step, total);
   }
   // Options carry over an update or a version change; values a new version no longer has fall away when read.
-  const state: PluginState = { enabled: true, source, installedAt: existing?.state.installedAt || Date.now(), update: null, previous: existing?.state.previous ?? {}, options: existing?.state.options ?? {}, pinned };
+  // The OK for hooks and servers carries over only when they are exactly the same as before.
+  const kept = stateAfterUpdate(existing === undefined ? null : { enabled: true, approved: existing.state.approved }, manifest);
+  const state: PluginState = {
+    enabled: true, source, approved: kept.approved, marketplace: extras.marketplace ?? existing?.state.marketplace ?? null,
+    installedAt: existing?.state.installedAt || Date.now(), update: null, previous: existing?.state.previous ?? {}, options: existing?.state.options ?? {}, pinned,
+  };
   await applySettings(manifest, state);
   await saveState(manifest.id, state);
   progress(key, "done", total, total);
@@ -199,6 +244,151 @@ export async function setPluginEnabled(id: unknown, enabled: boolean): Promise<I
   return publishInstalled();
 }
 
+/**
+ * Say yes (or take the yes back) to a plugin's hooks and MCP servers. The yes is for the exact
+ * set on screen: its fingerprint is saved, and an update that changes any command asks again.
+ */
+export async function setPluginApproved(id: unknown, approved: boolean): Promise<InstalledPluginView[]> {
+  const found = (await readInstalled()).find((one) => one.manifest.id === pluginId(id));
+  if (found === undefined) throw new Error("That plugin is not installed.");
+  const next = approved ? approve(found.manifest, found.state) : revoke(found.state);
+  if (next.enabled && !found.state.enabled) await applySettings(found.manifest, found.state);
+  await saveState(found.manifest.id, { ...found.state, enabled: next.enabled, approved: next.approved });
+  return publishInstalled();
+}
+
+/** Where `${CLAUDE_PLUGIN_ROOT}` points: the plugin's kept files, or its folder when it has none. */
+async function pluginRootFor(id: string): Promise<string> {
+  const source = join(folderFor(id), "source");
+  return (await stat(source).catch(() => null))?.isDirectory() ? source : folderFor(id);
+}
+const withRoot = (text: string, root: string): string => text.replaceAll("${CLAUDE_PLUGIN_ROOT}", root).replaceAll("${pluginRoot}", root);
+
+/**
+ * The hooks of every plugin that is on and approved, in the shape the hooks file uses, for
+ * the agent rules to run. A plugin that is off, or whose hooks changed since the OK, adds none.
+ */
+export async function pluginHooksInForce(): Promise<{ readonly plugin: string; readonly hooks: readonly PluginHook[] }[]> {
+  // Asked on every tool call; the plugins folder is read again only after a change or a few seconds.
+  if (hooksCache !== null && Date.now() - hooksCache.at < 5_000) return hooksCache.value;
+  const found: { plugin: string; hooks: PluginHook[] }[] = [];
+  for (const one of await readInstalled()) {
+    if (!activeParts(one.manifest, one.state).code || (one.manifest.contributes.hooks ?? []).length === 0) continue;
+    const root = await pluginRootFor(one.manifest.id);
+    found.push({ plugin: one.manifest.name, hooks: (one.manifest.contributes.hooks ?? []).map((hook) => ({ ...hook, command: withRoot(hook.command, root) })) });
+  }
+  hooksCache = { at: Date.now(), value: found };
+  return found;
+}
+let hooksCache: { readonly at: number; readonly value: { plugin: string; hooks: PluginHook[] }[] } | null = null;
+
+/** The `agents` folders of every plugin that is on, for the agent-file loader. */
+export async function pluginAgentFolders(): Promise<{ readonly folder: string; readonly label: string }[]> {
+  return (await readInstalled())
+    .filter((one) => one.state.enabled && (one.manifest.contributes.agents ?? []).length > 0)
+    .map((one) => ({ folder: join(folderFor(one.manifest.id), "agents"), label: `plugin ${one.manifest.name}` }));
+}
+
+/**
+ * An approved plugin's MCP servers as a `.mcp.json`, with its folder filled in, for the Tools
+ * page's import: that is where servers are added, given keys and switched on tool by tool.
+ */
+export async function pluginServersJson(id: unknown): Promise<string> {
+  const found = (await readInstalled()).find((one) => one.manifest.id === pluginId(id));
+  if (found === undefined) throw new Error("That plugin is not installed.");
+  if (!activeParts(found.manifest, found.state).code) throw new Error("Turn the plugin on and allow its servers first.");
+  const root = await pluginRootFor(found.manifest.id);
+  const servers = Object.fromEntries((found.manifest.contributes.mcpServers ?? []).map((server) => [server.name, server.transport === "stdio"
+    ? { command: withRoot(server.command ?? "", root), args: server.args.map((arg) => withRoot(arg, root)), env: Object.fromEntries(Object.entries(server.env).map(([key, value]) => [key, withRoot(value, root)])) }
+    : { type: server.transport, url: server.url }]));
+  if (Object.keys(servers).length === 0) throw new Error("That plugin has no MCP servers.");
+  return JSON.stringify({ mcpServers: servers }, null, 2);
+}
+
+/** A folder's files as a manifest: an ADCode plugin file if it has one, else a Claude Code plugin. */
+function manifestFromFolder(files: PluginFolderFiles, marketplace: string | null, entry: Parameters<typeof manifestFromClaudePlugin>[1]["entry"] = null): { manifest: PluginManifest; claude: boolean } {
+  const own = files.text[PLUGIN_FILE];
+  if (own !== undefined) return { manifest: parsePluginManifest(own, BUILT_IN_SLASH), claude: false };
+  if (!looksLikeClaudePlugin(files.text)) throw new Error(`That folder has neither ${PLUGIN_FILE} nor a Claude Code plugin (.claude-plugin/plugin.json, skills, commands or agents).`);
+  const { manifest } = manifestFromClaudePlugin(files.text, { folderName: files.folderName, marketplace, entry });
+  return { manifest: parsePluginManifest(manifest, BUILT_IN_SLASH), claude: true };
+}
+
+/** Files fetched to show a plugin's page, reused if Install follows soon after. */
+const fetched = new Map<string, { readonly at: number; readonly files: PluginFolderFiles }>();
+const FETCHED_FOR_MS = 10 * 60_000;
+
+async function marketplaceFiles(name: unknown, plugin: unknown): Promise<{ market: SavedMarketplace; entry: Awaited<ReturnType<typeof marketplaceEntry>>["entry"]; files: PluginFolderFiles }> {
+  const { market, entry } = await marketplaceEntry(name, plugin);
+  const problem = entryProblem(market, entry);
+  if (problem !== null) throw new Error(problem);
+  const key = `${market.name}\n${entry.name}`;
+  for (const [cached, value] of fetched) if (Date.now() - value.at > FETCHED_FOR_MS) fetched.delete(cached);
+  const hit = fetched.get(key);
+  if (hit !== undefined) return { market, entry, files: hit.files };
+  const files = await fetchEntryFiles(market, entry);
+  fetched.set(key, { at: Date.now(), files });
+  return { market, entry, files };
+}
+
+/** A marketplace plugin read for its page, without installing anything. */
+export async function previewFromMarketplace(name: unknown, plugin: unknown): Promise<PluginManifest> {
+  const { market, entry, files } = await marketplaceFiles(name, plugin);
+  return manifestFromFolder(files, market.name, entry).manifest;
+}
+
+/** Install a plugin of an added marketplace: fetch its files, read them, keep them, run nothing. */
+export async function installFromMarketplace(name: unknown, plugin: unknown): Promise<InstalledPluginView[]> {
+  const key = `install:${String(name)}:${String(plugin)}`;
+  progress(key, "download");
+  try {
+    const { market, entry, files } = await marketplaceFiles(name, plugin);
+    fetched.delete(`${market.name}\n${entry.name}`);
+    const { manifest, claude } = manifestFromFolder(files, market.name, entry);
+    await writePlugin(manifest, "marketplace", false, key, { marketplace: market.name, ...(claude ? { files: files.bytes } : {}) });
+  } catch (error) {
+    progress(key, "failed");
+    throw error;
+  }
+  return publishInstalled();
+}
+
+/** Install a plugin folder on this computer, ADCode's own format or Claude Code's. */
+export async function installFromFolder(path: string): Promise<InstalledPluginView[]> {
+  const files = await readPluginFolder(path);
+  const { manifest, claude } = manifestFromFolder(files, null);
+  await writePlugin(manifest, "local", false, `install:${manifest.id}`, claude ? { files: files.bytes } : {});
+  return publishInstalled();
+}
+
+/** Newer versions in the marketplaces installed plugins came from, by plugin id. */
+async function marketplaceUpdates(installed: readonly { manifest: PluginManifest; state: PluginState }[]): Promise<Map<string, string>> {
+  const from = installed.filter((one) => one.state.source === "marketplace" && one.state.marketplace !== null);
+  const updates = new Map<string, string>();
+  if (from.length === 0) return updates;
+  const { list } = await refreshMarketplaces([...new Set(from.map((one) => one.state.marketplace!))]);
+  for (const one of from) {
+    const market = list.find((candidate) => candidate.name === one.state.marketplace);
+    const entry = market?.catalogue.plugins.find((candidate) => manifestIdFor(candidate.name) === one.manifest.id);
+    const version = /(\d{1,5})\.(\d{1,5})\.(\d{1,5})/.exec(entry?.version ?? "")?.slice(1).map(Number).join(".");
+    if (version !== undefined && compareVersions(version, one.manifest.version) > 0) updates.set(one.manifest.id, version);
+  }
+  return updates;
+}
+const manifestIdFor = (name: string): string => claudePluginId(name);
+
+/** A saved marketplace for the window: its catalogue, and why any entry cannot be installed. */
+function marketplaceView(market: SavedMarketplace): MarketplaceView {
+  return {
+    name: market.name, input: market.input, owner: market.catalogue.owner, description: market.catalogue.description, refreshedAt: market.refreshedAt,
+    plugins: market.catalogue.plugins.map((entry) => ({
+      id: manifestIdFor(entry.name), name: entry.name, displayName: entry.displayName, description: entry.description, version: entry.version,
+      author: entry.author, category: entry.category, keywords: [...entry.keywords, ...entry.tags], homepage: entry.homepage,
+      license: entry.license, problem: entryProblem(market, entry),
+    })),
+  };
+}
+
 export async function installedPlugins(): Promise<InstalledPluginView[]> {
   return (await readInstalled()).map(view);
 }
@@ -207,6 +397,7 @@ export async function installedPlugins(): Promise<InstalledPluginView[]> {
 export const builtInSlashCommands = (): readonly string[] => BUILT_IN_SLASH;
 
 async function publishInstalled(): Promise<InstalledPluginView[]> {
+  hooksCache = null;
   const installed = await readInstalled();
   setPluginSlashCommands(installed.filter((one) => one.state.enabled).flatMap((one) => {
     const display = optionDisplay(one.manifest.options, optionValues(one.manifest.options, one.state.options));
@@ -545,12 +736,39 @@ export function registerCommunityIpc(): void {
     const versions = Object.fromEntries(installed.filter((one) => one.state.source === "directory").map((one) => [one.manifest.id, one.manifest.version]));
     if (Object.keys(versions).length > 0) {
       const updates = await request<Record<string, string>>("/community/plugins/updates", { installed: versions }).catch(() => null);
-      if (updates !== null) for (const one of installed) {
+      if (updates !== null) for (const one of installed.filter((plugin) => plugin.state.source === "directory")) {
         const update = updates[one.manifest.id] ?? null;
         if (update !== one.state.update) await saveState(one.manifest.id, { ...one.state, update });
       }
     }
+    // Claude Code marketplaces: read each one the installed plugins came from again.
+    const fromMarkets = await marketplaceUpdates(installed).catch(() => null);
+    if (fromMarkets !== null) for (const one of installed.filter((plugin) => plugin.state.source === "marketplace")) {
+      const update = fromMarkets.get(one.manifest.id) ?? null;
+      if (update !== one.state.update) await saveState(one.manifest.id, { ...one.state, update });
+    }
     return publishInstalled();
+  });
+
+  /* ---------- hooks and servers, marketplaces, folders ---------- */
+
+  ipcMain.handle(CHANNELS.communitySetApproved, (_event, id: unknown, approved: unknown) => setPluginApproved(id, approved === true));
+  ipcMain.handle(CHANNELS.communityPluginServers, (_event, id: unknown) => pluginServersJson(id));
+  ipcMain.handle(CHANNELS.communityMarketplaces, async () => (await listMarketplaces()).map(marketplaceView));
+  ipcMain.handle(CHANNELS.communityAddMarketplace, async (_event, input: unknown) => (await addMarketplace(input)).map(marketplaceView));
+  ipcMain.handle(CHANNELS.communityRemoveMarketplace, async (_event, name: unknown) => (await removeMarketplace(name)).map(marketplaceView));
+  ipcMain.handle(CHANNELS.communityRefreshMarketplaces, async () => {
+    const { list, problems } = await refreshMarketplaces();
+    return { marketplaces: list.map(marketplaceView), problems };
+  });
+  ipcMain.handle(CHANNELS.communityPreviewFromMarketplace, (_event, name: unknown, plugin: unknown) => previewFromMarketplace(name, plugin));
+  ipcMain.handle(CHANNELS.communityInstallFromMarketplace, (_event, name: unknown, plugin: unknown) => installFromMarketplace(name, plugin));
+  ipcMain.handle(CHANNELS.communityInstallFromFolder, async (event) => {
+    const owner = BrowserWindow.fromWebContents(event.sender);
+    const options = { title: "Choose a plugin folder", properties: ["openDirectory" as const] };
+    const picked = owner === null ? await dialog.showOpenDialog(options) : await dialog.showOpenDialog(owner, options);
+    if (picked.canceled || picked.filePaths[0] === undefined) return null;
+    return installFromFolder(picked.filePaths[0]);
   });
   ipcMain.handle(CHANNELS.communityPublishPlugin, async (_event, text: unknown, notes: unknown) => {
     if (typeof text !== "string") throw new Error("Write the plugin first.");

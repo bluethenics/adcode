@@ -6729,6 +6729,8 @@ function registerCommands(): void {
   add("community.installed", "Plugins: Installed", () => openPlugins("installed"));
   add("community.apps", "Plugins: Connect Apps (Gmail, Supabase, Cloudflare and More)", () => openPlugins("apps"));
   add("community.addons", "Plugins: Add-ons for the Chat, Sidebar and Status Bar", () => { openPlugins(); pluginsPage.showAddons(); });
+  add("community.marketplaces", "Plugins: Claude Code Marketplaces", () => { openPlugins("discover"); pluginsPage.showMarketplaces(); });
+  add("community.installFolder", "Plugins: Install a Plugin from a Folder", () => { openPlugins("installed"); void pluginsPage.installFolder(); });
   add("community.studio", "Plugins: Build a Plugin", () => openPlugins("studio"));
   // From a Feature library card: the Studio on a copy of that feature. No id: the Studio's picker.
   add("community.remixFeature", "Plugins: Customize a Built-in Feature", (id) => {

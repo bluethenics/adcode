@@ -27,8 +27,15 @@ export interface ArtifactRoomActionView {
 export interface InstalledPluginView {
   readonly manifest: PluginManifest;
   readonly enabled: boolean;
-  /** "directory" from the public directory, "starter" made by ADCode, "local" tried from the Studio. */
-  readonly source: "directory" | "local" | "starter";
+  /**
+   * "directory" from the public directory, "starter" made by ADCode, "local" tried from the
+   * Studio or installed from a folder, "marketplace" from a Claude Code marketplace.
+   */
+  readonly source: "directory" | "local" | "starter" | "marketplace";
+  /** The marketplace it came from, when `source` is "marketplace". */
+  readonly marketplace: string | null;
+  /** "none": nothing that runs code; "waiting": hooks or servers wait for the person's OK; "approved": they said yes to this exact set. */
+  readonly approval: "none" | "waiting" | "approved";
   readonly installedAt: number;
   /** A newer version in the directory, once an update check has seen one (never while kept at a version). */
   readonly update: string | null;
@@ -36,6 +43,34 @@ export interface InstalledPluginView {
   readonly options: Readonly<Record<string, boolean | number | string>>;
   /** Kept at this version on purpose: no updates are offered. */
   readonly pinned: boolean;
+}
+
+/** One plugin a Claude Code marketplace lists. */
+export interface MarketplacePluginView {
+  /** The id it installs as in ADCode. */
+  readonly id: string;
+  readonly name: string;
+  readonly displayName: string;
+  readonly description: string;
+  readonly version: string;
+  readonly author: string;
+  readonly category: string;
+  readonly keywords: readonly string[];
+  readonly homepage: string;
+  readonly license: string;
+  /** Why ADCode cannot install it from here, or null when it can. */
+  readonly problem: string | null;
+}
+
+/** A Claude Code marketplace the person added. */
+export interface MarketplaceView {
+  readonly name: string;
+  /** What the person typed to add it: "owner/repo", a link or a folder. */
+  readonly input: string;
+  readonly owner: string;
+  readonly description: string;
+  readonly refreshedAt: number;
+  readonly plugins: readonly MarketplacePluginView[];
 }
 
 /** Progress of a download or install, for the animated bars. `total` 0: length not known yet. */
@@ -155,6 +190,21 @@ export interface CommunityApi {
   leaveArtifactRoom(id: string): Promise<ArtifactRoomSnapshot>;
   closeArtifactRoom(id: string): Promise<ArtifactRoomSnapshot>;
   setArtifactRoomLive(id: string, invite: string | null): Promise<ArtifactRoomSnapshot>;
+
+  /** Say yes to a plugin's hooks and MCP servers as they are now, or take the yes back. */
+  setApproved(id: string, approved: boolean): Promise<readonly InstalledPluginView[]>;
+  /** An approved plugin's MCP servers as `.mcp.json` text, for the Tools page's import. */
+  pluginServers(id: string): Promise<string>;
+  marketplaces(): Promise<readonly MarketplaceView[]>;
+  /** "owner/repo", a GitHub link, an https marketplace.json link or a folder. */
+  addMarketplace(input: string): Promise<readonly MarketplaceView[]>;
+  removeMarketplace(name: string): Promise<readonly MarketplaceView[]>;
+  refreshMarketplaces(): Promise<{ readonly marketplaces: readonly MarketplaceView[]; readonly problems: readonly string[] }>;
+  installFromMarketplace(marketplace: string, plugin: string): Promise<readonly InstalledPluginView[]>;
+  /** Read a marketplace plugin for its page without installing it. Nothing runs. */
+  previewFromMarketplace(marketplace: string, plugin: string): Promise<PluginManifest>;
+  /** Pick a plugin folder (ADCode's or Claude Code's) and install it; null when the person cancels. */
+  installFromFolder(): Promise<readonly InstalledPluginView[] | null>;
 
   waitlist(join: boolean, price: number | null, note: string): Promise<MonetizationStatus>;
   onPluginsChanged(listener: (installed: readonly InstalledPluginView[]) => void): () => void;

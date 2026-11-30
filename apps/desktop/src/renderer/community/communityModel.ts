@@ -167,7 +167,11 @@ export function installSummary(manifest: PluginManifest): string[] {
   for (const action of actions) lines.push(`Command palette: "${manifest.name}: ${action.title}"`);
   for (const command of slashCommands) lines.push(command.overrides ? `Replaces the instruction behind /${command.id}` : `Chat command /${command.id} - ${command.hint}`);
   for (const skill of skills) lines.push(`Assistant skill "${skill.name}" - ${skill.description}`);
+  for (const agent of manifest.contributes.agents ?? []) lines.push(`Agent "${agent.name}" - ${agent.description}`);
   for (const macro of macros) lines.push(`Macro "${macro.title}" runs: ${macro.commands.join(" → ")}`);
+  const hooks = manifest.contributes.hooks ?? [], servers = manifest.contributes.mcpServers ?? [];
+  if (hooks.length > 0) lines.push(`${hooks.length === 1 ? "A hook" : `${hooks.length} hooks`} (commands on your computer) - off until you review and allow them`);
+  if (servers.length > 0) lines.push(`${servers.length === 1 ? "An MCP server" : `${servers.length} MCP servers`}: ${servers.map((server) => server.name).join(", ")} - off until you review and allow them`);
   if (theme !== null) lines.push(`Recolours ADCode with the "${theme.name}" theme`);
   for (const addon of manifest.contributes.addons) {
     const where = ADDON_SLOTS.find((slot) => slot.id === addon.slot)?.label ?? addon.slot;

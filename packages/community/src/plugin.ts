@@ -83,6 +83,7 @@ export function pluginMaySet(settingId: string): boolean {
 
 export interface PluginSlashCommand {
   readonly id: string;
+  /** One line in the composer's menu. `$ARGUMENTS` in the prompt is replaced with what follows the command. */
   readonly hint: string;
   readonly prompt: string;
   /** "diff" attaches the uncommitted changes, like the built-in /review. */
@@ -97,12 +98,15 @@ export interface PluginAction {
   readonly prompt: string;
   /** What rides along with the prompt. */
   readonly uses: "selection" | "file" | "nothing";
+  /** What it does, for the detail page; empty when the title says it all. */
+  readonly description?: string;
 }
 
 export interface PluginMacro {
   readonly id: string;
   readonly title: string;
   readonly commands: readonly string[];
+  readonly description?: string;
 }
 
 export interface PluginSkill {
@@ -151,6 +155,7 @@ export interface PluginAddon {
   readonly commands: readonly string[];
   /** Whether it may put a prompt in the chat's message box (never send it). */
   readonly prompt: boolean;
+  readonly description?: string;
 }
 
 /**
@@ -167,6 +172,95 @@ export type PluginOption =
 
 export type OptionValues = Readonly<Record<string, boolean | number | string>>;
 
+/**
+ * A task agent the plugin brings: a helper with its own standing instructions, the way Claude
+ * Code keeps subagents. Installed as `agents/<name>.md`; it runs on the chat's own model and
+ * under the same tool rules as every other agent, so it is words, not code.
+ */
+export interface PluginAgent {
+  readonly name: string;
+  readonly description: string;
+  readonly prompt: string;
+  /** Claude Code or ADCode tool names; empty means every tool the chat has. */
+  readonly tools: readonly string[];
+}
+
+/** Hook events ADCode runs, in its own spelling. Claude Code's PascalCase is read too. */
+export const PLUGIN_HOOK_EVENTS = [
+  { id: "preToolUse", claude: "PreToolUse", label: "before a tool runs" },
+  { id: "postToolUse", claude: "PostToolUse", label: "after a tool runs" },
+  { id: "sessionStart", claude: "SessionStart", label: "when a chat starts" },
+  { id: "userPromptSubmit", claude: "UserPromptSubmit", label: "when you send a message" },
+  { id: "stop", claude: "Stop", label: "when the assistant finishes" },
+] as const;
+export type PluginHookEvent = (typeof PLUGIN_HOOK_EVENTS)[number]["id"];
+
+/**
+ * A command that runs on the person's computer at a point in the agent's work. This is code,
+ * so it never runs until the person has seen this exact list and said yes.
+ */
+export interface PluginHook {
+  readonly event: PluginHookEvent;
+  /** Which tools it runs for ("Bash", "Edit|Write"); null for every tool or an event with no tool. */
+  readonly matcher: string | null;
+  readonly command: string;
+  readonly timeout: number | null;
+  readonly description: string;
+}
+
+/**
+ * An MCP server the plugin brings: a program started on this computer (stdio) or a service on
+ * the internet (http, sse). Like hooks it needs the person's OK, and it is handed to the Tools
+ * page, where connectors are connected, given keys and switched on tool by tool.
+ */
+export interface PluginMcpServer {
+  readonly name: string;
+  readonly description: string;
+  readonly transport: "stdio" | "http" | "sse";
+  readonly command: string | null;
+  readonly args: readonly string[];
+  readonly env: Readonly<Record<string, string>>;
+  readonly url: string | null;
+}
+
+export interface PluginAuthor {
+  readonly name: string;
+  readonly email: string | null;
+  readonly url: string | null;
+}
+
+export interface PluginScreenshot {
+  /** https, or a data: image the plugin carries itself. */
+  readonly url: string;
+  readonly caption: string;
+}
+
+/**
+ * What a plugin can do, each a line of "what this plugin will be able to do". Most are derived
+ * from what it contributes; the author's `permissions` only adds the reason. The ones marked
+ * `needsOk` are code that runs on the computer, and stay off until the person says yes.
+ */
+export const PLUGIN_PERMISSIONS = [
+  { id: "run-commands", label: "Run commands on your computer", needsOk: true },
+  { id: "start-programs", label: "Start programs on your computer (local MCP servers)", needsOk: true },
+  { id: "network", label: "Connect the assistant to services on the internet (remote MCP servers)", needsOk: true },
+  { id: "guide-assistant", label: "Give the assistant instructions (skills, agents, commands)", needsOk: false },
+  { id: "run-app-commands", label: "Run ADCode's own commands", needsOk: false },
+  { id: "see-data", label: "See some of ADCode's data in its add-ons", needsOk: false },
+  { id: "change-settings", label: "Change ADCode settings (put back when it is turned off)", needsOk: false },
+  { id: "change-look", label: "Recolour the workbench", needsOk: false },
+] as const;
+export type PluginPermission = (typeof PLUGIN_PERMISSIONS)[number]["id"];
+
+/** Where a plugin started, when it was not written for ADCode. */
+export interface PluginCompatibility {
+  readonly from: "claude-code";
+  /** The marketplace it was listed in, when there was one. */
+  readonly marketplace: string | null;
+  /** What could not be carried over, in plain sentences, for the detail page. */
+  readonly notes: readonly string[];
+}
+
 export interface PluginContributions {
   readonly slashCommands: readonly PluginSlashCommand[];
   readonly actions: readonly PluginAction[];
@@ -175,6 +269,13 @@ export interface PluginContributions {
   readonly theme: PluginTheme | null;
   readonly settings: Readonly<Record<string, boolean | string>>;
   readonly addons: readonly PluginAddon[];
+  /**
+   * The Claude Code-shaped contributions. Optional in the type because a manifest stored by an
+   * older directory or install has none; the parser always fills them.
+   */
+  readonly agents?: readonly PluginAgent[];
+  readonly hooks?: readonly PluginHook[];
+  readonly mcpServers?: readonly PluginMcpServer[];
 }
 
 export interface PluginManifest {
@@ -192,6 +293,25 @@ export interface PluginManifest {
   /** The plugin's own settings, changed by the person on the Installed tab. */
   readonly options: readonly PluginOption[];
   readonly contributes: PluginContributions;
+  /*
+   * What authors tell people about the plugin, for its detail page. Optional in the type for
+   * the same reason as the newer contributions; the parser always fills them.
+   */
+  /** A few paragraphs of Markdown, shown above the README: what it is for and who it helps. */
+  readonly longDescription?: string;
+  readonly author?: PluginAuthor | null;
+  readonly homepage?: string | null;
+  readonly repository?: string | null;
+  /** An SPDX id such as "MIT", or a short licence name. */
+  readonly license?: string | null;
+  /** Search words, freer than tags: up to 12, any short phrase. */
+  readonly keywords?: readonly string[];
+  /** More categories it belongs to, beside `category`. */
+  readonly categories?: readonly PluginCategory[];
+  readonly screenshots?: readonly PluginScreenshot[];
+  /** Why the plugin needs each thing it can do, in the author's words. */
+  readonly permissions?: Readonly<Partial<Record<PluginPermission, string>>>;
+  readonly compatibility?: PluginCompatibility | null;
 }
 
 /** Thrown with every problem at once, so the Studio can list them all rather than one per save. */
@@ -207,6 +327,8 @@ export const PLUGIN_ID = /^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$/;
 const COMMAND_WORD = /^[a-z][a-z0-9-]{0,31}$/;
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const TAG = /^[a-z0-9][a-z0-9-]{0,23}$/;
+const AGENT_NAME = /^[a-z][a-z0-9-]{2,47}$/;
+const SERVER_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$/;
 const SEMVER = /^(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})$/;
 const COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
 /** An app command id as the registry writes them: `ai.explainSelection`, `view.zoomIn`. */
@@ -244,6 +366,8 @@ export function parsePluginManifest(input: string | unknown, builtInSlash: reado
     if (value.length > max) problems.push(`${label} can have at most ${max} entries.`);
     return value.slice(0, max);
   };
+  /** An optional one-line explanation: every contribution can say what it is for. */
+  const about = (value: unknown, label: string): string => (value === undefined || value === null ? "" : text(value, label, 0, 300));
 
   if (root["format"] !== undefined && root["format"] !== PLUGIN_FORMAT) problems.push(`This plugin uses format ${String(root["format"])}; this version of ADCode reads format ${PLUGIN_FORMAT}.`);
   const id = typeof root["id"] === "string" ? root["id"] : "";
@@ -295,7 +419,7 @@ export function parsePluginManifest(input: string | unknown, builtInSlash: reado
     const uses = one["uses"] === undefined ? "selection" : one["uses"];
     if (uses !== "selection" && uses !== "file" && uses !== "nothing") problems.push(`${label}: uses must be "selection", "file" or "nothing".`);
     if (!unique("actions", actionId)) return [];
-    return [{ id: actionId, title: text(one["title"], `${label}'s title`, 3, 60), prompt: text(one["prompt"], `${label}'s prompt`, 10, 4000), uses: uses === "file" || uses === "nothing" ? uses : "selection" }];
+    return [{ id: actionId, title: text(one["title"], `${label}'s title`, 3, 60), prompt: text(one["prompt"], `${label}'s prompt`, 10, 4000), uses: uses === "file" || uses === "nothing" ? uses : "selection", description: about(one["description"], `${label}'s description`) }];
   });
 
   const macros = list(c["macros"], "macros", 10).flatMap((entry, index): PluginMacro[] => {
@@ -312,7 +436,7 @@ export function parsePluginManifest(input: string | unknown, builtInSlash: reado
     });
     if (commands.length === 0) problems.push(`${label} needs at least one command.`);
     if (!unique("macros", macroId)) return [];
-    return [{ id: macroId, title: text(one["title"], `${label}'s title`, 3, 60), commands }];
+    return [{ id: macroId, title: text(one["title"], `${label}'s title`, 3, 60), commands, description: about(one["description"], `${label}'s description`) }];
   });
 
   const skills = list(c["skills"], "skills", 10).flatMap((entry, index): PluginSkill[] => {
@@ -377,10 +501,74 @@ export function parsePluginManifest(input: string | unknown, builtInSlash: reado
     }))];
     if (one["prompt"] !== undefined && typeof one["prompt"] !== "boolean") problems.push(`${label}: prompt must be true or false.`);
     if (!unique("add-ons", addonId)) return [];
-    return [{ id: addonId, title: text(one["title"], `${label}'s title`, 3, 40), slot: slot ?? "chat", html, data, commands, prompt: one["prompt"] === true }];
+    return [{ id: addonId, title: text(one["title"], `${label}'s title`, 3, 40), slot: slot ?? "chat", html, data, commands, prompt: one["prompt"] === true, description: about(one["description"], `${label}'s description`) }];
   });
 
-  const contributions: PluginContributions = { slashCommands, actions, macros, skills, theme, settings, addons };
+  const agents = list(c["agents"], "agents", 10).flatMap((entry, index): PluginAgent[] => {
+    const one = record(entry);
+    const label = `Agent ${index + 1}`;
+    if (one === null) { problems.push(`${label} must be an object.`); return []; }
+    const agentName = typeof one["name"] === "string" ? one["name"] : "";
+    if (!AGENT_NAME.test(agentName)) { problems.push(`${label}: the name must be 3–48 lowercase letters, digits or hyphens, starting with a letter, like "test-writer".`); return []; }
+    const tools = [...new Set(list(one["tools"], `${agentName}'s tools`, 30).flatMap((tool) => {
+      if (typeof tool === "string" && /^[A-Za-z][A-Za-z0-9_*-]{0,47}$/.test(tool)) return [tool];
+      problems.push(`${agentName}: ${JSON.stringify(tool)} is not a tool name.`);
+      return [];
+    }))];
+    if (!unique("agents", agentName)) return [];
+    return [{ name: agentName, description: text(one["description"], `${agentName}'s description`, 10, 300), prompt: text(one["prompt"], `${agentName}'s instructions`, 20, 8000), tools }];
+  });
+
+  const hooks = list(c["hooks"], "hooks", 20).flatMap((entry, index): PluginHook[] => {
+    const one = record(entry);
+    const label = `Hook ${index + 1}`;
+    if (one === null) { problems.push(`${label} must be an object.`); return []; }
+    const event = PLUGIN_HOOK_EVENTS.find((candidate) => candidate.id === one["event"] || candidate.claude === one["event"])?.id;
+    if (event === undefined) { problems.push(`${label}: event must be one of ${PLUGIN_HOOK_EVENTS.map((candidate) => candidate.id).join(", ")}.`); return []; }
+    const toolEvent = event === "preToolUse" || event === "postToolUse";
+    const matcherRaw = one["matcher"];
+    let matcher: string | null = null;
+    if (matcherRaw !== undefined && matcherRaw !== null && matcherRaw !== "" && matcherRaw !== "*") {
+      if (!toolEvent) problems.push(`${label}: only preToolUse and postToolUse hooks take a matcher.`);
+      else if (typeof matcherRaw !== "string" || matcherRaw.length > 200 || /[\r\n]/.test(matcherRaw)) problems.push(`${label}: the matcher must be a tool name or pattern like "Bash" or "Edit|Write".`);
+      else matcher = matcherRaw.trim();
+    }
+    const command = typeof one["command"] === "string" && one["command"].trim().length > 0 && one["command"].length <= 2000 ? one["command"].trim() : (problems.push(`${label}: command must be 1–2000 characters.`), "");
+    const timeout = one["timeout"] === undefined || one["timeout"] === null ? null
+      : typeof one["timeout"] === "number" && one["timeout"] > 0 && one["timeout"] <= 600 ? Math.round(one["timeout"]) : (problems.push(`${label}: timeout must be 1–600 seconds.`), null);
+    return [{ event, matcher, command, timeout, description: about(one["description"], `${label}'s description`) }];
+  });
+
+  const mcpServers = list(c["mcpServers"], "mcpServers", 8).flatMap((entry, index): PluginMcpServer[] => {
+    const one = record(entry);
+    const label = `MCP server ${index + 1}`;
+    if (one === null) { problems.push(`${label} must be an object.`); return []; }
+    const serverName = typeof one["name"] === "string" ? one["name"] : "";
+    if (!SERVER_NAME.test(serverName)) { problems.push(`${label}: the name must be 1–48 letters, digits, hyphens or underscores.`); return []; }
+    const url = typeof one["url"] === "string" ? one["url"] : null;
+    const transport = one["transport"] === "http" || one["transport"] === "sse" || one["transport"] === "stdio" ? one["transport"] : url !== null ? "http" : "stdio";
+    const strings = (value: unknown, what: string, max: number): string[] => list(value, `${serverName}'s ${what}`, max).flatMap((item) => {
+      if (typeof item === "string" && item.length <= 1000) return [item];
+      problems.push(`${serverName}: each of its ${what} must be text.`);
+      return [];
+    });
+    const env: Record<string, string> = {};
+    const envRaw = one["env"] === undefined ? {} : record(one["env"]);
+    if (envRaw === null) problems.push(`${serverName}: env must be an object of names and values.`);
+    else for (const [key, value] of Object.entries(envRaw).slice(0, 30)) {
+      if (!/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(key) || typeof value !== "string" || value.length > 1000) { problems.push(`${serverName}: env ${key} must be a NAME and a text value.`); continue; }
+      env[key] = value;
+    }
+    if (!unique("MCP servers", serverName)) return [];
+    if (transport === "stdio") {
+      const command = typeof one["command"] === "string" && one["command"].trim().length > 0 && one["command"].length <= 500 ? one["command"].trim() : (problems.push(`${serverName}: a local server needs the command that starts it.`), null);
+      return [{ name: serverName, description: about(one["description"], `${serverName}'s description`), transport, command, args: strings(one["args"], "args", 40), env, url: null }];
+    }
+    if (url === null || !/^https:\/\/[^\s]+$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/[^\s]*)?$/.test(url) || url.length > 2048) problems.push(`${serverName}: a remote server needs an https url.`);
+    return [{ name: serverName, description: about(one["description"], `${serverName}'s description`), transport, command: null, args: [], env, url }];
+  });
+
+  const contributions: PluginContributions = { slashCommands, actions, macros, skills, theme, settings, addons, agents, hooks, mcpServers };
 
   const optionIds = new Set<string>();
   const options = list(root["options"], "options", 12).flatMap((entry, index): PluginOption[] => {
@@ -424,9 +612,76 @@ export function parsePluginManifest(input: string | unknown, builtInSlash: reado
         return [];
     }
   });
-  if (problems.length === 0 && contributionCount(contributions) === 0) problems.push("A plugin must contribute something: an add-on, a slash command, an action, a macro, a skill, a theme or a settings preset.");
+  /* ---------- what the author says about it ---------- */
+
+  const longDescription = root["longDescription"] === undefined ? "" : text(root["longDescription"], "The long description", 0, 4000);
+  const link = (value: unknown, label: string): string | null => {
+    if (value === undefined || value === null || value === "") return null;
+    const raw = record(value)?.["url"] ?? value;
+    if (typeof raw === "string" && raw.length <= 2048 && /^https:\/\/[^\s<>"]+$/.test(raw)) return raw;
+    problems.push(`${label} must be an https:// address.`);
+    return null;
+  };
+  let author: PluginAuthor | null = null;
+  if (root["author"] !== undefined && root["author"] !== null) {
+    const one = typeof root["author"] === "string" ? { name: root["author"] } : record(root["author"]);
+    if (one === null || typeof one["name"] !== "string") problems.push("author must be a name, or an object with a name and optionally an email and url.");
+    else {
+      // null is what a parsed manifest saves for "no email", and every install reads its own file back.
+      const email = typeof one["email"] === "string" && /^[^\s@]{1,64}@[^\s@]{1,190}$/.test(one["email"]) ? one["email"] : one["email"] === undefined || one["email"] === null ? null : (problems.push("The author's email does not look like an email address."), null);
+      author = { name: text(one["name"], "The author's name", 1, 100), email, url: link(one["url"], "The author's url") };
+    }
+  }
+  const homepage = link(root["homepage"], "homepage");
+  const repository = link(root["repository"], "repository");
+  const license = root["license"] === undefined || root["license"] === null ? null : text(root["license"], "The licence", 1, 64) || null;
+  const keywords = [...new Set(list(root["keywords"], "keywords", 12).flatMap((word) => {
+    if (typeof word === "string" && word.trim().length > 0 && word.length <= 40) return [word.trim().toLowerCase()];
+    problems.push(`The keyword ${JSON.stringify(word)} must be 1–40 characters.`);
+    return [];
+  }))];
+  const categories = [...new Set(list(root["categories"], "categories", 4).flatMap((one) => {
+    if (PLUGIN_CATEGORIES.some((candidate) => candidate.id === one)) return [one as PluginCategory];
+    problems.push(`${JSON.stringify(one)} is not a category. Use: ${PLUGIN_CATEGORIES.map((candidate) => candidate.id).join(", ")}.`);
+    return [];
+  }))].filter((one) => one !== category);
+  const screenshots = list(root["screenshots"], "screenshots", 6).flatMap((entry, index): PluginScreenshot[] => {
+    const one = typeof entry === "string" ? { url: entry } : record(entry);
+    const url = one?.["url"];
+    const safe = typeof url === "string" && (/^https:\/\/[^\s<>"]+$/.test(url) && url.length <= 2048 || /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(url) && url.length <= 400_000);
+    if (!safe) { problems.push(`Screenshot ${index + 1} must be an https:// image address or a data:image PNG, JPEG, WebP or GIF.`); return []; }
+    return [{ url, caption: one?.["caption"] === undefined ? "" : text(one["caption"], `Screenshot ${index + 1}'s caption`, 0, 160) }];
+  });
+
+  const used = new Set(pluginPermissionsUsed(contributions));
+  const permissions: Partial<Record<PluginPermission, string>> = {};
+  const reasons = root["permissions"] === undefined ? {} : Array.isArray(root["permissions"])
+    ? Object.fromEntries((root["permissions"] as unknown[]).map((one) => [String(one), ""]))
+    : record(root["permissions"]);
+  if (reasons === null) problems.push("permissions must map each permission to the reason the plugin needs it.");
+  else for (const [key, reason] of Object.entries(reasons)) {
+    if (!PLUGIN_PERMISSIONS.some((candidate) => candidate.id === key)) { problems.push(`${key} is not a permission. Use: ${PLUGIN_PERMISSIONS.map((candidate) => candidate.id).join(", ")}.`); continue; }
+    if (!used.has(key as PluginPermission)) { problems.push(`permissions.${key} explains something this plugin does not do. Remove it, or add what needs it.`); continue; }
+    if (typeof reason !== "string" || reason.length > 300) { problems.push(`permissions.${key} must be a reason of at most 300 characters.`); continue; }
+    if (reason.trim() !== "") permissions[key as PluginPermission] = reason.trim();
+  }
+
+  let compatibility: PluginCompatibility | null = null;
+  const compat = record(root["compatibility"]);
+  if (compat !== null && compat["from"] === "claude-code") {
+    compatibility = {
+      from: "claude-code",
+      marketplace: typeof compat["marketplace"] === "string" ? compat["marketplace"].slice(0, 100) : null,
+      notes: Array.isArray(compat["notes"]) ? compat["notes"].filter((note): note is string => typeof note === "string").slice(0, 20).map((note) => note.slice(0, 300)) : [],
+    };
+  }
+
+  if (problems.length === 0 && contributionCount(contributions) === 0) problems.push("A plugin must contribute something: an add-on, a slash command, an action, a macro, a skill, an agent, a hook, an MCP server, a theme or a settings preset.");
   if (problems.length > 0) throw new PluginManifestError(problems);
-  return { format: PLUGIN_FORMAT, id, name, version, description, icon, category, tags, readme, remixOf, options, contributes: contributions };
+  return {
+    format: PLUGIN_FORMAT, id, name, version, description, icon, category, tags, readme, remixOf, options, contributes: contributions,
+    longDescription, author, homepage, repository, license, keywords, categories, screenshots, permissions, compatibility,
+  };
 }
 
 /** The non-throwing form, for live validation as somebody types in the Studio. */
@@ -442,7 +697,8 @@ export function checkPluginManifest(input: string | unknown, builtInSlash: reado
 
 export function contributionCount(contributes: PluginContributions): number {
   return contributes.slashCommands.length + contributes.actions.length + contributes.macros.length +
-    contributes.skills.length + (contributes.theme === null ? 0 : 1) + Object.keys(contributes.settings).length + contributes.addons.length;
+    contributes.skills.length + (contributes.theme === null ? 0 : 1) + Object.keys(contributes.settings).length + contributes.addons.length +
+    (contributes.agents?.length ?? 0) + (contributes.hooks?.length ?? 0) + (contributes.mcpServers?.length ?? 0);
 }
 
 /** "3 slash commands · 1 skill · theme", for a card, in the order a reader cares about. */
@@ -452,11 +708,30 @@ export function describeContributions(contributes: PluginContributions): string 
   add(contributes.actions.length, "AI action", "AI actions");
   add(contributes.slashCommands.length, "slash command", "slash commands");
   add(contributes.skills.length, "skill", "skills");
+  add(contributes.agents?.length ?? 0, "agent", "agents");
   add(contributes.addons.length, "add-on", "add-ons");
   add(contributes.macros.length, "macro", "macros");
+  add(contributes.hooks?.length ?? 0, "hook", "hooks");
+  add(contributes.mcpServers?.length ?? 0, "MCP server", "MCP servers");
   if (contributes.theme !== null) parts.push("theme");
   add(Object.keys(contributes.settings).length, "setting", "settings");
   return parts.join(" · ");
+}
+
+/** The permissions a set of contributions actually uses, in the table's order. */
+export function pluginPermissionsUsed(contributes: PluginContributions): PluginPermission[] {
+  const servers = contributes.mcpServers ?? [];
+  const uses: Record<PluginPermission, boolean> = {
+    "run-commands": (contributes.hooks?.length ?? 0) > 0,
+    "start-programs": servers.some((server) => server.transport === "stdio"),
+    "network": servers.some((server) => server.transport !== "stdio"),
+    "guide-assistant": contributes.skills.length + contributes.slashCommands.length + contributes.actions.length + (contributes.agents?.length ?? 0) > 0,
+    "run-app-commands": contributes.macros.length > 0 || contributes.addons.some((addon) => addon.commands.length > 0),
+    "see-data": contributes.addons.some((addon) => addon.data.length > 0),
+    "change-settings": Object.keys(contributes.settings).length > 0,
+    "change-look": contributes.theme !== null,
+  };
+  return PLUGIN_PERMISSIONS.filter((one) => uses[one.id]).map((one) => one.id);
 }
 
 /** Semver comparison for x.y.z, which is all the format allows. */
@@ -594,12 +869,22 @@ export function draftFromPlugin(source: PluginManifest, newName: string): Record
 
 /** Pretty JSON with the fields a person edits most at the top. */
 export function formatManifest(manifest: Record<string, unknown> | PluginManifest): string {
-  const order = ["format", "id", "name", "version", "description", "icon", "category", "tags", "remixOf", "options", "contributes", "readme"];
+  const order = ["format", "id", "name", "version", "description", "icon", "category", "categories", "tags", "keywords", "author", "homepage", "repository", "license", "remixOf", "permissions", "options", "contributes", "screenshots", "longDescription", "readme", "compatibility"];
   const source = manifest as Record<string, unknown>;
   const sorted: Record<string, unknown> = {};
   for (const key of order) if (source[key] !== undefined) sorted[key] = source[key];
   for (const [key, value] of Object.entries(source)) if (!(key in sorted)) sorted[key] = value;
   return `${JSON.stringify(sorted, null, 2)}\n`;
+}
+
+/**
+ * The agent file a plugin agent installs as, in the format `.claude/agents/*.md` uses, so the
+ * same reader that loads a team's agents loads it. It never names a model: a plugin's agent
+ * runs on the chat's own, like a project's.
+ */
+export function agentMarkdown(agent: PluginAgent, pluginName: string): string {
+  const tools = agent.tools.length > 0 ? `tools: ${agent.tools.join(", ")}\n` : "";
+  return `---\nname: ${agent.name}\ndescription: ${JSON.stringify(agent.description)}\n${tools}---\n\n<!-- Installed by the ADCode plugin "${pluginName.replace(/--/g, "-")}". Uninstall the plugin to remove it. -->\n\n${agent.prompt}\n`;
 }
 
 /** The SKILL.md a plugin skill installs as, frontmatter quoted so a colon cannot break it. */

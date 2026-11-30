@@ -10,6 +10,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { AGENT_FOLDERS, readAgentFiles, type AgentFile, type AgentFileScope } from "@adcode/ai";
 import { recordDebug } from "./debugLog.ts";
+import { pluginAgentFolders } from "./community.ts";
 
 const MAX_FILES = 40;
 const MAX_FILE_BYTES = 64_000;
@@ -49,6 +50,9 @@ export async function refreshFileAgents(root: string | null): Promise<readonly A
     // The project's first: it knows its own work best. Then the person's, for every project.
     ...(root === null || sameAsHome ? [] : (await Promise.all(AGENT_FOLDERS.map((folder) => folderFiles(join(root, folder), folder, "project")))).flat()),
     ...(await Promise.all(AGENT_FOLDERS.map((folder) => folderFiles(join(home, folder), `~/${folder}`, "user")))).flat(),
+    // Agents installed plugins bring, while each plugin is on. Read as a project's are: a
+    // plugin someone else wrote never picks the model, so it cannot send work elsewhere.
+    ...(await Promise.all((await pluginAgentFolders().catch(() => [])).map(({ folder, label }) => folderFiles(folder, label, "project")))).flat(),
   ];
   const { agents, problems } = readAgentFiles(files);
   for (const problem of problems) {

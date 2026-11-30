@@ -117,6 +117,13 @@ function bodyFromSeed(seed: (typeof DOC_SEED)[number]): string {
   steps.forEach((step, index) => parts.push(`${index + 1}. ${step}`));
   parts.push("");
 
+  for (const extra of guide?.sections ?? []) {
+    parts.push(`## ${extra.title}`, "");
+    if (extra.intro !== undefined) parts.push(extra.intro, "");
+    for (const item of extra.items) parts.push(`- ${item}`);
+    parts.push("");
+  }
+
   const comparison = guide?.betterThan ?? SECTION_COMPARISONS[seed.section];
   if (comparison !== undefined) {
     parts.push("## Why this beats the usual way", "", comparison, "");

@@ -111,6 +111,11 @@ export function expandSlashCommand(text: string, commands: readonly SlashCommand
   const parsed = parseSlashCommand(text, commands);
   if (parsed === null || parsed.command.prompt === undefined) return text;
   const prompt = parsed.command.prompt;
+  // Claude Code's commands say where the words go: `$ARGUMENTS`, or `$1`, `$2` for single words.
+  if (/\$ARGUMENTS\b|\$[1-9]\b/.test(prompt)) {
+    const words = parsed.rest.split(/\s+/).filter(Boolean);
+    return prompt.replace(/\$ARGUMENTS\b/g, parsed.rest).replace(/\$([1-9])\b/g, (_whole, index: string) => words[Number(index) - 1] ?? "").trim();
+  }
   if (parsed.rest.length > 0) return `${prompt}${/\s$/.test(prompt) ? "" : "\n\n"}${parsed.rest}`;
   const closed = prompt.replace(/\s*(?:Pay most attention to)?:\s*$/, "").trimEnd();
   return /[.!?]$/.test(closed) ? closed : `${closed}.`;

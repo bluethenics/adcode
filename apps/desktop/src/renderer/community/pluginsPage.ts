@@ -1,19 +1,26 @@
 /**
- * The Plugins page: plugins made by ADCode, the public directory, what you installed, the
- * Studio, and your own plugins.
+ * The Plugins page: plugins made by ADCode, the public directory, Claude Code marketplaces,
+ * what you installed, the Studio, and your own plugins.
  *
- * - Discover - three doors (build one, customize a built-in feature, browse add-ons), the
- *   plugins ADCode ships, then the community directory by category.
+ * - Discover - one list across every source (ADCode's, the community directory, each Claude
+ *   Code marketplace added, folders installed from this computer), with search, categories,
+ *   a source picker and installed-or-available. Every plugin opens its own page: what its
+ *   author says, what it will be able to do, every skill, command, agent, hook and server it
+ *   brings with its own description, and install / on / off / allow / update / uninstall.
  * - Installed - on/off, updates, uninstall. Turning one off puts back what it changed.
+ *   Hooks and MCP servers never run on install: they wait for the person's OK on the page.
  * - Studio - write a plugin from a template, from any built-in feature, or by asking the
  *   assistant. Try it here, then publish. Selling plugins is coming soon; the waitlist is open.
  * - Your plugins - your level and badges, what you published, and what happened to it.
  */
 import {
-  PLUGIN_CATEGORIES, blankManifest, checkPluginManifest, compactCount, describeContributions, draftFromPlugin, formatManifest,
-  nextVersion, timeAgo, type CommunityMe, type ListingSort, type PluginListing, type PluginManifest, type RemixableFeature,
+  PLUGIN_CATEGORIES, approvalLines, blankManifest, browseEntries, browseSources, checkPluginManifest, compactCount, describeContributions,
+  draftFromPlugin, filterEntries, formatManifest, nextVersion, pluginAbilities, riskFingerprint, timeAgo,
+  type BrowseEntry, type BrowseShow, type CommunityMe, type InstalledEntry, type ListingSort, type PluginListing, type PluginManifest,
+  type PluginOffer, type PluginSourceRef, type PluginVerb, type RemixableFeature,
 } from "@adcode/community";
-import type { InstalledPluginView, PluginDetail } from "../../shared/community.ts";
+import type { InstalledPluginView, MarketplacePluginView, MarketplaceView, PluginDetail } from "../../shared/community.ts";
+import { pluginDetailView } from "./pluginDetailView.ts";
 import { askThemed } from "../dialogs/confirmDialog.ts";
 import { communityMe } from "./communityMe.ts";
 import { button, el, field } from "../dialogs/formDialog.ts";
@@ -50,6 +57,10 @@ export interface PluginsPage {
   /** Discover, filtered to add-ons. */
   showAddons(): void;
   focusRemixPicker(): void;
+  /** Discover, scrolled to the Claude Code marketplaces with the box to add one focused. */
+  showMarketplaces(): void;
+  /** Pick a plugin folder (ADCode's or Claude Code's) and install it. */
+  installFolder(): Promise<void>;
   showMonetize(): void;
   poll(): Promise<void>;
 }
@@ -68,11 +79,24 @@ export function createPluginsPage(deps: PluginsPageDeps): PluginsPage {
   let me: CommunityMe | null = null;
   let sort: ListingSort = "trending";
   let category: string | null = null;
+  let marketplaces: readonly MarketplaceView[] = [];
+  let listings: readonly PluginListing[] | null = null;
+  let show: BrowseShow = "all";
+  let sourceFilter: string | null = null;
+  /** The plugin page open in a tab, by its browse key, or null for the tab's own content. */
+  let detail: { readonly key: string; readonly tab: PluginsTab } | null = null;
+
+  /** A tab draws its plugin page while one is open there, and its own content otherwise. */
+  const renderTab = (tab: PluginsTab): Promise<void> | void => {
+    if (detail !== null && detail.tab === tab) return renderDetail();
+    detail = null;
+    return tab === "discover" ? renderDiscover() : tab === "apps" ? renderApps() : tab === "installed" ? renderInstalled() : tab === "studio" ? renderStudio() : renderMine();
+  };
 
   const shell = createHubShell<PluginsTab>({
     name: "plugins",
     title: "Plugins",
-    summary: "Add AI actions, chat commands, skills, themes and add-ons to ADCode",
+    summary: "Add skills, chat commands, agents, hooks, MCP servers, themes and add-ons - ADCode's own, the community's, or Claude Code's",
     searchLabel: "Search plugins",
     tabs: [
       { id: "discover", label: "Discover" },
@@ -81,7 +105,7 @@ export function createPluginsPage(deps: PluginsPageDeps): PluginsPage {
       { id: "studio", label: "Studio" },
       { id: "mine", label: "Your plugins" },
     ],
-    render: (tab) => (tab === "discover" ? renderDiscover() : tab === "apps" ? renderApps() : tab === "installed" ? renderInstalled() : tab === "studio" ? renderStudio() : renderMine()),
+    render: (tab) => renderTab(tab),
   });
   const { say, attempt } = shell;
   const apps = createComposioAppsView({ query: () => shell.search.value, askAssistant: deps.askAssistant, say, openTools: deps.openTools });
@@ -95,61 +119,164 @@ export function createPluginsPage(deps: PluginsPageDeps): PluginsPage {
     shell.setBadge("installed", installed.filter((one) => one.update !== null).length);
   }
 
-  /* ---------- cards ---------- */
+  /* ---------- sources, offers and cards ---------- */
 
-  function installControl(id: string, name: string, starter: boolean): HTMLElement {
-    const mine = installed.find((one) => one.manifest.id === id);
-    if (mine !== undefined) return installedMark(mine.update !== null ? "Update available" : mine.enabled ? "Installed" : "Installed, off", false);
-    const control = button("Install", "ad-btn ad-btn-primary community-install", () => void install(id, name, starter, control));
+  const ADCODE_SOURCE: PluginSourceRef = { kind: "adcode", id: "adcode", label: "Made by ADCode" };
+  const COMMUNITY_SOURCE: PluginSourceRef = { kind: "community", id: "community", label: "Community directory" };
+  const LOCAL_SOURCE: PluginSourceRef = { kind: "local", id: "local", label: "On this computer" };
+  const marketSource = (name: string): PluginSourceRef => ({ kind: "marketplace", id: name, label: `${name} marketplace` });
+  /** The same key `browseEntries` gives a plugin from this source. */
+  const entryKey = (source: PluginSourceRef, id: string): string => `${source.kind}:${source.kind === "marketplace" ? `${source.id}:` : ""}${id}`;
+
+  function sourceOf(view: InstalledPluginView): PluginSourceRef {
+    if (view.source === "starter") return ADCODE_SOURCE;
+    if (view.source === "directory") return COMMUNITY_SOURCE;
+    if (view.source === "marketplace" && view.marketplace !== null) return marketSource(view.marketplace);
+    return LOCAL_SOURCE;
+  }
+
+  /** Installed plugins in the install model's terms. The approved fingerprint is the manifest's own when the main process says it is approved. */
+  const installedEntries = (): InstalledEntry[] => installed.map((view) => ({
+    manifest: view.manifest,
+    state: { enabled: view.enabled, approved: view.approval === "approved" ? riskFingerprint(view.manifest) : null },
+    pinned: view.pinned,
+    source: sourceOf(view),
+  }));
+
+  const starterOffer = (manifest: PluginManifest): PluginOffer => ({
+    id: manifest.id, name: manifest.name, description: manifest.description, by: manifest.author?.name ?? "ADCode", version: manifest.version,
+    categories: [manifest.category, ...(manifest.categories ?? [])], keywords: [...manifest.tags, ...(manifest.keywords ?? [])],
+    contributes: describeContributions(manifest.contributes), source: ADCODE_SOURCE, installable: true,
+  });
+
+  const listingOffer = (listing: PluginListing): PluginOffer => ({
+    id: listing.id, name: listing.name, description: listing.description, by: listing.ownerName, version: listing.version,
+    categories: [listing.category], keywords: listing.tags, contributes: listing.contributes, source: COMMUNITY_SOURCE, installable: true,
+    installs: listing.installs, stars: listing.stars, featured: listing.featured,
+  });
+
+  /** A marketplace's own category words, as the nearest ADCode category. */
+  const marketCategory = (word: string): string => {
+    const lower = word.toLowerCase();
+    return PLUGIN_CATEGORIES.find((one) => one.id === lower || one.label.toLowerCase() === lower)?.id
+      ?? (/learn|educat/.test(lower) ? "learning" : /theme|design|style/.test(lower) ? "themes" : /skill/.test(lower) ? "skills" : "workflow");
+  };
+
+  const marketOffers = (market: MarketplaceView): PluginOffer[] => market.plugins.map((plugin) => ({
+    id: plugin.id, name: plugin.displayName || plugin.name, description: plugin.description || "No description given.", by: plugin.author || market.owner,
+    version: /(\d{1,5})\.(\d{1,5})\.(\d{1,5})/.exec(plugin.version)?.slice(1).map(Number).join(".") ?? null,
+    categories: [marketCategory(plugin.category)], keywords: plugin.keywords, contributes: "", source: marketSource(market.name),
+    installable: plugin.problem === null,
+  }));
+
+  const marketPlugin = (entry: BrowseEntry): MarketplacePluginView | null =>
+    entry.source.kind !== "marketplace" ? null : marketplaces.find((one) => one.name === entry.source.id)?.plugins.find((plugin) => plugin.id === (entry.offer?.id ?? entry.installed?.manifest.id)) ?? null;
+
+  function currentEntries(): BrowseEntry[] {
+    return browseEntries([
+      ...starters.map(starterOffer),
+      ...(listings ?? []).map(listingOffer),
+      ...marketplaces.flatMap(marketOffers),
+    ], installedEntries());
+  }
+
+  const entryFor = (key: string): BrowseEntry | null => currentEntries().find((entry) => entry.key === key) ?? null;
+  const viewFor = (entry: BrowseEntry): InstalledPluginView | null => (entry.installed === null ? null : installed.find((one) => one.manifest.id === entry.installed!.manifest.id) ?? null);
+
+  function entryCard(entry: BrowseEntry): HTMLElement {
+    const card = el("article", "community-card community-plugin-card");
+    card.dataset["source"] = entry.source.kind;
+    const top = el("div", "community-card-top");
+    const names = el("div", "community-card-names");
+    const by = entry.offer?.by ?? entry.installed?.manifest.author?.name ?? "";
+    names.append(button(entry.name, "community-card-title", () => openDetail(entry.key)), el("span", "community-card-by", `${by ? `by ${by} · ` : ""}${entry.source.label}`));
+    top.append(monogram(entry.name), names);
+    if (entry.offer?.featured) top.append(chip("Featured", "community-chip community-chip-featured"));
+    else if (entry.installed?.manifest.compatibility?.from === "claude-code" || entry.source.kind === "marketplace") top.append(chip("Claude Code"));
+    card.append(top, el("p", "community-card-text", entry.description));
+    if (entry.offer?.installs !== undefined) {
+      const meta = el("div", "community-card-meta");
+      meta.append(stat(entry.offer.installs === 1 ? "install" : "installs", compactCount(entry.offer.installs)), stat(entry.offer.stars === 1 ? "star" : "stars", compactCount(entry.offer.stars ?? 0)));
+      card.append(meta);
+    }
+    const foot = el("div", "community-card-foot");
+    const contributes = entry.installed !== null ? describeContributions(entry.installed.manifest.contributes) : entry.offer?.contributes ?? "";
+    foot.append(el("span", "community-card-contributes", contributes || "Open it to see what it adds"), entryControl(entry));
+    card.append(foot);
+    return card;
+  }
+
+  function entryControl(entry: BrowseEntry): HTMLElement {
+    if (entry.installed !== null) return installedMark(entry.status.label, false);
+    if (!entry.status.verbs.includes("install")) return button("Details", "ad-btn", () => openDetail(entry.key));
+    const control = button("Install", "ad-btn ad-btn-primary community-install", () => void installEntry(entry, control));
     return control;
   }
 
-  function pluginCard(plugin: PluginListing): HTMLElement {
-    const card = el("article", "community-card community-plugin-card");
-    const top = el("div", "community-card-top");
-    const names = el("div", "community-card-names");
-    names.append(button(plugin.name, "community-card-title", () => void openPlugin(plugin.id)), el("span", "community-card-by", `by ${plugin.ownerName}`));
-    top.append(monogram(plugin.name), names);
-    if (plugin.featured) top.append(chip("Featured", "community-chip community-chip-featured"));
-    const meta = el("div", "community-card-meta");
-    meta.append(stat(plugin.installs === 1 ? "install" : "installs", compactCount(plugin.installs)), stat(plugin.stars === 1 ? "star" : "stars", compactCount(plugin.stars)));
-    if (plugin.installsWeek > 0) meta.append(el("span", "community-rising", `+${compactCount(plugin.installsWeek)} this week`));
-    const foot = el("div", "community-card-foot");
-    foot.append(el("span", "community-card-contributes", plugin.contributes), installControl(plugin.id, plugin.name, false));
-    card.append(top, el("p", "community-card-text", plugin.description), meta, foot);
-    return card;
+  async function installEntry(entry: BrowseEntry, from?: HTMLButtonElement): Promise<boolean> {
+    const id = entry.offer?.id ?? entry.installed?.manifest.id ?? "";
+    if (entry.source.kind === "adcode") return install(id, entry.name, true, from);
+    if (entry.source.kind === "community") return install(id, entry.name, false, from);
+    if (entry.source.kind === "marketplace") return installFromMarket(entry, from);
+    say("A plugin from a folder updates when you install the folder again: Install from a folder…");
+    return false;
   }
 
-  function starterCard(manifest: PluginManifest): HTMLElement {
-    const card = el("article", "community-card community-plugin-card");
-    const top = el("div", "community-card-top");
-    const names = el("div", "community-card-names");
-    names.append(button(manifest.name, "community-card-title", () => openStarter(manifest)), el("span", "community-card-by", "by ADCode"));
-    top.append(monogram(manifest.name), names);
-    const slots = manifest.contributes.addons.map((addon) => addon.slot === "statusbar" ? "status bar" : addon.slot);
-    if (slots.length > 0) top.append(chip(`In the ${[...new Set(slots)].join(", ")}`));
-    const foot = el("div", "community-card-foot");
-    foot.append(el("span", "community-card-contributes", describeContributions(manifest.contributes)), installControl(manifest.id, manifest.name, true));
-    card.append(top, el("p", "community-card-text", manifest.description), foot);
-    return card;
+  async function installFromMarket(entry: BrowseEntry, from?: HTMLButtonElement): Promise<boolean> {
+    const plugin = marketPlugin(entry);
+    if (plugin === null) { say("That marketplace no longer lists this plugin. Refresh it from Marketplaces", "error"); return false; }
+    const updating = entry.installed !== null;
+    const ok = await askThemed({
+      title: `${updating ? "Update" : "Install"} ${entry.name}?`,
+      body: `ADCode downloads it from the ${entry.source.id} marketplace and reads it as an ADCode plugin.\n\nNothing runs when it is installed. Its skills, commands and agents work once it is on; hooks and MCP servers stay off until you review and allow them.${updating ? "\n\nIf an update changes any hook or server, ADCode asks you again." : ""}`,
+      confirmLabel: updating ? "Update" : "Install",
+    });
+    if (!ok) return false;
+    const bar = progressBar("Downloading");
+    if (from !== undefined && from.isConnected) swapIn(from, bar.element);
+    const stop = watchProgress(`install:${entry.source.id}:${plugin.name}`, bar.update);
+    const result = await attempt(() => window.adcode.community.installFromMarketplace(entry.source.id, plugin.name), "That plugin could not be installed.");
+    stop();
+    if (result === null) { if (bar.element.isConnected && from !== undefined) bar.element.replaceWith(from); return false; }
+    if (bar.element.isConnected) await bar.complete();
+    installed = result;
+    deps.track(updating ? "plugin_marketplace_updated" : "plugin_marketplace_installed");
+    const mine = result.find((one) => one.manifest.id === plugin.id);
+    say(mine?.approval === "waiting" ? `${entry.name} installed. Its hooks and servers wait for your OK on its page` : `${entry.name} installed`);
+    shell.rerender();
+    return true;
   }
 
   /* ---------- Discover ---------- */
 
+  const SHOWS: readonly { readonly id: BrowseShow; readonly label: string }[] = [
+    { id: "all", label: "Installed and available" },
+    { id: "installed", label: "Installed" },
+    { id: "available", label: "Not installed" },
+    { id: "updates", label: "Updates" },
+  ];
+
+  async function loadSources(): Promise<void> {
+    await refreshInstalled();
+    if (starters.length === 0) starters = await attempt(() => window.adcode.community.starters(), "Could not read ADCode's plugins.") ?? [];
+    marketplaces = await window.adcode.community.marketplaces().then((value) => value, () => marketplaces);
+    listings = await window.adcode.community.plugins(sort, shell.search.value.trim(), category).then((value) => value, () => null);
+  }
+
   async function renderDiscover(): Promise<void> {
     const panel = shell.panel("discover");
     shell.loading(panel);
-    await refreshInstalled();
-    if (starters.length === 0) starters = await attempt(() => window.adcode.community.starters(), "Could not read ADCode's plugins.") ?? [];
-    const query = shell.search.value.trim().toLowerCase();
-    const matches = (manifest: PluginManifest): boolean => (category === null || manifest.category === category) && (query === "" || `${manifest.name} ${manifest.description} ${manifest.tags.join(" ")}`.toLowerCase().includes(query));
+    await loadSources();
+    const query = shell.search.value.trim();
+    const entries = currentEntries();
+    const shown = filterEntries(entries, { query, category, source: sourceFilter, show });
 
     const doors = el("div", "community-doors");
     doors.append(
       door(ICON.edit, "Build a plugin", "Describe it and the assistant writes it, or start from a template", () => shell.showTab("studio")),
       door(ICON.tool, "Customize a built-in feature", "Make your own version of anything ADCode does, then share it", () => focusRemixPicker()),
       door(ICON.plug, "Connect your apps", "Gmail, Supabase, Cloudflare, GitHub, Slack and more, with one sign-in", () => shell.showTab("apps")),
-      door(ICON.plug, "Add-ons", "Small panels for the chat, the sidebar and the status bar", () => showAddons()),
+      door(ICON.globe, "Add a Claude Code marketplace", "Browse and install Claude Code plugins: skills, commands, agents, hooks and MCP servers", () => focusMarketplaceInput()),
     );
 
     const bar = el("div", "community-bar");
@@ -161,22 +288,257 @@ export function createPluginsPage(deps: PluginsPageDeps): PluginsPage {
       control.setAttribute("aria-pressed", String(category === option.id));
       categories.append(control);
     }
+    const filters = el("div", "community-filters");
+    const sourceSelect = el("select", "ad-select community-source");
+    sourceSelect.setAttribute("aria-label", "Where plugins come from");
+    sourceSelect.append(new Option("Every source", "", false, sourceFilter === null));
+    const sources = new Map(browseSources(entries).map((one) => [one.id, one] as const));
+    for (const market of marketplaces) if (!sources.has(market.name)) sources.set(market.name, marketSource(market.name));
+    for (const one of sources.values()) sourceSelect.append(new Option(one.label, one.id, false, one.id === sourceFilter));
+    sourceSelect.addEventListener("change", () => { sourceFilter = sourceSelect.value || null; void renderDiscover(); });
+    const showSelect = el("select", "ad-select community-show");
+    showSelect.setAttribute("aria-label", "Installed or available");
+    for (const option of SHOWS) showSelect.append(new Option(option.label, option.id, false, option.id === show));
+    showSelect.addEventListener("change", () => { show = showSelect.value as BrowseShow; void renderDiscover(); });
     const sortSelect = el("select", "ad-select community-sort");
-    sortSelect.setAttribute("aria-label", "Sort plugins");
+    sortSelect.setAttribute("aria-label", "Sort community plugins");
     for (const option of SORTS) sortSelect.append(new Option(option.label, option.id, false, option.id === sort));
     sortSelect.addEventListener("change", () => { sort = sortSelect.value as ListingSort; void renderDiscover(); });
-    bar.append(categories, sortSelect);
+    filters.append(sourceSelect, showSelect, sortSelect);
+    bar.append(categories, filters);
 
-    const listings = await window.adcode.community.plugins(sort, shell.search.value.trim(), category).then((value) => value, () => null);
-    const shipped = starters.filter(matches);
+    const narrowed = query !== "" || category !== null || sourceFilter !== null || show !== "all";
+    const note = `${plural(shown.length, "plugin")}${narrowed ? " match" : ` from ${plural(sources.size, "source")}`}. Open one to see everything it adds and what it will be able to do`;
+    const empty = query ? `Nothing matches "${query}". Build it in the Studio, or add a marketplace that has it` : "Nothing here yet";
     panel.replaceChildren(
-      ...(query === "" && category === null ? [doors] : []),
+      ...(narrowed ? [] : [doors]),
       bar,
-      section("Made by ADCode", "Install in one click, no account needed. Open one in the Studio to see how it is built", shell.grid(shipped.map(starterCard), "None of ADCode's plugins match")),
-      section("From the community", listings === null ? "" : "Rising this week, counted once per person",
-        listings === null ? el("p", "community-empty", "The community directory could not be reached. ADCode's own plugins above still work")
-          : shell.grid(listings.map(pluginCard), query ? `No community plugins match "${shell.search.value.trim()}". Build it in the Studio` : "No community plugins here yet. Publish the first one from the Studio")),
+      section("Plugins", note, shell.grid(shown.map(entryCard), empty)),
+      ...(listings === null ? [el("p", "community-empty", "The community directory could not be reached. ADCode's plugins and your marketplaces still work")] : []),
+      marketplacesSection(),
     );
+  }
+
+  /* ---------- marketplaces ---------- */
+
+  const marketInput = el("input", "ad-input community-market-input");
+  marketInput.placeholder = "owner/repo, a GitHub link, a marketplace.json link, or a folder";
+  marketInput.setAttribute("aria-label", "Marketplace to add");
+
+  function marketplacesSection(): HTMLElement {
+    const form = el("form", "community-market-form");
+    const add = el("button", "ad-btn ad-btn-primary", "Add marketplace");
+    add.type = "submit";
+    form.append(marketInput, add, button("Install from a folder…", "ad-btn", () => void installFolder()));
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const value = marketInput.value.trim();
+      if (value === "") { marketInput.focus(); return; }
+      add.disabled = true;
+      void attempt(() => window.adcode.community.addMarketplace(value), "That marketplace could not be read.").then((result) => {
+        add.disabled = false;
+        if (result === null) return;
+        marketplaces = result;
+        marketInput.value = "";
+        deps.track("plugin_marketplace_added");
+        const addedName = result.find((one) => one.input === value)?.name ?? null;
+        say(addedName === null ? "Marketplace added" : `${addedName} added. Its plugins are in the list now`);
+        sourceFilter = addedName;
+        void renderDiscover();
+      });
+    });
+    const rows = marketplaces.map((market) => {
+      const row = el("li", "community-installed-row");
+      const names = el("div", "community-card-names");
+      names.append(el("strong", "community-card-title-text", market.name), el("span", "community-card-by", `${market.owner ? `by ${market.owner} · ` : ""}${plural(market.plugins.length, "plugin")} · ${market.input} · read ${timeAgo(market.refreshedAt, Date.now())}`));
+      if (market.description) names.append(el("span", "community-card-by", market.description));
+      const actions = el("div", "community-row-actions");
+      actions.append(
+        button("Browse", "ad-btn ad-btn-tertiary", () => { sourceFilter = market.name; void renderDiscover(); }),
+        button("Remove", "ad-btn", () => void attempt(async () => {
+          if (!await askThemed({ title: `Remove ${market.name}?`, body: "Its plugins leave the list. Plugins you installed from it stay installed.", confirmLabel: "Remove", danger: true })) return;
+          marketplaces = await window.adcode.community.removeMarketplace(market.name);
+          if (sourceFilter === market.name) sourceFilter = null;
+          void renderDiscover();
+        }, "Could not remove it.")),
+      );
+      row.append(monogram(market.name), names, actions);
+      return row;
+    });
+    const refresh = button("Refresh all", "ad-btn", () => void attempt(async () => {
+      const result = await window.adcode.community.refreshMarketplaces();
+      marketplaces = result.marketplaces;
+      say(result.problems.length === 0 ? "Every marketplace is up to date" : result.problems.join(". "), result.problems.length === 0 ? "info" : "error");
+      void renderDiscover();
+    }, "Could not refresh the marketplaces."));
+    const wrap = section("Claude Code marketplaces", "Add one the way /plugin marketplace add takes it. Adding reads one file; nothing is installed until you choose a plugin",
+      list(rows, "No marketplaces yet. Try anthropics/claude-code, or your team's own repository"), marketplaces.length > 0 ? refresh : undefined);
+    wrap.classList.add("community-marketplaces");
+    wrap.append(form);
+    return wrap;
+  }
+
+  function focusMarketplaceInput(): void {
+    requestAnimationFrame(() => { marketInput.scrollIntoView({ block: "center" }); marketInput.focus(); });
+  }
+
+  async function installFolder(): Promise<void> {
+    const result = await attempt(() => window.adcode.community.installFromFolder(), "That folder could not be installed.");
+    if (result === null || result === undefined) return;
+    const before = new Set(installed.map((one) => one.manifest.id));
+    installed = result;
+    deps.track("plugin_folder_installed");
+    const added = result.find((one) => !before.has(one.manifest.id)) ?? result[0];
+    say(added === undefined ? "Installed" : added.approval === "waiting" ? `${added.manifest.name} installed. Its hooks and servers wait for your OK on its page` : `${added.manifest.name} installed`);
+    shell.rerender();
+  }
+
+  /* ---------- a plugin's own page ---------- */
+
+  /** What each page read once: a community plugin's detail, a marketplace plugin's files. */
+  const detailCache = new Map<string, { readonly manifest: PluginManifest | null; readonly problem: string | null; readonly directory: PluginDetail | null }>();
+
+  function openDetail(key: string): void {
+    detail = { key, tab: shell.current() };
+    void renderDetail();
+  }
+
+  function closeDetail(): void {
+    detail = null;
+    shell.rerender();
+  }
+
+  async function renderDetail(): Promise<void> {
+    if (detail === null) return;
+    const { key, tab } = detail;
+    const panel = shell.panel(tab);
+    const entry = entryFor(key);
+    if (entry === null) { closeDetail(); return; }
+    const view = viewFor(entry);
+    const cached = detailCache.get(key);
+    const starter = entry.source.kind === "adcode" ? starters.find((one) => one.id === entry.offer?.id) ?? null : null;
+    const needsRead = cached === undefined && (entry.source.kind === "community" || (entry.source.kind === "marketplace" && view === null && entry.offer?.installable === true));
+    const draw = (): void => {
+      if (detail?.key !== key) return;
+      const now = entryFor(key) ?? entry;
+      const mine = viewFor(now);
+      const read = detailCache.get(key);
+      const market = marketPlugin(now);
+      const directory = read?.directory ?? null;
+      const page = pluginDetailView({
+        summary: {
+          id: now.offer?.id ?? now.installed?.manifest.id ?? "",
+          name: now.name, description: now.description,
+          // The plugin's own author when its manifest is known; a marketplace entry may only name the marketplace's owner.
+          by: (mine?.manifest ?? starter ?? read?.manifest)?.author?.name ?? now.offer?.by ?? "",
+          available: now.offer?.installable === true ? now.offer.version : directory?.version ?? null,
+          source: now.source,
+          ...(market?.homepage ? { homepage: market.homepage } : {}),
+          ...(market?.license ? { license: market.license } : {}),
+          keywords: now.offer?.keywords ?? [],
+          ...(directory !== null ? { stats: [{ label: "installs", value: compactCount(directory.installs) }, { label: "stars", value: compactCount(directory.stars) }, { label: "remixes", value: compactCount(directory.remixes) }] } : {}),
+        },
+        manifest: mine?.manifest ?? starter ?? read?.manifest ?? null,
+        installed: mine,
+        status: now.status,
+        problem: market?.problem ?? read?.problem ?? null,
+        loading: needsRead && read === undefined,
+      }, {
+        back: closeDetail,
+        run: (verb, from) => void runVerb(now, verb, from),
+        extras: detailExtras(now, mine, directory, mine?.manifest ?? starter ?? read?.manifest ?? null),
+        addServers: () => void addServers(now),
+      });
+      panel.replaceChildren(page);
+      page.querySelector<HTMLElement>(".plugin-detail-title")?.focus({ preventScroll: true });
+    };
+    draw();
+    if (!needsRead) return;
+    if (entry.source.kind === "community") {
+      const id = entry.offer?.id ?? "";
+      const read = await window.adcode.community.plugin(id).then((value) => ({ manifest: value.manifest, problem: null, directory: value }), (error: unknown) => ({ manifest: null, problem: errorText(error, "This plugin could not be loaded."), directory: null }));
+      detailCache.set(key, read);
+    } else {
+      const plugin = marketPlugin(entry);
+      const read = plugin === null ? { manifest: null, problem: "That marketplace no longer lists this plugin.", directory: null }
+        : await window.adcode.community.previewFromMarketplace(entry.source.id, plugin.name).then((manifest) => ({ manifest, problem: null, directory: null }), (error: unknown) => ({ manifest: null, problem: errorText(error, "This plugin could not be read."), directory: null }));
+      detailCache.set(key, read);
+    }
+    draw();
+  }
+
+  function detailExtras(entry: BrowseEntry, mine: InstalledPluginView | null, directory: PluginDetail | null, manifest: PluginManifest | null): HTMLElement[] {
+    const extras: HTMLElement[] = [];
+    if (mine !== null && mine.manifest.options.length > 0) extras.push(button("Settings", "ad-btn ad-btn-tertiary", () => optionsDialog(mine)));
+    if (entry.source.kind === "community" && directory !== null) {
+      if (directory.versions.length > 1) extras.push(button("Versions", "ad-btn ad-btn-tertiary", () => void versionsDialog(directory.id)));
+      extras.push(
+        starButton("plugin", directory.id, directory.starred, directory.stars, say),
+        button("Report", "ad-btn ad-btn-tertiary", () => reportDialog("plugin", directory.id, directory.name, say)),
+      );
+    }
+    if (manifest !== null && (entry.source.kind === "adcode" || entry.source.kind === "community")) {
+      extras.push(button(entry.source.kind === "adcode" ? "Open in Studio" : "Remix in Studio", "ad-btn ad-btn-tertiary", () => {
+        detail = null;
+        openStudio(formatManifest(draftFromPlugin(manifest, entry.source.kind === "adcode" ? `My ${manifest.name}` : `${manifest.name} remix`)));
+      }));
+    }
+    return extras;
+  }
+
+  async function runVerb(entry: BrowseEntry, verb: PluginVerb, from: HTMLButtonElement): Promise<void> {
+    const mine = viewFor(entry);
+    if (verb === "install" || verb === "update") { await installEntry(entry, from); return; }
+    if (mine === null) return;
+    if (verb === "uninstall") { await uninstall(mine); return; }
+    if (verb === "enable" || verb === "disable") {
+      const result = await attempt(() => window.adcode.community.setEnabled(mine.manifest.id, verb === "enable"), "Could not change that plugin.");
+      if (result === null) return;
+      installed = result;
+      say(`${mine.manifest.name} is ${verb === "enable" ? "on" : "off"}`);
+      shell.rerender();
+      return;
+    }
+    if (verb === "approve") { await approvePlugin(mine); return; }
+    const result = await attempt(() => window.adcode.community.setApproved(mine.manifest.id, false), "Could not change that plugin.");
+    if (result === null) return;
+    installed = result;
+    say(`${mine.manifest.name}'s hooks and servers are stopped. Its other parts still work`);
+    shell.rerender();
+  }
+
+  /** The OK for hooks and servers: every command exactly as it will run, then a yes or a no. */
+  async function approvePlugin(mine: InstalledPluginView): Promise<void> {
+    const lines = approvalLines(mine.manifest);
+    const reasons = pluginAbilities(mine.manifest).filter((one) => one.needsOk && one.reason).map((one) => `${one.label}: ${one.reason}`);
+    const ok = await askThemed({
+      title: `Allow ${mine.manifest.name} to run code?`,
+      body: `These run on your computer with your permissions:\n• ${lines.join("\n• ")}${reasons.length > 0 ? `\n\nThe author says why:\n• ${reasons.join("\n• ")}` : ""}\n\nOnly allow plugins you trust. If an update changes any of these, ADCode asks you again. You can stop them any time on this page.`,
+      confirmLabel: "Allow and turn on",
+      danger: true,
+    });
+    if (!ok) return;
+    const result = await attempt(() => window.adcode.community.setApproved(mine.manifest.id, true), "Could not allow that plugin.");
+    if (result === null) return;
+    installed = result;
+    deps.track("plugin_code_approved");
+    const servers = (mine.manifest.contributes.mcpServers ?? []).length;
+    say(servers > 0 ? `${mine.manifest.name}'s hooks are on. Press "Add its servers in Tools" to connect its MCP servers` : `${mine.manifest.name}'s hooks are on`);
+    shell.rerender();
+  }
+
+  /** Hand the approved servers to the Tools page, where connectors are added, given keys and switched on. */
+  async function addServers(entry: BrowseEntry): Promise<void> {
+    const mine = viewFor(entry);
+    if (mine === null) return;
+    const done = await attempt(async () => {
+      const text = await window.adcode.community.pluginServers(mine.manifest.id);
+      await window.adcode.ai.control({ kind: "import-text", text, fileName: `${mine.manifest.id}.mcp.json` });
+      return true;
+    }, "Its servers could not be handed to Tools.");
+    if (done === null) return;
+    say(`${mine.manifest.name}'s servers are waiting on the Tools page. Press Add on each to connect it`);
+    deps.openTools();
   }
 
   /* ---------- Installed ---------- */
@@ -185,17 +547,26 @@ export function createPluginsPage(deps: PluginsPageDeps): PluginsPage {
     const panel = shell.panel("installed");
     shell.loading(panel);
     await refreshInstalled();
+    if (marketplaces.length === 0) marketplaces = await window.adcode.community.marketplaces().then((value) => value, () => marketplaces);
     const rows = installed.map((plugin) => {
       const row = el("li", "community-installed-row");
       const names = el("div", "community-card-names");
-      const source = plugin.source === "starter" ? "by ADCode" : plugin.source === "local" ? "tried from the Studio" : "from the community";
+      const from = sourceOf(plugin);
+      const key = entryKey(from, plugin.manifest.id);
       names.append(
-        button(plugin.manifest.name, "community-card-title", () => void (plugin.source === "directory" ? openPlugin(plugin.manifest.id) : openStudio(formatManifest(plugin.manifest)))),
-        el("span", "community-card-by", `v${plugin.manifest.version}${plugin.pinned ? " (kept)" : ""} · ${describeContributions(plugin.manifest.contributes)} · ${source}`),
+        button(plugin.manifest.name, "community-card-title", () => openDetail(key)),
+        el("span", "community-card-by", `v${plugin.manifest.version}${plugin.pinned ? " (kept)" : ""} · ${describeContributions(plugin.manifest.contributes)} · ${from.label}`),
       );
       const actions = el("div", "community-row-actions");
+      if (plugin.approval === "waiting" && plugin.enabled) {
+        names.append(chip("Hooks and servers wait for your OK", "community-chip plugin-status plugin-status-needs-approval"));
+        actions.append(button("Review", "ad-btn ad-btn-primary", () => openDetail(key)));
+      }
       if (plugin.update !== null) {
-        const update = button(`Update to ${plugin.update}`, "ad-btn ad-btn-primary", () => void install(plugin.manifest.id, plugin.manifest.name, plugin.source === "starter", update));
+        const update = button(`Update to ${plugin.update}`, "ad-btn ad-btn-primary", () => {
+          const entry = entryFor(key);
+          if (entry !== null) void installEntry(entry, update);
+        });
         actions.append(update);
       }
       if (plugin.manifest.options.length > 0) actions.append(button("Settings", "ad-btn ad-btn-tertiary", () => optionsDialog(plugin)));
@@ -228,17 +599,18 @@ export function createPluginsPage(deps: PluginsPageDeps): PluginsPage {
     shell.rerender();
   }
 
-  async function install(id: string, name: string, starter: boolean, from?: HTMLButtonElement, version: string | null = null): Promise<void> {
+  async function install(id: string, name: string, starter: boolean, from?: HTMLButtonElement, version: string | null = null): Promise<boolean> {
     const manifest = starter ? starters.find((one) => one.id === id) ?? null : version !== null ? { ...(await attempt<PluginDetail>(() => window.adcode.community.plugin(id), "That plugin could not be loaded."))?.manifest, version } as PluginManifest : (await attempt<PluginDetail>(() => window.adcode.community.plugin(id), "That plugin could not be loaded."))?.manifest ?? null;
-    if (manifest === null || manifest.contributes === undefined) return;
+    if (manifest === null || manifest.contributes === undefined) return false;
     const lines = installSummary(manifest);
     const addons = manifest.contributes.addons.length > 0;
+    const code = riskFingerprint(manifest) !== "";
     const ok = await askThemed({
       title: `Install ${name}?`,
-      body: `It will add:\n• ${lines.join("\n• ")}\n\n${addons ? "Add-ons run sealed: no internet, no files, no account - only the data listed above. " : ""}You can turn it off or uninstall it any time.`,
+      body: `It will add:\n• ${lines.join("\n• ")}\n\n${addons ? "Add-ons run sealed: no internet, no files, no account - only the data listed above. " : ""}${code ? "Nothing runs when it is installed: its hooks and MCP servers wait until you review and allow them on its page. " : ""}You can turn it off or uninstall it any time.`,
       confirmLabel: "Install",
     });
-    if (!ok) return;
+    if (!ok) return false;
     const bar = progressBar("Downloading");
     if (from !== undefined && from.isConnected) swapIn(from, bar.element);
     const stop = watchProgress(`install:${id}`, bar.update);
@@ -247,15 +619,16 @@ export function createPluginsPage(deps: PluginsPageDeps): PluginsPage {
     stop();
     if (result === null) {
       if (bar.element.isConnected && from !== undefined) bar.element.replaceWith(from);
-      return;
+      return false;
     }
     if (bar.element.isConnected) await bar.complete();
     installed = result;
     deps.track(starter ? "plugin_starter_installed" : version !== null ? "plugin_version_changed" : "plugin_installed");
     const where = addons ? ` Look for it in ${manifest.contributes.addons.map((addon) => addon.slot === "statusbar" ? "the status bar" : addon.slot === "chat" ? "the chat" : "the sidebar").join(" and ")}` : manifest.contributes.actions.length > 0 ? " Its actions are in the command palette" : manifest.contributes.slashCommands.length > 0 ? " Type / in the chat to use it" : "";
-    if (bar.element.isConnected) swapIn(bar.element, installedMark(keep ? `Kept at ${version}` : "Installed", true));
+    if (bar.element.isConnected && detail === null) swapIn(bar.element, installedMark(keep ? `Kept at ${version}` : "Installed", true));
     else shell.rerender();
     say(keep ? `${name} ${version} installed and kept at that version. Let it update again from Versions` : `${name} installed.${where}`);
+    return true;
   }
 
   async function uninstall(plugin: InstalledPluginView): Promise<void> {
@@ -273,44 +646,6 @@ export function createPluginsPage(deps: PluginsPageDeps): PluginsPage {
     const adds = el("ul", "community-adds");
     for (const line of installSummary(manifest)) adds.append(el("li", "", line));
     return adds;
-  }
-
-  function openStarter(manifest: PluginManifest): void {
-    const { dialog, card, finish } = detailDialog("community-detail", manifest.name);
-    card.append(el("p", "community-card-by", `by ADCode · v${manifest.version}`), el("p", "result-summary", manifest.description));
-    card.append(el("h3", "community-dialog-subtitle", "What it adds"), addsList(manifest));
-    if (manifest.readme) card.append(el("h3", "community-dialog-subtitle", "Read me"), el("p", "community-readme-text", manifest.readme));
-    const buttons = el("div", "confirm-buttons community-dialog-actions");
-    buttons.append(button("Open in Studio", "ad-btn", () => { finish(); openStudio(formatManifest(draftFromPlugin(manifest, `My ${manifest.name}`))); }));
-    const mine = installed.find((one) => one.manifest.id === manifest.id);
-    if (mine === undefined) buttons.append(button("Install", "result-close", () => { finish(); void install(manifest.id, manifest.name, true); }));
-    else buttons.append(button("Uninstall", "result-close", () => { finish(); void uninstall(mine); }));
-    card.append(buttons);
-    dialog.showModal();
-  }
-
-  async function openPlugin(id: string): Promise<void> {
-    const detail = await attempt<PluginDetail>(() => window.adcode.community.plugin(id), "That plugin could not be loaded.");
-    if (detail === null) return;
-    const { dialog, card, finish } = detailDialog("community-detail", detail.name);
-    card.append(el("p", "community-card-by", `by ${detail.ownerName} · v${detail.version} · updated ${timeAgo(detail.updatedAt, Date.now())}${detail.remixOf ? ` · remix of ${detail.remixOf.replace(/^(plugin|feature):/, "")}` : ""}`));
-    card.append(el("p", "result-summary", detail.description));
-    const meta = el("div", "community-card-meta");
-    meta.append(stat("installs", compactCount(detail.installs)), stat("remixes", compactCount(detail.remixes)));
-    card.append(meta, el("h3", "community-dialog-subtitle", "What it adds"), addsList(detail.manifest));
-    if (detail.manifest.readme) card.append(el("h3", "community-dialog-subtitle", "Read me"), el("p", "community-readme-text", detail.manifest.readme));
-    if (detail.versions.length > 1) card.append(el("h3", "community-dialog-subtitle", "Versions"), versionList(detail, finish));
-    const buttons = el("div", "confirm-buttons community-dialog-actions");
-    buttons.append(
-      starButton("plugin", detail.id, detail.starred, detail.stars, say),
-      button("Report", "ad-btn", () => { finish(); reportDialog("plugin", detail.id, detail.name, say); }),
-      button("Remix in Studio", "ad-btn", () => { finish(); openStudio(formatManifest(draftFromPlugin(detail.manifest, `${detail.name} remix`))); }),
-    );
-    const mine = installed.find((one) => one.manifest.id === detail.id);
-    if (mine === undefined || mine.update !== null) buttons.append(button(mine === undefined ? "Install" : `Update to ${detail.version}`, "result-close", () => { finish(); void install(detail.id, detail.name, false); }));
-    else buttons.append(button("Uninstall", "result-close", () => { finish(); void uninstall(mine); }));
-    card.append(buttons);
-    dialog.showModal();
   }
 
   /* ---------- Settings and versions ---------- */
@@ -697,23 +1032,39 @@ export function createPluginsPage(deps: PluginsPageDeps): PluginsPage {
   function showAddons(): void {
     category = "add-ons";
     shell.search.value = "";
+    detail = null;
     if (shell.current() === "discover") shell.rerender(); else shell.showTab("discover");
   }
 
   window.adcode.community.onPluginsChanged((next) => {
     installed = next;
-    if (shell.visible() && shell.current() === "installed") shell.rerender();
+    if (shell.visible() && (shell.current() === "installed" || detail !== null)) shell.rerender();
   });
+
+  // Typing in the search box leaves a plugin's page for the list it searches.
+  shell.search.addEventListener("input", () => { if (detail !== null) { detail = null; shell.rerender(); } });
 
   return {
     element: shell.element,
     shown: () => { if (!shell.visible()) deps.track("plugins_opened"); shell.shown(); },
     hidden: shell.hidden,
-    showTab: shell.showTab,
+    showTab: (tab) => { detail = null; shell.showTab(tab); },
     openStudio,
     remixFeature,
     showAddons,
     focusRemixPicker,
+    showMarketplaces() {
+      detail = null;
+      if (shell.current() === "discover") shell.rerender(); else shell.showTab("discover");
+      // Discover draws after its sources load; focus the box once it is on the page.
+      const started = Date.now();
+      const wait = (): void => {
+        if (marketInput.isConnected) { focusMarketplaceInput(); return; }
+        if (Date.now() - started < 10_000) setTimeout(wait, 100);
+      };
+      wait();
+    },
+    installFolder,
     showMonetize() {
       shell.showTab("studio");
       requestAnimationFrame(() => shell.element.querySelector<HTMLElement>(".community-monetize")?.scrollIntoView({ block: "center" }));

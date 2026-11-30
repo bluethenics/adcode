@@ -12,7 +12,7 @@ const BUILT_IN = SLASH_COMMANDS.map((command) => command.id);
 function installed(patch: Record<string, unknown>, enabled = true, installedAt = 1): InstalledPluginView {
   const base = blankManifest("Strict tools");
   const manifest = parsePluginManifest({ ...base, ...patch, contributes: { ...(base["contributes"] as object), ...(patch["contributes"] as object | undefined) } }, BUILT_IN);
-  return { manifest, enabled, source: "directory", installedAt, update: null, options: {}, pinned: false };
+  return { manifest, enabled, source: "directory", marketplace: null, approval: "none", installedAt, update: null, options: {}, pinned: false };
 }
 
 describe("what installed plugins add", () => {
@@ -90,7 +90,7 @@ describe("plugin options in prompts", () => {
       options: [{ id: "focus", label: "Focus", type: "choice", default: "all", choices: [{ value: "all", label: "Everything" }, { value: "sec", label: "Security" }] }],
       contributes: { actions: [{ id: "go", title: "Go now", uses: "nothing", prompt: "Look at {{focus}} first, please." }], slashCommands: [{ id: "deep", hint: "Deep look", prompt: "Concentrate on {{focus}}: ", overrides: false }] },
     }, BUILT_IN);
-    const view: InstalledPluginView = { manifest, enabled: true, source: "starter", installedAt: 1, update: null, options: { focus: "sec" }, pinned: false };
+    const view: InstalledPluginView = { manifest, enabled: true, source: "starter", marketplace: null, approval: "none", installedAt: 1, update: null, options: { focus: "sec" }, pinned: false };
     expect(pluginCommands([view])[0]!.action!.prompt).toBe("Look at security first, please.");
     expect(pluginSlashCommands([view])[0]!.prompt).toBe("Concentrate on security:");
   });

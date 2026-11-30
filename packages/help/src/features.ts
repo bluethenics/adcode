@@ -59,6 +59,11 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
     actions: [command("community.plugins", "Browse plugins"), command("community.installed", "Installed plugins")],
     keywords: ["plugins", "extensions", "add-ons", "marketplace", "install plugin", "plugin store", "themes", "prompts", "skills", "uninstall plugin", "plugin updates", "made by adcode"],
   },
+  "community.claudePlugins": {
+    added: "2026-11-30",
+    actions: [command("community.marketplaces", "Add a Claude Code marketplace"), command("community.installFolder", "Install a plugin from a folder")],
+    keywords: ["claude code plugin", "claude plugin", "plugin.json", "marketplace.json", "plugin marketplace", "/plugin marketplace add", "install claude plugin", "skills", "slash commands", "subagents", "agents", "hooks", "hooks.json", "mcp servers", ".mcp.json", "plugin permissions", "approve hooks", "anthropics/claude-code"],
+  },
   "community.addons": {
     added: "2026-11-05",
     actions: [command("community.addons", "Browse add-ons")],
@@ -891,7 +896,7 @@ const DESKTOP_GROUPS: ReadonlySet<string> = new Set(["editing", "formatting", "n
 
 const DESKTOP_ONLY: ReadonlySet<string> = new Set([
   // The community hub installs plugins into ~/.adcode and remixes into Documents: desktop only for now.
-  "community.plugins", "community.addons", "community.studio", "community.artifacts", "community.profile", "community.monetize",
+  "community.plugins", "community.claudePlugins", "community.addons", "community.studio", "community.artifacts", "community.profile", "community.monetize",
   // The live Browser is a webview, the importer reads this computer's disk, and rooms and Composio's sign-in are desktop features.
   "workbench.browser", "adcode.browser.agentControl", "ai.moveIn", "community.apps", "community.roomContext",
   "adcode.privacy.usageStats",

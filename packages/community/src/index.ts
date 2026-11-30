@@ -13,3 +13,5 @@ export * from "./addons.ts";
 export * from "./starters.ts";
 export type * from "./types.ts";
 export * from "./mods.ts";
+export * from "./pluginInstall.ts";
+export * from "./claudeCode.ts";
