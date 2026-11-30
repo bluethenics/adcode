@@ -502,6 +502,20 @@ export const SETTINGS_SCHEMA: readonly Setting[] = [
 
   /* ── Session (§4) ───────────────────────────────────────────────────── */
   bool("adcode.session.workspaceRestore", "session", "Restore workspace", "Reopen the last folder and editors on launch.", true, true),
+  /*
+   * Off by default from 30 Nov 2026. Changing project used to open a second window so the first
+   * project was never swapped out; now that chats are grouped by project in History and every
+   * project keeps its own preview, one window that switches is the simpler default. File > New
+   * Window still opens a window whenever you ask for one.
+   */
+  bool(
+    "adcode.window.projectInNewWindow",
+    "session",
+    "Open other projects in a new window",
+    "Off: opening another folder - Open Folder, a recent project, a chat from another project, or adcode app with a folder - switches this window to it. On: the other project opens in a window of its own and this one keeps its project. File > New Window always opens a new window.",
+    false,
+    true,
+  ),
   bool("adcode.session.autoSave", "session", "Auto-save after delay", "Save automatically once typing pauses.", false, true),
   {
     id: "adcode.session.autoSaveDelay",

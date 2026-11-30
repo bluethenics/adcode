@@ -211,7 +211,7 @@ finds features with `adcode_features`, runs their commands and changes their set
 | Welcome: what do you want to build? | `workbench.welcome` | adcode_action | adcode_action: commands `onboarding.open` |
 | Chat history and memory | `ai.sessions` | dedicated tool | `adcode_chats` reads and searches past conversations. Also adcode_action: commands `ai.toggle`, `ai.newConversation` |
 | Open IDE in a separate window | `workbench.openIde` | adcode_action | adcode_action: commands `workspace.openIde` |
-| A project in each window | `workbench.projectWindows` | dedicated tool | `adcode_action` app: projects lists open and recent folders; `workspace.openRecentAt` (arg: path) opens one, in a new window when a project is open. Also adcode_action: commands `workspace.newWindow`, `workspace.openRecentNewWindow` |
+| A project in each window | `workbench.projectWindows` | dedicated tool | `adcode_action` app: projects lists open and recent folders; `workspace.openRecentAt` (arg: path) opens one, in a new window when a project is open. Also adcode_action: commands `workspace.newWindow`, `workspace.openRecentNewWindow`; settings `adcode.window.projectInNewWindow` |
 | ADCode on the web | `workbench.webVersion` | adcode_action | adcode_action: commands `help.openWebVersion` |
 | Report a problem with a debug log | `workbench.debugLog` | adcode_action | adcode_action: commands `help.report`, `help.copyDebugLog`, `help.saveDebugLog` |
 | Open source licences | `workbench.openSource` | adcode_action | adcode_action: commands `help.openSourceLicences` |

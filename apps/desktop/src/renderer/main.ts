@@ -2102,9 +2102,19 @@ async function clearWorkspaceView(): Promise<void> {
   void sourceControl.refresh();
 }
 
+/** Whether another project opens in a window of its own (Settings > Session); off by default. */
+async function projectsInNewWindows(): Promise<boolean> {
+  try {
+    return (await window.adcode.settings.read() as Record<string, unknown>)["adcode.window.projectInNewWindow"] === true;
+  } catch {
+    return false;
+  }
+}
+
 async function openFolder(): Promise<void> {
-  // A project already open here stays open: another folder gets a window of its own.
-  const opened = await window.adcode.workspace.open({ newWindowIfOpen: true });
+  // With "Open other projects in a new window" on, a project already open here stays open and
+  // another folder gets a window of its own. Off (the default), this window switches to it.
+  const opened = await window.adcode.workspace.open({ newWindowIfOpen: await projectsInNewWindows() });
   if (opened === null) return;
   if (opened.inNewWindow === true) {
     setStatus(`Opened ${opened.name} in a new window - this one keeps ${workspaceRoot?.split(/[\\/]/).filter(Boolean).pop() ?? "its project"}.`, 5000);
@@ -2116,12 +2126,12 @@ async function openFolder(): Promise<void> {
 }
 
 /**
- * Change projects the way a person means it: with a project already open here, a different
- * folder opens in a window of its own and this one keeps what it has. With nothing open (or
- * the same folder), it opens here.
+ * Change projects: this window switches to the folder (the default), or - with "Open other
+ * projects in a new window" on and a different project already open here - the folder opens in a
+ * window of its own and this one keeps what it has.
  */
 async function openProjectFolder(root: string): Promise<void> {
-  if (workspaceRoot === null || sameWorkspacePath(workspaceRoot, root)) {
+  if (workspaceRoot === null || sameWorkspacePath(workspaceRoot, root) || !(await projectsInNewWindows())) {
     await openFolderAt(root);
     return;
   }

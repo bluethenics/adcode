@@ -112,7 +112,8 @@ async function openFromSecondInstance(commandLine: string[], workingDirectory: s
     return;
   }
   // A folder another window already shows: that window comes forward. A different folder while
-  // this project is open: a window of its own, so the open project is never swapped out.
+  // this project is open: a window of its own only with "Open other projects in a new window" on;
+  // otherwise (the default) this window switches to it.
   if (intent !== null && intent.root !== null) {
     const showing = groupShowing(intent.root);
     if (showing !== null) {
@@ -121,7 +122,7 @@ async function openFromSecondInstance(commandLine: string[], workingDirectory: s
       if (shown !== undefined && !shown.isDestroyed() && readyWindows.has(shown.webContents.id)) shown.webContents.send(CHANNELS.sessionOpenIntent, intent);
       return;
     }
-    if (currentWorkspace() !== null) {
+    if (currentWorkspace() !== null && currentSettings()["adcode.window.projectInNewWindow"] === true) {
       openProjectWindow(intent.root, intent);
       return;
     }
