@@ -16,9 +16,11 @@
  * particular edit, not a preference that rides along with something else.
  */
 
-import { editorFont, TEXT_SIZE_SETTING } from "../appearanceModel.ts";
+import { codeFontStack, editorFont, TEXT_SIZE_SETTING } from "../appearanceModel.ts";
 
 export interface EditorOptions {
+  /** Appearance > Code font, as a CSS font-family list. */
+  readonly fontFamily: string;
   readonly fontSize: number;
   readonly lineHeight: number;
   /** Pinned to the editor's own metrics - see the note on these in `editorHost.ts`. */
@@ -73,6 +75,8 @@ export function editorOptionsFor(values: Record<string, boolean | string>): Edit
   const font = editorFont(values[TEXT_SIZE_SETTING]);
 
   return {
+    // Appearance > Code font, with ADCode's own stack behind it.
+    fontFamily: codeFontStack(values),
     fontSize: font.fontSize,
     lineHeight: font.lineHeight,
     suggestFontSize: font.fontSize,

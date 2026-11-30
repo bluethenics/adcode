@@ -1958,6 +1958,17 @@ export const DOC_SEED: readonly DocSeed[] = [
     related: ["appearance-theme"],
   },
   {
+    slug: "appearance-fonts",
+    title: "Fonts",
+    section: "Appearance",
+    description: "Choose the font ADCode's menus, panels and chat are written in, and the font code is drawn in - in the editor, the terminal and code in chat replies.",
+    why: "A font you read well matters for hours a day: a favourite coding font with ligatures, a wider interface font that is easier on the eyes, or the font your team already uses.",
+    how: "Open Settings > Appearance. Interface font sets the window's type - Default uses your computer's own - and Code font sets the editor, terminal and code in the chat. Each lists common fonts; pick Custom and type any font installed on this computer in the box below it (several, separated by commas, are tried in order). The change applies at once to every window, editor and terminal. A font that is not installed falls back to ADCode's own, so text never goes blank. Text size changes how big the text is; Font ligatures (Editing) joins symbols such as => when the code font has them.",
+    keywords: ["Fonts", "Appearance", "font", "fonts", "change font", "interface font", "ui font", "code font", "editor font family", "terminal font family", "monospace", "fira code", "jetbrains mono", "cascadia code", "custom font", "typeface"],
+    access: ["All Features → Fonts", "Settings → adcode.appearance.uiFont", "Settings → adcode.appearance.uiFontCustom", "Settings → adcode.appearance.codeFont", "Settings → adcode.appearance.codeFontCustom"],
+    related: ["appearance-text-size", "editing-font-ligatures"],
+  },
+  {
     slug: "appearance-mascots",
     title: "Mascots",
     section: "Appearance",
@@ -1989,7 +2000,7 @@ export const DOC_SEED: readonly DocSeed[] = [
     shortcut: "CmdOrCtrl+Shift+.",
     keywords: ["Text size", "Appearance", "font size", "text size", "bigger font", "smaller font", "editor font", "terminal font", "chat font", "readability", "hard to read", "ctrl+shift+."],
     access: ["All Features → Text size", "Bigger text (command:view.textBigger)", "Smaller text (command:view.textSmaller)", "Reset text size (command:view.textReset)", "Settings → adcode.appearance.textSize", "Keyboard → CmdOrCtrl+Shift+."],
-    related: ["appearance-zoom"],
+    related: ["appearance-zoom", "appearance-fonts"],
   },
   {
     slug: "appearance-zoom",

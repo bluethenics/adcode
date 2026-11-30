@@ -155,6 +155,7 @@ describe("feature catalogue", () => {
       "adcode.ai.provider",
       "adcode.ai.taskTokenBudget",
       "adcode.appearance.density",
+      "adcode.appearance.fonts",
       "adcode.appearance.motion",
       "adcode.appearance.theme",
       "adcode.editing.cursorBlinking",

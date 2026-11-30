@@ -55,7 +55,17 @@ export const APPEARANCE_ENTRIES: readonly HelpEntry[] = [
     group: "appearance",
     settingIds: ["adcode.appearance.textSize"],
     shortcut: "CmdOrCtrl+Shift+.",
-    related: ["adcode.appearance.zoom"],
+    related: ["adcode.appearance.zoom", "adcode.appearance.fonts"],
+  },
+  {
+    id: "adcode.appearance.fonts",
+    title: "Fonts",
+    plain: "Choose the font ADCode's menus, panels and chat are written in, and the font code is drawn in - in the editor, the terminal and code in chat replies.",
+    why: "A font you read well matters for hours a day: a favourite coding font with ligatures, a wider interface font that is easier on the eyes, or the font your team already uses.",
+    how: "Open Settings > Appearance. Interface font sets the window's type - Default uses your computer's own - and Code font sets the editor, terminal and code in the chat. Each lists common fonts; pick Custom and type any font installed on this computer in the box below it (several, separated by commas, are tried in order). The change applies at once to every window, editor and terminal. A font that is not installed falls back to ADCode's own, so text never goes blank. Text size changes how big the text is; Font ligatures (Editing) joins symbols such as => when the code font has them.",
+    group: "appearance",
+    settingIds: ["adcode.appearance.uiFont", "adcode.appearance.uiFontCustom", "adcode.appearance.codeFont", "adcode.appearance.codeFontCustom"],
+    related: ["adcode.appearance.textSize", "adcode.editing.fontLigatures"],
   },
   {
     id: "adcode.appearance.motion",

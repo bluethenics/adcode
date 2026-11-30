@@ -103,6 +103,8 @@ export interface TerminalPanel {
   applyTheme(theme: ThemeChoice): void;
   /** Appearance > Text size, for every open terminal and each one opened later. */
   setFontSize(size: number): void;
+  /** Appearance > Code font, for every open terminal and each one opened later. */
+  setFontFamily(family: string): void;
   count(): number;
 }
 
@@ -158,6 +160,7 @@ export interface TerminalPanelDeps {
 export function createTerminalPanel(deps: TerminalPanelDeps): TerminalPanel {
   const tabs: Tab[] = [];
   let fontSize = 12;
+  let fontFamily: string | undefined;
   let activeTab: number | null = null;
   let nextId = 1;
 
@@ -605,6 +608,7 @@ export function createTerminalPanel(deps: TerminalPanelDeps): TerminalPanel {
       ...(cwd === null ? {} : { cwd }),
       theme: deps.theme(),
       fontSize,
+      ...(fontFamily === undefined ? {} : { fontFamily }),
       onAgent: (agent) => {
         if (pane !== null) {
           pane.agent = agent;
@@ -935,6 +939,10 @@ export function createTerminalPanel(deps: TerminalPanelDeps): TerminalPanel {
     setFontSize(size) {
       fontSize = size;
       for (const tab of tabs) for (const pane of tab.panes) pane.host.setFontSize(size);
+    },
+    setFontFamily(family) {
+      fontFamily = family;
+      for (const tab of tabs) for (const pane of tab.panes) pane.host.setFontFamily(family);
     },
     applyTheme(theme) {
       for (const tab of tabs) for (const pane of tab.panes) pane.host.applyTheme(theme);

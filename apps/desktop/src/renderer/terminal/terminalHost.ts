@@ -38,6 +38,8 @@ export interface TerminalHost {
   applyTheme(theme: ThemeChoice): void;
   /** Appearance > Text size. Refits, so the rows and columns follow the new size. */
   setFontSize(size: number): void;
+  /** Appearance > Code font. Refits too: a wider font changes how many columns fit. */
+  setFontFamily(family: string): void;
 }
 
 /** macOS uses Cmd where everything else uses Ctrl, including for the clipboard. */
@@ -142,6 +144,8 @@ export async function createTerminalHost(
     theme: ThemeChoice;
     /** 12 unless Appearance > Text size says otherwise. */
     fontSize?: number;
+    /** ADCode's code font unless Appearance > Code font says otherwise. */
+    fontFamily?: string;
     /** Told when a command line starts a known AI agent (`adcode.ai.terminalAgentDetection`). */
     onAgent?: (agent: DetectedAgent) => void;
     /** Raw visible output, used only for explicit usage-limit continuation. */
@@ -152,7 +156,7 @@ export async function createTerminalHost(
   },
 ): Promise<TerminalHost> {
   const terminal = new Terminal({
-    fontFamily: '"SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, Consolas, monospace',
+    fontFamily: options.fontFamily ?? '"SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, Consolas, monospace',
     fontSize: options.fontSize ?? 12,
     // Roomy rows: dense output (traces, test runs, git status) stays scannable
     // instead of collapsing into a wall of glyphs.
@@ -323,6 +327,11 @@ export async function createTerminalHost(
     setFontSize(size) {
       if (terminal.options.fontSize === size) return;
       terminal.options.fontSize = size;
+      fit.fit();
+    },
+    setFontFamily(family) {
+      if (terminal.options.fontFamily === family) return;
+      terminal.options.fontFamily = family;
       fit.fit();
     },
   };

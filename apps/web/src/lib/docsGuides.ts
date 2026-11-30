@@ -2796,6 +2796,22 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "Zoom-hacking the whole UI distorts text; density toggles the spacing itself. Comfortable and Compact are the only two answers that were ever actually needed.",
   },
 
+  "appearance-fonts": {
+    steps: [
+      "Open Settings (the gear, or Ctrl+,) and choose Appearance.",
+      "Interface font changes the type of menus, panels, settings and chat messages. Default is your computer's own interface font; Inter, Segoe UI, Roboto, Arial and Georgia are one click away.",
+      "Code font changes what code is drawn in: the editor, the terminal and code in chat replies. Cascadia Code, JetBrains Mono, Fira Code, Consolas, Source Code Pro and Courier New are listed.",
+      "For any other font installed on your computer, choose Custom and type its name in the box below - Custom interface font or Custom code font. Several names, separated by commas, are tried in order.",
+      "It applies at once, in every window. Text size makes the text bigger or smaller, and Font ligatures (under Editing) joins symbols such as => when your code font has them.",
+    ],
+    benefits: [
+      "Read code in the font you like best, with or without ligatures, in the editor and the terminal alike.",
+      "A font that is not installed never leaves text blank: ADCode's own fonts stand behind every choice.",
+      "One setting for the editor, the terminal and the chat, instead of three places to change.",
+    ],
+    betterThan:
+      "Most editors set the code font in a JSON file and the terminal font in another, and leave the interface font fixed. Here both fonts are two rows in Settings, with the common choices listed and any installed font a name away - and nothing breaks if a font goes missing.",
+  },
   "appearance-zoom": {
     steps: [
       "Press Ctrl+= (Cmd+= on a Mac) to make the whole window bigger, one step at a time.",

@@ -257,6 +257,73 @@ export const SETTINGS_SCHEMA: readonly Setting[] = [
       { value: "largest", label: "Largest" },
     ],
   },
+  /*
+   * Fonts (30 Nov 2026). The interface font is the window's own type - menus, panels and the
+   * chat; the code font is what code is drawn in - the editor, the terminal and code in the
+   * chat. Each falls back to ADCode's own stack, so a font that is not installed never leaves
+   * text blank (appearanceModel.ts fontStack).
+   */
+  {
+    id: "adcode.appearance.uiFont",
+    group: "appearance",
+    kind: "enum",
+    label: "Interface font",
+    description: "The font for menus, panels, settings and chat messages. Default uses your computer's own interface font. Custom uses the font named below - any font installed on this computer.",
+    default: "default",
+    available: true,
+    options: [
+      { value: "default", label: "Default", detail: "Your computer's interface font" },
+      { value: "Inter", label: "Inter" },
+      { value: "Segoe UI", label: "Segoe UI" },
+      { value: "Roboto", label: "Roboto" },
+      { value: "Arial", label: "Arial" },
+      { value: "Georgia", label: "Georgia", detail: "A serif" },
+      { value: "custom", label: "Custom" },
+    ],
+  },
+  {
+    id: "adcode.appearance.uiFontCustom",
+    group: "appearance",
+    kind: "text",
+    label: "Custom interface font",
+    description: "Used when Interface font is Custom. The font's name as your computer lists it, such as Atkinson Hyperlegible; several, separated by commas, are tried in order.",
+    default: "",
+    available: true,
+    placeholder: "Atkinson Hyperlegible",
+    multiline: false,
+    maxLength: 120,
+  },
+  {
+    id: "adcode.appearance.codeFont",
+    group: "appearance",
+    kind: "enum",
+    label: "Code font",
+    description: "The font code is drawn in: the editor, the terminal and code in chat replies. Custom uses the font named below. Font ligatures (Editing) joins symbols like => when the font has them.",
+    default: "default",
+    available: true,
+    options: [
+      { value: "default", label: "Default", detail: "SF Mono, JetBrains Mono or Cascadia Code" },
+      { value: "Cascadia Code", label: "Cascadia Code" },
+      { value: "JetBrains Mono", label: "JetBrains Mono" },
+      { value: "Fira Code", label: "Fira Code" },
+      { value: "Consolas", label: "Consolas" },
+      { value: "Source Code Pro", label: "Source Code Pro" },
+      { value: "Courier New", label: "Courier New" },
+      { value: "custom", label: "Custom" },
+    ],
+  },
+  {
+    id: "adcode.appearance.codeFontCustom",
+    group: "appearance",
+    kind: "text",
+    label: "Custom code font",
+    description: "Used when Code font is Custom. The font's name as your computer lists it, such as Iosevka or Monaspace Neon; several, separated by commas, are tried in order.",
+    default: "",
+    available: true,
+    placeholder: "Iosevka",
+    multiline: false,
+    maxLength: 120,
+  },
   bool(
     "adcode.appearance.mascots",
     "appearance",

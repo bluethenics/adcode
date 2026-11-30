@@ -167,6 +167,10 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
     actions: [command("view.textBigger", "Bigger text"), command("view.textSmaller", "Smaller text"), command("view.textReset", "Reset text size")],
     keywords: ["font size", "text size", "bigger font", "smaller font", "editor font", "terminal font", "chat font", "readability", "hard to read", "ctrl+shift+."],
   },
+  "adcode.appearance.fonts": {
+    added: "2026-11-30",
+    keywords: ["font", "fonts", "change font", "interface font", "ui font", "code font", "editor font family", "terminal font family", "monospace", "fira code", "jetbrains mono", "cascadia code", "custom font", "typeface"],
+  },
   "adcode.appearance.motion": {
     keywords: ["reduce motion", "animations", "animation", "motion sickness", "still", "accessibility"],
   },

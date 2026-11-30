@@ -189,7 +189,7 @@
 .monaco-editor .suggest-widget .monaco-list-row,
 .monaco-editor .suggest-widget .monaco-list-row .contents,
 .monaco-editor .suggest-widget .monaco-list-row .main {
-  font-family: "SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   line-height: 20px;
   font-style: normal;
@@ -296,7 +296,7 @@
 .ai-inline-edit-removed {
   margin-top: 6px; padding: 2px 0; overflow: hidden; border-left: 2px solid var(--danger);
   background: color-mix(in srgb, var(--danger) 9%, transparent);
-  font-family: "SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, Consolas, monospace; font-size: 13px;
+  font-family: var(--font-mono); font-size: 13px;
 }
 .ai-inline-edit-removed[hidden] { display: none; }
 .ai-inline-edit-removed-line, .ai-inline-edit-removed-more {

@@ -88,6 +88,12 @@ import "./styles/transitions.css";
 import "./styles/webFrame.css";
 import { createFrameTask } from "./frameTask.ts";
 import {
+  CODE_FONT_CUSTOM_SETTING,
+  CODE_FONT_SETTING,
+  codeFontStack,
+  DEFAULT_CODE_FONT,
+  DEFAULT_UI_FONT,
+  fontOverride,
   MOTION_SETTING,
   reduceMotion,
   stepTextSize,
@@ -96,6 +102,8 @@ import {
   TEXT_SIZE_SETTING,
   textScale,
   textSizeLabel,
+  UI_FONT_CUSTOM_SETTING,
+  UI_FONT_SETTING,
   ZOOM_SETTING,
   zoomFactor,
   zoomLabel,
@@ -495,9 +503,19 @@ systemReducedMotion.addEventListener("change", syncMotion);
 function applyAppearance(values: Record<string, boolean | string>): void {
   const root = document.documentElement;
   root.style.setProperty("--text-scale", String(textScale(values[TEXT_SIZE_SETTING])));
+  // Appearance > Interface font and Code font: every rule that names --font-ui or --font-mono
+  // follows. Default leaves the stylesheet's own fonts, so each look keeps its type.
+  for (const [property, stack] of [
+    ["--font-ui", fontOverride(values[UI_FONT_SETTING], values[UI_FONT_CUSTOM_SETTING], DEFAULT_UI_FONT)],
+    ["--font-mono", fontOverride(values[CODE_FONT_SETTING], values[CODE_FONT_CUSTOM_SETTING], DEFAULT_CODE_FONT)],
+  ] as const) {
+    if (stack === null) root.style.removeProperty(property);
+    else root.style.setProperty(property, stack);
+  }
   root.dataset["textSize"] = typeof values[TEXT_SIZE_SETTING] === "string" ? values[TEXT_SIZE_SETTING] : "default";
   window.adcode.window.setZoom(zoomFactor(values[ZOOM_SETTING]));
   terminal?.setFontSize(terminalFontSize(values[TEXT_SIZE_SETTING]));
+  terminal?.setFontFamily(codeFontStack(values));
   syncMotion();
 }
 
@@ -2281,6 +2299,7 @@ function terminalPanel(): TerminalPanel {
   // once at startup, and the terminal usually does not exist yet when it does.
   if (created) {
     terminal.setFontSize(terminalFontSize(settingsValues[TEXT_SIZE_SETTING]));
+    terminal.setFontFamily(codeFontStack(settingsValues));
     terminal.setAgentDetection(
       settingsValues["adcode.ai.terminalAgentDetection"] !== false,
     );

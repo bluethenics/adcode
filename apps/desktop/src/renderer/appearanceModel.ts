@@ -61,6 +61,54 @@ export function terminalFontSize(value: unknown): number {
   return Math.round(12 * textScale(value));
 }
 
+export const UI_FONT_SETTING = "adcode.appearance.uiFont";
+export const UI_FONT_CUSTOM_SETTING = "adcode.appearance.uiFontCustom";
+export const CODE_FONT_SETTING = "adcode.appearance.codeFont";
+export const CODE_FONT_CUSTOM_SETTING = "adcode.appearance.codeFontCustom";
+
+/** ADCode's own stacks, as in styles/tokens.css: what every choice falls back to. */
+export const DEFAULT_UI_FONT = `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif`;
+export const DEFAULT_CODE_FONT = `"SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, Consolas, monospace`;
+
+/**
+ * Font names a person typed, made safe for a CSS font-family list: each name quoted, and
+ * anything that is not a letter, digit, space, hyphen, dot or underscore dropped, so a value
+ * read off disk can never close the declaration or inject another property.
+ */
+export function fontFamilies(text: unknown): string[] {
+  if (typeof text !== "string") return [];
+  return text
+    .split(",")
+    .map((name) => name.replace(/[^\p{L}\p{N} ._-]/gu, "").replace(/\s+/g, " ").trim())
+    .filter((name) => name.length > 0 && name.length <= 60)
+    .slice(0, 5)
+    .map((name) => `"${name}"`);
+}
+
+/** The font stack for a choice (Default, a named font, or Custom with its text), ending in ADCode's own. */
+export function fontStack(choice: unknown, custom: unknown, fallback: string): string {
+  const chosen = choice === "custom" ? fontFamilies(custom) : choice === "default" || choice === undefined ? [] : fontFamilies(choice);
+  return chosen.length === 0 ? fallback : `${chosen.join(", ")}, ${fallback}`;
+}
+
+/**
+ * What the window's --font-ui / --font-mono should be set to, or null to leave the stylesheet's
+ * own: Default must keep each look's fonts (the Vibe frame's Manrope and Geist Mono included),
+ * so only a chosen font is written over them.
+ */
+export function fontOverride(choice: unknown, custom: unknown, fallback: string): string | null {
+  const stack = fontStack(choice, custom, fallback);
+  return stack === fallback ? null : stack;
+}
+
+export function uiFontStack(values: Record<string, unknown>): string {
+  return fontStack(values[UI_FONT_SETTING], values[UI_FONT_CUSTOM_SETTING], DEFAULT_UI_FONT);
+}
+
+export function codeFontStack(values: Record<string, unknown>): string {
+  return fontStack(values[CODE_FONT_SETTING], values[CODE_FONT_CUSTOM_SETTING], DEFAULT_CODE_FONT);
+}
+
 /** Whether motion should be reduced, from the setting and the system's own preference. */
 export function reduceMotion(value: unknown, systemPrefersReduced: boolean): boolean {
   if (value === "reduce") return true;
