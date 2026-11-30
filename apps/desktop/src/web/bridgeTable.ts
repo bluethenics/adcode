@@ -98,6 +98,7 @@ export const BRIDGE = [
   { path: "chat.clear", kind: "invoke", channel: CHANNELS.aiClearSessions },
   { path: "chat.current", kind: "invoke", channel: CHANNELS.aiSessionChanged },
   { path: "chat.onChanged", kind: "subscribe", channel: CHANNELS.aiSessionChanged },
+  { path: "chat.onListChanged", kind: "subscribe", channel: CHANNELS.aiSessionsChanged },
 
   // clipboard
   { path: "clipboard.writeText", kind: "invoke", channel: CHANNELS.clipboardWrite },

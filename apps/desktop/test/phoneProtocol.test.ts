@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_CHAT_TITLE,
+  MAX_PHONE_ANSWER,
   MAX_PHONE_TEXT,
   applyPhoneEvent,
   describeUserAgent,
+  filterPhoneChats,
+  latestPhoneExchange,
   parsePhoneRequest,
+  phoneQuestionFor,
   phoneEventFor,
   phoneMessages,
   phoneSponsoredExchange,
@@ -186,5 +191,84 @@ describe("a sponsored card under a reply on the phone", () => {
     expect(phoneSponsoredExchange({ ...finished, items: [...finished.items, { kind: "user", text: "One more thing" }] }, true)).toBeNull();
     expect(phoneSponsoredExchange({ items: [{ kind: "assistant", text: "Hello" }], running: false, activity: "" }, true)).toBeNull();
     expect(phoneSponsoredExchange(null, true)).toBeNull();
+  });
+});
+
+describe("more control from the phone", () => {
+  it("accepts an answer to the assistant's question, and an empty one as a skip", () => {
+    expect(parsePhoneRequest({ t: "answer", id: "3f2c-uuid", answers: [{ questionId: "theme", optionIds: ["dark"], text: "  " }] }))
+      .toEqual({ t: "answer", id: "3f2c-uuid", answers: [{ questionId: "theme", optionIds: ["dark"], text: "" }] });
+    expect(parsePhoneRequest({ t: "answer", id: "q1", answers: [] })).toEqual({ t: "answer", id: "q1", answers: [] });
+    // Words only: no options sent at all is fine.
+    expect(parsePhoneRequest({ t: "answer", id: "q1", answers: [{ questionId: "name", text: "Bakery" }] }))
+      .toEqual({ t: "answer", id: "q1", answers: [{ questionId: "name", optionIds: [], text: "Bakery" }] });
+  });
+
+  it("refuses an answer it cannot trust the shape of", () => {
+    expect(parsePhoneRequest({ t: "answer", id: "../q", answers: [] })).toBeNull();
+    expect(parsePhoneRequest({ t: "answer", id: "q1", answers: "dark" })).toBeNull();
+    expect(parsePhoneRequest({ t: "answer", id: "q1", answers: [{ questionId: 4, optionIds: [] }] })).toBeNull();
+    expect(parsePhoneRequest({ t: "answer", id: "q1", answers: [{ questionId: "a", optionIds: [1] }] })).toBeNull();
+    expect(parsePhoneRequest({ t: "answer", id: "q1", answers: [{ questionId: "a", text: "x".repeat(MAX_PHONE_ANSWER + 1) }] })).toBeNull();
+    expect(parsePhoneRequest({ t: "answer", id: "q1", answers: Array.from({ length: 13 }, (_, i) => ({ questionId: `q${i}` })) })).toBeNull();
+  });
+
+  it("renames with a clean, bounded title and deletes by id only", () => {
+    expect(parsePhoneRequest({ t: "rename", sessionId: "s1", title: "  Dark mode  " })).toEqual({ t: "rename", sessionId: "s1", title: "Dark mode" });
+    expect(parsePhoneRequest({ t: "rename", sessionId: "s1", title: "   " })).toBeNull();
+    expect(parsePhoneRequest({ t: "rename", sessionId: "s1", title: "a\nb" })).toBeNull();
+    expect(parsePhoneRequest({ t: "rename", sessionId: "s1", title: "x".repeat(MAX_CHAT_TITLE + 1) })).toBeNull();
+    expect(parsePhoneRequest({ t: "rename", sessionId: "../s1", title: "x" })).toBeNull();
+    expect(parsePhoneRequest({ t: "delete", sessionId: "s1" })).toEqual({ t: "delete", sessionId: "s1" });
+    expect(parsePhoneRequest({ t: "delete", sessionId: "*" })).toBeNull();
+    expect(parsePhoneRequest({ t: "delete-all" })).toBeNull();
+  });
+
+  it("sends a question cut to phone size, keeping every id the answer names", () => {
+    const long = "x".repeat(3_000);
+    const phone = phoneQuestionFor({
+      id: "q1",
+      sessionId: "s1",
+      questions: [{ id: "a", question: long, header: "Layout", multiSelect: true, options: Array.from({ length: 20 }, (_, i) => ({ id: `o${i}`, label: `Option ${i}`, description: long })) }],
+    });
+    expect(phone.id).toBe("q1");
+    expect(phone.questions[0]!.question.length).toBe(1_000);
+    expect(phone.questions[0]!.options).toHaveLength(12);
+    expect(phone.questions[0]!.options[3]).toMatchObject({ id: "o3", label: "Option 3" });
+    expect(phone.questions[0]!.options[0]!.description!.length).toBe(400);
+    expect(phone.questions[0]!.multiSelect).toBe(true);
+  });
+
+  it("points the question note at the phone only when the computer sends its questions there", () => {
+    const start = withUserMessage({ items: [], running: false, activity: "" }, "Add a toggle");
+    expect(applyPhoneEvent(start, { k: "question" }, true).items.at(-1)!.text).toMatch(/below/);
+    expect(applyPhoneEvent(start, { k: "question" }).items.at(-1)!.text).toMatch(/on your computer/);
+  });
+
+  it("searches chat titles by every word typed, ignoring case", () => {
+    const chats = [{ title: "Dark mode toggle" }, { title: "Fix the CI build" }, { title: "Landing page for the bakery" }];
+    expect(filterPhoneChats(chats, "")).toEqual(chats);
+    expect(filterPhoneChats(chats, "  DARK ")).toEqual([chats[0]]);
+    expect(filterPhoneChats(chats, "the page")).toEqual([chats[2]]);
+    expect(filterPhoneChats(chats, "nothing")).toEqual([]);
+  });
+});
+
+describe("the phone's sponsored card on connect", () => {
+  const at = Date.now();
+  const sessions = [
+    { id: "working", messages: [{ role: "user", text: "Busy one", at }, { role: "assistant", text: "Half done", at }] },
+    { id: "waiting", messages: [{ role: "user", text: "No reply yet", at }] },
+    { id: "done", messages: [{ role: "user", text: "Make it blue", at }, { role: "assistant", text: "It is blue now.", at }] },
+  ];
+
+  it("uses the newest chat with a finished reply, never one still working", () => {
+    expect(latestPhoneExchange(sessions, new Set(["working"]))).toEqual({ sessionId: "done", request: "Make it blue", response: "It is blue now." });
+    expect(latestPhoneExchange(sessions, new Set())).toEqual({ sessionId: "working", request: "Busy one", response: "Half done" });
+  });
+
+  it("has nothing when no chat has a finished exchange", () => {
+    expect(latestPhoneExchange([sessions[1]!], new Set())).toBeNull();
+    expect(latestPhoneExchange([], new Set())).toBeNull();
   });
 });

@@ -76,7 +76,7 @@ export async function openPhoneLinkDialog(): Promise<void> {
     for (const text of [
       "Scan the code with your phone's camera, or open the link below. It opens this computer.",
       "Sign in with the same account you use here.",
-      "Chat. Add the page to your home screen to use it like an app.",
+      "Chat, answer the assistant's questions, rename or delete chats. Add the page to your home screen to use it like an app.",
     ]) steps.append(el("li", "", text));
     const link = el("div", "phone-link-row");
     const url = el("code", "phone-url", state.pageUrl.replace(/^https:\/\//, ""));

@@ -3,6 +3,8 @@
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { createLaunchPlan } from "./cli-launcher.mjs";
+// Before the terminal app loads: it imports the same `@adcode/*` packages as the desktop.
+import "./cli-aliases.mjs";
 
 try {
   const plan = createLaunchPlan(process.argv.slice(2));

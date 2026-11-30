@@ -11,6 +11,9 @@
  * words and gets back what the chat shows. When this computer sleeps, shuts down or loses its
  * network, the phone says the computer is offline - nothing can reach it any other way.
  *
+ * From the phone: chat, Stop, answer the assistant's questions, rename and delete chats (never
+ * one that works or is open here), switch the model and arm "sleep when done". Nothing else.
+ *
  * Every request is checked here (`parsePhoneRequest`); the relay is trusted only to say the
  * phone is signed in to this account. A phone that connects is announced in the window, which
  * can send it away.
@@ -30,13 +33,16 @@ import {
   phonePairUrl,
   phoneModelChoices,
   isOfferedModel,
+  latestPhoneExchange,
+  phoneQuestionFor,
   type HostMessage,
   type PhoneChatSummary,
   type PhoneDevice,
   type PhonePowerState,
   type PhoneRequest,
 } from "../shared/phoneProtocol.ts";
-import { aiCancel, aiLiveTurn, aiPhoneSummary, aiRuns, aiSendFromPhone, aiSessions, aiStatus, aiUseModelFromPhone, onChatEvent } from "./ai.ts";
+import { aiAnnounceSessionList, aiCancel, aiChatOnScreen, aiDeleteSession, aiLiveTurn, aiPhoneSummary, aiRenameSession, aiRuns, aiSendFromPhone, aiSessions, aiStatus, aiUseModelFromPhone, onChatEvent } from "./ai.ts";
+import { answerQuestion, onQuestionChanged, pendingQuestions } from "./aiQuestion.ts";
 import { onPowerChanged, powerState, setPowerPreference, cancel as cancelPower } from "./powerAfterTasks.ts";
 import { projectServiceOrigin, projectToken } from "./sharedProjects.ts";
 import { currentSettings, onSettingsChanged, writeSetting } from "./settings.ts";
@@ -58,6 +64,7 @@ let heartbeat: ReturnType<typeof setInterval> | null = null;
 let deviceId: string | null = null;
 let stopEvents: (() => void) | null = null;
 let stopPower: (() => void) | null = null;
+let stopQuestions: (() => void) | null = null;
 
 const enabled = (): boolean => currentSettings()[PHONE_LINK_SETTING] === true;
 const deviceName = (): string => hostname().replace(/\.local$/, "").slice(0, 60) || "My computer";
@@ -111,9 +118,9 @@ function powerSummary(): PhonePowerState {
   };
 }
 
-async function chatList(): Promise<PhoneChatSummary[]> {
+async function chatList(read?: Awaited<ReturnType<typeof aiSessions>>): Promise<PhoneChatSummary[]> {
   const running = new Set(aiRuns().map((run) => run.sessionId));
-  const sessions = await aiSessions().catch(() => []);
+  const sessions = read ?? await aiSessions().catch(() => []);
   return sessions
     .filter((session) => session.messages.length > 0 || running.has(session.id))
     .slice(0, MAX_CHATS)
@@ -131,15 +138,33 @@ const sponsoredOnPhone = (values: Readonly<Record<string, unknown>> = currentSet
 
 function deviceSummary(): PhoneDevice {
   const summary = aiPhoneSummary();
-  return { name: deviceName(), platform: process.platform, project: summary.project, model: summary.model, sponsored: sponsoredOnPhone() };
+  return { name: deviceName(), platform: process.platform, project: summary.project, model: summary.model, sponsored: sponsoredOnPhone(), answers: true, manage: true };
+}
+
+/**
+ * Everything a phone needs on arrival: this computer, its chats, the questions waiting on an
+ * answer, and - only while sponsored cards are on here - the newest finished exchange, so the
+ * phone's ad box can show a card from the start instead of after the next reply.
+ */
+async function helloMessage(): Promise<HostMessage> {
+  const sessions = await aiSessions().catch(() => []);
+  const running = new Set(aiRuns().map((run) => run.sessionId));
+  const sponsored = sponsoredOnPhone();
+  return {
+    t: "hello",
+    device: deviceSummary(),
+    chats: await chatList(sessions),
+    power: powerSummary(),
+    questions: pendingQuestions().map(phoneQuestionFor),
+    latest: sponsored ? latestPhoneExchange(sessions, running) : null,
+  };
 }
 
 async function answer(phone: string, request: PhoneRequest): Promise<void> {
   switch (request.t) {
-    case "hello": {
-      sendTo(phone, { t: "hello", device: deviceSummary(), chats: await chatList(), power: powerSummary() });
+    case "hello":
+      sendTo(phone, await helloMessage());
       return;
-    }
     case "chats":
       sendTo(phone, { t: "chats", chats: await chatList() });
       return;
@@ -189,6 +214,38 @@ async function answer(phone: string, request: PhoneRequest): Promise<void> {
       await aiUseModelFromPhone(request.provider, request.model);
       recordDebug("info", "phone", "A phone switched the model");
       // Every phone hears it, through the settings listener below.
+      return;
+    }
+    case "answer": {
+      // The same check as an answer from a window (normalizeQuestionAnswers); the first answer
+      // from anywhere settles it, and every window and phone is told the card can go.
+      if (!answerQuestion(request.id, request.answers)) {
+        sendTo(phone, { t: "error", message: "That question was already answered or has ended." });
+        return;
+      }
+      recordDebug("info", "phone", request.answers.length === 0 ? "A phone skipped the assistant's question" : "A phone answered the assistant's question");
+      return;
+    }
+    case "rename": {
+      const known = (await aiSessions().catch(() => [])).some((one) => one.id === request.sessionId);
+      if (!known) { sendTo(phone, { t: "error", message: "That chat isn't on this computer any more." }); return; }
+      await aiRenameSession(request.sessionId, request.title);
+      aiAnnounceSessionList();
+      sendTo(phone, { t: "done", what: "rename", sessionId: request.sessionId });
+      sendTo(null, { t: "chats", chats: await chatList() });
+      return;
+    }
+    case "delete": {
+      const known = (await aiSessions().catch(() => [])).some((one) => one.id === request.sessionId);
+      if (!known) { sendTo(phone, { t: "error", message: "That chat isn't on this computer any more." }); return; }
+      // Never from under someone: not while it works, and not while it is open on this computer.
+      if (aiRuns().some((run) => run.sessionId === request.sessionId)) { sendTo(phone, { t: "error", message: "This chat is still working. Stop it first, then delete it." }); return; }
+      if (aiChatOnScreen(request.sessionId)) { sendTo(phone, { t: "error", message: "This chat is open on your computer. Switch to another chat there, or delete it on the computer." }); return; }
+      await aiDeleteSession(request.sessionId);
+      aiAnnounceSessionList();
+      recordDebug("info", "phone", "A phone deleted a chat");
+      sendTo(phone, { t: "done", what: "delete", sessionId: request.sessionId });
+      sendTo(null, { t: "chats", chats: await chatList() });
       return;
     }
   }
@@ -291,6 +348,11 @@ function sync(): void {
         if (phoneEvent?.k === "ended") void chatList().then((chats) => sendTo(null, { t: "chats", chats }));
       });
       stopPower = onPowerChanged(() => sendTo(null, { t: "power", power: powerSummary() }));
+      // The assistant's questions go to every phone too; the first answer from anywhere wins.
+      stopQuestions = onQuestionChanged((change) => {
+        if (change.kind === "asked") sendTo(null, { t: "question", question: phoneQuestionFor(change.view) });
+        else sendTo(null, { t: "question-done", id: change.id, sessionId: change.sessionId, answered: change.answered });
+      });
     }
     attempt = 0;
     void connect();
@@ -298,8 +360,10 @@ function sync(): void {
   }
   stopEvents?.();
   stopPower?.();
+  stopQuestions?.();
   stopEvents = null;
   stopPower = null;
+  stopQuestions = null;
   disconnect();
   setStatus("off", "");
 }
@@ -327,7 +391,7 @@ export function startPhoneLink(): void {
     const sponsoredNow = sponsoredOnPhone(values);
     if (sponsoredNow !== sponsoredWas) {
       sponsoredWas = sponsoredNow;
-      void chatList().then((chats) => sendTo(null, { t: "hello", device: deviceSummary(), chats, power: powerSummary() })).catch(() => undefined);
+      void helloMessage().then((hello) => sendTo(null, hello)).catch(() => undefined);
     }
     const now = values[PHONE_LINK_SETTING] === true;
     if (now === was) return;

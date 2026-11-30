@@ -11,10 +11,14 @@ export const KNOWN_FLAGS: readonly string[] = [
   "--json", "--snapshot", "--live", "--all", "--no-color", "--ascii", "--no-motion", "--no-ads",
   "--continue", "--refresh", "--verbose", "--width", "--height", "--provider", "--model",
   "--theme", "--session", "--effort", "--help", "--version",
+  "--agent", "--auto", "--file", "--format", "--fork", "--title", "--thinking", "--days", "--open",
 ];
 
 /** Flags that take the next word as their value. */
-export const VALUE_FLAGS: readonly string[] = ["--width", "--height", "--provider", "--model", "--theme", "--session", "--effort"];
+export const VALUE_FLAGS: readonly string[] = [
+  "--width", "--height", "--provider", "--model", "--theme", "--session", "--effort",
+  "--agent", "--file", "--format", "--title", "--days", "-m", "-s", "-f",
+];
 
 export const EFFORT_LEVELS: readonly string[] = ["auto", "low", "medium", "high", "max"];
 

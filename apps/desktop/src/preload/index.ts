@@ -87,6 +87,7 @@ const api: AdcodeApi = {
     clear: () => ipcRenderer.invoke(CHANNELS.aiClearSessions),
     current: () => ipcRenderer.invoke(CHANNELS.aiSessionChanged),
     onChanged: (listener) => subscribe(CHANNELS.aiSessionChanged, listener),
+    onListChanged: (listener) => subscribe(CHANNELS.aiSessionsChanged, listener),
   },
   clipboard: {
     writeText: (text) => ipcRenderer.invoke(CHANNELS.clipboardWrite, text),

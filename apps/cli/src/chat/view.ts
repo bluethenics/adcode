@@ -7,6 +7,10 @@ import { formatDuration, plural } from "../util/format.ts";
 import { slashMatches } from "./commands.ts";
 import { renderMarkdown } from "./markdown.ts";
 import { brandLines } from "../tui/brand.ts";
+import type { PlanStep, TurnRecorder } from "../agent/turn.ts";
+import type { ApprovalRequest } from "../agent/policy.ts";
+import type { AiQuestionItemView } from "../../../desktop/src/shared/api.ts";
+import { planLines, savedToolLines, turnLines } from "./parts.ts";
 
 /**
  * The conversation, dressed like the front door.
@@ -29,6 +33,32 @@ export interface PickerModel {
   readonly providerReady: boolean;
   readonly providerNote: string | null;
   readonly current: boolean;
+}
+
+/** A question the agent is waiting on, drawn above the composer and answered from the keyboard. */
+export type ChatDialog =
+  | { readonly kind: "approval"; readonly request: ApprovalRequest; index: number }
+  | { readonly kind: "confirm"; readonly title: string; readonly body: string; index: number }
+  | {
+      readonly kind: "question";
+      readonly questions: readonly AiQuestionItemView[];
+      current: number;
+      cursor: number;
+      picked: Array<Set<string>>;
+    };
+
+/** What the sidebar shows on a wide terminal: OpenCode's session panel, with ADCode's facts. */
+export interface SidebarInfo {
+  readonly contextTokens: number;
+  readonly contextWindow: number;
+  readonly input: number;
+  readonly output: number;
+  readonly cached: number;
+  readonly changes: ReadonlyArray<{ readonly path: string; readonly added: number; readonly removed: number }>;
+  readonly mcp: ReadonlyArray<{ readonly name: string; readonly status: "connected" | "failed" | "disabled" }>;
+  readonly branch: string | null;
+  readonly version: string;
+  readonly credits: string | null;
 }
 
 export interface ChatState {
@@ -68,6 +98,20 @@ export interface ChatState {
   slashIndex: number;
   effort: string;
   cwd: string;
+  /** The live agent turn, drawn part by part while it runs. */
+  turn?: TurnRecorder | null;
+  /** Build changes things; Plan reads and plans. shift+tab switches. */
+  agentMode?: "build" | "plan";
+  /** Auto-approve: calls that would ask run without asking. */
+  auto?: boolean;
+  dialog?: ChatDialog | null;
+  /** The agent's checklist from update_plan. */
+  plan?: PlanStep[] | null;
+  /** Diffs and command output under tool rows; /details switches. */
+  details?: boolean;
+  /** Keep thinking blocks in the transcript; /thinking switches. */
+  showThinking?: boolean;
+  sidebar?: SidebarInfo | null;
 }
 
 export interface ChatFrameOptions {
@@ -76,6 +120,8 @@ export interface ChatFrameOptions {
   readonly ads: readonly string[];
   readonly width: number;
   readonly height: number;
+  /** Set on the main column drawn beside the sidebar, so it never draws a second one. */
+  readonly noSidebar?: boolean;
 }
 
 const TONE: Readonly<Record<ChatNotice["tone"], string>> = {
@@ -208,6 +254,11 @@ function welcomeBody(ui: UI, state: ChatState, width: number, height: number, ma
   const model = width < 60
     ? state.model.modelName
     : `${state.model.providerName} ${ui.glyphs.dot} ${state.model.modelName}`;
+  if (state.agentMode !== undefined) {
+    const hints = width >= 60 ? keyHints(ui, [["shift+tab", "agents"], ["ctrl+p", "commands"], ["tab", "models"]]) : keyHints(ui, [["ctrl+p", "commands"]]);
+    lines.push(centerLine(rightAlign("", hints, blockWidth), width));
+    return lines;
+  }
   const effort = state.effort === "auto" ? "" : ui.paint(`${state.effort} effort`, "faint");
   const status = rightAlign(ui.paint(model, "muted"), effort, blockWidth);
   lines.push(centerLine(status, width));
@@ -219,12 +270,30 @@ export function transcriptLines(ui: UI, state: ChatState, width: number): string
   for (const [index, message] of state.session.messages.entries()) {
     if (index > 0) lines.push("");
     lines.push(messageHeader(ui, state, message.role, message.at, width));
-    if (message.role === "assistant" && message.thinking !== undefined) {
+    if (message.role === "assistant" && message.thinking !== undefined && state.showThinking !== false) {
       lines.push(...thoughtLines(ui, message.thinking, message.thinkingMs ?? 0, width, false));
+    }
+    if (message.role === "assistant" && message.tools !== undefined && message.tools.length > 0) {
+      lines.push(...savedToolLines(ui, message.tools, { width, details: state.details !== false, indent: "    " }));
+      if (message.text.trim().length > 0) lines.push("");
     }
     lines.push(...messageBody(ui, message.text, message.role, width));
   }
-  if (state.streaming) {
+  if (state.streaming && state.turn !== undefined && state.turn !== null) {
+    if (state.session.messages.length > 0) lines.push("");
+    lines.push(messageHeader(ui, state, "assistant", state.streamStartedAt, width));
+    const live = turnLines(ui, state.turn.parts, {
+      width,
+      details: state.details !== false,
+      indent: "    ",
+      streaming: true,
+      caretOn: state.caretOn,
+      thinking: state.showThinking !== false,
+    });
+    lines.push(...(live.length === 0 ? [spinnerLine(ui, "thinking")] : live));
+    const running = state.turn.tools().some((part) => part.status === "running");
+    if (live.length > 0 && !running && !state.turn.thinking && state.turn.parts.at(-1)?.kind !== "text") lines.push("", spinnerLine(ui, "working"));
+  } else if (state.streaming) {
     if (state.session.messages.length > 0) lines.push("");
     lines.push(messageHeader(ui, state, "assistant", state.streamStartedAt, width));
     lines.push(...assistantBlock(ui, state, state.streamText, width, {
@@ -284,8 +353,23 @@ function composerBlock(ui: UI, state: ChatState, width: number, window: { before
     width,
     placeholder,
     ...(empty ? {} : { before: window.before, after: window.after }),
-    caretOn: state.caretOn && !state.streaming,
+    caretOn: state.caretOn && !state.streaming && (state.dialog ?? null) === null,
+    ...(state.agentMode === undefined ? {} : { footer: agentFooter(ui, state, width) }),
   });
+}
+
+/** "Build · Model · Provider · high", inside the composer band. */
+export function agentFooter(ui: UI, state: ChatState, width: number): Array<{ text: string; tone: string; bold?: boolean }> {
+  const plan = state.agentMode === "plan";
+  const segments: Array<{ text: string; tone: string; bold?: boolean }> = [
+    { text: plan ? "Plan" : "Build", tone: plan ? "warning" : "accent", bold: true },
+    { text: ` ${ui.glyphs.dot} `, tone: "faint" },
+    { text: state.model.modelName, tone: "ink" },
+  ];
+  if (width >= 56) segments.push({ text: ` ${state.model.providerName}`, tone: "faint" });
+  if (state.effort !== "auto" && width >= 64) segments.push({ text: ` ${ui.glyphs.dot} ${state.effort}`, tone: "faint" });
+  if (state.auto === true && width >= 48) segments.push({ text: ` ${ui.glyphs.dot} auto-approve`, tone: "warning" });
+  return segments;
 }
 
 function composerLines(ui: UI, state: ChatState, width: number): string[] {
@@ -295,6 +379,15 @@ function composerLines(ui: UI, state: ChatState, width: number): string[] {
 
 function workStatus(state: ChatState): { text: string; tone: string } {
   if (state.stopping) return { text: "stopping", tone: "warning" };
+  if (state.streaming && state.turn !== undefined && state.turn !== null) {
+    const tools = state.turn.tools();
+    const running = tools.find((part) => part.status === "running");
+    const elapsed = formatDuration(Math.max(0, Date.now() - state.streamStartedAt));
+    if ((state.dialog ?? null) !== null) return { text: "waiting for you", tone: "warning" };
+    if (running !== undefined) return { text: `${running.verb === "$" ? "running" : running.verb.toLowerCase()} · ${elapsed}`, tone: "money" };
+    if (state.turn.thinking) return { text: `thinking · ${elapsed}`, tone: "money" };
+    return { text: `working · ${tools.length} ${plural(tools.length, "tool")} · ${elapsed}`, tone: "money" };
+  }
   if (state.streaming) {
     if (state.thinking && state.thinkingChars > 0) {
       return { text: `reasoning · ${present(state.thinkingChars)} chars`, tone: "money" };
@@ -307,6 +400,15 @@ function workStatus(state: ChatState): { text: string; tone: string } {
 }
 
 function statusBar(ui: UI, state: ChatState, width: number): string {
+  if (state.agentMode !== undefined) {
+    const status = workStatus(state);
+    const branch = state.sidebar?.branch ?? null;
+    const where = `${ui.truncateMiddle(state.cwd, Math.max(12, Math.floor(width / 2) - 6))}${branch === null ? "" : `:${branch}`}`;
+    const context = state.sidebar !== undefined && state.sidebar !== null && state.sidebar.contextWindow > 0 && state.sidebar.contextTokens > 0
+      ? `${Math.round((state.sidebar.contextTokens / state.sidebar.contextWindow) * 100)}% context  `
+      : "";
+    return rightAlign(`  ${ui.paint(where, "faint")}`, `${ui.paint(context, "faint")}${ui.paint(status.text, status.tone)}`, width);
+  }
   const model = width < 56
     ? state.model.modelName
     : `${state.model.providerName} ${ui.glyphs.dot} ${state.model.modelName}`;
@@ -320,6 +422,20 @@ function statusBar(ui: UI, state: ChatState, width: number): string {
 }
 
 function footerHints(ui: UI, state: ChatState, width: number): string {
+  const dialog = state.dialog ?? null;
+  if (dialog !== null) {
+    const pairs: Array<readonly [string, string]> = dialog.kind === "question"
+      ? [["↑↓", "choose"], ["space", "pick"], ["enter", "answer"], ["esc", "skip"]]
+      : [["←→", "choose"], ["enter", "confirm"], ["esc", "deny"]];
+    return rightAlign("", keyHints(ui, width >= 60 ? pairs : pairs.slice(-2)), width);
+  }
+  if (state.agentMode !== undefined && !state.slashOpen) {
+    const pairs: Array<readonly [string, string]> = state.streaming
+      ? [["esc", "stop"], ["↑↓", "scroll"], ["shift+tab", "agents"]]
+      : [["enter", "send"], ["shift+tab", "agents"], ["tab", "models"], ["ctrl+p", "commands"], ["ctrl+c", "quit"]];
+    const fit = width >= 96 ? pairs : width >= 70 ? pairs.slice(0, 4) : width >= 44 ? pairs.slice(0, 2) : pairs.slice(0, 1);
+    return rightAlign("", keyHints(ui, fit), width);
+  }
   const hints = state.slashOpen
     ? width >= 44
       ? keyHints(ui, [["↑↓", "select"], ["enter", "run"], ["esc", "close"]])
@@ -462,6 +578,127 @@ function welcomeFrame(ui: UI, state: ChatState, width: number, height: number, a
   return [...padCenter([...body, ...notice], available).slice(0, available), ...tail, footerHints(ui, state, width)].slice(0, height);
 }
 
+function choiceRow(ui: UI, labels: readonly string[], index: number): string {
+  return labels
+    .map((label, position) => (position === index
+      ? ui.chip(` ${label} `, { tone: "selectedText", background: "selected", bold: true })
+      : ui.paint(` ${label} `, "muted")))
+    .join("  ");
+}
+
+/** The labels an approval offers, in order; the view and the key handler share them. */
+export function approvalChoices(dialog: Extract<ChatDialog, { kind: "approval" }>): Array<{ label: string; answer: "once" | "session" | "save" | "deny" }> {
+  if (dialog.request.reason === "rule") return [{ label: "Allow once", answer: "once" }, { label: "Deny", answer: "deny" }];
+  return [
+    { label: "Allow once", answer: "once" },
+    { label: "Always this session", answer: "session" },
+    ...(dialog.request.suggestedRule === null ? [] : [{ label: "Save as rule", answer: "save" as const }]),
+    { label: "Deny", answer: "deny" },
+  ];
+}
+
+export function dialogLines(ui: UI, dialog: ChatDialog, width: number): string[] {
+  const inner = Math.max(16, Math.min(width - 6, 96));
+  const bar = ui.paint("┃", dialog.kind === "question" ? "accent" : "warning");
+  const lines: string[] = [];
+  const row = (text: string): void => {
+    lines.push(`  ${bar} ${text}`);
+  };
+  if (dialog.kind === "approval" || dialog.kind === "confirm") {
+    const title = dialog.kind === "approval" ? dialog.request.title : dialog.title;
+    const body = dialog.kind === "approval" ? dialog.request.body : dialog.body;
+    row(`${ui.paint(ui.glyphs.warning, "warning", { bold: true })} ${ui.paint(title, "ink", { bold: true })}`);
+    for (const line of body.split("\n").filter((one) => one.trim().length > 0).slice(0, 8)) {
+      for (const wrapped of wrapPlain(line, inner - 4).slice(0, 3)) row(`  ${ui.paint(wrapped, "muted")}`);
+    }
+    if (dialog.kind === "approval" && dialog.request.suggestedRule !== null && dialog.request.reason !== "rule") {
+      row(`  ${ui.paint(`rule: ${dialog.request.suggestedRule}`, "faint")}`);
+    }
+    row("");
+    const labels = dialog.kind === "approval" ? approvalChoices(dialog).map((choice) => choice.label) : ["Yes", "No"];
+    row(choiceRow(ui, labels, dialog.index));
+    return lines;
+  }
+  const question = dialog.questions[dialog.current];
+  if (question === undefined) return lines;
+  const counter = dialog.questions.length > 1 ? ui.paint(`  ${dialog.current + 1} of ${dialog.questions.length}`, "faint") : "";
+  row(`${ui.paint("?", "accent", { bold: true })} ${ui.paint(question.question, "ink", { bold: true })}${counter}`);
+  const picked = dialog.picked[dialog.current] ?? new Set<string>();
+  question.options.forEach((option, index) => {
+    const active = index === dialog.cursor;
+    const mark = question.multiSelect ? (picked.has(option.id) ? "[x]" : "[ ]") : picked.has(option.id) || active ? ui.glyphs.solidCircle : ui.glyphs.circle;
+    const label = `${mark} ${option.label}`;
+    const detail = option.description === undefined ? "" : ui.paint(`  ${ui.truncate(option.description, Math.max(8, inner - label.length - 8))}`, "faint");
+    row(`  ${active ? ui.paint(`${ui.glyphs.selected} ${label}`, "accent", { bold: true }) : ui.paint(`  ${label}`, "muted")}${detail}`);
+  });
+  row(`  ${ui.paint("Or type your own answer and press enter.", "faint")}`);
+  return lines;
+}
+
+const SIDEBAR_WIDTH = 38;
+
+function sidebarLines(ui: UI, state: ChatState, height: number): string[] {
+  const info = state.sidebar;
+  const width = SIDEBAR_WIDTH - 3;
+  const lines: string[] = [];
+  const heading = (text: string): void => {
+    if (lines.length > 0) lines.push("");
+    lines.push(ui.paint(text, "ink", { bold: true }));
+  };
+  lines.push(ui.paint(ui.truncate(state.session.title, width), "ink", { bold: true }));
+  lines.push(ui.paint(ui.truncate(state.session.id, width), "faint"));
+  if (info !== undefined && info !== null) {
+    heading("Context");
+    if (info.contextWindow > 0 && info.contextTokens > 0) {
+      const ratio = Math.min(1, info.contextTokens / info.contextWindow);
+      lines.push(`${ui.paint(`${Math.round(info.contextTokens / 1000)}k / ${Math.round(info.contextWindow / 1000)}k`, "muted")}  ${ui.paint(`${Math.round(ratio * 100)}% used`, ratio > 0.8 ? "warning" : "faint")}`);
+      lines.push(ui.gradientBar(Math.max(8, width - 2), ratio));
+    } else lines.push(ui.paint("nothing sent yet", "faint"));
+    if (info.input + info.output > 0) {
+      const cached = info.cached > 0 ? ` · ${Math.round((info.cached / Math.max(1, info.input)) * 100)}% cached` : "";
+      lines.push(ui.paint(`${(info.input / 1000).toFixed(1)}k in · ${(info.output / 1000).toFixed(1)}k out${cached}`, "faint"));
+    }
+    if (info.credits !== null) lines.push(ui.paint(info.credits, "money"));
+    if (state.plan !== undefined && state.plan !== null && state.plan.length > 0) {
+      heading("Todo");
+      lines.push(...planLines(ui, state.plan, width, ""));
+    }
+    if (info.changes.length > 0) {
+      heading("Modified files");
+      for (const change of info.changes.slice(0, 10)) {
+        const stats = `${change.added > 0 ? ui.paint(`+${change.added}`, "success") : ""}${change.removed > 0 ? ui.paint(` -${change.removed}`, "danger") : ""}`;
+        lines.push(rightAlign(ui.paint(ui.truncateMiddle(change.path, width - 10), "muted"), stats, width));
+      }
+      if (info.changes.length > 10) lines.push(ui.paint(`${info.changes.length - 10} more`, "faint"));
+    }
+    heading("MCP");
+    if (info.mcp.length === 0) lines.push(ui.paint("none · adcode mcp add", "faint"));
+    for (const server of info.mcp.slice(0, 6)) {
+      const tone = server.status === "connected" ? "success" : server.status === "failed" ? "danger" : "faint";
+      lines.push(`${ui.paint(ui.glyphs.solidCircle, tone)} ${ui.paint(ui.truncate(server.name, width - 14), "muted")} ${ui.paint(server.status, "faint")}`);
+    }
+    heading("Agent");
+    lines.push(`${ui.paint(state.agentMode === "plan" ? "Plan" : "Build", state.agentMode === "plan" ? "warning" : "accent", { bold: true })} ${ui.paint(state.agentMode === "plan" ? "reads and plans" : "makes the changes", "faint")}`);
+    lines.push(ui.paint(state.auto === true ? "auto-approve on · /auto" : "asks before commands · /auto", state.auto === true ? "warning" : "faint"));
+  }
+  const room = Math.max(1, height - 1);
+  const shown = lines.slice(0, room);
+  while (shown.length < room) shown.push("");
+  shown.push(ui.paint(`adcode ${info?.version ?? ""}`, "faint"));
+  return shown;
+}
+
+/** Main column and sidebar side by side; the sidebar only on a terminal wide enough for both. */
+function withSidebar(ui: UI, main: readonly string[], side: readonly string[], width: number): string[] {
+  const mainWidth = width - SIDEBAR_WIDTH;
+  const border = ui.paint(ui.glyphs.vertical, "borderSoft");
+  return main.map((line, index) => {
+    const clipped = ui.truncate(line, mainWidth);
+    const pad = " ".repeat(Math.max(0, mainWidth - ui.visibleWidth(clipped)));
+    return `${clipped}${pad}${border} ${side[index] ?? ""}`;
+  });
+}
+
 export function buildChatFrame(options: ChatFrameOptions): string[] {
   const { ui, state, ads, width, height } = options;
   const finish = (lines: string[]): string[] => lines.slice(0, height).map((line) => ui.truncate(line, width));
@@ -471,10 +708,17 @@ export function buildChatFrame(options: ChatFrameOptions): string[] {
     return finish(welcomeFrame(ui, state, width, height, ads));
   }
 
+  // On a wide terminal the transcript keeps a sidebar, OpenCode-style: the main column is
+  // drawn at the narrower width (where it does not qualify for a sidebar again) and joined.
+  if (options.noSidebar !== true && state.sidebar !== undefined && state.sidebar !== null && width >= 120 && height >= 18) {
+    const main = buildChatFrame({ ...options, width: width - SIDEBAR_WIDTH, noSidebar: true });
+    return finish(withSidebar(ui, main, sidebarLines(ui, state, height), width));
+  }
   const header = headerLines(ui, state, width);
   const composer = composerLines(ui, state, width);
   const status = [statusBar(ui, state, width)];
   const footer = [footerHints(ui, state, width)];
+  const dialog = state.dialog === undefined || state.dialog === null ? [] : dialogLines(ui, state.dialog, width);
   const notice = state.notice === null ? [] : noticeLines(ui, state.notice, width);
   const palette = state.slashOpen
     ? commandPalette(ui, {
@@ -488,6 +732,7 @@ export function buildChatFrame(options: ChatFrameOptions): string[] {
   const adTail = ads.length > 0 ? ["", ...ads] : [];
   const fixed = header.length + composer.length + status.length + footer.length
     + notice.length + (notice.length > 0 ? 1 : 0)
+    + dialog.length + (dialog.length > 0 ? 1 : 0)
     + palette.length + (palette.length > 0 ? 1 : 0) + adTail.length;
   const room = Math.max(3, height - fixed);
   const all = transcriptLines(ui, state, width);
@@ -502,6 +747,7 @@ export function buildChatFrame(options: ChatFrameOptions): string[] {
     ...header,
     ...visible.slice(0, room),
     ...(notice.length > 0 ? ["", ...notice] : []),
+    ...(dialog.length > 0 ? ["", ...dialog] : []),
     ...(palette.length > 0 ? ["", ...palette] : []),
     ...composer,
     ...status,

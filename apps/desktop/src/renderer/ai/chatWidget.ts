@@ -3529,6 +3529,8 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     refreshContextMeter();
     usagePopover.refresh();
   });
+  // A phone renamed or deleted a chat through Phone link: History shows it at once.
+  window.adcode.chat.onListChanged?.(() => { void refreshHistory(); });
   void window.adcode.chat.current().then((session) => {
     currentSummary = session?.summary?.text ?? null;
   }, () => undefined);

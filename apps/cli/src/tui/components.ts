@@ -206,6 +206,11 @@ export interface PromptBlockOptions {
   readonly after?: string;
   readonly caretOn?: boolean;
   readonly compact?: boolean;
+  /**
+   * A status line drawn inside the band, under the input - the agent and model, OpenCode-style.
+   * Segments carry their own colour; the band's background is kept behind them.
+   */
+  readonly footer?: ReadonlyArray<{ readonly text: string; readonly tone: string; readonly bold?: boolean }>;
 }
 
 function trimStart(value: string, amount: number): string {
@@ -248,7 +253,18 @@ export function promptBlock(ui: UI, options: PromptBlockOptions): string[] {
   const body = `  ${rail}${leading}${beforeStyled}${caretStyled}${afterStyled}${padding}`;
   if (options.compact === true) return [ui.truncate(body, width)];
   const blank = `  ${rail}${ui.solidRow("", inner, { bg: background })}`;
-  return [blank, ui.truncate(body, width), blank];
+  if (options.footer === undefined || options.footer.length === 0) return [blank, ui.truncate(body, width), blank];
+  let used2 = 1;
+  let footer = ui.style(" ", { bg: background });
+  for (const segment of options.footer) {
+    const room2 = Math.max(0, inner - used2);
+    if (room2 <= 0) break;
+    const text = ui.truncate(segment.text, room2);
+    footer += ui.style(text, { fg: segment.tone, bg: background, bold: segment.bold === true });
+    used2 += visibleWidth(text);
+  }
+  footer += ui.style(" ".repeat(Math.max(0, inner - used2)), { bg: background });
+  return [blank, ui.truncate(body, width), blank, ui.truncate(`  ${rail}${footer}`, width), blank];
 }
 
 export function centerLine(value: string, width: number): string {

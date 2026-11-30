@@ -278,7 +278,19 @@ function buildWithProgress(electronVite, known) {
 const FLAGS = new Set(["--force", "--verbose"]);
 
 const verbose = process.argv.includes("--verbose");
-const requested = process.argv.slice(2).filter((argument) => !FLAGS.has(argument));
+/**
+ * `--run <command>`: a command for the window to run once it opens. `adcode features open`
+ * uses it to land on a feature rather than on the home screen.
+ */
+const runIndex = process.argv.indexOf("--run");
+const runCommand = runIndex < 0 ? null : process.argv[runIndex + 1] ?? null;
+if (runIndex >= 0 && (runCommand === null || !/^[A-Za-z][A-Za-z0-9._-]{0,79}$/.test(runCommand))) {
+  process.stderr.write("--run needs a command id, such as ai.showUsage.\n");
+  process.exit(2);
+}
+const requested = process.argv
+  .slice(2)
+  .filter((argument, index) => !FLAGS.has(argument) && (runIndex < 0 || (index + 2 !== runIndex && index + 2 !== runIndex + 1)));
 const openTarget = await validateOpenTarget(requested, REPO);
 if (!openTarget.ok) {
   process.stderr.write(`${openTarget.message}\n`);
@@ -325,6 +337,9 @@ if (await needsBuild()) {
 const electronPath = require("electron");
 process.stdout.write("Starting ADCode…\n");
 
-const launchArguments = openTarget.target === null ? [] : ["--adcode-open", openTarget.target];
+const launchArguments = [
+  ...(openTarget.target === null ? [] : ["--adcode-open", openTarget.target]),
+  ...(runCommand === null ? [] : ["--adcode-command", runCommand]),
+];
 const profile = sourceProfile(REPO);
 process.exit(await run(electronPath, [join(REPO, "apps", "desktop"), `--user-data-dir=${profile}`, ...launchArguments]));

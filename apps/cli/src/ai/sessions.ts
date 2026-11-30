@@ -2,6 +2,8 @@ import { existsSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFil
 import { join } from "node:path";
 import { cliPaths, ensureDir } from "../util/paths.ts";
 import { titleFrom } from "../util/format.ts";
+import type { Message } from "../../../../packages/ai/src/types.ts";
+import type { SavedToolPart } from "../agent/turn.ts";
 
 /**
  * Conversations that survive the terminal.
@@ -21,6 +23,18 @@ export interface ChatMessageRecord {
   /** Optional provider reasoning, kept so a resumed transcript still shows the work. */
   readonly thinking?: string;
   readonly thinkingMs?: number;
+  /** The tool rows an agent turn drew, so a resumed transcript shows the work. */
+  readonly tools?: readonly SavedToolPart[];
+  /** Which agent answered: build or plan. */
+  readonly agent?: "build" | "plan";
+  readonly usage?: { readonly input: number; readonly output: number };
+}
+
+export interface SessionUsage {
+  readonly input: number;
+  readonly output: number;
+  readonly cached: number;
+  readonly requests: number;
 }
 
 export interface ChatSession {
@@ -31,6 +45,16 @@ export interface ChatSession {
   readonly messages: readonly ChatMessageRecord[];
   readonly provider: string | null;
   readonly model: string | null;
+  /**
+   * The agent's own history - tool calls and results included - so a resumed conversation
+   * carries on exactly where it stopped. Absent for chats saved before the agent.
+   */
+  readonly history?: readonly Message[];
+  /** The folder the conversation worked in. */
+  readonly cwd?: string;
+  /** The conversation this one was forked from. */
+  readonly parentId?: string;
+  readonly usage?: SessionUsage;
 }
 
 const ID_PATTERN = /^s-[a-z0-9-]{6,80}$/;
@@ -67,7 +91,32 @@ function parseMessage(raw: unknown): ChatMessageRecord | null {
     ...(typeof entry["thinkingMs"] === "number" && Number.isFinite(entry["thinkingMs"]) && entry["thinkingMs"] > 0
       ? { thinkingMs: entry["thinkingMs"] }
       : {}),
+    ...(Array.isArray(entry["tools"]) ? { tools: entry["tools"].filter(isSavedTool) } : {}),
+    ...(entry["agent"] === "build" || entry["agent"] === "plan" ? { agent: entry["agent"] } : {}),
+    ...(isUsagePair(entry["usage"]) ? { usage: entry["usage"] } : {}),
   };
+}
+
+function isSavedTool(value: unknown): value is SavedToolPart {
+  const entry = record(value);
+  return typeof entry["verb"] === "string" && typeof entry["target"] === "string" && typeof entry["status"] === "string";
+}
+
+function isUsagePair(value: unknown): value is { input: number; output: number } {
+  const entry = record(value);
+  return typeof entry["input"] === "number" && typeof entry["output"] === "number";
+}
+
+function isMessage(value: unknown): value is Message {
+  const entry = record(value);
+  return (entry["role"] === "user" || entry["role"] === "assistant") && Array.isArray(entry["content"]);
+}
+
+function parseUsage(value: unknown): SessionUsage | null {
+  const entry = record(value);
+  const number = (key: string): number => (typeof entry[key] === "number" && Number.isFinite(entry[key]) ? (entry[key] as number) : 0);
+  if (typeof entry["input"] !== "number") return null;
+  return { input: number("input"), output: number("output"), cached: number("cached"), requests: number("requests") };
 }
 
 export function parseSession(raw: unknown): ChatSession | null {
@@ -86,6 +135,10 @@ export function parseSession(raw: unknown): ChatSession | null {
     messages,
     provider: typeof entry["provider"] === "string" ? entry["provider"] : null,
     model: typeof entry["model"] === "string" ? entry["model"] : null,
+    ...(Array.isArray(entry["history"]) && entry["history"].every(isMessage) ? { history: entry["history"] as Message[] } : {}),
+    ...(typeof entry["cwd"] === "string" ? { cwd: entry["cwd"] } : {}),
+    ...(typeof entry["parentId"] === "string" && isSessionId(entry["parentId"]) ? { parentId: entry["parentId"] } : {}),
+    ...(parseUsage(entry["usage"]) === null ? {} : { usage: parseUsage(entry["usage"])! }),
   };
 }
 
@@ -211,7 +264,44 @@ export function exportSession(id: string): string | null {
   if (session === null) return null;
   const lines = [`# ${session.title}`, ""];
   for (const message of session.messages) {
-    lines.push(`## ${message.role === "user" ? "You" : "ADCode"}`, "", message.text, "");
+    lines.push(`## ${message.role === "user" ? "You" : "ADCode"}`, "");
+    for (const tool of message.tools ?? []) lines.push(`- ${tool.verb} ${tool.target}${tool.summary.length > 0 ? ` (${tool.summary})` : ""}`);
+    if ((message.tools ?? []).length > 0) lines.push("");
+    lines.push(message.text, "");
   }
   return lines.join("\n");
+}
+
+/** A copy of a conversation to carry on separately: same history, new id, linked to its parent. */
+export function forkSession(session: ChatSession): ChatSession {
+  const now = Date.now();
+  return {
+    ...session,
+    id: newSessionId(),
+    title: `${session.title} (fork)`.slice(0, 80),
+    createdAt: now,
+    updatedAt: now,
+    parentId: session.id,
+  };
+}
+
+/** A session from another machine's `adcode session export --json`, given a fresh id if taken. */
+export function importSession(raw: unknown): ChatSession | null {
+  const entry = record(raw);
+  const candidate = parseSession({ ...entry, id: isSessionId(String(entry["id"] ?? "")) ? entry["id"] : newSessionId() });
+  if (candidate === null) return null;
+  return readSession(candidate.id) === null ? candidate : { ...candidate, id: newSessionId() };
+}
+
+export function addUsage(session: ChatSession, usage: { input: number; output: number; cached: number; requests: number }): ChatSession {
+  const before = session.usage ?? { input: 0, output: 0, cached: 0, requests: 0 };
+  return {
+    ...session,
+    usage: {
+      input: before.input + usage.input,
+      output: before.output + usage.output,
+      cached: before.cached + usage.cached,
+      requests: before.requests + usage.requests,
+    },
+  };
 }

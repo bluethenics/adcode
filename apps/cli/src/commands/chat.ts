@@ -4,19 +4,32 @@ import { errorPanel, printLines } from "../tui/components.ts";
 import { Spinner } from "../tui/motion.ts";
 import { TerminalAds } from "../tui/adsChrome.ts";
 import { renderMarkdown } from "../chat/markdown.ts";
-import { buildChatFrame, transcriptSnapshot, type ChatNotice, type ChatState, type PickerModel } from "../chat/view.ts";
-import { describeChatError, streamChat, type ChatTurn } from "../ai/chat.ts";
+import { approvalChoices, buildChatFrame, transcriptSnapshot, type ChatDialog, type ChatNotice, type ChatState, type PickerModel } from "../chat/view.ts";
+import { describeChatError } from "../ai/chat.ts";
+import { AgentSession } from "../agent/session.ts";
+import type { AgentPrompts } from "../agent/host.ts";
+import type { Approval } from "../agent/policy.ts";
+import { TurnRecorder } from "../agent/turn.ts";
+import { lineDelta } from "../agent/checkpoints.ts";
+import { gitBranch } from "../agent/prompt.ts";
+import { BUILTIN_JOBS } from "../agent/builtins.ts";
+import { findFeatures } from "../agent/features.ts";
+import { fetchIncludedUsage, usageLine, type IncludedUsage } from "../ai/usage.ts";
+import { runRun } from "./run.ts";
+import { errorLines, findRequestedModel, LiveWriter, modelPayload, resolveSession, restoreModel, writeJson, type ChatOptions } from "./chatCommon.ts";
+export { errorLines, findRequestedModel, LiveWriter, modelPayload, resolveSession, restoreModel, writeJson, type ChatOptions } from "./chatCommon.ts";
+import type { AiQuestionAnswerView, AiQuestionItemView } from "../../../desktop/src/shared/api.ts";
 import { recommendedFor, findModel, type CliModel } from "../ai/catalogue.ts";
 import { slashMatches, slashHint } from "../chat/commands.ts";
 import { formatMicros as formatAdMicros } from "../../../../packages/ads/src/index.ts";
 import {
   createSession,
+  exportSession,
   findSession,
+  forkSession,
   latestSession,
   listSessions,
-  saveSession,
-  withMessage,
-  type ChatMessageRecord,
+  renameSession,
   type ChatSession,
 } from "../ai/sessions.ts";
 import type { AppContext } from "../context.ts";
@@ -27,120 +40,6 @@ import { isThemeName, themeNames } from "../tui/theme.ts";
 import { combinePrompt, readPipedInput } from "../util/stdin.ts";
 import type { Effort } from "../../../../packages/ai/src/types.ts";
 
-export interface ChatOptions {
-  readonly sessionId?: string;
-  readonly initialPrompt?: string;
-}
-
-interface ResolvedSession {
-  readonly session: ChatSession | null;
-  readonly resumed: boolean;
-  readonly error?: { readonly message: string; readonly hint: string };
-}
-
-function writeJson(out: NodeJS.WriteStream, value: unknown): void {
-  out.write(`${JSON.stringify(value, null, 2)}\n`);
-}
-
-function modelPayload(ctx: AppContext): Record<string, unknown> {
-  return {
-    provider: ctx.selection.providerId,
-    providerName: ctx.selection.providerName,
-    id: ctx.selection.modelId,
-    name: ctx.selection.modelName,
-    ready: ctx.selection.ready,
-    reason: ctx.selection.reason,
-    included: ctx.selection.included,
-    catalogue: ctx.catalogue.source,
-  };
-}
-
-function resolveSession(ctx: AppContext, options: ChatOptions): ResolvedSession {
-  const requested = options.sessionId ?? ctx.flags.session;
-  if (ctx.flags.continueSession && requested !== null && requested !== undefined) {
-    return {
-      session: null,
-      resumed: false,
-      error: {
-        message: "--continue and --session point at two different conversations.",
-        hint: "Use one, or run `adcode sessions` to find the id you want.",
-      },
-    };
-  }
-  if (requested !== undefined && requested !== null) {
-    const found = findSession(requested);
-    if ("session" in found) return { session: found.session, resumed: true };
-    return {
-      session: null,
-      resumed: false,
-      error: found.error === "ambiguous"
-        ? {
-            message: `"${requested}" is the start of ${found.matches.length} saved ids.`,
-            hint: `Add a few more letters: ${found.matches.slice(0, 3).map((one) => one.id).join(", ")}.`,
-          }
-        : {
-            message: `No saved conversation matches "${requested}".`,
-            hint: "Run `adcode sessions` for the list; a number, `latest` or the start of an id all work.",
-          },
-    };
-  }
-  if (ctx.flags.continueSession) {
-    const session = latestSession();
-    return { session, resumed: session !== null };
-  }
-  return { session: null, resumed: false };
-}
-
-export function findRequestedModel(ctx: AppContext): { error?: { message: string; hint: string } } {
-  const providerId = ctx.flags.provider;
-  const modelId = ctx.flags.model;
-  if (providerId === null && modelId === null) return {};
-
-  const provider = providerId === null
-    ? undefined
-    : ctx.catalogue.providers.find((one) => one.id === providerId || one.name.toLowerCase() === providerId.toLowerCase());
-  if (providerId !== null && provider === undefined) {
-    return {
-      error: {
-        message: `"${providerId}" is not a provider in the catalogue.`,
-        hint: "Run `adcode models` to see the providers that are ready.",
-      },
-    };
-  }
-
-  const pools = provider === undefined ? ctx.catalogue.providers : [provider];
-  const found = modelId === null
-    ? undefined
-    : pools
-        .flatMap((one) => one.models.map((model) => ({ provider: one, model })))
-        .find((entry) => entry.model.id === modelId || entry.model.name.toLowerCase() === modelId.toLowerCase());
-
-  if (modelId !== null && found === undefined) {
-    const hint = provider === undefined
-      ? "Run `adcode models --all` to see every model id."
-      : `Run \`adcode models\` and look under ${provider.name}.`;
-    return { error: { message: `"${modelId}" is not in the catalogue.`, hint } };
-  }
-
-  if (found !== undefined) {
-    ctx.chooseModel(found.provider.id, found.model.id, false);
-    return {};
-  }
-  if (provider !== undefined) {
-    const recommended = recommendedFor(ctx.catalogue, provider.id) ?? provider.models[0]?.id;
-    if (recommended !== null && recommended !== undefined) ctx.chooseModel(provider.id, recommended, false);
-    return {};
-  }
-  return {};
-}
-
-function restoreModel(ctx: AppContext, session: ChatSession | null): void {
-  if (session === null || ctx.flags.provider !== null || ctx.flags.model !== null) return;
-  if (session.provider === null || session.model === null) return;
-  const provider = ctx.catalogue.providers.find((one) => one.id === session.provider);
-  if (provider === undefined || !provider.models.some((one) => one.id === session.model)) return;
-  ctx.chooseModel(provider.id, session.model, false);
-}
 
 function defaultState(ctx: AppContext, session: ChatSession, mode: ChatState["mode"]): ChatState {
   return {
@@ -180,6 +79,14 @@ function defaultState(ctx: AppContext, session: ChatSession, mode: ChatState["mo
     slashIndex: 0,
     effort: effortFor(ctx),
     cwd: ctx.cwd,
+    turn: null,
+    agentMode: ctx.flags.agent ?? "build",
+    auto: ctx.flags.auto,
+    dialog: null,
+    plan: null,
+    details: true,
+    showThinking: true,
+    sidebar: null,
   };
 }
 
@@ -231,315 +138,7 @@ function findAnyModel(ctx: AppContext, query: string): { providerId: string; mod
   return null;
 }
 
-function errorLines(ctx: AppContext, title: string, message: string, hint?: string, details?: string): string[] {
-  return errorPanel(ctx.ui, {
-    title,
-    message,
-    ...(hint === undefined ? {} : { hint }),
-    ...(details === undefined ? {} : { details }),
-    width: Math.min(ctx.ui.width - 4, 92),
-  });
-}
-
-function oneShotError(ctx: AppContext, prompt: string, error: string, hint: string | null): number {
-  if (ctx.flags.json) {
-    writeJson(ctx.stdout, {
-      generatedAt: new Date().toISOString(),
-      command: "chat",
-      mode: "one-shot",
-      prompt,
-      model: modelPayload(ctx),
-      error: { message: error, hint },
-    });
-    return 1;
-  }
-  ctx.stderr.write(`${errorLines(ctx, "Chat stopped", error, hint ?? undefined).join("\n")}\n`);
-  return 1;
-}
-
-class LiveWriter {
-  readonly ui: AppContext["ui"];
-  readonly out: NodeJS.WriteStream;
-  readonly width: number;
-  buffer = "";
-  started = false;
-  fence = false;
-  prefix: string;
-
-  constructor(ui: AppContext["ui"], out: NodeJS.WriteStream, width: number) {
-    this.ui = ui;
-    this.out = out;
-    this.width = Math.max(20, width);
-    this.prefix = `  ${ui.paint(ui.glyphs.vertical, "borderSoft")} `;
-  }
-
-  #emit(raw: string): void {
-    const line = raw.replace(/\t/g, "  ");
-    const marker = /^\s*```/.test(line);
-    if (marker) {
-      this.fence = !this.fence;
-      return;
-    }
-    if (line.trim().length === 0) {
-      this.out.write(`${this.prefix}\n`);
-      return;
-    }
-    if (this.fence) {
-      for (const part of this.ui.wrap(line, Math.max(8, this.width - 4))) {
-        this.out.write(`${this.prefix}${this.ui.paint(part, "muted")}\n`);
-      }
-      return;
-    }
-    const rendered = renderMarkdown(line, { ui: this.ui, width: Math.max(8, this.width - 4) });
-    if (rendered.length === 0) rendered.push("");
-    for (const part of rendered) this.out.write(`${this.prefix}${part}\n`);
-  }
-
-  #take(): boolean {
-    const newline = this.buffer.indexOf("\n");
-    if (newline >= 0) {
-      const line = this.buffer.slice(0, newline);
-      this.buffer = this.buffer.slice(newline + 1);
-      this.#emit(line);
-      return true;
-    }
-    const visible = this.ui.visibleWidth(this.buffer);
-    if (visible < Math.max(20, this.width - 6)) return false;
-    let cut = Math.max(1, Math.floor(this.buffer.length * 0.75));
-    for (let index = Math.min(this.buffer.length - 1, cut); index > 0; index -= 1) {
-      if (/\s/.test(this.buffer[index] ?? "")) {
-        cut = index;
-        break;
-      }
-    }
-    const line = this.buffer.slice(0, cut);
-    this.buffer = this.buffer.slice(cut).replace(/^[ \t]+/, "");
-    this.#emit(line);
-    return true;
-  }
-
-  push(delta: string): void {
-    this.buffer += delta;
-    while (this.#take()) {
-      // One completed line at a time.
-    }
-  }
-
-  finish(): void {
-    if (this.buffer.trim().length > 0) this.#emit(this.buffer);
-    this.buffer = "";
-  }
-}
-
-async function oneShot(ctx: AppContext, prompt: string, session: ChatSession, resumed: boolean, shown = prompt): Promise<number> {
-  // Redirected to a file or another program: write the reply exactly as the model sent it,
-  // with no header, margin or footer, so `adcode chat "..." > notes.md` is a clean file.
-  const plain = !ctx.flags.json && ctx.stdout.isTTY !== true;
-  if (!ctx.selection.ready || ctx.flags.provider !== null || ctx.flags.model !== null) {
-    if (!ctx.selection.ready) {
-      const hint = ctx.selection.reason ?? "Run `adcode models` to choose a model that is ready.";
-      return oneShotError(ctx, prompt, `${ctx.selection.providerName} is not ready.`, hint);
-    }
-  }
-
-  const startedAt = Date.now();
-  const turns: ChatTurn[] = [
-    ...session.messages.map((message): ChatTurn => ({ role: message.role, text: message.text })),
-    { role: "user", text: prompt },
-  ];
-  session = withMessage(session, { role: "user", text: prompt, at: startedAt });
-
-  if (!ctx.flags.json && !plain) {
-    const ui = ctx.ui;
-    printLines(
-      [
-        "",
-        `  ${ui.gradient(ui.glyphs.mark)}  ${ui.paint("ADCODE CHAT", "ink", { bold: true })}  ${ui.paint(
-          `${ctx.selection.modelName} ${ui.glyphs.dot} ${ctx.selection.providerName}`,
-          "muted",
-        )}`,
-        `  ${ui.paint(
-          resumed ? `resumed ${ui.glyphs.dot} ${session.title}` : "one answer, then back to your terminal",
-          "faint",
-        )}`,
-        "",
-        `  ${ui.paint("YOU", "faint", { bold: true })}`,
-        ...shown.split("\n").flatMap((part) => ui.wrap(part, Math.max(20, Math.min(ui.width - 6, 100)))).map((line) => `  ${ui.paint(line, "ink")}`),
-        "",
-        `  ${ui.gradient(ui.glyphs.mark)}  ${ui.paint("ADCODE", "ink", { bold: true })}  ${ui.paint(ctx.selection.modelName, "faint")}`,
-      ],
-      ctx.stdout,
-    );
-  }
-
-  let spinner: Spinner | null = null;
-  let writer: LiveWriter | null = null;
-  if (!ctx.flags.json && !plain) {
-    writer = new LiveWriter(ctx.ui, ctx.stdout, Math.min(ctx.ui.width - 4, 104));
-    if (ctx.motion.enabled) spinner = new Spinner(ctx.ui, ctx.motion, { out: ctx.stdout }).start("thinking");
-  }
-
-  const controller = new AbortController();
-  let built;
-  try {
-    built = await ctx.buildSelection();
-  } catch (error) {
-    spinner?.stop();
-    return oneShotError(
-      ctx,
-      prompt,
-      describeChatError(error, ctx.selection),
-      "Run `adcode models` to choose another model, or set the provider key.",
-    );
-  }
-
-  // ctrl+c stops the reply cleanly instead of killing the process mid-line.
-  const interrupt = (): void => controller.abort();
-  let wrotePlain = false;
-  process.once("SIGINT", interrupt);
-  try {
-    const result = await streamChat({
-      built,
-      turns,
-      signal: controller.signal,
-      cwd: ctx.cwd,
-      effort: effortFor(ctx),
-      handlers: {
-        onText: (delta) => {
-          if (spinner !== null) {
-            spinner.stop();
-            spinner = null;
-          }
-          if (plain) {
-            // Models often open with blank lines; a saved file should start with the answer.
-            const text = wrotePlain ? delta : delta.replace(/^\s+/, "");
-            if (text.length > 0) {
-              wrotePlain = true;
-              ctx.stdout.write(text);
-            }
-          } else {
-            writer?.push(delta);
-          }
-        },
-        onThinking: () => {
-          spinner?.update("thinking");
-        },
-      },
-    });
-    process.off("SIGINT", interrupt);
-    spinner?.stop();
-    spinner = null;
-    writer?.finish();
-    if (plain && result.text.length > 0 && !result.text.endsWith("\n")) ctx.stdout.write("\n");
-
-    const cancelled = result.stopReason === "cancelled" || controller.signal.aborted;
-    if (result.text.trim().length === 0) {
-      if (cancelled) {
-        if (!ctx.flags.json) ctx.stderr.write(`${plain ? "" : "\n"}  ${ctx.ui.paint("Stopped before the reply began. Nothing was saved.", "faint")}\n`);
-        return 130;
-      }
-      return oneShotError(ctx, prompt, "The model returned an empty reply.", "Try again, or switch models with `adcode models`.");
-    }
-
-    const assistant: ChatMessageRecord = {
-      role: "assistant",
-      text: result.text,
-      at: Date.now(),
-      provider: built.selection.providerId,
-      model: built.selection.modelId,
-    };
-    session = withMessage(session, assistant);
-    let saved = false;
-    try {
-      session = saveSession(session);
-      saved = true;
-    } catch (error) {
-      if (!ctx.flags.json) {
-        ctx.stderr.write(
-          `${errorLines(
-            ctx,
-            "Could not save the conversation",
-            error instanceof Error ? error.message : String(error),
-            "The answer above is complete; only the transcript was lost.",
-          ).join("\n")}\n`,
-        );
-      }
-    }
-
-    const durationMs = Date.now() - startedAt;
-    if (ctx.flags.json) {
-      writeJson(ctx.stdout, {
-        generatedAt: new Date().toISOString(),
-        command: "chat",
-        mode: "one-shot",
-        prompt,
-        reply: result.text,
-        model: modelPayload(ctx),
-        provider: built.selection.providerId,
-        usage: {
-          inputTokens: result.inputTokens,
-          outputTokens: result.outputTokens,
-          stopReason: result.stopReason,
-        },
-        durationMs,
-        session: {
-          id: session.id,
-          title: session.title,
-          saved,
-          messages: session.messages.map((message) => ({
-            role: message.role,
-            text: message.text,
-            at: message.at,
-          })),
-        },
-      });
-      return cancelled ? 130 : result.refused ? 1 : 0;
-    }
-
-    const notice = cancelled
-      ? `  ${ctx.ui.paint("Stopped. The reply so far is saved; adcode chat --continue picks it up.", "warning")}`
-      : result.cutOff
-        ? `  ${ctx.ui.paint("The reply hit the output limit; ask for the rest.", "warning")}`
-        : result.refused
-          ? `  ${ctx.ui.paint("The provider declined that request.", "warning")}`
-          : null;
-    if (plain) {
-      // The reply went to stdout untouched; anything worth saying about it goes to stderr.
-      if (notice !== null) ctx.stderr.write(`${notice.trim()}\n`);
-      return cancelled ? 130 : result.refused ? 1 : 0;
-    }
-    const summary = [
-      "",
-      ...(notice === null ? [] : [notice]),
-      `  ${ctx.ui.paint(
-        `${saved ? "saved" : "not saved"}  ${ctx.ui.glyphs.dot}  ${formatDuration(durationMs)}`,
-        "faint",
-      )}  ${ctx.ui.paint(ctx.ui.glyphs.dot, "borderSoft")}  ${ctx.ui.paint(
-        saved ? "adcode chat --continue resumes this one" : "adcode chat starts fresh",
-        "muted",
-      )}`,
-      "",
-    ];
-    printLines(summary, ctx.stdout);
-    return cancelled ? 130 : result.refused ? 1 : 0;
-  } catch (error) {
-    process.off("SIGINT", interrupt);
-    spinner?.stop();
-    writer?.finish();
-    if (controller.signal.aborted) {
-      if (!ctx.flags.json) ctx.stderr.write(`\n  ${ctx.ui.paint("Stopped.", "faint")}\n`);
-      return 130;
-    }
-    return oneShotError(
-      ctx,
-      prompt,
-      describeChatError(error, ctx.selection),
-      "Try again, or run `adcode models` to pick a different model.",
-    );
-  }
-}
-
-function effortFor(ctx: AppContext): Effort | "auto" {
+export function effortFor(ctx: AppContext): Effort | "auto" {
   const requested = ctx.flags.effort;
   if (requested === "low" || requested === "medium" || requested === "high" || requested === "max") return requested;
   return ctx.desktop.settings.effort;
@@ -654,8 +253,79 @@ async function interactive(ctx: AppContext, session: ChatSession, resumed: boole
   let finished = false;
   let stopKeyboard = (): void => undefined;
   let ambient: NodeJS.Timeout | null = null;
-  let controller: AbortController | null = null;
   let resolveDone: (code: number) => void = () => undefined;
+  /** Settles the dialog on screen; the fallback answer when it is dismissed or the turn stops. */
+  let dialogDone: ((value: unknown) => void) | null = null;
+  let dialogFallback: unknown = null;
+  /** Output of a `!command` the person ran, attached to their next message. */
+  let shellContext: string | null = null;
+  let includedUsage: IncludedUsage | null = null;
+  /** Answers to the earlier questions of an ask_user card still on screen. */
+  let pendingAnswers: AiQuestionAnswerView[] = [];
+  const branch = gitBranch(ctx.cwd);
+
+  function openDialog<T>(dialog: ChatDialog, fallback: T, signal?: AbortSignal): Promise<T> {
+    if (dialogDone !== null) dialogDone(dialogFallback);
+    return new Promise<T>((resolve) => {
+      state.dialog = dialog;
+      dialogFallback = fallback;
+      const settle = (value: unknown): void => {
+        if (dialogDone !== settle) return;
+        dialogDone = null;
+        state.dialog = null;
+        signal?.removeEventListener("abort", abort);
+        resolve(value as T);
+        render();
+      };
+      const abort = (): void => settle(fallback);
+      dialogDone = settle;
+      signal?.addEventListener("abort", abort, { once: true });
+      state.scroll = 0;
+      render();
+    });
+  }
+
+  const prompts: AgentPrompts = {
+    approve: (request, signal) => openDialog<Approval>({ kind: "approval", request, index: 0 }, "deny", signal),
+    askUser: (questions: readonly AiQuestionItemView[], signal) =>
+      openDialog<readonly AiQuestionAnswerView[] | null>({ kind: "question", questions, current: 0, cursor: 0, picked: questions.map(() => new Set<string>()) }, null, signal),
+    confirm: (title, body) => openDialog<boolean>({ kind: "confirm", title, body, index: 1 }, false),
+    status: (text) => {
+      state.notice = { tone: "info", message: text, expires: Date.now() + 2_500 };
+      render();
+    },
+  };
+  const agentSession = new AgentSession({ ctx, session, prompts, mode: ctx.flags.agent ?? "build", auto: ctx.flags.auto });
+
+  function setSession(next: ChatSession): void {
+    state.session = next;
+    agentSession.session = next;
+  }
+
+  function refreshSidebar(): void {
+    const usage = agentSession.contextUsage();
+    const totals = agentSession.session.usage ?? { input: 0, output: 0, cached: 0, requests: 0 };
+    const liveContext = state.turn?.context ?? null;
+    state.sidebar = {
+      contextTokens: liveContext?.tokens ?? usage?.tokens ?? 0,
+      contextWindow: liveContext?.window ?? usage?.contextWindow ?? 0,
+      input: totals.input + (state.turn?.usage.input ?? 0),
+      output: totals.output + (state.turn?.usage.output ?? 0),
+      cached: totals.cached + (state.turn?.usage.cached ?? 0),
+      changes: agentSession.checkpoints.sessionChanges().map((change) => ({ path: change.path, ...lineDelta(change.before, change.after) })),
+      mcp: (agentSession.mcp?.status ?? []).map((server) => ({ name: server.name, status: server.status })),
+      branch,
+      version: ctx.version,
+      credits: ctx.selection.providerId === "tagflow" ? usageLine(includedUsage) : null,
+    };
+  }
+
+  async function refreshUsage(): Promise<void> {
+    if (ctx.selection.providerId !== "tagflow") return;
+    includedUsage = await fetchIncludedUsage(await ctx.account.token().catch(() => null));
+    refreshSidebar();
+    render();
+  }
   let exitCode = 0;
   const done = new Promise<number>((resolve) => {
     resolveDone = resolve;
@@ -673,35 +343,33 @@ async function interactive(ctx: AppContext, session: ChatSession, resumed: boole
 
   function persist(): boolean {
     if (!state.session.messages.some((message) => message.role === "user")) return false;
-    try {
-      state.session = saveSession(state.session);
+    agentSession.session = state.session;
+    const saved = agentSession.save();
+    state.session = agentSession.session;
+    if (saved) {
       state.saved = true;
       return true;
-    } catch (error) {
-      state.notice = {
-        tone: "danger",
-        title: "Could not save the conversation",
-        message: error instanceof Error ? error.message : String(error),
-        hint: `The chat still works. Check that ${cliPaths.sessions()} is writable.`,
-      };
-      return false;
     }
+    state.notice = {
+      tone: "danger",
+      title: "Could not save the conversation",
+      message: "The session file could not be written.",
+      hint: `The chat still works. Check that ${cliPaths.sessions()} is writable.`,
+    };
+    return false;
   }
 
   function farewell(): string {
     return state.session.messages.some((message) => message.role === "user")
-      ? "conversation saved · adcode chat --continue"
+      ? "conversation saved · adcode --continue"
       : "until next time.";
   }
 
   function close(code: number, message?: string): void {
     if (finished) return;
     finished = true;
-    try {
-      controller?.abort();
-    } catch {
-      // The request may already be complete.
-    }
+    dialogDone?.(dialogFallback);
+    agentSession.stop();
     persist();
     if (ambient !== null) clearInterval(ambient);
     ambient = null;
@@ -732,6 +400,16 @@ async function interactive(ctx: AppContext, session: ChatSession, resumed: boole
     state.cursor += characters.length;
     state.scroll = 0;
     if (state.notice !== null && state.notice.expires !== undefined && Date.now() > state.notice.expires) state.notice = null;
+    render();
+  }
+
+  /** Insert text as given, line breaks included: a pasted snippet keeps its shape. */
+  function insertRaw(text: string): void {
+    const characters = [...text];
+    if (characters.length === 0) return;
+    state.input.splice(state.cursor, 0, ...characters);
+    state.cursor += characters.length;
+    state.scroll = 0;
     render();
   }
 
@@ -834,8 +512,9 @@ async function interactive(ctx: AppContext, session: ChatSession, resumed: boole
     }
     ctx.chooseModel(entry.model.providerId, entry.model.id);
     state.model = ctx.selection;
-    state.session = { ...state.session, provider: ctx.selection.providerId, model: ctx.selection.modelId };
+    setSession({ ...state.session, provider: ctx.selection.providerId, model: ctx.selection.modelId });
     state.mode = "chat";
+    void refreshUsage();
     state.notice = {
       tone: "success",
       title: "Model set",
@@ -850,7 +529,11 @@ async function interactive(ctx: AppContext, session: ChatSession, resumed: boole
   function newSession(): void {
     const had = state.session.messages.some((message) => message.role === "user");
     const saved = had ? persist() : false;
-    state.session = createSession(ctx.selection.providerId, ctx.selection.modelId);
+    agentSession.reset(createSession(ctx.selection.providerId, ctx.selection.modelId));
+    state.session = agentSession.session;
+    state.plan = null;
+    state.turn = null;
+    refreshSidebar();
     state.history = [];
     state.historyIndex = null;
     state.historyDraft = "";
@@ -874,9 +557,7 @@ async function interactive(ctx: AppContext, session: ChatSession, resumed: boole
     render();
   }
 
-  async function streamReply(): Promise<void> {
-    const signal = new AbortController();
-    controller = signal;
+  async function streamReply(text: string, displayText: string): Promise<void> {
     state.streaming = true;
     state.thinking = true;
     state.stopping = false;
@@ -890,137 +571,56 @@ async function interactive(ctx: AppContext, session: ChatSession, resumed: boole
     state.streamThinkingMs = 0;
     state.slashOpen = false;
     state.scroll = 0;
+    const recorder = new TurnRecorder();
+    state.turn = recorder;
+    recorder.onEvent((event) => {
+      if (finished) return;
+      if (event.kind === "thinking") {
+        state.thinking = true;
+        state.thinkingChars += event.text.length;
+      } else if (event.kind === "text") {
+        state.thinking = false;
+        state.tokens += event.text.length;
+      } else if (event.kind === "tool-call" && recorder.plan !== null) {
+        state.plan = recorder.plan;
+      } else if (event.kind === "status") {
+        state.notice = { tone: "info", message: event.text, expires: Date.now() + 2_500 };
+      }
+      if (event.kind === "tool-result" || event.kind === "context" || event.kind === "usage") refreshSidebar();
+      render();
+    });
+    const pending = agentSession.send(text, { recorder, displayText });
+    state.session = agentSession.session;
     render();
-
-    const turns: ChatTurn[] = state.session.messages.map((message): ChatTurn => ({ role: message.role, text: message.text }));
-    try {
-      const built = await ctx.buildSelection();
-      const result = await streamChat({
-        built,
-        turns,
-        signal: signal.signal,
-        cwd: ctx.cwd,
-        effort: effortFor(ctx),
-        handlers: {
-          onText: (delta) => {
-            if (state.streamThinkingStartedAt > 0 && state.streamThinkingMs === 0) {
-              state.streamThinkingMs = Math.max(1, Date.now() - state.streamThinkingStartedAt);
-            }
-            state.thinking = false;
-            state.streamText += delta;
-            state.tokens += delta.length;
-          },
-          onThinking: (delta) => {
-            state.thinking = true;
-            state.thinkingChars += delta.length;
-            state.streamThought += delta;
-            if (state.streamThinkingStartedAt === 0) state.streamThinkingStartedAt = Date.now();
-          },
-          onStatus: (text) => {
-            state.notice = { tone: "info", message: text, expires: Date.now() + 2_500 };
-          },
-        },
-      });
-      if (finished) return;
-      const text = result.text;
-      state.streaming = false;
-      state.thinking = false;
-      state.stopping = false;
-      controller = null;
-
-      if (text.trim().length > 0) {
-        const thinking = state.streamThought.trim();
-        const thinkingMs = state.streamThinkingMs > 0
-          ? state.streamThinkingMs
-          : state.streamThinkingStartedAt > 0
-            ? Math.max(1, Date.now() - state.streamThinkingStartedAt)
-            : 0;
-        state.session = withMessage(state.session, {
-          role: "assistant",
-          text,
-          at: Date.now(),
-          provider: built.selection.providerId,
-          model: built.selection.modelId,
-          ...(thinking.length > 0 ? { thinking: state.streamThought } : {}),
-          ...(thinking.length > 0 && thinkingMs > 0 ? { thinkingMs } : {}),
-        });
-        persist();
-        if (result.cutOff) {
-          state.notice = {
-            tone: "warning",
-            title: "Output limit",
-            message: "The reply reached the model's output ceiling.",
-            hint: "Ask it to continue.",
-          };
-        } else if (result.refused) {
-          state.notice = { tone: "warning", title: "Declined", message: "The provider declined that request." };
-        }
-      } else {
-        state.notice = {
-          tone: "danger",
-          title: "No answer",
-          message: "The model returned an empty reply.",
-          hint: "Try again, or switch models with tab.",
-        };
-      }
-      state.streamText = "";
-      render();
-    } catch (error) {
-      if (finished) return;
-      const aborted = signal.signal.aborted || (error instanceof Error && /abort/i.test(error.name + error.message));
-      state.streaming = false;
-      state.thinking = false;
-      state.stopping = false;
-      controller = null;
-      if (state.streamText.trim().length > 0) {
-        const thinking = state.streamThought.trim();
-        const thinkingMs = state.streamThinkingMs > 0
-          ? state.streamThinkingMs
-          : state.streamThinkingStartedAt > 0
-            ? Math.max(1, Date.now() - state.streamThinkingStartedAt)
-            : 0;
-        state.session = withMessage(state.session, {
-          role: "assistant",
-          text: state.streamText,
-          at: Date.now(),
-          provider: ctx.selection.providerId,
-          model: ctx.selection.modelId,
-          ...(thinking.length > 0 ? { thinking: state.streamThought } : {}),
-          ...(thinking.length > 0 && thinkingMs > 0 ? { thinkingMs } : {}),
-        });
-        persist();
-        state.notice = aborted
-          ? { tone: "warning", title: "Stopped", message: "The partial reply is saved." }
-          : {
-              tone: "danger",
-              title: "Chat stopped",
-              message: describeChatError(error, ctx.selection),
-              hint: "The partial reply is saved. Try again, or switch models with tab.",
-            };
-      } else {
-        state.notice = aborted
-          ? { tone: "warning", title: "Stopped", message: "No reply arrived." }
-          : {
-              tone: "danger",
-              title: "Chat stopped",
-              message: describeChatError(error, ctx.selection),
-              hint: "Try again, or switch models with tab.",
-            };
-      }
-      state.streamText = "";
-      render();
+    const outcome = await pending;
+    if (finished) return;
+    state.session = agentSession.session;
+    state.streaming = false;
+    state.thinking = false;
+    state.stopping = false;
+    state.turn = null;
+    if (recorder.plan !== null) state.plan = recorder.plan;
+    state.saved = outcome.saved || state.saved;
+    if (recorder.ended === "cancelled") {
+      state.notice = { tone: "warning", title: "Stopped", message: "What the agent finished is saved.", hint: "/undo takes back this turn's file changes." };
+    } else if (outcome.error !== null) {
+      state.notice = { tone: "danger", title: "Agent stopped", message: outcome.error, hint: "Try again, or switch models with tab." };
+    } else if (recorder.ended === "refused") {
+      state.notice = { tone: "warning", title: "Declined", message: recorder.error ?? "The provider declined that request." };
+    } else if (recorder.text().length === 0 && recorder.tools().length === 0) {
+      state.notice = { tone: "danger", title: "No answer", message: "The model returned an empty reply.", hint: "Try again, or switch models with tab." };
     }
+    refreshSidebar();
+    void refreshUsage();
+    render();
   }
 
   function stopStream(): boolean {
-    if (!state.streaming || controller === null) return false;
+    if (!state.streaming) return false;
     state.stopping = true;
     state.thinking = false;
-    try {
-      controller.abort();
-    } catch {
-      // Already done.
-    }
+    dialogDone?.(dialogFallback);
+    agentSession.stop();
     render();
     return true;
   }
@@ -1054,10 +654,129 @@ async function interactive(ctx: AppContext, session: ChatSession, resumed: boole
     state.historyDraft = "";
     state.notice = null;
     state.scroll = 0;
+    if (text.startsWith("!") && text.length > 1) {
+      void runShell(text.slice(1).trim());
+      return;
+    }
     state.turnStartedAt = Date.now();
-    state.session = withMessage(state.session, { role: "user", text, at: Date.now() });
-    persist();
-    void streamReply();
+    const sent = shellContext === null ? text : `${shellContext}\n\n${text}`;
+    shellContext = null;
+    void streamReply(sent, text);
+  }
+
+  /** `!command`: run it now, show the output, and hand it to the next message. */
+  async function runShell(command: string): Promise<void> {
+    state.notice = { tone: "info", title: "Running", message: `$ ${command}` };
+    render();
+    const outcome = await agentSession.commands.runForeground(command, ctx.cwd, 120_000);
+    const output = outcome.output.trim();
+    const clipped = output.length > 6_000 ? `…${output.slice(-6_000)}` : output;
+    shellContext = `I ran \`${command}\` myself (exit ${outcome.exitCode ?? "none"}). Its output:\n\`\`\`\n${clipped}\n\`\`\``;
+    const tail = clipped.split("\n").slice(-8).join("\n");
+    state.notice = {
+      tone: outcome.exitCode === 0 ? "success" : "warning",
+      title: `$ ${command}`,
+      message: tail.length > 0 ? tail : "(no output)",
+      hint: `exit ${outcome.exitCode ?? "none"} · attached to your next message`,
+    };
+    render();
+  }
+
+  function toggleAgent(next?: "build" | "plan"): void {
+    const mode = next ?? (agentSession.mode === "build" ? "plan" : "build");
+    agentSession.mode = mode;
+    state.agentMode = mode;
+    state.notice = {
+      tone: mode === "plan" ? "warning" : "info",
+      title: mode === "plan" ? "Plan agent" : "Build agent",
+      message: mode === "plan" ? "Reads, searches and plans. It will not change files." : "Makes the changes and runs the checks.",
+      expires: Date.now() + 3_000,
+    };
+    refreshSidebar();
+    render();
+  }
+
+  function answerDialog(choice?: number): void {
+    const dialog = state.dialog;
+    if (dialog === null || dialog === undefined || dialogDone === null) return;
+    if (dialog.kind === "approval") {
+      const choices = approvalChoices(dialog);
+      dialogDone(choices[choice ?? dialog.index]?.answer ?? "deny");
+      return;
+    }
+    if (dialog.kind === "confirm") {
+      dialogDone((choice ?? dialog.index) === 0);
+      return;
+    }
+    const question = dialog.questions[dialog.current];
+    if (question === undefined) return;
+    const typed = state.input.join("").trim();
+    const picked = dialog.picked[dialog.current] ?? new Set<string>();
+    if (typed.length === 0 && picked.size === 0) picked.add(question.options[dialog.cursor]?.id ?? "");
+    const answers = pendingAnswers;
+    answers.push({ questionId: question.id, optionIds: typed.length > 0 ? [] : [...picked].filter((id) => id.length > 0), text: typed });
+    setInput("");
+    if (dialog.current + 1 < dialog.questions.length) {
+      dialog.current += 1;
+      dialog.cursor = 0;
+      render();
+      return;
+    }
+    pendingAnswers = [];
+    dialogDone(answers);
+  }
+
+  function dialogKey(key: Key, character: string, enter: boolean): void {
+    const dialog = state.dialog;
+    if (dialog === null || dialog === undefined) return;
+    if (key.name === "escape") {
+      pendingAnswers = [];
+      dialogDone?.(dialogFallback);
+      return;
+    }
+    if (dialog.kind === "question") {
+      const question = dialog.questions[dialog.current];
+      const count = question?.options.length ?? 0;
+      if (key.name === "up") dialog.cursor = (dialog.cursor - 1 + count) % Math.max(1, count);
+      else if (key.name === "down") dialog.cursor = (dialog.cursor + 1) % Math.max(1, count);
+      else if (enter) {
+        answerDialog();
+        return;
+      } else if (character === " " && state.input.length === 0 && question !== undefined) {
+        const picked = dialog.picked[dialog.current] ?? new Set<string>();
+        const id = question.options[dialog.cursor]?.id ?? "";
+        if (!question.multiSelect) picked.clear();
+        if (picked.has(id)) picked.delete(id);
+        else picked.add(id);
+        dialog.picked[dialog.current] = picked;
+      } else if (key.name === "backspace") deleteBack();
+      else if (/^[1-9]$/.test(character) && state.input.length === 0 && Number(character) <= count) {
+        dialog.cursor = Number(character) - 1;
+        answerDialog();
+        return;
+      } else if (!key.ctrl && !key.meta && character.length > 0 && character >= " ") insert(character);
+      render();
+      return;
+    }
+    const count = dialog.kind === "approval" ? approvalChoices(dialog).length : 2;
+    if (key.name === "left" || key.name === "up" || (key.name === "tab" && key.shift)) dialog.index = (dialog.index - 1 + count) % count;
+    else if (key.name === "right" || key.name === "down" || key.name === "tab") dialog.index = (dialog.index + 1) % count;
+    else if (enter) {
+      answerDialog();
+      return;
+    } else if (dialog.kind === "approval") {
+      const keys: Record<string, Approval> = { y: "once", a: "session", s: "save", n: "deny", d: "deny" };
+      const wanted = keys[character.toLowerCase()];
+      const index = approvalChoices(dialog).findIndex((option) => option.answer === wanted);
+      if (index >= 0) {
+        answerDialog(index);
+        return;
+      }
+    } else if (character.toLowerCase() === "y" || character.toLowerCase() === "n") {
+      answerDialog(character.toLowerCase() === "y" ? 0 : 1);
+      return;
+    }
+    render();
   }
 
   async function handleEarn(): Promise<void> {
@@ -1158,7 +877,7 @@ async function interactive(ctx: AppContext, session: ChatSession, resumed: boole
       }
       ctx.chooseModel(found.providerId, found.model.id);
       state.model = ctx.selection;
-      state.session = { ...state.session, provider: ctx.selection.providerId, model: ctx.selection.modelId };
+      setSession({ ...state.session, provider: ctx.selection.providerId, model: ctx.selection.modelId });
       state.notice = { tone: "success", title: "Model set", message: ctx.selection.modelName, expires: Date.now() + 3_500 };
       if (state.session.messages.length > 0) persist();
       render();
@@ -1210,11 +929,161 @@ async function interactive(ctx: AppContext, session: ChatSession, resumed: boole
       render();
       return;
     }
+    if (command === "/agent" || command === "/agents" || command === "/build" || command === "/plan") {
+      const wanted = command === "/build" ? "build" : command === "/plan" ? "plan" : argument === "build" || argument === "plan" ? argument : undefined;
+      toggleAgent(wanted);
+      return;
+    }
+    if (command === "/auto") {
+      agentSession.auto = argument === "off" ? false : argument === "on" ? true : !agentSession.auto;
+      state.auto = agentSession.auto;
+      state.notice = agentSession.auto
+        ? { tone: "warning", title: "Auto-approve on", message: "Commands, deletions and external tools run without asking. Deny rules still hold.", hint: "/auto again turns it off." }
+        : { tone: "success", title: "Auto-approve off", message: "Commands, deletions and external tools ask first again.", expires: Date.now() + 3_500 };
+      refreshSidebar();
+      render();
+      return;
+    }
+    if (command === "/undo" || command === "/redo") {
+      void (async () => {
+        const result = command === "/undo" ? await agentSession.undo() : await agentSession.redo();
+        if (result === null) {
+          state.notice = { tone: "info", message: command === "/undo" ? "Nothing to undo yet: no agent turn has changed files." : "Nothing to redo.", expires: Date.now() + 3_500 };
+        } else {
+          if (command === "/undo") {
+            state.session = agentSession.session;
+            setInput(result.turn.prompt);
+          }
+          const skipped = result.skipped.map((one) => `${one.path}: ${one.reason}`).join("\n");
+          state.notice = {
+            tone: result.skipped.length > 0 ? "warning" : "success",
+            title: command === "/undo" ? "Turn undone" : "Turn redone",
+            message: result.restored.length === 0 ? "No files needed changing." : result.restored.join(", "),
+            hint: skipped.length > 0 ? skipped : command === "/undo" ? "The prompt is back in the composer; /redo puts the files back." : "The files are back; the conversation stays as it is.",
+          };
+        }
+        refreshSidebar();
+        render();
+      })();
+      return;
+    }
+    if (command === "/compact" || command === "/summarize") {
+      state.notice = { tone: "info", message: "Summarising the older part of the conversation…" };
+      render();
+      void agentSession.compact(argument.length > 0 ? argument : undefined).then((outcome) => {
+        state.notice = outcome.ok
+          ? { tone: "success", title: "Compacted", message: outcome.message, expires: Date.now() + 6_000 }
+          : { tone: "warning", title: "Not compacted", message: outcome.message };
+        refreshSidebar();
+        render();
+      });
+      return;
+    }
+    if (command === "/details") {
+      state.details = state.details === false;
+      state.notice = { tone: "info", message: state.details ? "Diffs and command output shown under tool rows." : "Tool rows only; /details shows diffs again.", expires: Date.now() + 3_000 };
+      render();
+      return;
+    }
+    if (command === "/thinking") {
+      state.showThinking = state.showThinking === false;
+      state.notice = { tone: "info", message: state.showThinking ? "Thinking blocks shown." : "Thinking blocks hidden.", expires: Date.now() + 3_000 };
+      render();
+      return;
+    }
+    if (command === "/init" || command === "/review" || command === "/commit") {
+      const job = BUILTIN_JOBS[command.slice(1)]!;
+      if (!ctx.selection.ready) {
+        openPicker();
+        return;
+      }
+      state.turnStartedAt = Date.now();
+      void streamReply(job.prompt(argument), job.shown);
+      return;
+    }
+    if (command === "/fork") {
+      persist();
+      const fork = forkSession(state.session);
+      setSession(fork);
+      persist();
+      state.notice = { tone: "success", title: "Forked", message: `Now in ${fork.title}.`, hint: `The original stays saved as ${fork.parentId ?? ""}.` };
+      render();
+      return;
+    }
+    if (command === "/rename") {
+      if (argument.length === 0) {
+        state.notice = { tone: "info", message: "Give it a title: /rename Fix the login form", expires: Date.now() + 3_500 };
+      } else {
+        setSession({ ...state.session, title: argument.slice(0, 80) });
+        persist();
+        if (state.saved) renameSession(state.session.id, argument);
+        state.notice = { tone: "success", title: "Renamed", message: argument, expires: Date.now() + 3_000 };
+      }
+      render();
+      return;
+    }
+    if (command === "/export") {
+      persist();
+      const markdown = exportSession(state.session.id);
+      state.notice = markdown === null
+        ? { tone: "info", message: "Nothing to export yet." }
+        : { tone: "success", title: "Export", message: `adcode session export ${state.session.id} > conversation.md`, hint: "Add --json for the whole session, history included." };
+      render();
+      return;
+    }
+    if (command === "/tools") {
+      void agentSession.tools().then((tools) => {
+        state.notice = { tone: "info", title: `${tools.length} tools`, message: tools.map((tool) => tool.name).join(" · "), hint: "adcode debug tools describes each one." };
+        render();
+      }).catch((error: unknown) => {
+        state.notice = { tone: "warning", message: describeChatError(error, ctx.selection) };
+        render();
+      });
+      return;
+    }
+    if (command === "/mcp") {
+      const servers = agentSession.mcp?.status ?? [];
+      state.notice = servers.length === 0
+        ? { tone: "info", title: "MCP", message: "No MCP servers yet.", hint: "adcode mcp add <name> <command…> · adcode mcp import" }
+        : { tone: "info", title: "MCP", message: servers.map((server) => `${server.name}: ${server.status}${server.error === null ? ` (${server.tools.length} tools)` : ` - ${server.error}`}`).join("\n"), hint: "adcode mcp list" };
+      render();
+      return;
+    }
+    if (command === "/skills" || command === "/memory" || command === "/usage" || command === "/changes") {
+      void (async () => {
+        if (command === "/skills") {
+          const { listSkills } = await import("../agent/skills.ts");
+          const skills = await listSkills(ctx.cwd);
+          state.notice = { tone: "info", title: `${skills.length} skills`, message: skills.map((skill) => skill.name).join(" · ") || "none", hint: "adcode skills show <name>" };
+        } else if (command === "/memory") {
+          const { openNodeMemory } = await import("@adcode/memory");
+          const list = await openNodeMemory(ctx.cwd).store.list().catch(() => []);
+          state.notice = { tone: "info", title: `${list.length} memories`, message: list.slice(0, 12).map((one) => `${one.name}: ${one.description}`).join("\n") || "Nothing remembered for this project yet.", hint: "adcode memory" };
+        } else if (command === "/usage") {
+          const totals = agentSession.session.usage ?? { input: 0, output: 0, cached: 0, requests: 0 };
+          await refreshUsage();
+          state.notice = { tone: "info", title: "This session", message: `${totals.input.toLocaleString("en-US")} tokens in · ${totals.output.toLocaleString("en-US")} out · ${totals.requests} requests`, hint: usageLine(includedUsage) ?? "adcode usage shows the account." };
+        } else {
+          const changes = agentSession.checkpoints.sessionChanges();
+          state.notice = changes.length === 0
+            ? { tone: "info", message: "No files changed in this session yet." }
+            : { tone: "info", title: `${changes.length} changed`, message: changes.map((change) => { const delta = lineDelta(change.before, change.after); return `${change.path}  +${delta.added} -${delta.removed}`; }).join("\n"), hint: "/undo takes back the last turn; adcode review checks them." };
+        }
+        render();
+      })();
+      return;
+    }
+    if (command === "/features") {
+      const found = findFeatures(argument).slice(0, 8);
+      state.notice = { tone: "info", title: argument.length > 0 ? `Features matching "${argument}"` : "Features", message: found.map((record) => `${record.entry.title} - ${record.entry.plain}`).join("\n"), hint: "adcode features <words> for every route; adcode features open <id> opens it in ADCode." };
+      render();
+      return;
+    }
     if (command === "/quit" || command === "/exit") {
       close(
         0,
         state.session.messages.some((message) => message.role === "user")
-          ? "conversation saved · adcode chat --continue"
+          ? "conversation saved · adcode --continue"
           : "until next time.",
       );
       return;
@@ -1316,6 +1185,15 @@ async function interactive(ctx: AppContext, session: ChatSession, resumed: boole
 
     const character = key.string.length > 0 ? key.string : key.sequence;
     const enter = key.name === "return" || key.name === "enter";
+
+    if (state.dialog !== null && state.dialog !== undefined) {
+      dialogKey(key, character, enter);
+      return;
+    }
+    if (key.name === "tab" && key.shift && state.mode === "chat") {
+      toggleAgent();
+      return;
+    }
 
     if (state.mode === "picker") {
       if (key.name === "escape" || (character === "q" && state.pickerFilter.length === 0)) {
@@ -1576,10 +1454,22 @@ async function interactive(ctx: AppContext, session: ChatSession, resumed: boole
         newSession();
         return;
       }
+      if (key.name === "j") {
+        insertRaw("\n");
+        return;
+      }
+      return;
+    }
+    if (enter && (key.meta || key.shift)) {
+      insertRaw("\n");
       return;
     }
     if (enter) {
       send();
+      return;
+    }
+    if (key.name === "paste" && key.string.length > 0) {
+      insertRaw(key.string.replace(/\r\n?/g, "\n").replace(/\t/g, "  "));
       return;
     }
     if (!key.meta && character.length > 0 && character >= " ") {
@@ -1605,6 +1495,16 @@ async function interactive(ctx: AppContext, session: ChatSession, resumed: boole
   });
   ads.attach(() => render());
   void ads.start();
+  refreshSidebar();
+  void refreshUsage();
+  void agentSession.startConnectors().then(() => {
+    refreshSidebar();
+    const failed = (agentSession.mcp?.status ?? []).filter((server) => server.status === "failed");
+    if (failed.length > 0) {
+      state.notice = { tone: "warning", title: "MCP server failed", message: failed.map((server) => `${server.name}: ${server.error ?? "failed"}`).join("\n"), hint: "adcode mcp list" };
+    }
+    render();
+  }).catch(() => undefined);
 
   const onSignal = (): void => close(130);
   process.on("SIGINT", onSignal);
@@ -1632,6 +1532,7 @@ async function interactive(ctx: AppContext, session: ChatSession, resumed: boole
     process.removeListener("SIGTERM", onSignal);
     stopKeyboard();
     if (ambient !== null) clearInterval(ambient);
+    await agentSession.close();
     await ads.shutdown();
   }
 }
@@ -1686,7 +1587,8 @@ export async function runChat(ctx: AppContext, args: readonly string[], options:
   }
 
   if (prompt.length > 0) {
-    return await oneShot(ctx, prompt, session, selected.resumed, shown);
+    // One message is one agent turn: the same path as adcode run, keeping chat's JSON shape.
+    return await runRun(ctx, [], { command: "chat", prompt, shown });
   }
   if (!ctx.isTTY || ctx.flags.json || ctx.flags.snapshot) {
     return staticChat(ctx, session, selected.resumed);

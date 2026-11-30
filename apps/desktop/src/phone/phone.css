@@ -49,7 +49,9 @@ button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 h1, h2 { font-family: "Space Grotesk", "Manrope", sans-serif; letter-spacing: -0.02em; margin: 0; }
 
-#app { position: fixed; inset: 0; overflow: hidden; }
+/* The screens slide inside the stage; the sponsored box sits under it and never moves with them. */
+#app { position: fixed; inset: 0; overflow: hidden; display: flex; flex-direction: column; }
+.stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 
 /* ── Screens: a navigation stack ─────────────────────────────────────────── */
 .screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); will-change: transform; }
@@ -281,6 +283,16 @@ h1, h2 { font-family: "Space Grotesk", "Manrope", sans-serif; letter-spacing: -0
 .chat-sponsor-strip[hidden] { display: none; }
 .chat-sponsor-strip[data-filled="true"] { padding-bottom: 6px; }
 .chat-sponsored-frame { display: block; width: 100%; border: 0; background: transparent; color-scheme: normal; }
+/* At the foot of the app while connected. A card still on its way takes no room and draws no line. */
+.phone-dock.chat-sponsor-strip { padding: 0 10px; background: var(--bg); }
+.phone-dock.chat-sponsor-strip[data-filled="true"] { padding: 6px 10px calc(6px + var(--safe-bottom)); border-top: 1px solid var(--line); }
+body:is([data-view="signin"], [data-view="computers"], [data-view="loading"]) .phone-dock { display: none; }
+/* The keyboard is up: the box steps aside so the conversation keeps its room. */
+@media (pointer: coarse) { body[data-typing="true"] .phone-dock { display: none; } }
+/* The box already keeps clear of the home bar, so what sits above it need not. */
+body:has(.phone-dock[data-filled="true"]:not([hidden])):not([data-typing="true"]) .composer { padding-bottom: 8px; }
+body:has(.phone-dock[data-filled="true"]:not([hidden])) .fab { bottom: 16px; }
+body:has(.phone-dock[data-filled="true"]:not([hidden])) .chat-list { padding-bottom: 96px; }
 .chat-sponsor-strip > .chat-sponsored-frame {
   grid-area: 1 / 1; align-self: end; margin: 0; max-height: 180px; opacity: 0;
   transition: height 220ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease;
@@ -352,6 +364,73 @@ h1, h2 { font-family: "Space Grotesk", "Manrope", sans-serif; letter-spacing: -0
 @keyframes toast-out { to { opacity: 0; transform: translateY(-8px); } }
 
 .install-btn svg { color: var(--green); }
+.alerts-btn[data-on="true"] svg { color: var(--green); }
+
+/* ── Search, and rows that need you ──────────────────────────────────────── */
+.search-slot { display: flex; align-items: center; gap: 8px; margin: 12px 16px 0; padding: 0 12px; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-sunk); color: var(--text-3); transition: border-color 140ms ease; }
+.search-slot:focus-within { border-color: var(--green); }
+.search-slot svg { width: 18px; height: 18px; flex: none; }
+.search-field { flex: 1; min-width: 0; min-height: 42px; border: 0; background: none; font-size: 16px; color: var(--text); }
+.search-field:focus { outline: none; }
+.search-field::-webkit-search-cancel-button { filter: invert(0.7); }
+.row-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--green); }
+.row-dot-ask { background: var(--amber); box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 18%, transparent); animation: breathe 1.8s ease-in-out infinite; }
+.chat-row[data-attention="ask"] .chat-copy small { color: var(--amber); font-weight: 600; }
+.chat-row[data-attention="ask"] .chat-glyph { color: var(--amber); background: color-mix(in srgb, var(--amber) 12%, var(--bg-raised)); }
+.chat-row[data-attention="new"] .chat-copy small { color: var(--green); }
+.chat-row[data-attention="new"] .chat-copy strong { color: var(--text); }
+.toast-action { pointer-events: auto; color: var(--text); text-align: center; }
+
+/* ── The assistant's question ────────────────────────────────────────────── */
+.question-slot:empty { display: none; }
+.question-slot { flex: none; padding: 0 10px 8px; }
+.question-card {
+  display: grid; gap: 12px; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--amber) 40%, var(--line)); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--amber) 7%, var(--bg-raised));
+  animation: rise 320ms var(--ease-out) both;
+}
+.question-card[data-busy="true"] { opacity: 0.6; pointer-events: none; }
+.question-head { display: flex; align-items: center; gap: 8px; color: var(--amber); font-size: 13.5px; font-weight: 700; }
+.question-head svg { width: 18px; height: 18px; flex: none; }
+.question-item { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.question-topic { color: var(--text-3); font-size: 12.5px; font-weight: 700; }
+.question-text { margin: 0; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.question-options { display: grid; gap: 6px; }
+.question-option {
+  display: grid; gap: 2px; width: 100%; min-height: 46px; padding: 10px 12px; text-align: left;
+  border: 1px solid var(--line-strong); border-radius: 12px; background: var(--bg-sunk);
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms var(--ease-out);
+}
+.question-option:active { transform: scale(0.985); }
+.question-option strong { font-weight: 600; overflow-wrap: anywhere; }
+.question-option small { color: var(--text-2); font-size: 13px; line-height: 1.4; }
+.question-option[aria-checked="true"] { border-color: var(--green); background: color-mix(in srgb, var(--green) 12%, var(--bg-sunk)); }
+.question-own {
+  width: 100%; min-height: 44px; max-height: 120px; padding: 11px 12px; resize: none; overflow-y: auto;
+  border: 1px solid var(--line-strong); border-radius: 12px; background: var(--bg-sunk); font-size: 16px; line-height: 1.4;
+}
+.question-own:focus { outline: none; border-color: var(--green); }
+.question-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.question-actions .btn:disabled { opacity: 0.45; box-shadow: none; }
+
+/* ── Copy ────────────────────────────────────────────────────────────────── */
+.copy-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 0 9px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg-raised); color: var(--text-3); font-size: 12.5px; font-weight: 600; transition: color 140ms ease, border-color 140ms ease, transform 140ms var(--ease-out); }
+.copy-btn svg { width: 14px; height: 14px; }
+.copy-btn:active { transform: scale(0.95); }
+.copy-btn[data-done="true"] { color: var(--green); border-color: color-mix(in srgb, var(--green) 40%, transparent); }
+.md pre { position: relative; }
+.copy-code { position: absolute; top: 6px; right: 6px; background: color-mix(in srgb, var(--bg-raised) 92%, transparent); }
+.item-actions { display: flex; gap: 6px; margin-top: 6px; }
+
+/* ── Sheets: chat options, rename, delete ────────────────────────────────── */
+.sheet-action { justify-content: flex-start; }
+.sheet-action > svg { color: var(--text-2); }
+.sheet-danger strong, .sheet-danger > svg { color: var(--red); }
+.sheet-note { margin: 4px 10px 10px; color: var(--text-2); font-size: 13.5px; }
+.sheet-form { display: grid; gap: 10px; padding: 4px 10px 8px; }
+.sheet-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px 10px 8px; }
+.btn-danger { border-color: transparent; background: var(--red); color: #1a0d09; }
 
 /* Wider screens: the same app, centred, like a phone on a desk. */
 @media (min-width: 720px) {

@@ -8,8 +8,10 @@
  *   each release's names are new, and old ones are dropped when this worker activates.
  * - Nothing else is touched: sign-in, the relay connection and every other origin go straight
  *   to the network. Nothing a person says is ever cached.
+ * - An alert the page showed (a chat finished, or is asking something) opens the app when
+ *   tapped: the open window if there is one, a new one if not.
  */
-const VERSION = "adcode-phone-v1";
+const VERSION = "adcode-phone-v2";
 const SHELL = ["/phone/", "/phone/manifest.webmanifest", "/phone/icon.svg", "/phone/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -50,4 +52,14 @@ self.addEventListener("fetch", (event) => {
       })),
     );
   }
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((client) => new URL(client.url).pathname.startsWith("/phone"));
+      return open !== undefined ? open.focus() : self.clients.openWindow("/phone/");
+    }),
+  );
 });

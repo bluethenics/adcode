@@ -7,7 +7,10 @@ export const DEVELOPER_COMMANDS = {
   dev: "dev", site: "web", build: "desktop:build", installer: "package",
   check: "verify", test: "test", smoke: "smoke", ship: "web:deploy", icons: "icons",
 };
-const VALUE_FLAGS = new Set(["--theme", "--width", "--height", "--provider", "--model", "--session", "--effort"]);
+const VALUE_FLAGS = new Set([
+  "--theme", "--width", "--height", "--provider", "--model", "--session", "--effort",
+  "--agent", "--file", "--format", "--title", "--days", "-m", "-s", "-f",
+]);
 
 /** Find npm's JavaScript entry point, so Windows paths never need shell quoting. */
 function npmEntry(env) {
@@ -61,18 +64,29 @@ export function createLaunchPlan(argv, options = {}) {
     const flags = new Set(["--force", "--verbose"]);
     const targets = [];
     const launchFlags = [];
+    let run = null;
     let literal = false;
-    for (const argument of forwarded) {
+    for (let index = 0; index < forwarded.length; index += 1) {
+      const argument = forwarded[index];
       if (!literal && argument === "--") { literal = true; continue; }
       if (!literal && flags.has(argument)) { launchFlags.push(argument); continue; }
+      // `--run <command>`: the window runs that command once it opens (adcode features open).
+      if (!literal && (argument === "--run" || argument.startsWith("--run="))) {
+        const value = argument === "--run" ? forwarded[++index] : argument.slice("--run=".length);
+        if (value === undefined || !/^[A-Za-z][A-Za-z0-9._-]{0,79}$/.test(value)) {
+          throw new Error("--run needs a command id, such as ai.showUsage. Run adcode features to find one.");
+        }
+        run = value;
+        continue;
+      }
       if (!literal && argument.startsWith("-")) throw new Error(`Unknown app option "${argument}". Run adcode app --help.`);
       targets.push(argument);
     }
     if (targets.length > 1) throw new Error("adcode app accepts one file or folder. Run adcode app --help.");
     const target = resolve(caller, targets[0] ?? ".");
     if (!existsSync(target)) throw new Error(`The path does not exist: ${target}`);
-    return { ...base, kind: "desktop", cwd: ROOT, preview, target,
-      args: [join(ROOT, "scripts/start.mjs"), ...launchFlags, target] };
+    return { ...base, kind: "desktop", cwd: ROOT, preview, target, ...(run === null ? {} : { run }),
+      args: [join(ROOT, "scripts/start.mjs"), ...launchFlags, ...(run === null ? [] : ["--run", run]), target] };
   }
   return { ...base, kind: "developer", cwd: ROOT, preview,
     args: [npmEntry(env), "run", DEVELOPER_COMMANDS[command], ...(forwarded.length > 0 ? ["--", ...forwarded] : [])] };

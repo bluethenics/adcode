@@ -2,7 +2,8 @@
  * Phone link: what a phone and the person's own computer say to each other.
  *
  * The computer is the host. The phone page (`src/phone/`) is a remote for its chat: it lists
- * the conversations, opens one, sends a message, stops a turn, picks one of the models the computer offers, and arms "sleep when done". It
+ * the conversations, opens one, sends a message, stops a turn, answers the assistant's questions,
+ * renames and deletes chats, picks one of the models the computer offers, and arms "sleep when done". It
  * never sees a file, a terminal or a setting beyond that - the relay in between forwards these
  * messages and nothing else, and the computer checks every request it is sent, because the
  * relay and the network are not trusted with more than "this came from the same account".
@@ -11,7 +12,7 @@
  * page both import it, and `test/phoneProtocol.test.ts` checks both directions.
  */
 
-import type { AiStatus } from "./api.ts";
+import type { AiQuestionItemView, AiQuestionView, AiStatus } from "./api.ts";
 
 export const PHONE_PROTOCOL = "adcode.phone.v1";
 
@@ -39,12 +40,52 @@ export type PhoneRequest =
   /** The models this computer can answer with, and the one in use. */
   | { readonly t: "models" }
   /** Answer with this model from now on. The computer checks it is one it offered. */
-  | { readonly t: "model"; readonly provider: string; readonly model: string };
+  | { readonly t: "model"; readonly provider: string; readonly model: string }
+  /**
+   * The answer to a question the assistant asked (`ask_user`). The computer checks every
+   * option against the question it is waiting on; an empty list skips the question, as
+   * Dismiss does on the computer.
+   */
+  | { readonly t: "answer"; readonly id: string; readonly answers: readonly PhoneAnswer[] }
+  /** Give a chat a new name. */
+  | { readonly t: "rename"; readonly sessionId: string; readonly title: string }
+  /** Delete a chat from this computer. Refused while it works or is open on the computer. */
+  | { readonly t: "delete"; readonly sessionId: string };
+
+/** What the phone chose for one question: option ids, its own words, or both. */
+export interface PhoneAnswer {
+  readonly questionId: string;
+  readonly optionIds: readonly string[];
+  readonly text: string;
+}
 
 const SESSION_ID = /^[A-Za-z0-9_-]{1,80}$/;
 /** A provider id: lowercase letters, digits and dashes, as the catalogue writes them. */
 const MODEL_PART = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const NONCE = /^[A-Za-z0-9_-]{1,40}$/;
+/** A question's id (a UUID) and the ids of its questions and options, as the model wrote them. */
+const QUESTION_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const PART_ID = /^[^\u0000-\u001f]{1,80}$/;
+/** As long as an answer typed on the computer may be (main/aiTools.ts cuts it there too). */
+export const MAX_PHONE_ANSWER = 2_000;
+export const MAX_CHAT_TITLE = 120;
+
+function parseAnswers(raw: unknown): PhoneAnswer[] | null {
+  if (!Array.isArray(raw) || raw.length > 12) return null;
+  const answers: PhoneAnswer[] = [];
+  for (const item of raw) {
+    if (typeof item !== "object" || item === null) return null;
+    const record = item as Record<string, unknown>;
+    const questionId = record["questionId"];
+    const optionIds = record["optionIds"] ?? [];
+    const text = record["text"] ?? "";
+    if (typeof questionId !== "string" || !PART_ID.test(questionId)) return null;
+    if (!Array.isArray(optionIds) || optionIds.length > 20 || !optionIds.every((one) => typeof one === "string" && PART_ID.test(one))) return null;
+    if (typeof text !== "string" || text.length > MAX_PHONE_ANSWER) return null;
+    answers.push({ questionId, optionIds: optionIds as string[], text: text.trim() });
+  }
+  return answers;
+}
 
 /** The computer's check on everything a phone sends. Anything unexpected is null. */
 export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
@@ -90,6 +131,26 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
       if (typeof action !== "string" || !(POWER_NAMES as readonly string[]).includes(action)) return null;
       return { t: "power", action: action as PowerActionName, repeat };
     }
+    case "answer": {
+      const id = r["id"];
+      if (typeof id !== "string" || !QUESTION_ID.test(id)) return null;
+      const answers = parseAnswers(r["answers"]);
+      return answers === null ? null : { t: "answer", id, answers };
+    }
+    case "rename": {
+      const sessionId = r["sessionId"];
+      const title = r["title"];
+      if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId)) return null;
+      if (typeof title !== "string" || /[\u0000-\u001f\u007f]/.test(title)) return null;
+      const trimmed = title.trim();
+      if (trimmed.length === 0 || trimmed.length > MAX_CHAT_TITLE) return null;
+      return { t: "rename", sessionId, title: trimmed };
+    }
+    case "delete": {
+      const sessionId = r["sessionId"];
+      if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId)) return null;
+      return { t: "delete", sessionId };
+    }
     default:
       return null;
   }
@@ -129,6 +190,69 @@ export interface PhoneDevice {
    * is true, so one switch on the computer decides for both. Absent from older computers: off.
    */
   readonly sponsored?: boolean;
+  /** The phone may answer the assistant's questions (`answer`). Absent from older computers. */
+  readonly answers?: boolean;
+  /** The phone may rename and delete chats. Absent from older computers. */
+  readonly manage?: boolean;
+}
+
+/** A question the assistant is waiting on, as the phone draws it. */
+export interface PhoneQuestion {
+  readonly id: string;
+  readonly sessionId: string;
+  readonly questions: readonly AiQuestionItemView[];
+}
+
+/** The newest finished exchange on the computer, for the phone's sponsored card on connect. */
+export interface PhoneLatestExchange {
+  readonly sessionId: string;
+  readonly request: string;
+  readonly response: string;
+}
+
+const clip = (value: string, max: number): string => (value.length > max ? `${value.slice(0, max - 1)}…` : value);
+
+/** A question cut to what a phone screen needs. The answer names the same ids, so nothing is lost. */
+export function phoneQuestionFor(view: AiQuestionView): PhoneQuestion {
+  return {
+    id: view.id,
+    sessionId: view.sessionId,
+    questions: view.questions.slice(0, 8).map((question) => ({
+      id: question.id,
+      question: clip(question.question, 1_000),
+      ...(question.header === undefined ? {} : { header: clip(question.header, 40) }),
+      multiSelect: question.multiSelect,
+      options: question.options.slice(0, 12).map((option) => ({
+        id: option.id,
+        label: clip(option.label, 200),
+        ...(option.description === undefined ? {} : { description: clip(option.description, 400) }),
+      })),
+    })),
+  };
+}
+
+/**
+ * The exchange a phone may show a sponsored card for as soon as it connects: the last message
+ * and its finished reply in the newest chat that is not working. Null when there is none. Only
+ * words the person and the assistant actually wrote, exactly as under a reply.
+ */
+export function latestPhoneExchange(sessions: readonly { readonly id: string; readonly messages: readonly { readonly role: string; readonly text: string; readonly at: number }[] }[], running: ReadonlySet<string>): PhoneLatestExchange | null {
+  for (const session of sessions.slice(0, 5)) {
+    if (running.has(session.id) || session.messages.length === 0) continue;
+    const exchange = phoneSponsoredExchange(timelineFromChat(phoneMessages(session.messages), false, []), true);
+    if (exchange !== null) return { sessionId: session.id, request: exchange.request, response: exchange.response };
+  }
+  return null;
+}
+
+/** The chats whose title has every word typed in the search box, in their own order. */
+export function filterPhoneChats<T extends { readonly title: string }>(chats: readonly T[], query: string): T[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [...chats];
+  return chats.filter((chat) => {
+    const title = chat.title.toLowerCase();
+    return words.every((word) => title.includes(word));
+  });
 }
 
 /** A model the phone may pick, as its model picker shows it. */
@@ -197,7 +321,22 @@ export type PhoneEvent =
   | { readonly k: "ended"; readonly ended: "finished" | "stopped" | "failed" };
 
 export type HostMessage =
-  | { readonly t: "hello"; readonly device: PhoneDevice; readonly chats: readonly PhoneChatSummary[]; readonly power: PhonePowerState }
+  | {
+    readonly t: "hello";
+    readonly device: PhoneDevice;
+    readonly chats: readonly PhoneChatSummary[];
+    readonly power: PhonePowerState;
+    /** Questions the assistant is waiting on right now, in any chat. Absent from older computers. */
+    readonly questions?: readonly PhoneQuestion[];
+    /** Sent only while the computer has sponsored cards on. */
+    readonly latest?: PhoneLatestExchange | null;
+  }
+  /** The assistant asked something; the first answer from the computer or any phone settles it. */
+  | { readonly t: "question"; readonly question: PhoneQuestion }
+  /** A question was answered, skipped or given up on, wherever that happened. */
+  | { readonly t: "question-done"; readonly id: string; readonly sessionId: string; readonly answered: boolean }
+  /** Rename or delete went through; `chats` follows. */
+  | { readonly t: "done"; readonly what: "rename" | "delete"; readonly sessionId: string }
   | { readonly t: "chats"; readonly chats: readonly PhoneChatSummary[] }
   | { readonly t: "chat"; readonly sessionId: string; readonly title: string; readonly messages: readonly PhoneMessage[]; readonly running: boolean; readonly live: readonly PhoneEvent[] }
   | { readonly t: "event"; readonly sessionId: string; readonly event: PhoneEvent }
@@ -288,13 +427,13 @@ export interface PhoneTimeline {
   readonly activity: string;
 }
 
-export function timelineFromChat(messages: readonly PhoneMessage[], running: boolean, live: readonly PhoneEvent[]): PhoneTimeline {
+export function timelineFromChat(messages: readonly PhoneMessage[], running: boolean, live: readonly PhoneEvent[], answersHere = false): PhoneTimeline {
   let timeline: PhoneTimeline = {
     items: messages.map((message) => ({ kind: message.role, text: message.text })),
     running,
     activity: running ? "Working…" : "",
   };
-  for (const event of live) timeline = applyPhoneEvent(timeline, event);
+  for (const event of live) timeline = applyPhoneEvent(timeline, event, answersHere);
   return timeline;
 }
 
@@ -307,8 +446,12 @@ function closeOpen(items: readonly PhoneTimelineItem[]): PhoneTimelineItem[] {
   return items.map((item) => (item.open === true ? { kind: item.kind, text: item.text } : item));
 }
 
-/** Folds one event into the timeline: streamed text joins the reply it belongs to. */
-export function applyPhoneEvent(timeline: PhoneTimeline, event: PhoneEvent): PhoneTimeline {
+/**
+ * Folds one event into the timeline: streamed text joins the reply it belongs to.
+ * `answersHere` says the computer sends its questions to the phone, so the note points at the
+ * card on the phone rather than at the computer.
+ */
+export function applyPhoneEvent(timeline: PhoneTimeline, event: PhoneEvent, answersHere = false): PhoneTimeline {
   const items = [...timeline.items];
   const last = items[items.length - 1];
   switch (event.k) {
@@ -328,7 +471,11 @@ export function applyPhoneEvent(timeline: PhoneTimeline, event: PhoneEvent): Pho
     case "status":
       return { ...timeline, activity: event.text };
     case "question":
-      return { items: [...closeOpen(items), { kind: "notice", text: "The assistant asked you something. Answer it on your computer to carry on." }], running: true, activity: "Waiting for your answer" };
+      return {
+        items: [...closeOpen(items), { kind: "notice", text: answersHere ? "The assistant asked you something. Answer it below to carry on." : "The assistant asked you something. Answer it on your computer to carry on." }],
+        running: true,
+        activity: "Waiting for your answer",
+      };
     case "error":
       return { items: [...closeOpen(items), { kind: "error", text: event.detail }], running: timeline.running, activity: timeline.activity };
     case "ended":

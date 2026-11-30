@@ -16,19 +16,26 @@ import type { User } from "firebase/auth";
 import { createAdcodeMascot, type AdcodeMascot, type AdcodeMascotMood } from "../renderer/mascot/adcodeMascot.ts";
 import { currentUser, firebaseConfigured, idToken, onUserChanged, resetPassword, signInWith, signInWithEmail, signOutHere } from "../web/firebaseAuth.ts";
 import {
+  MAX_CHAT_TITLE,
+  MAX_PHONE_ANSWER,
   MAX_PHONE_TEXT,
   PHONE_PROTOCOL,
   applyPhoneEvent,
   describeUserAgent,
+  filterPhoneChats,
   pairedComputerFrom,
   phoneSponsoredExchange,
   timelineFromChat,
   withUserMessage,
   type HostMessage,
+  type PhoneAnswer,
   type PhoneChatSummary,
   type PhoneDevice,
+  type PhoneEvent,
+  type PhoneLatestExchange,
   type PhoneModels,
   type PhonePowerState,
+  type PhoneQuestion,
   type PhoneRequest,
   type PhoneTimeline,
   type PhoneTimelineItem,
@@ -74,6 +81,13 @@ const ICONS = {
   chevron: '<path d="M6 9l6 6 6-6"/>',
   check: '<path d="M5 12l5 5 9-10"/>',
   spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
+  more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>',
+  bell: '<path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+  ask: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.2v.1"/>',
 } as const;
 
 function icon(name: keyof typeof ICONS): SVGSVGElement {
@@ -109,6 +123,21 @@ const remember = {
 
 const buzz = (pattern: number | number[]): void => { try { navigator.vibrate?.(pattern); } catch { /* No vibration here. */ } };
 
+/** Copies text, with the old way for a browser that will not let this page use the clipboard. */
+async function copyText(text: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* Fall through. */ }
+  const area = h("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.cssText = "position:fixed;opacity:0;pointer-events:none";
+  document.body.append(area);
+  area.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch { ok = false; }
+  area.remove();
+  return ok;
+}
+
 /* ── State ───────────────────────────────────────────────────────────────── */
 
 interface HostInfo { readonly id: string; readonly name: string; readonly platform: string; readonly since: number }
@@ -142,6 +171,15 @@ const state: {
   timeline: PhoneTimeline | null;
   view: View;
   pending: Map<string, string>;
+  /** Questions the assistant is waiting on, by question id, in any chat. */
+  questions: Map<string, PhoneQuestion>;
+  /** Chats that finished while this phone was looking at something else. */
+  unseen: Set<string>;
+  /** What each working chat is doing, for its row in the list. */
+  doing: Map<string, string>;
+  /** The computer's newest finished exchange, for the sponsored card on connect. */
+  latest: PhoneLatestExchange | null;
+  query: string;
 } = {
   user: null,
   link: "idle",
@@ -157,9 +195,20 @@ const state: {
   timeline: null,
   view: "loading",
   pending: new Map(),
+  questions: new Map(),
+  unseen: new Set(),
+  doing: new Map(),
+  latest: null,
+  query: "",
 };
 
+/** The computer sends its questions here, so the phone answers them itself. */
+const answersHere = (): boolean => state.device?.answers === true;
+
 const app = document.getElementById("app")!;
+/** Where the screens slide. The sponsored box sits under it, so it stays put from screen to screen. */
+const stage = h("div", "stage");
+app.append(stage);
 let screen: HTMLElement | null = null;
 let teardown: (() => void)[] = [];
 
@@ -170,6 +219,7 @@ const ORDER: Record<View, number> = { loading: 0, signin: 1, computers: 2, chats
 function show(view: View, build: () => HTMLElement): void {
   const from = state.view;
   state.view = view;
+  document.body.dataset["view"] = view;
   for (const undo of teardown) undo();
   teardown = [];
   const next = build();
@@ -177,8 +227,9 @@ function show(view: View, build: () => HTMLElement): void {
   const direction = ORDER[view] >= ORDER[from] ? "forward" : "back";
   const leaving = screen;
   screen = next;
+  paintSponsored();
   if (leaving === null || from === "loading") {
-    app.replaceChildren(next);
+    stage.replaceChildren(next);
     next.dataset["enter"] = "fade";
     return;
   }
@@ -186,7 +237,7 @@ function show(view: View, build: () => HTMLElement): void {
   leaving.dataset["leave"] = direction;
   leaving.setAttribute("aria-hidden", "true");
   leaving.inert = true;
-  app.append(next);
+  stage.append(next);
   const done = (): void => leaving.remove();
   leaving.addEventListener("animationend", done, { once: true });
   window.setTimeout(done, 450);
@@ -204,10 +255,48 @@ const toasts = h("div", "toasts");
 toasts.setAttribute("role", "status");
 document.body.append(toasts);
 
-function toast(text: string, tone: "info" | "ok" | "warn" = "info"): void {
-  const node = h("div", `toast toast-${tone}`, text);
+/** A short note at the top. With `open`, tapping it goes where it is about. */
+function toast(text: string, tone: "info" | "ok" | "warn" = "info", open?: () => void): void {
+  const node = open === undefined ? h("div", `toast toast-${tone}`, text) : tap(text, `toast toast-${tone} toast-action`, () => { node.remove(); open(); });
   toasts.append(node);
-  window.setTimeout(() => { node.dataset["leave"] = "true"; window.setTimeout(() => node.remove(), 260); }, 3200);
+  window.setTimeout(() => { node.dataset["leave"] = "true"; window.setTimeout(() => node.remove(), 260); }, open === undefined ? 3200 : 5200);
+}
+
+/* ── Alerts: the app badge and, if allowed, a notification ───────────────── */
+
+const canNotify = (): boolean => "Notification" in window && "serviceWorker" in navigator && location.protocol === "https:";
+
+/** The number on the home-screen icon: questions waiting, and replies not yet read. */
+function paintBadge(): void {
+  const count = state.questions.size + state.unseen.size;
+  const nav = navigator as Navigator & { setAppBadge?: (count?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+  try { void (count > 0 ? nav.setAppBadge?.(count) : nav.clearAppBadge?.())?.catch(() => undefined); } catch { /* No badges here. */ }
+}
+
+/**
+ * A system notification, only while this page is in the background and only once the person
+ * has allowed it. It lives as long as the page does: a phone that has put the page to sleep
+ * gets nothing until it is opened again, and then catches up.
+ */
+function notify(title: string, body: string, tag: string): void {
+  if (!canNotify() || Notification.permission !== "granted" || document.visibilityState === "visible") return;
+  void navigator.serviceWorker.ready
+    .then((registration) => registration.showNotification(title, { body, tag, icon: "./icon-192.png", badge: "./icon-192.png" }))
+    .catch(() => undefined);
+}
+
+function alertsButton(): HTMLElement | null {
+  if (!canNotify()) return null;
+  const button = iconButton("bell", "Alerts", "alerts-btn", () => {
+    if (Notification.permission === "granted") { toast("Alerts are on. You'll get one when a chat finishes or asks you something while this page is in the background."); return; }
+    if (Notification.permission === "denied") { toast("Alerts are blocked for this page. Allow them in your browser's site settings.", "warn"); return; }
+    void Notification.requestPermission().then((answer) => {
+      button.dataset["on"] = String(answer === "granted");
+      toast(answer === "granted" ? "Alerts on. You'll hear when a chat finishes or needs you." : "Alerts stay off.", answer === "granted" ? "ok" : "info");
+    });
+  });
+  button.dataset["on"] = String(Notification.permission === "granted");
+  return button;
 }
 
 /* ── The relay connection ────────────────────────────────────────────────── */
@@ -300,6 +389,13 @@ function chooseHost(id: string): void {
   remember.set("host", id);
   state.device = null;
   state.chats = [];
+  state.questions.clear();
+  state.unseen.clear();
+  state.doing.clear();
+  state.latest = null;
+  seedAllowed = true;
+  sponsorStrip.clear();
+  paintBadge();
   helloSentTo = id;
   send({ t: "hello" });
   showChats();
@@ -307,27 +403,77 @@ function chooseHost(id: string): void {
 
 /* ── What the computer says ──────────────────────────────────────────────── */
 
+const chatTitle = (sessionId: string): string => state.chats.find((one) => one.id === sessionId)?.title || "A chat";
+
+/** What a working chat's row says it is doing. */
+function doingFor(event: PhoneEvent): string | null {
+  switch (event.k) {
+    case "thinking": return "Thinking…";
+    case "text": return "Writing…";
+    case "tool": return `${event.label}…`;
+    case "status": return event.text;
+    case "question": return "Asking you something";
+    default: return null;
+  }
+}
+
 function onHost(message: HostMessage): void {
   switch (message.t) {
     case "hello":
       state.device = message.device;
       state.chats = [...message.chats];
       state.power = message.power;
+      state.questions = new Map((message.questions ?? []).map((question) => [question.id, question]));
+      state.latest = message.latest ?? null;
       if (state.view === "chats") paintChats();
       paintPower();
+      paintQuestion();
+      paintChatHeader();
+      paintBadge();
       paintSponsored();
       send({ t: "models" });
       return;
     case "chats":
       state.chats = [...message.chats];
+      for (const id of [...state.unseen]) if (!state.chats.some((one) => one.id === id)) state.unseen.delete(id);
       if (state.view === "chats") paintChats();
+      paintBadge();
       return;
     case "chat":
       if (message.sessionId !== state.sessionId) return;
       state.title = message.title;
-      state.timeline = timelineFromChat(message.messages, message.running, message.live);
+      state.timeline = timelineFromChat(message.messages, message.running, message.live, answersHere());
       paintChatHeader();
       paintTimeline(true);
+      paintQuestion();
+      return;
+    case "question": {
+      const question = message.question;
+      state.questions.set(question.id, question);
+      paintBadge();
+      if (state.view === "chats") paintChats();
+      const here = state.view === "chat" && state.sessionId === question.sessionId;
+      buzz(here ? [20, 40, 20] : [40, 60, 40]);
+      if (here) { paintQuestion(); headerBuck?.play("surprised", 900); }
+      else toast(`“${chatTitle(question.sessionId)}” is asking you something`, "warn", () => openChat(question.sessionId, chatTitle(question.sessionId)));
+      notify("ADCode needs your answer", `“${chatTitle(question.sessionId)}” is asking you something.`, `question-${question.id}`);
+      return;
+    }
+    case "question-done": {
+      const had = state.questions.delete(message.id);
+      if (answering === message.id) answering = null;
+      else if (had && message.answered && state.view === "chat" && state.sessionId === message.sessionId) toast("Answered on your computer.", "ok");
+      paintBadge();
+      paintQuestion();
+      if (state.view === "chats") paintChats();
+      return;
+    }
+    case "done":
+      if (message.what === "rename") { toast("Renamed.", "ok"); return; }
+      state.unseen.delete(message.sessionId);
+      paintBadge();
+      toast("Chat deleted.", "ok");
+      if (state.view === "chat" && state.sessionId === message.sessionId) { state.sessionId = null; state.timeline = null; showChats(); }
       return;
     case "sent": {
       const was = state.pending.get(message.nonce);
@@ -338,18 +484,32 @@ function onHost(message: HostMessage): void {
     }
     case "event": {
       const chat = state.chats.find((one) => one.id === message.sessionId);
+      const open = state.view === "chat" && message.sessionId === state.sessionId;
       if (message.event.k === "ended") {
+        state.doing.delete(message.sessionId);
         if (chat !== undefined) state.chats = state.chats.map((one) => (one.id === message.sessionId ? { ...one, running: false, updatedAt: Date.now() } : one));
-        if (message.sessionId !== state.sessionId) {
-          if (message.event.ended === "finished") toast(`“${chat?.title ?? "A chat"}” finished`, "ok");
+        if (!open) {
+          const title = chat?.title ?? "A chat";
+          if (message.event.ended === "finished") {
+            state.unseen.add(message.sessionId);
+            toast(`“${title}” finished`, "ok", () => openChat(message.sessionId, title));
+          }
           buzz(40);
         }
-      } else if (chat !== undefined && !chat.running) {
-        state.chats = state.chats.map((one) => (one.id === message.sessionId ? { ...one, running: true } : one));
+        if (message.event.ended !== "stopped" && (!open || document.visibilityState !== "visible")) {
+          notify(message.event.ended === "finished" ? "ADCode finished" : "ADCode ran into a problem", `“${chat?.title ?? "A chat"}” ${message.event.ended === "finished" ? "is done." : "stopped with an error."}`, `ended-${message.sessionId}`);
+        }
+        paintBadge();
+      } else {
+        const doing = doingFor(message.event);
+        if (doing !== null) state.doing.set(message.sessionId, doing);
+        if (chat !== undefined && !chat.running) state.chats = state.chats.map((one) => (one.id === message.sessionId ? { ...one, running: true } : one));
+        // An older computer cannot send its question here: say where to answer it.
+        if (message.event.k === "question" && !answersHere() && !open) toast(`“${chat?.title ?? "A chat"}” is asking you something. Answer it on your computer.`, "warn");
       }
       if (state.view === "chats") paintChats();
       if (message.sessionId !== state.sessionId || state.timeline === null) return;
-      state.timeline = applyPhoneEvent(state.timeline, message.event);
+      state.timeline = applyPhoneEvent(state.timeline, message.event, answersHere());
       if (message.event.k === "ended") {
         buzz(message.event.ended === "finished" ? [30, 60, 30] : 80);
         headerBuck?.play(message.event.ended === "finished" ? "celebrating" : message.event.ended === "failed" ? "error" : "idle", 1600);
@@ -388,6 +548,13 @@ let headerSub: HTMLElement | null = null;
 let timelineList: HTMLElement | null = null;
 let activityLine: HTMLElement | null = null;
 let composerButton: HTMLButtonElement | null = null;
+let questionSlot: HTMLElement | null = null;
+let menuButton: HTMLButtonElement | null = null;
+let searchSlot: HTMLElement | null = null;
+/** The question whose card is up, so a repaint keeps what the person has already picked. */
+let questionShown: string | null = null;
+/** The question this phone just answered, so its own answer is not announced back to it. */
+let answering: string | null = null;
 let rendered: PhoneTimelineItem[] = [];
 
 function paintLink(): void {
@@ -564,17 +731,31 @@ function showChats(): void {
     headerSub = h("p", "bar-sub", deviceLine());
     titles.append(headerTitle, headerSub);
     headerBuck = mascot("idle", 40);
-    bar.append(back, titles, headerBuck.element);
+    bar.append(back, titles);
+    const alerts = alertsButton();
+    if (alerts !== null) bar.append(alerts);
+    bar.append(headerBuck.element);
     teardown.push(() => { headerBuck = null; headerTitle = null; headerSub = null; });
 
     powerSlot = h("div", "power-slot");
     modelSlot = h("div", "model-slot");
     teardown.push(() => { powerSlot = null; modelSlot = null; });
+    // Search appears once there are enough chats to need it; what was typed survives a repaint.
+    searchSlot = h("label", "search-slot");
+    searchSlot.hidden = true;
+    const search = h("input", "search-field");
+    search.type = "search";
+    search.placeholder = "Search chats";
+    search.enterKeyHint = "search";
+    search.value = state.query;
+    search.setAttribute("aria-label", "Search chats");
+    search.addEventListener("input", () => { state.query = search.value; paintChats(); });
+    searchSlot.append(icon("search"), search);
     chatList = h("div", "chat-list");
-    teardown.push(() => { chatList = null; });
+    teardown.push(() => { chatList = null; searchSlot = null; });
     const fab = tap("", "fab", () => openChat(null));
     fab.append(icon("plus"), h("span", "", "New chat"));
-    page.append(bar, offlineNotice(), powerSlot, modelSlot, chatList, fab);
+    page.append(bar, offlineNotice(), powerSlot, modelSlot, searchSlot, chatList, fab);
     return page;
   });
   paintChats();
@@ -592,6 +773,7 @@ function paintChats(): void {
     for (let i = 0; i < 4; i++) chatList.append(h("div", "skeleton"));
     return;
   }
+  if (searchSlot !== null) searchSlot.hidden = state.chats.length < 6 && state.query === "";
   if (state.chats.length === 0) {
     const empty = h("div", "empty small");
     empty.append(h("h2", "", "No chats yet"), h("p", "", "Start one - it runs on your computer, in the project it has open."));
@@ -599,16 +781,34 @@ function paintChats(): void {
     return;
   }
   const working = state.chats.some((chat) => chat.running);
-  headerBuck?.setMood(working ? "working" : "idle");
-  state.chats.forEach((chat, index) => {
+  const asking = new Set([...state.questions.values()].map((question) => question.sessionId));
+  headerBuck?.setMood(asking.size > 0 ? "listening" : working ? "working" : "idle");
+  const shown = filterPhoneChats(state.chats, state.query);
+  if (shown.length === 0) {
+    const empty = h("div", "empty small");
+    empty.append(h("h2", "", "No chat matches"), h("p", "", `Nothing is called “${state.query.trim()}”.`));
+    chatList.append(empty);
+    return;
+  }
+  // The chats that need the person come first: a question, then a reply not yet read.
+  const rank = (chat: PhoneChatSummary): number => (asking.has(chat.id) ? 0 : state.unseen.has(chat.id) ? 1 : 2);
+  const ordered = shown.map((chat, index) => ({ chat, index })).sort((a, b) => rank(a.chat) - rank(b.chat) || a.index - b.index).map(({ chat }) => chat);
+  ordered.forEach((chat, index) => {
     const row = tap("", "chat-row", () => openChat(chat.id, chat.title));
     row.style.setProperty("--i", String(Math.min(index, 12)));
     const glyph = h("span", "chat-glyph");
-    glyph.append(icon("chat"));
+    glyph.append(icon(asking.has(chat.id) ? "ask" : "chat"));
     const copy = h("span", "chat-copy");
-    copy.append(h("strong", "", chat.title || "Untitled chat"), h("small", "", chat.running ? "Working now" : ago(chat.updatedAt)));
+    const status = asking.has(chat.id)
+      ? "Asking you something"
+      : chat.running ? state.doing.get(chat.id) ?? "Working now"
+      : state.unseen.has(chat.id) ? `New reply · ${ago(chat.updatedAt)}` : ago(chat.updatedAt);
+    const line = h("small", "", status);
+    copy.append(h("strong", "", chat.title || "Untitled chat"), line);
     row.append(glyph, copy);
-    if (chat.running) { const spin = h("span", "spinner"); spin.setAttribute("aria-label", "Working"); row.append(spin); }
+    if (asking.has(chat.id)) { row.dataset["attention"] = "ask"; const dot = h("span", "row-dot row-dot-ask"); dot.setAttribute("aria-label", "Needs your answer"); row.append(dot); }
+    else if (chat.running) { const spin = h("span", "spinner"); spin.setAttribute("aria-label", "Working"); row.append(spin); }
+    else if (state.unseen.has(chat.id)) { row.dataset["attention"] = "new"; const dot = h("span", "row-dot"); dot.setAttribute("aria-label", "New reply"); row.append(dot); }
     chatList!.append(row);
   });
 }
@@ -683,9 +883,12 @@ function moodFor(timeline: PhoneTimeline | null): AdcodeMascotMood {
 }
 
 function openChat(sessionId: string | null, title = "New chat"): void {
+  document.querySelector(".sheet-backdrop")?.remove();
   state.sessionId = sessionId;
   state.title = title;
   state.timeline = sessionId === null ? { items: [], running: false, activity: "" } : null;
+  if (sessionId !== null && state.unseen.delete(sessionId)) paintBadge();
+  questionShown = null;
   rendered = [];
   show("chat", () => {
     const page = h("section", "chat");
@@ -696,7 +899,9 @@ function openChat(sessionId: string | null, title = "New chat"): void {
     headerSub = h("p", "bar-sub", state.device?.name ?? "");
     titles.append(headerTitle, headerSub);
     headerBuck = mascot("idle", 40);
-    bar.append(back, titles, headerBuck.element);
+    menuButton = iconButton("more", "Chat options", "", () => openChatMenu());
+    menuButton.setAttribute("aria-haspopup", "dialog");
+    bar.append(back, titles, menuButton, headerBuck.element);
 
     const scroller = h("div", "timeline-scroll");
     timelineList = h("ol", "timeline");
@@ -728,6 +933,9 @@ function openChat(sessionId: string | null, title = "New chat"): void {
       input.style.overflowY = wanted > 160 ? "auto" : "hidden";
     };
     input.addEventListener("input", () => { grow(); paintComposer(); });
+    // The keyboard is up: the sponsored box steps aside so the conversation keeps its room.
+    input.addEventListener("focus", () => { document.body.dataset["typing"] = "true"; });
+    input.addEventListener("blur", () => { delete document.body.dataset["typing"]; });
     input.addEventListener("keydown", (event) => {
       const coarse = window.matchMedia("(pointer: coarse)").matches;
       if (event.key === "Enter" && !event.shiftKey && !coarse) { event.preventDefault(); composer.requestSubmit(); }
@@ -764,20 +972,243 @@ function openChat(sessionId: string | null, title = "New chat"): void {
     paintComposerRef = paintComposer;
     paintComposer();
 
-    // One Zeekend card above the message box, as on the computer (see paintSponsored).
-    const strip = createSponsorStrip();
-    // The ad box keeps a fresh Zeekend card while the chat is open, as on the computer.
-    const stopRotating = strip.keepFilled(phoneSponsorExchange, SPONSOR_ROTATE_MS, () => document.visibilityState === "visible" && state.device?.sponsored === true);
-    sponsorStrip = strip;
-    sponsoredFor = "";
-
-    teardown.push(() => { timelineList = null; activityLine = null; composerButton = null; headerBuck = null; headerTitle = null; headerSub = null; paintComposerRef = null; modelSlot = null; stopRotating(); strip.clear(); sponsorStrip = null; sponsoredFor = ""; });
-    page.append(bar, offlineNotice(), scroller, activityLine, modelSlot, strip.element, composer);
+    questionSlot = h("div", "question-slot");
+    teardown.push(() => {
+      timelineList = null; activityLine = null; composerButton = null; headerBuck = null; headerTitle = null; headerSub = null;
+      paintComposerRef = null; modelSlot = null; questionSlot = null; menuButton = null; questionShown = null;
+      delete document.body.dataset["typing"];
+    });
+    page.append(bar, offlineNotice(), scroller, activityLine, questionSlot, modelSlot, composer);
     return page;
   });
   paintModels();
+  paintChatHeader();
+  paintQuestion();
   paintOffline(!state.hosts.some((one) => one.id === state.hostId));
   if (sessionId !== null) send({ t: "open", sessionId });
+}
+
+/* ── The assistant's questions ───────────────────────────────────────────── */
+
+function paintQuestion(): void {
+  if (questionSlot === null) return;
+  const question = state.sessionId === null ? undefined : [...state.questions.values()].find((one) => one.sessionId === state.sessionId);
+  if (question === undefined) {
+    if (questionShown !== null) { questionSlot.replaceChildren(); questionShown = null; }
+    return;
+  }
+  // A repaint keeps the card - and whatever the person has already picked or typed.
+  if (questionShown === question.id) return;
+  questionShown = question.id;
+  questionSlot.replaceChildren(questionCard(question));
+}
+
+/**
+ * The card for one `ask_user` call: each question's options to tap, a line for the person's own
+ * words, Send and Skip. The first answer from here or the computer settles it; the computer
+ * checks every option against the question it asked.
+ */
+function questionCard(question: PhoneQuestion): HTMLElement {
+  const card = h("form", "question-card");
+  card.setAttribute("aria-label", "The assistant's question");
+  const picked = new Map<string, Set<string>>();
+  const typed = new Map<string, HTMLTextAreaElement>();
+  const submit = h("button", "btn btn-primary btn-small", "Send answer");
+  submit.type = "submit";
+  const ready = (): void => {
+    submit.disabled = !question.questions.some((item) => (picked.get(item.id)?.size ?? 0) > 0 || (typed.get(item.id)?.value.trim() ?? "") !== "");
+  };
+  const head = h("div", "question-head");
+  head.append(icon("ask"), h("span", "", question.questions.length === 1 ? "The assistant is asking" : `The assistant has ${question.questions.length} questions`));
+  card.append(head);
+  for (const item of question.questions) {
+    const block = h("fieldset", "question-item");
+    if (item.header !== undefined && item.header !== "") block.append(h("small", "question-topic", item.header));
+    block.append(h("p", "question-text", item.question));
+    const choices = h("div", "question-options");
+    choices.setAttribute("role", item.multiSelect ? "group" : "radiogroup");
+    const chosen = new Set<string>();
+    picked.set(item.id, chosen);
+    const buttons: HTMLButtonElement[] = [];
+    for (const option of item.options) {
+      const choice = tap("", "question-option", () => {
+        if (item.multiSelect) { if (chosen.has(option.id)) chosen.delete(option.id); else chosen.add(option.id); }
+        else {
+          const was = chosen.has(option.id);
+          chosen.clear();
+          if (!was) chosen.add(option.id);
+          // One choice means one thing: a pick replaces the typed words.
+          const words = typed.get(item.id);
+          if (words !== undefined && chosen.size > 0) words.value = "";
+        }
+        for (const one of buttons) one.setAttribute("aria-checked", String(chosen.has(one.dataset["id"] ?? "")));
+        buzz(8);
+        ready();
+      });
+      choice.dataset["id"] = option.id;
+      choice.setAttribute("role", item.multiSelect ? "checkbox" : "radio");
+      choice.setAttribute("aria-checked", "false");
+      choice.replaceChildren(h("strong", "", option.label));
+      if (option.description !== undefined && option.description !== "") choice.append(h("small", "", option.description));
+      buttons.push(choice);
+      choices.append(choice);
+    }
+    const own = h("textarea", "question-own");
+    own.rows = 1;
+    own.maxLength = MAX_PHONE_ANSWER;
+    own.placeholder = item.options.length === 0 ? "Type your answer" : "Or type your own answer";
+    own.setAttribute("aria-label", `Your own answer to: ${item.question}`);
+    own.addEventListener("input", () => {
+      if (!item.multiSelect && own.value.trim() !== "" && chosen.size > 0) {
+        chosen.clear();
+        for (const one of buttons) one.setAttribute("aria-checked", "false");
+      }
+      own.style.height = "auto";
+      own.style.height = `${Math.min(own.scrollHeight + 2, 120)}px`;
+      ready();
+    });
+    typed.set(item.id, own);
+    if (item.options.length > 0) block.append(choices);
+    block.append(own);
+    card.append(block);
+  }
+  const actions = h("div", "question-actions");
+  const skip = tap("Skip", "link-btn", () => {
+    if (!send({ t: "answer", id: question.id, answers: [] })) { toast("Your computer isn't reachable right now.", "warn"); return; }
+    answering = question.id;
+    card.dataset["busy"] = "true";
+    toast("Skipped. The assistant carries on with its best guess.");
+  });
+  actions.append(skip, submit);
+  card.append(actions);
+  card.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const answers: PhoneAnswer[] = question.questions.map((item) => ({
+      questionId: item.id,
+      optionIds: [...(picked.get(item.id) ?? [])],
+      text: typed.get(item.id)?.value.trim() ?? "",
+    }));
+    if (!send({ t: "answer", id: question.id, answers })) { toast("Your computer isn't reachable right now.", "warn"); return; }
+    answering = question.id;
+    card.dataset["busy"] = "true";
+    submit.disabled = true;
+    submit.textContent = "Sending…";
+    buzz(12);
+    headerBuck?.play("wink", 700);
+  });
+  ready();
+  return card;
+}
+
+/* ── Chat options: rename, copy, delete ──────────────────────────────────── */
+
+/** A bottom sheet. `fill` builds its body and is handed `close`. */
+function openSheet(label: string, intro: string, fill: (close: () => void) => HTMLElement[]): void {
+  document.querySelector(".sheet-backdrop")?.remove();
+  const backdrop = h("div", "sheet-backdrop");
+  const sheet = h("div", "sheet");
+  sheet.setAttribute("role", "dialog");
+  sheet.setAttribute("aria-modal", "true");
+  sheet.setAttribute("aria-label", label);
+  const head = h("div", "sheet-head");
+  head.append(h("h2", "", label));
+  if (intro !== "") head.append(h("p", "", intro));
+  const previous = document.activeElement as HTMLElement | null;
+  const close = (): void => {
+    if (backdrop.dataset["leave"] === "true") return;
+    backdrop.dataset["leave"] = "true";
+    document.removeEventListener("keydown", onKey);
+    window.setTimeout(() => backdrop.remove(), 220);
+    previous?.focus?.();
+  };
+  const onKey = (event: KeyboardEvent): void => { if (event.key === "Escape") close(); };
+  const body = h("div", "sheet-list");
+  body.append(...fill(close));
+  sheet.append(h("span", "sheet-grip"), head, body);
+  backdrop.append(sheet);
+  document.addEventListener("keydown", onKey);
+  backdrop.addEventListener("click", (event) => { if (event.target === backdrop) close(); });
+  document.body.append(backdrop);
+  (body.querySelector("input, .sheet-row") as HTMLElement | null)?.focus();
+}
+
+function sheetAction(name: keyof typeof ICONS, label: string, detail: string, run: () => void, danger = false): HTMLButtonElement {
+  const row = tap("", `sheet-row sheet-action${danger ? " sheet-danger" : ""}`, run);
+  const copy = h("span", "sheet-row-copy");
+  copy.append(h("strong", "", label));
+  if (detail !== "") copy.append(h("small", "", detail));
+  row.append(icon(name), copy);
+  return row;
+}
+
+function lastReply(): string | null {
+  const items = state.timeline?.items ?? [];
+  for (let index = items.length - 1; index >= 0; index--) if (items[index]!.kind === "assistant") return items[index]!.text;
+  return null;
+}
+
+function openChatMenu(): void {
+  const sessionId = state.sessionId;
+  const manage = state.device?.manage === true && sessionId !== null;
+  const running = state.timeline?.running === true;
+  openSheet("This chat", sessionId === null ? "Send a message first; then you can rename or delete the chat from here." : "", (close) => {
+    const rows: HTMLElement[] = [];
+    if (running && sessionId !== null) rows.push(sheetAction("stop", "Stop", "The assistant stops where it is. Nothing it already did is undone.", () => { close(); send({ t: "stop", sessionId }); buzz(20); }));
+    const reply = lastReply();
+    if (reply !== null) rows.push(sheetAction("copy", "Copy the last reply", "As the assistant wrote it, with its code", () => { close(); void copyText(reply).then((ok) => toast(ok ? "Copied." : "This browser wouldn't copy it.", ok ? "ok" : "warn")); }));
+    if (manage) {
+      rows.push(sheetAction("pencil", "Rename", "The new name shows on your computer too", () => { close(); openRename(sessionId); }));
+      rows.push(sheetAction("trash", "Delete chat", running ? "Stop it first" : "From your computer too. It can't be undone.", () => { close(); if (running) { toast("This chat is still working. Stop it first.", "warn"); return; } openDelete(sessionId); }, true));
+    } else if (sessionId !== null && state.device !== null && state.device.manage !== true) {
+      rows.push(h("p", "sheet-note", "Update ADCode on your computer to rename and delete chats from here."));
+    }
+    if (rows.length === 0) rows.push(h("p", "sheet-note", "Nothing to do here yet."));
+    return rows;
+  });
+}
+
+function openRename(sessionId: string): void {
+  openSheet("Rename chat", "", (close) => {
+    const form = h("form", "sheet-form");
+    const field = h("input", "field");
+    field.value = state.title === "New chat" ? "" : state.title;
+    field.maxLength = MAX_CHAT_TITLE;
+    field.placeholder = "Chat name";
+    field.enterKeyHint = "done";
+    field.setAttribute("aria-label", "Chat name");
+    const save = h("button", "btn btn-primary", "Save");
+    save.type = "submit";
+    form.append(field, save);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const title = field.value.trim();
+      if (title === "") { field.focus(); return; }
+      if (!send({ t: "rename", sessionId, title })) { toast("Your computer isn't reachable right now.", "warn"); return; }
+      close();
+      state.title = title;
+      state.chats = state.chats.map((one) => (one.id === sessionId ? { ...one, title } : one));
+      paintChatHeader();
+      buzz(10);
+    });
+    window.setTimeout(() => { field.focus(); field.select(); }, 60);
+    return [form];
+  });
+}
+
+function openDelete(sessionId: string): void {
+  const title = state.chats.find((one) => one.id === sessionId)?.title ?? state.title;
+  openSheet("Delete this chat?", `“${title}” is removed from your computer too, and can't be undone.`, (close) => {
+    const row = h("div", "sheet-buttons");
+    row.append(
+      tap("Cancel", "btn", () => close()),
+      tap("Delete", "btn btn-danger", () => {
+        if (!send({ t: "delete", sessionId })) { toast("Your computer isn't reachable right now.", "warn"); return; }
+        close();
+        buzz([20, 40, 20]);
+      }),
+    );
+    return [row];
+  });
 }
 
 let paintComposerRef: (() => void) | null = null;
@@ -892,12 +1323,38 @@ function itemNode(item: PhoneTimelineItem, fresh: boolean): HTMLLIElement {
   return node;
 }
 
+function copyButton(label: string, text: () => string, className: string): HTMLButtonElement {
+  const button = tap("", `copy-btn ${className}`, () => {
+    void copyText(text()).then((ok) => {
+      buzz(8);
+      button.dataset["done"] = String(ok);
+      button.lastElementChild!.textContent = ok ? "Copied" : "Couldn't copy";
+      window.setTimeout(() => { delete button.dataset["done"]; button.lastElementChild!.textContent = label; }, 1400);
+    });
+  });
+  button.setAttribute("aria-label", label);
+  button.append(icon("copy"), h("span", "", label));
+  return button;
+}
+
 function fillItem(node: HTMLElement, item: PhoneTimelineItem): void {
   if (item.kind === "assistant") {
     const body = h("div", "bubble bubble-assistant md");
     renderMarkdown(body, item.text);
     if (item.open === true) body.append(h("span", "caret"));
+    else {
+      // Each code block copies on its own; the whole reply copies from under it.
+      for (const block of body.querySelectorAll("pre")) {
+        const code = block.textContent ?? "";
+        block.append(copyButton("Copy", () => code, "copy-code"));
+      }
+    }
     node.replaceChildren(body);
+    if (item.open !== true && item.text.trim() !== "") {
+      const actions = h("div", "item-actions");
+      actions.append(copyButton("Copy", () => item.text, "copy-reply"));
+      node.append(actions);
+    }
   } else if (item.kind === "user") {
     node.replaceChildren(h("div", "bubble bubble-user", item.text));
   } else if (item.kind === "tool") {
@@ -939,59 +1396,67 @@ function paintTimeline(reset: boolean): void {
 
 /* ── Sponsored card ──────────────────────────────────────────────────────── */
 
-let sponsorStrip: ReturnType<typeof createSponsorStrip> | null = null;
-/** The reply the strip last asked a card for, so a repaint never asks twice. */
-let sponsoredFor = "";
-
 /**
- * A Zeekend card above the message box once a reply has finished - the same card, chosen the
- * same way, as under a reply on the computer, and only while the computer has Sponsored cards
- * under AI replies on. The card is ADCode's walled-off /sponsored/chat page in a sandboxed
- * frame: Zeekend's code never runs in this page, which holds the sign-in. A new card replaces
- * the old one only once it has arrived; a reply with no card leaves the last one in place.
+ * One sponsored card at the foot of the app for as long as this phone is connected to a
+ * computer that has Sponsored cards under AI replies on - on the chat list and inside a chat
+ * alike. It lives outside the screens, so moving between them never reloads it: a reloaded card
+ * would ask its partner again about an exchange it has already heard.
+ *
+ * The card is ADCode's walled-off /sponsored/chat page in a sandboxed frame, chosen the same way
+ * as under a reply on the computer: partner code never runs in this page, which holds the
+ * sign-in. A new card replaces the old one only once it has arrived; a reply with no card leaves
+ * the last one in place. It steps aside while the keyboard is up (phone.css).
  */
-function paintSponsored(): void {
-  const strip = sponsorStrip;
-  if (strip === null) return;
-  if (state.device?.sponsored !== true) {
-    strip.clear();
-    sponsoredFor = "";
-    return;
-  }
-  const sessionId = state.sessionId;
-  const exchange = phoneSponsoredExchange(state.timeline, state.device.sponsored);
-  if (sessionId === null || exchange === null) return;
-  const key = `${sessionId}:${String(exchange.turn)}:${String(exchange.response.length)}`;
-  if (key === sponsoredFor) return;
-  sponsoredFor = key;
-  const next = phoneSponsorExchange();
-  if (next !== null) strip.show(next);
-}
+const sponsorStrip = createSponsorStrip();
+sponsorStrip.element.classList.add("phone-dock");
+app.append(sponsorStrip.element);
 
-/** Which exchanges Zeekend has been asked about, once each, and the user turn each one is. */
+/** Which exchanges a partner has been asked about, once each, and the user turn each one is. */
 const phoneSponsorAsks = createSponsorAsks();
 const phoneSponsorSession = `phone-${Date.now().toString(36)}`;
+/** The computer's newest exchange may fill the box once, before a reply on the phone has. */
+let seedAllowed = true;
+
+function sponsorAllowed(): boolean {
+  return state.device?.sponsored === true
+    && (state.view === "chats" || state.view === "chat")
+    && state.hosts.some((host) => host.id === state.hostId);
+}
 
 /**
- * What the ad box asks Zeekend for: the chat's last finished exchange, the first time only.
- * Null when there is none or Zeekend has already heard it - nothing is ever invented, and
- * nothing is asked again on a timer. Never anything else from the project.
+ * What the box asks a partner for: the open chat's last finished exchange, the first time only;
+ * failing that, once per computer, the newest finished exchange the computer reported on
+ * connect. Null when there is nothing new - nothing is ever invented, nothing is asked again
+ * on a timer, and nothing else from the project is ever sent.
  */
 function phoneSponsorExchange(): SponsoredExchange | null {
-  const finished = phoneSponsoredExchange(state.timeline, true);
-  const sessionId = state.sessionId ?? phoneSponsorSession;
-  const turn = phoneSponsorAsks.claim(sessionId, finished);
-  if (finished === null || turn === null) return null;
-  return {
-    request: finished.request,
-    response: finished.response,
-    sessionId,
-    // The phone page is dark only (phone.css).
-    theme: "dark",
-    turn,
-    layout: "banner",
-  };
+  if (state.view === "chat") {
+    const finished = phoneSponsoredExchange(state.timeline, true);
+    const sessionId = state.sessionId ?? phoneSponsorSession;
+    const turn = phoneSponsorAsks.claim(sessionId, finished);
+    if (finished !== null && turn !== null) {
+      seedAllowed = false;
+      // The phone page is dark only (phone.css).
+      return { request: finished.request, response: finished.response, sessionId, theme: "dark", turn, layout: "banner" };
+    }
+  }
+  const latest = state.latest;
+  if (!seedAllowed || latest === null) return null;
+  seedAllowed = false;
+  const turn = phoneSponsorAsks.claim(latest.sessionId, latest);
+  return turn === null ? null : { request: latest.request, response: latest.response, sessionId: latest.sessionId, theme: "dark", turn, layout: "banner" };
 }
+
+function paintSponsored(): void {
+  // Off on the computer, or back at sign-in or the list of computers: the box goes.
+  if (state.device?.sponsored !== true || state.view === "signin" || state.view === "computers") { sponsorStrip.clear(); return; }
+  if (!sponsorAllowed() || document.visibilityState !== "visible") return;
+  const next = phoneSponsorExchange();
+  if (next !== null) sponsorStrip.show(next);
+}
+
+// Kept filled while it is on screen; each beat asks only about an exchange not heard before.
+sponsorStrip.keepFilled(phoneSponsorExchange, SPONSOR_ROTATE_MS, () => document.visibilityState === "visible" && sponsorAllowed());
 
 /* ── Start ───────────────────────────────────────────────────────────────── */
 

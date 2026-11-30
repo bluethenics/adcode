@@ -838,6 +838,8 @@ export const CHANNELS = {
   aiSessions: "ai:sessions",
   aiSessionsDelta: "ai:sessions-delta",
   aiProjectSessions: "ai:project-sessions",
+  /** The chat list changed somewhere other than this window - a phone renamed or deleted one (main/phoneLink.ts). */
+  aiSessionsChanged: "ai:sessions-changed",
   aiResumeSession: "ai:resume-session",
   aiForkSession: "ai:fork-session",
   aiRenameSession: "ai:rename-session",
@@ -2746,6 +2748,8 @@ export interface AdcodeApi {
     /** The conversation being added to, for the strip that says what is remembered. */
     current(): Promise<ChatSessionView | null>;
     onChanged(listener: (session: ChatSessionView) => void): () => void;
+    /** The list changed from elsewhere - a phone renamed or deleted a chat. Read it again. */
+    onListChanged(listener: () => void): () => void;
   };
   readonly search: {
     run(query: SearchQueryView): Promise<SearchHitView[]>;

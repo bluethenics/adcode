@@ -1101,6 +1101,16 @@ export function aiSendFromPhone(text: string, sessionId: string | null): string 
   return id;
 }
 
+/** Whether a chat is on screen in any window - a phone may not delete it from under the person there. */
+export function aiChatOnScreen(id: string): boolean {
+  return shownAnywhere(id);
+}
+
+/** The chat list changed from a phone: every window reads its History again. */
+export function aiAnnounceSessionList(): void {
+  broadcast(CHANNELS.aiSessionsChanged);
+}
+
 /** What the phone shows about this computer's assistant. */
 export function aiPhoneSummary(): { readonly project: string | null; readonly model: string | null } {
   const root = currentWorkspace()?.root ?? null;

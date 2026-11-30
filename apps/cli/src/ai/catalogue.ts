@@ -13,6 +13,7 @@ import {
 import type { ModelChoiceConfig } from "../config.ts";
 import type { DesktopConnection, DesktopSnapshot } from "../desktop.ts";
 import { environmentKey, envNamesFor } from "../keychain.ts";
+import { storedProviders } from "../credentials.ts";
 import { cliPaths, ensureDir } from "../util/paths.ts";
 import { fetchJson } from "../platform/http.ts";
 import { apiOrigin } from "../account.ts";
@@ -70,7 +71,7 @@ export interface CliProvider {
   readonly name: string;
   readonly models: readonly CliModel[];
   readonly ready: boolean;
-  readonly keySource: "environment" | "desktop-keychain" | "included" | "local" | "missing" | "unavailable";
+  readonly keySource: "environment" | "cli-keychain" | "desktop-keychain" | "included" | "local" | "missing" | "unavailable";
   readonly env: readonly string[];
   readonly doc: string | null;
   readonly included: boolean;
@@ -306,12 +307,13 @@ function catalogueModelToCli(provider: CatalogueProvider, model: CatalogueModel)
 
 function keyState(snapshot: DesktopSnapshot, provider: CatalogueProvider): { ready: boolean; source: CliProvider["keySource"] } {
   if (environmentKey(provider.id, provider.env) !== null) return { ready: true, source: "environment" };
+  if (storedProviders().some((entry) => entry.provider === provider.id)) return { ready: true, source: "cli-keychain" };
   if (snapshot.keyIds.includes(provider.id)) return { ready: true, source: "desktop-keychain" };
   return { ready: false, source: "missing" };
 }
 
 function connectionProvider(connection: DesktopConnection, snapshot: DesktopSnapshot): CliProvider {
-  const ready = environmentKey(connection.id) !== null || snapshot.keyIds.includes(connection.id);
+  const ready = environmentKey(connection.id) !== null || snapshot.keyIds.includes(connection.id) || storedProviders().some((entry) => entry.provider === connection.id);
   return {
     id: connection.id,
     name: connection.name,

@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { createDecipheriv } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { desktopPaths } from "./util/paths.ts";
+import { storedProviderKey } from "./credentials.ts";
 
 /**
  * Provider keys the CLI did not ask the user to type again.
@@ -18,7 +19,7 @@ import { desktopPaths } from "./util/paths.ts";
 
 export interface KeyResult {
   readonly key: string;
-  readonly source: "environment" | "desktop-keychain";
+  readonly source: "environment" | "cli-keychain" | "desktop-keychain";
 }
 
 const cache = new Map<string, string | null>();
@@ -192,6 +193,9 @@ export async function resolveProviderKey(
     const value = env[name];
     if (typeof value === "string" && value.trim().length > 0) return { key: value.trim(), source: "environment" };
   }
+  // A key given to the terminal with `adcode auth login` comes next: the person chose it here.
+  const stored = await storedProviderKey(providerId).catch(() => null);
+  if (stored !== null) return { key: stored, source: "cli-keychain" };
   if (options.allowDesktop ?? true) {
     const value = await desktopKey(providerId);
     if (value !== null) return { key: value, source: "desktop-keychain" };

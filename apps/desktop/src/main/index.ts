@@ -56,7 +56,7 @@ import { getAdRuntime } from "./adRuntime.ts";
 import { currentSettings, loadSettings, onSettingsChanged } from "./settings.ts";
 import { windowIconPath } from "./windowIcon.ts";
 import { CHANNELS } from "../shared/api.ts";
-import { launchSessionFromArguments } from "./launchIntent.ts";
+import { launchCommandFromArguments, launchSessionFromArguments } from "./launchIntent.ts";
 import type { SessionState } from "./sessionStore.ts";
 import { assignWindowToGroup, currentGroup, currentWorkspace, groupOfWindow, groupShowing, MAIN_GROUP, noteFocusedGroup, openWorkspaceAt, releaseWindow, runInGroup } from "./workspace.ts";
 
@@ -84,8 +84,28 @@ const readyWindows = new Set<number>();
 const pendingFileIntents = new Map<number, SessionState>();
 /** A view to reveal in a window that was still loading when it was asked for. */
 const pendingCommandIntents = new Map<number, string>();
+/** A command `adcode features open` asked for before the first window existed. */
+let pendingLaunchCommand: string | null = launchCommandFromArguments(process.argv);
+
+/** Run a command the terminal app asked for in this project's main window, once it is ready. */
+function runLaunchCommand(command: string): void {
+  if (!appReadyForWindows) {
+    pendingLaunchCommand = command;
+    return;
+  }
+  const window = windowsOf(currentGroup()).vibe;
+  if (window === undefined || window.isDestroyed()) return;
+  if (readyWindows.has(window.webContents.id)) window.webContents.send(CHANNELS.menuCommand, command);
+  else pendingCommandIntents.set(window.webContents.id, command);
+}
 
 async function handleSecondInstance(commandLine: string[], workingDirectory: string): Promise<void> {
+  await openFromSecondInstance(commandLine, workingDirectory);
+  const command = launchCommandFromArguments(commandLine);
+  if (command !== null) runLaunchCommand(command);
+}
+
+async function openFromSecondInstance(commandLine: string[], workingDirectory: string): Promise<void> {
   const intent = await launchSessionFromArguments(commandLine, workingDirectory);
   if (!appReadyForWindows) {
     if (intent !== null) pendingOpenIntent = intent;
@@ -432,7 +452,11 @@ void app.whenReady().then(() => {
     .then(() => installApplicationMenu());
 
   appReadyForWindows = true;
-  createWindow("vibe", MAIN_GROUP);
+  const firstWindow = createWindow("vibe", MAIN_GROUP);
+  if (pendingLaunchCommand !== null) {
+    pendingCommandIntents.set(firstWindow.webContents.id, pendingLaunchCommand);
+    pendingLaunchCommand = null;
+  }
 
   // Settings first, so the ad service's very first tick reads the user's real choices
   // rather than defaults. Still not awaited by window creation: §9 requires the ad

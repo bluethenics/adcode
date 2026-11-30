@@ -2,11 +2,12 @@
  * A pretend computer for the phone page, in development builds only (`/phone/?demo`).
  *
  * Stands in for the relay and the desktop at once, speaking the real protocol, so every screen
- * - computers, chats, a streamed reply, tool steps, the sleep countdown - can be seen and
+ * - computers, chats, a streamed reply, tool steps, a question to answer (send a message with
+ *   "ask" in it), rename and delete, the sleep countdown - can be seen and
  * smoke-tested without an account or a running desktop. Production builds never include it:
  * `main.ts` reaches it only behind `__ADCODE_WEB_DEV__`.
  */
-import { parsePhoneRequest, type HostMessage, type PhoneChatSummary, type PhoneModels, type PhonePowerState } from "../shared/phoneProtocol.ts";
+import { parsePhoneRequest, type HostMessage, type PhoneChatSummary, type PhoneModels, type PhonePowerState, type PhoneQuestion } from "../shared/phoneProtocol.ts";
 
 type Listener = (event: { data?: string; code?: number }) => void;
 
@@ -24,6 +25,8 @@ export class DemoSocket {
       { provider: "ollama", providerName: "Ollama", id: "qwen3-coder:30b", name: "qwen3-coder:30b", note: "" },
     ],
   };
+  /** The question the demo is waiting on, and what to do once it is answered. */
+  private question: { readonly view: PhoneQuestion; readonly then: (answer: string) => void } | null = null;
   private chats: PhoneChatSummary[] = [
     { id: "s1", title: "Add a dark mode toggle to the settings page", updatedAt: Date.now() - 4 * 60_000, running: false },
     { id: "s2", title: "Why does the build fail on CI?", updatedAt: Date.now() - 3 * 3_600_000, running: false },
@@ -53,7 +56,15 @@ export class DemoSocket {
     if (request === null) return;
     switch (request.t) {
       case "hello":
-        this.reply({ t: "hello", device: { name: "Studio MacBook", platform: "darwin", project: "bakery-site", model: "claude-sonnet-5-5" }, chats: this.chats, power: this.power }, 300);
+        this.reply({
+          t: "hello",
+          // No sponsored cards in the demo: it must never ask an ad partner about made-up words.
+          device: { name: "Studio MacBook", platform: "darwin", project: "bakery-site", model: "claude-sonnet-5-5", sponsored: false, answers: true, manage: true },
+          chats: this.chats,
+          power: this.power,
+          questions: this.question === null ? [] : [this.question.view],
+          latest: null,
+        }, 300);
         return;
       case "chats":
         this.reply({ t: "chats", chats: this.chats });
@@ -69,6 +80,8 @@ export class DemoSocket {
         return;
       case "send": {
         const id = request.sessionId ?? `s${Date.now()}`;
+        // "ask" in the message: the demo asks a question before it carries on.
+        if (/\bask\b/i.test(request.text)) { this.askThenFinish(id, request.nonce, request.text); return; }
         if (request.sessionId === null) this.chats = [{ id, title: request.text.slice(0, 48), updatedAt: Date.now(), running: true }, ...this.chats];
         this.reply({ t: "sent", nonce: request.nonce, sessionId: id }, 120);
         const steps: [number, HostMessage][] = [
@@ -106,7 +119,62 @@ export class DemoSocket {
         this.models = { ...this.models, current: { provider: request.provider, model: request.model } };
         this.reply({ t: "models", models: this.models }, 220);
         return;
+      case "answer": {
+        const waiting = this.question;
+        if (waiting === null || waiting.view.id !== request.id) { this.reply({ t: "error", message: "That question was already answered or has ended." }); return; }
+        this.question = null;
+        this.reply({ t: "question-done", id: request.id, sessionId: waiting.view.sessionId, answered: request.answers.length > 0 }, 120);
+        const first = request.answers[0];
+        const option = waiting.view.questions[0]?.options.find((one) => first?.optionIds.includes(one.id) === true);
+        waiting.then(request.answers.length === 0 ? "my best guess" : option?.label ?? (first?.text || "your answer"));
+        return;
+      }
+      case "rename":
+        this.chats = this.chats.map((chat) => (chat.id === request.sessionId ? { ...chat, title: request.title } : chat));
+        this.reply({ t: "done", what: "rename", sessionId: request.sessionId }, 160);
+        this.reply({ t: "chats", chats: this.chats }, 200);
+        return;
+      case "delete":
+        this.chats = this.chats.filter((chat) => chat.id !== request.sessionId);
+        this.reply({ t: "done", what: "delete", sessionId: request.sessionId }, 160);
+        this.reply({ t: "chats", chats: this.chats }, 200);
+        return;
     }
+  }
+
+  private askThenFinish(id: string, nonce: string, text: string): void {
+    if (!this.chats.some((chat) => chat.id === id)) this.chats = [{ id, title: text.slice(0, 48), updatedAt: Date.now(), running: true }, ...this.chats];
+    this.reply({ t: "sent", nonce, sessionId: id }, 120);
+    this.reply({ t: "event", sessionId: id, event: { k: "thinking" } }, 500);
+    this.reply({ t: "event", sessionId: id, event: { k: "tool", label: "Reading Settings.tsx" } }, 1100);
+    window.setTimeout(() => {
+      const view: PhoneQuestion = {
+        id: `q${Date.now()}`,
+        sessionId: id,
+        questions: [{
+          id: "theme",
+          header: "Theme",
+          multiSelect: false,
+          question: "Which themes should the toggle offer?",
+          options: [
+            { id: "both", label: "Light and dark", description: "Two choices, the simplest toggle" },
+            { id: "system", label: "Light, dark and system", description: "Follows the device by default" },
+          ],
+        }],
+      };
+      this.question = {
+        view,
+        then: (answer) => {
+          const reply = `Going with **${answer}**. The toggle is in \`Settings.tsx\` and the tests pass.`;
+          let at = 300;
+          for (const word of reply.split(/(?<= )/)) { this.reply({ t: "event", sessionId: id, event: { k: "text", text: word } }, at); at += 45; }
+          this.reply({ t: "event", sessionId: id, event: { k: "ended", ended: "finished" } }, at + 200);
+          window.setTimeout(() => { this.chats = this.chats.map((chat) => (chat.id === id ? { ...chat, running: false, updatedAt: Date.now() } : chat)); }, at + 200);
+        },
+      };
+      this.reply({ t: "event", sessionId: id, event: { k: "question" } }, 0);
+      this.reply({ t: "question", question: view }, 60);
+    }, 1800);
   }
 
   private reply(message: HostMessage, delay = 200): void {

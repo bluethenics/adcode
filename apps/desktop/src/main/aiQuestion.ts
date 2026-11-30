@@ -33,6 +33,41 @@ interface Pending {
 const pending = new Map<string, Pending>();
 let listening = false;
 
+/** A question asked, or one that ended - for Phone link, which shows the same card on a phone. */
+export type QuestionChange =
+  | { readonly kind: "asked"; readonly view: AiQuestionView }
+  | { readonly kind: "done"; readonly id: string; readonly sessionId: string; readonly answered: boolean };
+
+const watchers = new Set<(change: QuestionChange) => void>();
+
+export function onQuestionChanged(listener: (change: QuestionChange) => void): () => void {
+  watchers.add(listener);
+  return () => watchers.delete(listener);
+}
+
+function tell(change: QuestionChange): void {
+  for (const watcher of watchers) {
+    try { watcher(change); } catch { /* A watcher never breaks the question. */ }
+  }
+}
+
+/** The questions waiting for an answer now, oldest first. */
+export function pendingQuestions(): AiQuestionView[] {
+  return [...pending].map(([id, entry]) => ({ id, sessionId: entry.sessionId, questions: entry.questions }));
+}
+
+/**
+ * An answer from somewhere other than a window - a phone through Phone link. Checked against
+ * the question exactly as a window's answer is; an empty or unreadable answer skips it, as
+ * Dismiss does. False when the question has already ended.
+ */
+export function answerQuestion(id: string, answers: unknown): boolean {
+  const entry = pending.get(id);
+  if (entry === undefined) return false;
+  entry.settle(normalizeQuestionAnswers(entry.questions, answers));
+  return true;
+}
+
 function listen(): void {
   if (listening) return;
   listening = true;
@@ -77,6 +112,7 @@ export function askQuestionInWindows(
       for (const [window, gone] of wins) window.removeListener("closed", gone);
       const done: AiQuestionDoneView = { id, sessionId, ...(answers === null ? {} : { answers }) };
       for (const window of liveWindows()) window.webContents.send(CHANNELS.aiQuestionDone, done);
+      tell({ kind: "done", id, sessionId, answered: answers !== null });
       resolve(answers);
     }
     const abort = (): void => finish(null);
@@ -86,5 +122,6 @@ export function askQuestionInWindows(
     for (const [window, gone] of wins) window.once("closed", gone);
     const view: AiQuestionView = { id, sessionId, questions };
     for (const window of windows) window.webContents.send(CHANNELS.aiQuestion, view);
+    tell({ kind: "asked", view });
   });
 }

@@ -501,7 +501,7 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
   "adcode.phone.link": {
     added: "2026-11-13",
     actions: [command("phone.link", "Connect my phone")],
-    keywords: ["phone link", "remote chat", "chat from phone", "mobile", "mobile app", "iphone", "android", "remote control", "control from phone", "away from desk", "pwa", "home screen", "install on phone", "qr code", "continue on phone"],
+    keywords: ["phone link", "remote chat", "chat from phone", "mobile", "mobile app", "iphone", "android", "remote control", "control from phone", "away from desk", "pwa", "home screen", "install on phone", "qr code", "continue on phone", "answer from phone", "phone notifications", "phone alerts", "rename chat on phone", "delete chat from phone", "copy reply on phone"],
   },
   "adcode.ai.doneSound": {
     keywords: ["sound", "chime", "notification sound", "sound effect", "task finished sound", "done sound", "beep", "alert when done", "audio", "ding"],

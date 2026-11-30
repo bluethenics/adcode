@@ -49,6 +49,22 @@ export interface Flags {
   readonly effort: string | null;
   readonly verbose: boolean;
   readonly refresh: boolean;
+  /** The agent: build changes things, plan only reads and plans. */
+  readonly agent: "build" | "plan" | null;
+  /** Approve every call no deny rule blocks, OpenCode's --auto. */
+  readonly auto: boolean;
+  /** Files to attach to the message (--file, repeatable). */
+  readonly files: readonly string[];
+  /** "json" streams one JSON event per line from adcode run. */
+  readonly format: "default" | "json";
+  /** Fork the resumed session instead of continuing it. */
+  readonly fork: boolean;
+  readonly title: string | null;
+  /** Print the model's reasoning in adcode run. */
+  readonly thinking: boolean;
+  readonly days: number | null;
+  /** Open the relevant page in the browser (adcode usage --open). */
+  readonly open: boolean;
 }
 
 export interface ContextOptions {
@@ -304,6 +320,15 @@ export function parseFlags(argv: readonly string[]): { flags: Flags; command: st
   let effort: string | null = null;
   let verbose = false;
   let refresh = false;
+  let agent: "build" | "plan" | null = null;
+  let auto = false;
+  const files: string[] = [];
+  let format: "default" | "json" = "default";
+  let fork = false;
+  let title: string | null = null;
+  let thinking = false;
+  let days: number | null = null;
+  let open = false;
   const rest: string[] = [];
   let command: string | null = null;
   let help = false;
@@ -387,13 +412,49 @@ export function parseFlags(argv: readonly string[]): { flags: Flags; command: st
         provider = value();
         break;
       case "--model":
+      case "-m":
         model = value();
+        break;
+      case "--agent": {
+        const chosen = value().toLowerCase();
+        if (chosen !== "build" && chosen !== "plan") invalid("--agent must be build or plan.");
+        agent = chosen as "build" | "plan";
+        break;
+      }
+      case "--auto":
+        auto = true;
+        break;
+      case "--file":
+      case "-f":
+        files.push(value());
+        break;
+      case "--format": {
+        const chosen = value().toLowerCase();
+        if (chosen !== "default" && chosen !== "json") invalid("--format must be default or json.");
+        format = chosen as "default" | "json";
+        break;
+      }
+      case "--fork":
+        fork = true;
+        break;
+      case "--title":
+        title = value();
+        break;
+      case "--thinking":
+        thinking = true;
+        break;
+      case "--days":
+        days = dimension(0, 3650);
+        break;
+      case "--open":
+        open = true;
         break;
       case "--theme":
         theme = value();
         if (!isThemeName(theme)) invalid(`Unknown theme "${theme}". Run adcode theme list.`);
         break;
       case "--session":
+      case "-s":
         session = value();
         break;
       case "--effort":
@@ -421,7 +482,7 @@ export function parseFlags(argv: readonly string[]): { flags: Flags; command: st
   }
 
   return {
-    flags: { json, snapshot, live, all, width, height, noColor, ascii, noMotion, noAds, provider, model, theme, session, continueSession, effort, verbose, refresh },
+    flags: { json, snapshot, live, all, width, height, noColor, ascii, noMotion, noAds, provider, model, theme, session, continueSession, effort, verbose, refresh, agent, auto, files, format, fork, title, thinking, days, open },
     command: version ? "version" : help ? "help" : command,
     rest: help && command !== null && command !== "help" ? [command, ...rest] : rest,
   };
