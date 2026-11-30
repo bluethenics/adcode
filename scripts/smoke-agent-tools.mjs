@@ -18,6 +18,9 @@
  * 4. It builds an agent flow: `manage_agent_flow` create, on for this chat. The smoke answers
  *    ADCode's own confirmation dialog as a person would, then checks the saved setting and that
  *    the Flow page draws the three agents.
+ * 5. It runs one `run_code` script (code mode): two reads counted in the sandbox and a write.
+ *    Checks run_code was offered, what the script printed and returned reached the model, and
+ *    the write landed and is on the turn's Undo card - the same runner as a direct call.
  *
  * Prints `agentToolsEvidence: {...}` - read the values, not just the exit code.
  * ADCODE_AGENT_SMOKE_PORT picks the DevTools port (default 9461).
@@ -56,11 +59,18 @@ const steps = (status) => ({ steps: [{ step: "Look at the about page", status },
 
 /** Tool results answered since the prompt, and the address the background server printed. */
 function progress(request, prompt) {
-  const start = request.messages.findLastIndex((message) => message.role === "user" && message.content === prompt);
+  // A message's words, whether sent as a string or as parts, without the editor's
+  // <adcode-context>: the chat sends it ahead of the prompt when it has changed, and an
+  // OpenAI-compatible request joins the two into one string ("<adcode-context>...</adcode-context>look-smoke").
+  const bare = (text) => text.replace(/^<adcode-context>[\s\S]*?<\/adcode-context>\s*/, "");
+  const words = (message) => (typeof message.content === "string"
+    ? [message.content]
+    : Array.isArray(message.content) ? message.content.filter((part) => part.type === "text").map((part) => part.text) : []).map(bare).filter((text) => text.length > 0);
+  const start = request.messages.findLastIndex((message) => message.role === "user" && words(message).includes(prompt));
   if (start === -1) return null;
   const after = request.messages.slice(start + 1);
   // A screenshot rides in a user message of its own; it is not a new prompt.
-  if (after.some((message) => message.role === "user" && typeof message.content === "string" && !/^Picture from |A picture a tool returned/.test(message.content))) return null;
+  if (after.some((message) => message.role === "user" && words(message).some((text) => !/^Picture from |A picture a tool returned|^<adcode-context>/.test(text)))) return null;
   const tools = after.filter((message) => message.role === "tool");
   const url = /http:\/\/127\.0\.0\.1:\d+\//.exec(tools.map((message) => message.content).join("\n"))?.[0] ?? null;
   return { answered: tools.length, url };
@@ -77,7 +87,21 @@ const fake = createServer(async (req, res) => {
   const files = progress(request, "files-smoke");
   const quality = progress(request, "quality-smoke");
   const flow = progress(request, "flow-smoke");
-  if (look !== null) {
+  const code = progress(request, "code-smoke");
+  if (code !== null) {
+    // One script instead of three calls: two reads shaped into one line, and a write that must
+    // land in the turn's Undo checkpoint exactly as a direct propose_edit does.
+    delta = code.answered === 0
+      ? { tool_calls: [call(0, "code-1", "run_code", { code: [
+        "const pages: string[] = [\"index.html\", \"about.html\"];",
+        "let headings = 0;",
+        "for (const path of pages) headings += ((await tools.read_file({ path, line_numbers: false })).match(/<h1>/g) ?? []).length;",
+        "await tools.propose_edit({ path: \"code-mode.txt\", contents: `headings ${headings}\\n`, summary: \"code mode smoke\" });",
+        "console.log(`h1 x${headings} across ${pages.length} pages`);",
+        "return { headings };",
+      ].join("\n") })] }
+      : { content: "CODE-SMOKE-DONE" };
+  } else if (look !== null) {
     delta = look.answered === 0
       ? { tool_calls: [call(0, "plan-1", "update_plan", steps("in_progress")), call(1, "look-1", "view_page", { path: "about.html", width: 390, height: 844, actions: [{ type: "click", text: "Go" }] })] }
       : look.answered === 2
@@ -140,7 +164,9 @@ let failed = false;
 
 try {
   let target;
-  for (let attempt = 0; attempt < 80 && target === undefined; attempt++) {
+  // 40 s by default; ADCODE_AGENT_SMOKE_LAUNCH_MS gives a slow or busy disk longer.
+  const launchAttempts = Math.ceil(Number(process.env.ADCODE_AGENT_SMOKE_LAUNCH_MS ?? 40_000) / 500);
+  for (let attempt = 0; attempt < launchAttempts && target === undefined; attempt++) {
     try {
       const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
       target = targets.find((entry) => entry.type === "page" && entry.url.includes("index.html"));
@@ -341,9 +367,27 @@ try {
   };
   await evaluate("document.querySelector('[data-rail=\"chat\"]')?.click()");
 
-  const evidence = { look, files, quality, agentFlow };
+  /* 5. Code mode: one run_code script, in the built app's QuickJS sandbox, through the same runner. */
+  await evaluate("document.querySelector('[aria-label=\"Start a new conversation\"]')?.click()");
+  await sleep(300);
+  await turn("code-smoke", "CODE-SMOKE-DONE");
+  const codeResult = toolResult("code-1");
+  await writeFile(join(artifacts, "code-mode-result.txt"), codeResult);
+  await waitFor("[...document.querySelectorAll('.chat-checkpoint-file')].some((node) => node.textContent.includes('code-mode.txt'))", 20_000).catch(() => undefined);
+  const codeMode = {
+    runCodeOffered: requests.some((request) => request.tools?.some((tool) => tool.function?.name === "run_code")),
+    scriptPrinted: codeResult.includes("h1 x2 across 2 pages"),
+    returnedValue: /Returned: \{\s*"headings": 2\s*\}/.test(codeResult),
+    callsCounted: codeResult.includes("Tool calls: read_file x2, propose_edit x1."),
+    noError: !codeResult.includes("Error:"),
+    writeLanded: (await readFile(join(workspace, "code-mode.txt"), "utf8").catch(() => "")) === "headings 2\n",
+    undoCardListsScriptWrite: await evaluate("[...document.querySelectorAll('.chat-checkpoint-file')].some((node) => node.textContent.includes('code-mode.txt'))"),
+  };
+  await screenshot("code-mode");
+
+  const evidence = { look, files, quality, agentFlow, codeMode };
   process.stdout.write(`agentToolsEvidence: ${JSON.stringify(evidence)}\n`);
-  for (const [name, value] of Object.entries({ ...look, ...Object.fromEntries(Object.entries(files).map(([key, item]) => [`files.${key}`, item])), ...Object.fromEntries(Object.entries(quality).map(([key, item]) => [`quality.${key}`, item])), ...Object.fromEntries(Object.entries(agentFlow).map(([key, item]) => [`agentFlow.${key}`, item])) })) {
+  for (const [name, value] of Object.entries({ ...look, ...Object.fromEntries(Object.entries(files).map(([key, item]) => [`files.${key}`, item])), ...Object.fromEntries(Object.entries(quality).map(([key, item]) => [`quality.${key}`, item])), ...Object.fromEntries(Object.entries(agentFlow).map(([key, item]) => [`agentFlow.${key}`, item])), ...Object.fromEntries(Object.entries(codeMode).map(([key, item]) => [`codeMode.${key}`, item])) })) {
     if (name === "mostMascotsWhileWorking" || name === "files.mostMascotsWhileWorking") assert.ok(value <= 1, `${name}: at most one mascot while working, saw ${value}`);
     else if (name === "mascotsAfter") assert.equal(value, 0, "No mascot is left once the turn is over");
     else if (name === "finishedTurns") assert.ok(value >= 1, "A finished turn keeps its folded timeline");
@@ -352,10 +396,12 @@ try {
     else if (name === "agentViewVerdict") assert.match(value, /problems? found/);
     else assert.equal(value, true, name);
   }
-  process.stdout.write("PASS: page interaction, preview, plans, file Undo, background commands, production guidance, project checks and responsive accessibility audits, and an agent flow made in the chat.\n");
+  process.stdout.write("PASS: page interaction, preview, plans, file Undo, background commands, production guidance, project checks and responsive accessibility audits, an agent flow made in the chat, and a run_code script.\n");
 } catch (error) {
   failed = true;
   await globalThis.__smokeShot?.("failure").catch(() => undefined);
+  // What the fake model was sent, so a prompt it did not recognise can be seen.
+  await writeFile(join(artifacts, "failure-requests.json"), JSON.stringify(requests.map((request) => request.messages.map((message) => ({ role: message.role, content: typeof message.content === "string" ? message.content.slice(0, 300) : message.content }))), null, 1)).catch(() => undefined);
   process.stderr.write(`${error instanceof Error ? error.stack : String(error)}\n--- app log ---\n${log.slice(-4000)}\n`);
 } finally {
   socket?.close();
