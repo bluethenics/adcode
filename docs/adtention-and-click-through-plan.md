@@ -146,7 +146,7 @@ Everything above is in, with these differences:
 - **Change 13 lives in two places:** the sponsored page (`watchCardClicks` stops the click before
   the partner's SDK hears it) and the ADtention line (`clickTooSoon`). Scripted (untrusted) clicks
   are never counted.
-- **Clicks:** `POST /v1/sponsored/clicks` into `network_clicks` (migration 20261129120000, not
+- **Clicks:** `POST /v1/sponsored/clicks` into `network_clicks` (migration 20261129121000, not
   applied). The page gives each card a random `card_` id; ADtention clicks use its impression id.
   Gravity's views are counted by its own SDK, so the admin shows Gravity clicks only.
 - **ADtention lines served are counted by the server where they are served** (network
@@ -161,7 +161,7 @@ Everything above is in, with these differences:
 
 - `wrangler secret put ADTENTION_PUBLISHER_ID` (apps/web), ADtention's approval of multi-tenant
   mode, then `ADTENTION_LIVE = true` in `services/api/src/adtentionAds.ts`.
-- Apply migration `20261129120000_network_clicks.sql` to production.
+- Apply migration `20261129121000_network_clicks.sql` to production.
 - Decide whether ADtention lines pay users (they pay nothing now).
 - Deploy the site and release the desktop app.
 

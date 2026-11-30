@@ -119,7 +119,7 @@ export async function handleAdNetworkAdmin(deps: AdNetworkDeps, adminUid: string
       // Each network's cards in the last day and week, beside the shares the admin set. Null
       // when they cannot be read (no impressions store, or the database is a migration behind).
       const summary = await deps.store.networkImpressions?.summary(deps.clock.now()).catch(() => null) ?? null;
-      // And their clicks (networkClicks.ts): null before migration 20261129120000.
+      // And their clicks (networkClicks.ts): null before migration 20261129121000.
       const clicked = await deps.store.networkClicks?.summary(deps.clock.now()).catch(() => null) ?? null;
       return response(200, { networks, credentialsManageable: keysFor(deps).length > 0, shown: summary?.byNetwork ?? null, clicked, adtention: adtentionStatus(deps.adtentionConfigured?.() ?? false) });
     }

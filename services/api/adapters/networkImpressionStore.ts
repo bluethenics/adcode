@@ -47,7 +47,7 @@ export function createNetworkImpressionStore(lazy: () => Promise<SupabaseClient>
 
 /**
  * Clicks per network in Postgres: `network_clicks`, one row per card clicked, and the two
- * functions of migration 20261129120000 (services/api/src/networkClicks.ts).
+ * functions of migration 20261129121000 (services/api/src/networkClicks.ts).
  */
 export function createNetworkClickStore(lazy: () => Promise<SupabaseClient>): NetworkClickStore {
   return {

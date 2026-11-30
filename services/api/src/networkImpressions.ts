@@ -33,7 +33,7 @@ export type NetworkId = (typeof NETWORK_IDS)[number];
  * nobody: `cardNetwork` refuses their ids.
  */
 export type CountedNetwork = NetworkId | "adtention";
-/** `working`: ADtention's line in the chat's working row (migration 20261129120000). */
+/** `working`: ADtention's line in the chat's working row (migration 20261129121000). */
 export const NETWORK_LAYOUTS = ["reply", "notification", "banner", "working"] as const;
 export type NetworkLayout = (typeof NETWORK_LAYOUTS)[number];
 
