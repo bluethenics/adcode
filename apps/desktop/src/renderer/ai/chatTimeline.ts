@@ -540,6 +540,8 @@ export function createTurnTimeline(options?: { readonly startedAt?: number }): T
   let toolsSeen = 0;
   let stepsSeen = 0;
   const calls = new Map<string, CallRow>();
+  /** This turn's edits, in order, for keepEditsInView. */
+  const edits: { readonly diff: EditDiffView; readonly block: HTMLElement }[] = [];
   const running: CallRow[] = [];
   const helperSteps = new Map<string, HelperStep>();
   const helperOrder: HelperStep[] = [];
@@ -688,7 +690,9 @@ export function createTurnTimeline(options?: { readonly startedAt?: number }): T
   const showEdit = (row: CallRow, diff: EditDiffView): void => {
     const text = row.element.querySelector(".chat-step-call-text");
     text?.after(editCounts(diff.added, diff.removed));
-    row.element.append(renderEditDiff(diff));
+    const block = renderEditDiff(diff);
+    row.element.append(block);
+    edits.push({ diff, block });
     row.element.classList.add("has-edit");
     const group = row.group;
     group.added += diff.added;
@@ -697,6 +701,38 @@ export function createTurnTimeline(options?: { readonly startedAt?: number }): T
     group.edits.hidden = false;
     group.element.dataset["open"] = "true";
     group.element.querySelector(".chat-step-row")?.setAttribute("aria-expanded", "true");
+  };
+
+  /**
+   * The turn's edits stay in view after it folds, the way Claude Code leaves them: each one's
+   * "Update(path) +6 −5" and its lines move out of the folded steps into a section below the
+   * turn, before the answer. Moved, not copied, so opening the turn never shows them twice.
+   */
+  const keepEditsInView = (): void => {
+    if (edits.length === 0) return;
+    const section = document.createElement("section");
+    section.className = "chat-turn-edits";
+    section.setAttribute("aria-label", `${edits.length} file edit${edits.length === 1 ? "" : "s"} in this turn`);
+    for (const { diff, block } of edits) {
+      const head = document.createElement("div");
+      head.className = "chat-edit-head";
+      const mark = document.createElement("span");
+      mark.className = "chat-edit-head-mark";
+      mark.setAttribute("aria-hidden", "true");
+      mark.append(createIcon(ICON.edit));
+      const name = document.createElement("span");
+      name.className = "chat-edit-head-name";
+      const verb = document.createElement("strong");
+      verb.textContent = diff.verb;
+      name.append(verb, document.createTextNode(`(${diff.path})`));
+      name.title = diff.path;
+      head.append(mark, name, editCounts(diff.added, diff.removed));
+      const item = document.createElement("div");
+      item.className = "chat-turn-edit";
+      item.append(head, block);
+      section.append(item);
+    }
+    element.after(section);
   };
 
   /** The plain tool settling, shared by `toolResult` and `helperResult`'s fallback. */
@@ -905,6 +941,8 @@ export function createTurnTimeline(options?: { readonly startedAt?: number }): T
       setStatus(null);
       mascot.destroy();
       releaseAnswer();
+      // After the answer moved out below the turn, so the edits sit between the two.
+      keepEditsInView();
       const resolved: Exclude<TurnOutcome, "running"> = outcome === "auto" ? (toolsSeen > 0 ? "worked" : "thought") : outcome;
       element.dataset["state"] = "done";
       element.dataset["outcome"] = resolved;

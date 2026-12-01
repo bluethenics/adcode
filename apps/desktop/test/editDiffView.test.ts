@@ -26,6 +26,10 @@ describe("an edit's lines in the chat", () => {
     expect(timeline).toContain("text?.after(editCounts(diff.added, diff.removed));");
     expect(timeline).toContain("row.element.append(renderEditDiff(diff));");
     expect(timeline).toContain(`group.element.dataset["open"] = "true";`);
+    // ...and keeps them in view once the turn folds, between the turn and its answer.
+    expect(timeline).toMatch(/releaseAnswer();s*//[^
+]*
+s*keepEditsInView();/);
     const widget = read("../src/renderer/ai/chatWidget.ts");
     expect(widget).toContain(`timeline?.toolResult(toolCallId, !isError, parseEditDiff(event["diff"]));`);
   });
