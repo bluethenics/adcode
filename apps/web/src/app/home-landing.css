@@ -453,3 +453,24 @@ body:has(.home-redesign) .website-consent :where(a, button):focus-visible {
 .hero-dot-field { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; color: var(--text); --hero-dot-accent: #6fb98f; contain: strict; mask-image: radial-gradient(ellipse at 50% 45%, #000 55%, transparent 100%); -webkit-mask-image: radial-gradient(ellipse at 50% 45%, #000 55%, transparent 100%); }
 :root[data-theme="light"] .hero-dot-field { --hero-dot-accent: #2f7d55; }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .hero-dot-field { --hero-dot-accent: #2f7d55; } }
+
+/* ── ASCII touches and the stronger advertiser section (2 Dec) ─────────── */
+.home-share-flow { margin-top: 30px; padding: 18px; }
+.home-redesign .closing-cta { isolation: isolate; }
+.home-redesign .closing-cta .ascii-field { opacity: .26; mask-image: radial-gradient(ellipse 70% 80% at 50% 50%, transparent 30%, #000 75%); -webkit-mask-image: radial-gradient(ellipse 70% 80% at 50% 50%, transparent 30%, #000 75%); }
+
+.home-redesign .home-advertiser-intro { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); align-items: center; gap: clamp(32px, 5vw, 72px); }
+.home-advertiser-intro header { max-width: none; }
+.home-adv-points { display: grid; gap: 9px; margin: 22px 0 0; padding: 0; list-style: none; }
+.home-adv-points li { display: flex; gap: 10px; align-items: baseline; color: var(--text); font-size: 14px; line-height: 1.5; }
+.home-adv-points li::before { content: "[√]"; flex: none; color: var(--money); font: 500 12px/1 var(--ascii-font); letter-spacing: 0; }
+.home-adv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 28px; }
+.home-redesign .home-link-button-strong { color: var(--brand-contrast); background: var(--brand-solid); border-color: transparent; }
+.home-redesign .home-link-button-strong:hover { color: var(--brand-contrast); background: var(--brand-solid); filter: brightness(1.12); }
+.home-adv-stage { margin: 0; }
+.home-adv-stage .ascii { --ascii-max: 12.5px; }
+.home-redesign #advertise .adv-early { margin-top: 32px; }
+.home-adv-refer { margin: 22px 0 0; color: var(--faint); font-size: 13px; }
+.home-adv-refer a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.home-adv-refer a:hover { color: var(--money); }
+@media (max-width: 860px) { .home-redesign .home-advertiser-intro { grid-template-columns: minmax(0, 1fr); } }

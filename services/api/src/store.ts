@@ -725,6 +725,8 @@ export interface Store extends TagflowStore {
   adSafety?: import("./adSafety.ts").AdSafetyStore;
   /** Earnings held while an ad partner reviews them (adSafety.ts). Absent: nothing is held here. */
   earningHolds?: import("./adSafety.ts").EarningHoldStore;
+  /** The first-deposit match settings (advertiserOffer.ts). Absent: the offer is off. */
+  advertiserOffer?: import("./advertiserOffer.ts").AdvertiserOfferStore;
   /** Self-service account deletion (accountDeletion.ts). Absent: the route answers 503 and deletes nothing. */
   accountDeletion?: import("./accountDeletionTypes.ts").AccountDeletionStore;
   /**

@@ -1,0 +1,92 @@
+/* The media kit: the advertiser page's facts in a form a buyer forwards or prints. It reuses
+   advertisers.css for buttons, the network band and the card, and adds a print sheet so
+   "Save as PDF" gives a clean document rather than a screenshot of a website. */
+.mk-page { padding-bottom: var(--adv-space); }
+
+.mk-head { padding-top: clamp(56px, 8vw, 104px); padding-bottom: clamp(24px, 3vw, 40px); }
+.mk-head h1 { max-width: 18ch; margin-top: 12px; font-family: var(--font-display), sans-serif; font-size: clamp(38px, 5.4vw, 68px); font-weight: 500; letter-spacing: -.055em; line-height: 1.02; text-wrap: balance; }
+.mk-lede { max-width: 58ch; margin-top: 20px; color: var(--muted); font-size: clamp(16px, 1.4vw, 18px); line-height: 1.6; }
+.mk-actions button { border: 0; }
+
+.mk-section { padding-top: clamp(44px, 6vw, 76px); border-top: 1px solid var(--hairline); margin-top: clamp(44px, 6vw, 76px); }
+.mk-section:first-of-type { border-top: 0; }
+.mk-section h2 { display: flex; align-items: baseline; gap: 14px; font-family: var(--font-display), sans-serif; font-size: clamp(26px, 3vw, 38px); font-weight: 500; letter-spacing: -.045em; line-height: 1.1; }
+.mk-num { font: 500 13px/1 var(--ascii-font); letter-spacing: 0; color: var(--money); }
+.mk-copy { max-width: 62ch; margin-top: 14px; color: var(--muted); font-size: 15.5px; line-height: 1.65; }
+.mk-note { margin-top: 18px; color: var(--faint); font-size: 14px; }
+.mk-section .adv-network { margin-top: 26px; }
+
+.mk-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 28px 0 0; overflow: hidden; border: 1px solid var(--hairline); border-radius: 20px; background: var(--hairline); }
+.mk-facts > div { padding: 18px 20px; background: var(--card); }
+.mk-facts dt { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.mk-facts dd { margin: 8px 0 0; color: var(--text); font-size: 15px; line-height: 1.45; }
+
+.mk-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
+
+.mk-spec { display: grid; margin: 22px 0 0; }
+.mk-spec > div { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 16px; padding-block: 11px; border-top: 1px solid var(--hairline); }
+.mk-spec dt { color: var(--muted); font-size: 13.5px; }
+.mk-spec dd { margin: 0; font-size: 14.5px; line-height: 1.5; }
+
+.mk-card-figure { margin: 0; }
+.mk-card-frame { display: grid; place-items: center; min-height: 240px; padding: clamp(24px, 4vw, 48px); border: 1px solid var(--hairline); border-radius: 24px; background: radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--money) 9%, transparent), transparent 62%), var(--surface); }
+.mk-card-frame > * { max-width: 400px; }
+.mk-card-figure figcaption { margin-top: 12px; color: var(--faint); font-size: 12.5px; text-align: center; }
+
+.mk-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.mk-table caption { margin-bottom: 12px; color: var(--muted); font-size: 13px; text-align: left; }
+.mk-table :is(th, td) { padding: 13px 4px; border-top: 1px solid var(--hairline); text-align: left; }
+.mk-table thead th { color: var(--muted); font-size: 12.5px; font-weight: 500; border-top: 0; }
+.mk-table td, .mk-table thead th:last-child { text-align: right; }
+.mk-table tbody :is(th, td) { font-size: 18px; font-weight: 500; }
+.mk-table tbody th.money { color: var(--money); font-family: var(--ascii-font); }
+
+.mk-target { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: start; margin-top: 26px; }
+.mk-target-lists { display: grid; gap: 18px; }
+.mk-target-lists h3 { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.mk-target-lists p { margin-top: 6px; font-size: 14.5px; line-height: 1.6; }
+.mk-map { padding: clamp(10px, 2vw, 20px); }
+
+.mk-checks { margin: 0; }
+.mk-checks .ascii { --ascii-max: 14px; }
+
+.mk-safety { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(24px, 4vw, 56px); margin: 22px 0 0; padding: 0; list-style: none; }
+.mk-safety li { padding-block: 18px; border-top: 1px solid var(--hairline); }
+.mk-safety h3 { font-size: 15.5px; font-weight: 600; }
+.mk-safety p { margin-top: 6px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+.mk-print-only { display: none; }
+
+@media (max-width: 960px) { .mk-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .mk-split, .mk-target, .mk-safety { grid-template-columns: minmax(0, 1fr); }
+  .mk-spec > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+@media (max-width: 480px) { .mk-facts { grid-template-columns: minmax(0, 1fr); } }
+
+/* ── Paper ──────────────────────────────────────────────────────────────
+   Light tokens, no chrome, no buttons, sections kept whole across pages, and the two links
+   a reader needs written out, because paper cannot be clicked. */
+@media print {
+  @page { margin: 14mm 14mm 16mm; }
+  /* Ink on paper whatever theme the reader browses in: every token is light-dark(). */
+  :root:has(.mk-page), :root:has(.mk-page) body { color-scheme: light !important; --appearance-scheme: light !important; }
+  :root:has(.mk-page), :root:has(.mk-page) body { background: #fff !important; }
+  body:has(.mk-page) :is(.marketplace-nav, .marketplace-footer, .adv-sticky, .buck-guide, [class*="buck-guide"], [class*="consent"], nextjs-portal) { display: none !important; }
+  .mk-page { padding: 0; }
+  .mk-page .adv-wrap { width: 100%; }
+  .mk-head { padding-top: 0; }
+  .mk-head h1 { font-size: 30pt; }
+  .mk-actions { display: none !important; }
+  .mk-section { margin-top: 16pt; padding-top: 12pt; }
+  .mk-facts, .mk-facts > div, .mk-spec > div, .mk-card-figure, .mk-table, .mk-target-lists > div, .mk-map, .mk-checks, .mk-safety li, .mk-print-only { break-inside: avoid; }
+  .mk-card-frame { min-height: 0; padding: 18pt; }
+  .mk-section h2 { font-size: 17pt; break-after: avoid; }
+  .mk-copy, .mk-lede { color: #333; }
+  .mk-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mk-facts > div, .mk-card-frame, .ascii-panel { background: #fff !important; }
+  .mk-print-only { display: block; margin-top: 10pt; font-size: 10.5pt; color: #333; }
+  .adv-network { break-inside: avoid; }
+  .adv-live { display: none; }
+  [data-reveal] { opacity: 1 !important; transform: none !important; }
+}

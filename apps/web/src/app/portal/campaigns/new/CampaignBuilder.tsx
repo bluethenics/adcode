@@ -10,6 +10,7 @@ import { SignInCard } from "@/components/SignInCard";
 import { SponsoredToastPreview } from "@/components/SponsoredToastPreview";
 import { TagPicker } from "@/components/TagPicker";
 import { ClearingPrice } from "@/components/advertisers/ClearingPrice";
+import { MatchOffer } from "@/components/advertisers/MatchOffer";
 import { useNetworkStats } from "@/components/advertisers/NetworkStats";
 import { AdPreviews } from "@/components/advertisers/portal/AdPreviews";
 import { LiveReach } from "@/components/advertisers/portal/LiveReach";
@@ -22,6 +23,8 @@ import { previewNetworkStats } from "@/lib/portalPreview";
 import { compact, defaultCampaignName, domainOf, estimateReach, isHttpsUrl, range } from "@/lib/portalModel";
 import { ECONOMICS } from "@/lib/site";
 import { trackWebsiteEvent } from "@/lib/websiteAnalytics";
+// Shared with the advertiser page, which seeds this draft from what a visitor picked there.
+import { DRAFT_KEY } from "@/lib/campaignDraft";
 
 /**
  * New campaign, as four short steps: who sees it, the ad, the budget, then a review.
@@ -34,7 +37,6 @@ import { trackWebsiteEvent } from "@/lib/websiteAnalytics";
 
 const LIMITS = { brand: 40, headline: 80, body: 160 } as const;
 const MAX_ADS = 3;
-const DRAFT_KEY = "adcode-campaign-draft";
 const FLOOR = Number(ECONOMICS.floorBlockMicros) / 1_000_000;
 const BUDGETS = ["25", "100", "250", "500"] as const;
 
@@ -604,6 +606,8 @@ function FundingNote({ budgetMicros }: { budgetMicros: string | null }) {
         Launching saves the campaign and its ads. It starts serving once you add {money(short.toString())} in credits, which you can do on the next screen.
         Nothing is charged until then.
       </p>
+      {/* Somebody who has never deposited is who the first-deposit match is for. */}
+      {(portal.advertiser === null || portal.advertiser.fundedMicros === "0") && <MatchOffer variant="inline" />}
     </div>
   );
 }

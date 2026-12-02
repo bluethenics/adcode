@@ -1,0 +1,170 @@
+/*
+ * The advertiser funnel's shared pieces, on every page: the two button styles, the footer
+ * band (components/advertisers/AdvertiserBand.tsx), the sticky bar, and the small
+ * "advertise here" callouts other pages carry. Page layouts stay in their own sheets.
+ */
+:root { --adv-ease: cubic-bezier(.23, 1, .32, 1); }
+
+/* Buttons: one filled, one quiet. */
+.adv-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.adv-primary, .adv-secondary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 50px; padding: 13px 22px;
+  border-radius: var(--radius-pill, 999px); font: 600 14px/1.2 var(--font-body), sans-serif; text-decoration: none; white-space: nowrap;
+  cursor: pointer;
+  transition: transform 180ms var(--adv-ease), background-color 140ms ease, border-color 140ms ease, filter 140ms ease, box-shadow 180ms ease;
+}
+.adv-primary { color: var(--brand-contrast); background: var(--brand-solid); border: 1px solid transparent; }
+.adv-primary:hover { color: var(--brand-contrast); filter: brightness(1.12); box-shadow: 0 6px 22px color-mix(in srgb, var(--text) 18%, transparent); }
+.adv-primary svg { transition: transform 180ms var(--adv-ease); }
+.adv-primary:hover svg { transform: translateX(3px); }
+.adv-secondary { color: var(--text); background: var(--card); border: 1px solid var(--hairline); }
+.adv-secondary:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface); }
+.adv-primary:active, .adv-secondary:active { transform: scale(.98); }
+.adv-primary svg, .adv-secondary svg { width: 16px; height: 16px; flex: none; }
+:is(.adv-primary, .adv-secondary):focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+
+/* ── Footer band: the way in for advertisers on every public page ──────── */
+.adv-band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-block: clamp(56px, 7vw, 96px);
+  border-bottom: 1px solid var(--hairline);
+  background:
+    radial-gradient(70% 120% at 100% 0%, color-mix(in srgb, var(--money) 8%, transparent), transparent 60%),
+    var(--surface);
+  color: var(--text);
+  font-size: 15px;
+}
+.adv-band-wrap { width: min(100% - var(--site-gutter, 32px) * 2, var(--site-width, 1120px)); margin-inline: auto; }
+.adv-band-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; gap: clamp(28px, 5vw, 72px); }
+.adv-band-kicker { margin: 0; color: var(--muted); font: 600 var(--fs-label, 13px)/1.5 var(--font-body), sans-serif; }
+.adv-band h2 {
+  margin: 10px 0 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(26px, 3.2vw, 40px);
+  font-weight: 500;
+  letter-spacing: -.045em;
+  line-height: 1.12;
+  color: var(--text);
+  text-transform: none;
+  text-wrap: balance;
+}
+.adv-band h2 .money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adv-band-copy > p:not(.adv-band-kicker) { max-width: 52ch; margin: 14px 0 0; color: var(--muted); line-height: 1.6; }
+.adv-band-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.adv-band .adv-band-refer { margin-top: 20px; font-size: 13.5px; color: var(--faint); }
+.adv-band .adv-band-refer a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; padding: 0; }
+.adv-band .adv-band-actions a { padding: 13px 22px; }
+/* The footer's own link hover (white) must not reach the band's buttons. */
+.adv-band .adv-primary:hover { color: var(--brand-contrast); }
+.adv-band .adv-secondary:hover { color: var(--text); }
+.adv-band .adv-band-refer a:hover { color: var(--money); }
+.adv-band-scene { min-height: 180px; }
+.adv-band-scene .ascii { --ascii-max: 12.5px; }
+@media (max-width: 860px) {
+  .adv-band-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ── Sticky bar on long advertiser pages ───────────────────────────────── */
+.adv-sticky {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: min(100% - 24px, 640px);
+  padding: 8px 8px 8px 20px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 82%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 18px 50px -18px light-dark(#25231c55, #000c);
+  transform: translate(-50%, 140%);
+  opacity: 0;
+  transition: transform 420ms var(--adv-ease), opacity 260ms ease;
+  pointer-events: none;
+}
+.adv-sticky[data-shown="true"] { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.adv-sticky p { flex: 1; margin: 0; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adv-sticky p strong { color: var(--money); font-weight: 700; }
+.adv-sticky .adv-primary { min-height: 44px; padding: 10px 18px; }
+@media (max-width: 560px) { .adv-sticky p span { display: none; } }
+@media (prefers-reduced-motion: reduce) { .adv-sticky { transition: none; } }
+
+/* ── A compact "advertise here" callout other pages drop in ────────────── */
+.adv-callout {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px 28px;
+  margin-block: clamp(32px, 5vw, 56px);
+  padding: clamp(20px, 3vw, 30px);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-panel, 24px);
+  background: radial-gradient(90% 140% at 100% 0%, color-mix(in srgb, var(--money) 9%, transparent), transparent 62%), var(--card);
+}
+.adv-callout p { margin: 0; }
+.adv-callout .adv-callout-kicker { color: var(--muted); font-size: 13px; font-weight: 600; }
+.adv-callout h2, .adv-callout .adv-callout-title { margin: 6px 0 0; font-family: var(--font-display), sans-serif; font-size: clamp(20px, 2.2vw, 26px); font-weight: 500; letter-spacing: -.035em; line-height: 1.2; text-transform: none; }
+.adv-callout .adv-callout-body { margin-top: 8px; color: var(--muted); font-size: 14.5px; line-height: 1.55; max-width: 60ch; }
+.adv-callout .adv-actions { margin: 0; }
+@media (max-width: 760px) { .adv-callout { grid-template-columns: minmax(0, 1fr); } }
+
+/* The footer gained an Advertise column: five across on wide screens, three on tablets. */
+@media (min-width: 1000px) { footer.marketplace-footer .footer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, .9fr); gap: 28px; } }
+@media (min-width: 641px) and (max-width: 999px) { footer.marketplace-footer .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ── The auction mood line (EarlyAdvantage), on the advertiser page and the home page ── */
+.adv-early { display: flex; align-items: baseline; gap: 12px; margin: 0; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--money) 30%, var(--hairline)); border-radius: 14px; background: color-mix(in srgb, var(--money) 7%, var(--card)); color: var(--text); font-size: 14.5px; line-height: 1.5; }
+.adv-early[data-level="high"] { border-color: color-mix(in srgb, var(--warn) 35%, var(--hairline)); background: color-mix(in srgb, var(--warn) 7%, var(--card)); }
+
+/* ── The nav's way in: a pill with the price on it, on every page ───────── */
+header.marketplace-nav .glass-portal-rail a.header-advertise {
+  gap: 8px;
+  padding: 6px 8px 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--money) 34%, var(--hairline));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--money) 7%, transparent);
+  color: var(--text);
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+header.marketplace-nav .glass-portal-rail a.header-advertise:hover { background: color-mix(in srgb, var(--money) 14%, transparent); border-color: color-mix(in srgb, var(--money) 55%, transparent); }
+header.marketplace-nav .glass-portal-rail a.header-advertise[aria-current="page"] { background: color-mix(in srgb, var(--money) 16%, transparent); }
+.header-advertise-from { padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--money) 18%, transparent); color: var(--money); font: 600 10.5px/1.3 var(--ascii-font); letter-spacing: 0; white-space: nowrap; }
+@media (max-width: 1100px) { .header-advertise-from { display: none; } }
+
+/* ── The first-deposit match (components/advertisers/MatchOffer.tsx) ───────
+   Shown only while the offer is on. The tag is the money colour because it is money. */
+.adv-match { margin: 0; color: var(--text); }
+.adv-match-tag { flex: none; padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--money) 16%, transparent); color: var(--money); font: 600 12px/1.3 var(--ascii-font); letter-spacing: 0; white-space: nowrap; }
+.adv-match-badge {
+  display: inline-flex; align-items: center; gap: 10px;
+  margin-top: 18px; padding: 8px 14px 8px 8px;
+  border: 1px solid color-mix(in srgb, var(--money) 34%, var(--hairline)); border-radius: 999px;
+  background: color-mix(in srgb, var(--money) 7%, var(--card));
+  font-size: 14px; line-height: 1.45;
+  animation: adv-match-in 520ms var(--adv-ease) both;
+}
+.adv-match-badge strong { font-weight: 650; }
+.adv-match-badge > span:last-child { min-width: 0; }
+@media (max-width: 640px) { .adv-match-badge { align-items: flex-start; border-radius: 14px; padding: 10px 12px 10px 10px; } }
+.adv-match-panel {
+  display: grid; gap: 6px; margin-top: 18px; padding: 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--money) 34%, var(--hairline)); border-radius: 16px;
+  background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--money) 12%, transparent), transparent 60%), var(--card);
+}
+.adv-match-title { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 650; font-size: 15px; }
+.adv-match-body { margin: 0; color: var(--text); font-size: 14.5px; line-height: 1.55; }
+.adv-match-terms { margin: 0; color: var(--faint); font-size: 12.5px; line-height: 1.5; }
+.adv-band .adv-match-badge { margin-top: 16px; }
+@keyframes adv-match-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .adv-match-badge { animation: none; } }
+:root[data-motion="off"] .adv-match-badge { animation: none; }
+@media print { .adv-match-panel { background: #fff; } }

@@ -355,6 +355,7 @@ const FIXTURES: Record<string, (data: AdminPreviewData) => unknown> = {
   "/admin/tagflow/usage": () => ({ rows: [] }),
   "/admin/tagflow/reports": modelReports,
   "/admin/ad-networks": adNetworks,
+  "/admin/advertiser-offer": () => ({ offer: { enabled: true, live: true, minimumDollars: 50, bonusDollars: 50, endsAt: null, updatedAt: now() - 3 * DAY, updatedBy: "boss@example.com" } }),
   ...MORE_FIXTURES,
   ...GROWTH_FIXTURES,
   // BYOK models: the built-in catalogue is in the page; this is only the saved curation and health.

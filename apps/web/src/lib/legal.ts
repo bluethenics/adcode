@@ -7,4 +7,4 @@
  * disagree with itself about when.
  */
 export const PRIVACY_UPDATED = { iso: "2026-11-30", label: "30 November 2026" } as const;
-export const TERMS_UPDATED = { iso: "2026-10-13", label: "13 October 2026" } as const;
+export const TERMS_UPDATED = { iso: "2026-12-02", label: "2 December 2026" } as const;

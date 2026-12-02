@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AdminShell, AdminTabs } from "@/components/AdminShell";
 import { Withdrawals } from "../_sections/Withdrawals";
 import { AdvertisersBody } from "../_sections/Advertisers";
+import { AdvertiserOffer } from "../_sections/AdvertiserOffer";
+import "@/components/adminSafety.css";
 import { PayoutCorridors } from "../_sections/PayoutCorridors";
 import { EarningReviews } from "../_sections/EarningReviews";
 
@@ -28,7 +30,7 @@ const HEADS: Record<TabId, { title: string; subtitle: string }> = {
   },
   advertisers: {
     title: "Advertisers",
-    subtitle: "Accounts, campaigns, balances, and delivery.",
+    subtitle: "The first deposit match, then accounts, campaigns, balances, and delivery.",
   },
   countries: {
     title: "Payout countries",
@@ -55,7 +57,7 @@ function MoneyBody() {
       {/* `key` re-reads a fresh jump-box query rather than keeping a stale search. */}
       {tab === "payouts" && <Withdrawals key={q} initialQuery={q} />}
       {tab === "review" && <EarningReviews />}
-      {tab === "advertisers" && <AdvertisersBody key={q} initialQuery={q} />}
+      {tab === "advertisers" && <><AdvertiserOffer /><AdvertisersBody key={q} initialQuery={q} /></>}
       {tab === "countries" && <PayoutCorridors />}
     </AdminShell>
   );

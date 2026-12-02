@@ -159,6 +159,8 @@ We review creatives before delivery and can refuse or remove one. If we remove a
 
 Delivery volumes and timing are not guaranteed. We serve what the auction and the available audience produce.
 
+**Bonus credit.** While we run a first-deposit match, an advertiser's first deposit at or above the stated minimum receives the stated bonus as ad credit. It is given once per advertiser and once per person who owns advertiser accounts, so opening a second account does not earn a second match. Bonus credit buys verified views like credit you paid for, but it has no cash value: it is never refunded, withdrawn or transferred. If the deposit it matched is refunded or charged back, the unspent bonus is removed with it, and returned if a chargeback is decided in your favour. We can end or change the offer at any time, and a change does not affect bonus credit already given.
+
 ## The service can change
 
 We add and remove features. Where a change removes something you were relying on, we will say so in the release notes rather than let you find out. Sponsored cards, their frequency, and the earnings model can change; changes apply from when they are made.

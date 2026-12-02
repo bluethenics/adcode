@@ -10,6 +10,11 @@ import { PortalError, PortalSkeleton, usePortal } from "@/components/advertisers
 import { apiFetch, MESSAGES, type CheckoutView } from "@/lib/api";
 import { money, dollarsToMicros } from "@/components/money";
 import { campaignState } from "@/lib/portalModel";
+import { offerDollars, offerTerms, parseAdvertiserOffer, type AdvertiserOfferView } from "@/lib/advertiserOffer";
+import { offerHeadline } from "@/components/advertisers/MatchOffer";
+
+/** The match as this advertiser stands with it (GET /v1/portal/offer). */
+type PortalOffer = AdvertiserOfferView & { matched: boolean; matchedMicros: string };
 
 const PRESETS = ["50", "100", "500", "1000"] as const;
 
@@ -28,6 +33,20 @@ export function BillingBody() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [offer, setOffer] = useState<PortalOffer | null>(null);
+
+  // Whether a first deposit would still be matched, and what was matched already.
+  useEffect(() => {
+    if (portal.status !== "ready") return;
+    let alive = true;
+    void (async () => {
+      const found = await apiFetch<PortalOffer>({ path: "/portal/offer", token: await portal.token() });
+      if (!alive || !found.ok) return;
+      const view = parseAdvertiserOffer(found.value);
+      if (view !== null) setOffer({ ...view, matched: found.value.matched === true, matchedMicros: typeof found.value.matchedMicros === "string" ? found.value.matchedMicros : "0" });
+    })();
+    return () => { alive = false; };
+  }, [portal.status]);
 
   useEffect(() => {
     const asked = new URLSearchParams(globalThis.location.search).get("amount");
@@ -86,7 +105,11 @@ export function BillingBody() {
       <dl className="ap-kpis ap-kpis-3">
         <div><dt>Available</dt><dd className="money">{money(advertiser?.availableMicros ?? "0")}</dd></div>
         <div><dt>Held by live campaigns</dt><dd className="money">{money(advertiser?.reservedMicros ?? "0")}</dd></div>
-        <div><dt>Bought all time</dt><dd className="money">{money(advertiser?.fundedMicros ?? "0")}</dd></div>
+        <div>
+          <dt>{offer?.matched === true ? "Credit added all time" : "Bought all time"}</dt>
+          <dd className="money">{money(advertiser?.fundedMicros ?? "0")}</dd>
+          {offer?.matched === true && <dd className="ap-kpi-note">Including {offerDollars(offer.matchedMicros)} first-deposit match</dd>}
+        </div>
       </dl>
 
       {waiting.length > 0 && (
@@ -98,6 +121,22 @@ export function BillingBody() {
       <form className="ap-panel ap-pay" onSubmit={pay} noValidate>
         <h2>Add credits</h2>
         {error !== null && <p className="ap-field-error" role="alert">{error}</p>}
+        {offer !== null && offer.live && !offer.matched && (() => {
+          const micros = dollarsToMicros(amount);
+          const qualifies = micros !== null && BigInt(micros) >= BigInt(offer.minimumMicros);
+          const total = micros === null ? null : BigInt(micros) + BigInt(offer.bonusMicros);
+          return (
+            <div className="ap-match" role="status">
+              <p className="ap-match-title"><span aria-hidden="true">[+{offerDollars(offer.bonusMicros)}]</span> Your first deposit is matched. {offerHeadline(offer)}.</p>
+              <p className="ap-match-line">
+                {qualifies && total !== null
+                  ? <>This payment adds <strong className="money">{offerDollars(total.toString())}</strong> of credit: {offerDollars(String(micros))} you pay and {offerDollars(offer.bonusMicros)} from us.</>
+                  : <>Make this deposit {offerDollars(offer.minimumMicros)} or more to get the {offerDollars(offer.bonusMicros)}.</>}
+              </p>
+              <p className="ap-match-terms">{offerTerms(offer)}</p>
+            </div>
+          );
+        })()}
         <fieldset className="ap-budget">
           <legend>Amount</legend>
           <div className="ap-presets" role="group" aria-label="Amount shortcuts">

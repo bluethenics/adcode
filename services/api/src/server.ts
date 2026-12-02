@@ -22,6 +22,7 @@ import { handleAdNetworkAdmin, servesTestCards, type AdNetworkRuntime } from "./
 import { readAdNetworkArtwork } from "./adNetworkArtwork.ts";
 import { relayImprezia } from "./impreziaProxy.ts";
 import { MANUAL_PAUSE_REASON, UNVERIFIED_CARD_MESSAGE, parseAdSafety, parseHoldRelease, readAdSafety } from "./adSafety.ts";
+import { adminOffer, isBonusOrder, parseAdvertiserOffer, publicOffer, readAdvertiserOffer } from "./advertiserOffer.ts";
 import { sponsoredNetworks } from "./sponsoredNetworks.ts";
 import { GRAVITY_REQUESTS_PER_MINUTE, parseGravityAdInput, requestGravityAds, type GravityDeps } from "./gravityAds.ts";
 import { ADTENTION_REQUESTS_PER_MINUTE, adtentionCardId, parseAdtentionLineInput, requestAdtentionLine, type AdtentionDeps } from "./adtentionAds.ts";
@@ -564,6 +565,15 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       send(res, 200, { overrides: record.overrides, updatedAt: record.updatedAt }, {
         ...cors,
         "cache-control": "public, max-age=300, stale-while-revalidate=600",
+      });
+      return;
+    }
+
+    // The first-deposit match (advertiserOffer.ts): what the site may promise, read where the webhook reads it.
+    if (path === "/v1/advertiser-offer" && req.method === "GET") {
+      send(res, 200, publicOffer(await readAdvertiserOffer(store.advertiserOffer), clock.now()), {
+        ...cors,
+        "cache-control": "public, max-age=60, stale-while-revalidate=30",
       });
       return;
     }
@@ -1688,6 +1698,21 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       }, { ...cors, "cache-control": "no-store" });
       return;
     }
+    // The first-deposit match switch (advertiserOffer.ts).
+    if (path === "/v1/admin/advertiser-offer" && req.method === "GET") {
+      send(res, 200, { offer: adminOffer(await readAdvertiserOffer(store.advertiserOffer), clock.now()) }, { ...cors, "cache-control": "no-store" });
+      return;
+    }
+    if (path === "/v1/admin/advertiser-offer" && (req.method === "PUT" || req.method === "POST")) {
+      const raw = await jsonBodyOr400();
+      if (raw === undefined) return;
+      const next = parseAdvertiserOffer(raw, clock.now());
+      if (next === null) { send(res, 400, { error: "malformed offer: whole dollars, a bonus no larger than the minimum, and an end within a year" }, cors); return; }
+      if (store.advertiserOffer === undefined) { send(res, 503, { error: "the advertiser offer is not available on this server" }, cors); return; }
+      try { await store.advertiserOffer.put(next, auth.uid, clock.now()); } catch { send(res, 503, { error: "Run migration 20261202120000_first_deposit_match.sql, then save again." }, cors); return; }
+      send(res, 200, { offer: adminOffer(await readAdvertiserOffer(store.advertiserOffer), clock.now()) }, { ...cors, "cache-control": "no-store" });
+      return;
+    }
     if (path === "/v1/admin/ad-safety" && (req.method === "PUT" || req.method === "POST")) {
       const raw = await jsonBodyOr400();
       if (raw === undefined) return;
@@ -2409,6 +2434,23 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       settle(
         await listCreatives(advertiserDeps, auth.uid, decodeURIComponent(campaignCreatives[1] ?? "")),
       );
+      return;
+    }
+
+    /*
+     * The match as this advertiser stands with it: the public offer, and whether a deposit of
+     * theirs has already been matched. Read from their own orders, so the billing page can
+     * say "your first $50 is matched" only to somebody it still applies to.
+     */
+    if (path === "/v1/portal/offer" && req.method === "GET") {
+      const offer = publicOffer(await readAdvertiserOffer(store.advertiserOffer), clock.now());
+      const advertiser = await store.advertiserForOwner(auth.uid);
+      const matched = advertiser === null ? [] : (await store.listCreditOrders(advertiser.advertiserId)).filter((order) => isBonusOrder(order.orderId) && order.status === "paid");
+      send(res, 200, {
+        ...offer,
+        matched: matched.length > 0,
+        matchedMicros: matched.reduce((total, order) => total + order.amountMicros, 0n).toString(),
+      }, { ...cors, "cache-control": "no-store" });
       return;
     }
 
