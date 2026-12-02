@@ -24,7 +24,13 @@ export interface CodeRepo {
 export type CodeSync =
   | { readonly kind: "done"; readonly branch: string; readonly pulled: number; readonly pushed: number; readonly left: readonly string[] }
   /** Theirs and yours changed the same lines; nothing was lost, nothing was pushed. */
-  | { readonly kind: "conflict"; readonly branch: string; readonly files: readonly string[] }
+  | {
+    readonly kind: "conflict";
+    readonly branch: string;
+    readonly files: readonly string[];
+    /** The web: both versions were written into the files between conflict markers (no rebase to undo). */
+    readonly marked?: boolean;
+  }
   /** Not a state ADCode will sync from: say why. */
   | { readonly kind: "blocked"; readonly message: string };
 

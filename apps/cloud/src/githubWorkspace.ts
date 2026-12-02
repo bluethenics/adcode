@@ -100,7 +100,7 @@ export async function handleGitHubWorkspace(request: Request, storage: DurableOb
   try {
     if (!string(options.uid, 128)) throw new Failure(401, "unauthenticated", "Sign in first.");
     const url = new URL(request.url); const route = url.pathname;
-    const methods: Record<string, string> = { "/github/status": "GET", "/github/start": "POST", "/github/poll": "POST", "/github/disconnect": "POST", "/github/repos": "GET", "/github/tree": "GET", "/github/file": "GET", "/github/pull-request": "POST" };
+    const methods: Record<string, string> = { "/github/status": "GET", "/github/start": "POST", "/github/poll": "POST", "/github/disconnect": "POST", "/github/repos": "GET", "/github/tree": "GET", "/github/file": "GET", "/github/pull-request": "POST", "/github/commit": "POST" };
     if (!Object.hasOwn(methods, route)) return json({ error: { code: "not-found", message: "Not found." } }, 404);
     if (request.method !== methods[route]) return json({ error: { code: "method", message: `Use ${methods[route]}.` } }, 405);
     if (route === "/github/status") { const account = await connected(); return json({ connected: account !== null, login: account?.login ?? null }); }
@@ -181,8 +181,8 @@ export async function handleGitHubWorkspace(request: Request, storage: DurableOb
     }
     let raw: unknown; try { raw = JSON.parse(await boundedText(request, MAX_BODY_BYTES)); } catch (error) { if (error instanceof Failure) throw error; return invalid("Send a valid change request."); }
     if (!record(raw)) return invalid();
-    const repo = repository(raw.repo); const baseBranch = branch(raw.baseBranch); const baseCommit = raw.baseCommit;
-    if (!sha(baseCommit) || !string(raw.title, 200) || !raw.title.trim() || typeof raw.body !== "string" || raw.body.length > 10_000 || !Array.isArray(raw.files) || raw.files.length < 1 || raw.files.length > 50) return invalid("Choose 1–50 changed files and a pull request title.");
+    const repo = repository(raw.repo);
+    if (!Array.isArray(raw.files) || raw.files.length < 1 || raw.files.length > 50) return invalid("Choose 1–50 changed files.");
     const seen = new Set<string>(); let totalBytes = 0;
     const files = raw.files.map(file => {
       if (!record(file)) return invalid(); const path = safePath(file.path, true);
@@ -191,24 +191,57 @@ export async function handleGitHubWorkspace(request: Request, storage: DurableOb
       totalBytes += bytes; if (bytes > MAX_FILE_BYTES || totalBytes > MAX_CHANGED_BYTES || content?.includes("\0")) throw new Failure(413, "too-large", "Changes exceed the text file limit. Split this into smaller changes.");
       return { path, content };
     });
+    /** The files as a tree on top of `baseCommit` (or on nothing, for a new branch with no history). */
+    async function changedTree(baseCommit: string | null): Promise<string> {
+      const existing = new Map<string, JsonObject>();
+      let baseTreeSha: string | null = null;
+      if (baseCommit !== null) {
+        const commit = await object(`/repos/${repo}/git/commits/${baseCommit}`, token); if (!record(commit.tree) || !sha(commit.tree.sha)) throw new Failure(502, "github-unavailable", "GitHub returned an unexpected commit.");
+        baseTreeSha = commit.tree.sha;
+        const baseTree = await call(`/repos/${repo}/git/trees/${commit.tree.sha}?recursive=1`, token, "GET", undefined, 8_000_000);
+        if (!record(baseTree.data) || !Array.isArray(baseTree.data.tree) || baseTree.data.truncated === true) throw new Failure(413, "too-large", "This repository is too large to safely prepare these changes. Use a smaller repository or the coding workspace.");
+        for (const item of baseTree.data.tree) if (record(item) && typeof item.path === "string") existing.set(item.path, item);
+      }
+      const treeEntries: JsonObject[] = [];
+      for (const file of files) {
+        const previous = existing.get(file.path);
+        if (previous !== undefined && (previous.type !== "blob" || !["100644", "100755"].includes(String(previous.mode)))) return invalid("Only regular text files can be changed.");
+        if (file.content === null && previous === undefined) return invalid("A deleted file no longer exists in the selected commit.");
+        const mode = previous?.mode ?? "100644";
+        if (file.content === null) treeEntries.push({ path: file.path, mode, type: "blob", sha: null });
+        else { const blob = await object(`/repos/${repo}/git/blobs`, token, "POST", { content: file.content, encoding: "utf-8" }); if (!sha(blob.sha)) throw new Failure(502, "github-unavailable", "GitHub could not save a file."); treeEntries.push({ path: file.path, mode, type: "blob", sha: blob.sha }); }
+      }
+      const tree = await object(`/repos/${repo}/git/trees`, token, "POST", { ...(baseTreeSha === null ? {} : { base_tree: baseTreeSha }), tree: treeEntries }); if (!sha(tree.sha)) throw new Failure(502, "github-unavailable", "GitHub could not prepare these changes.");
+      return tree.sha;
+    }
+    /*
+     * A commit straight onto a branch (2 Dec 2026, Team on the web): Keep in step and Sync send a
+     * person's work, and their status file, to the branch itself rather than a pull request.
+     * Only ever a fast-forward of the head the browser built on - `parent` - or a new branch
+     * when `parent` is null; anything else is "base-moved", and the browser merges and retries.
+     */
+    if (route === "/github/commit") {
+      const target = branch(raw.branch); const parent = raw.parent;
+      if (parent !== null && !sha(parent) || !string(raw.message, 500) || !raw.message.trim()) return invalid("Send the branch's current commit and a commit message.");
+      let head: string | null = null;
+      try {
+        const current = await object(`/repos/${repo}/git/ref/heads/${encodeURIComponent(target)}`, token);
+        head = record(current.object) && sha(current.object.sha) ? current.object.sha : null;
+      } catch (error) { if (!(error instanceof Failure && error.status === 404)) throw error; }
+      if (head !== parent) throw new Failure(409, "base-moved", "The branch moved on GitHub. Bring in the latest and try again.");
+      const tree = await changedTree(parent);
+      const created = await object(`/repos/${repo}/git/commits`, token, "POST", { message: raw.message.trim(), tree, parents: parent === null ? [] : [parent] }); if (!sha(created.sha)) throw new Failure(502, "github-unavailable", "GitHub could not prepare this commit.");
+      // GitHub refuses (422 -> 409 here) a ref that already exists, or an update that is not a fast-forward.
+      if (parent === null) await object(`/repos/${repo}/git/refs`, token, "POST", { ref: `refs/heads/${target}`, sha: created.sha });
+      else await object(`/repos/${repo}/git/refs/heads/${encodeURIComponent(target)}`, token, "PATCH", { sha: created.sha, force: false });
+      return json({ commit: created.sha, branch: target });
+    }
+    const baseBranch = branch(raw.baseBranch); const baseCommit = raw.baseCommit;
+    if (!sha(baseCommit) || !string(raw.title, 200) || !raw.title.trim() || typeof raw.body !== "string" || raw.body.length > 10_000) return invalid("Choose 1–50 changed files and a pull request title.");
     const latest = await object(`/repos/${repo}/git/ref/heads/${encodeURIComponent(baseBranch)}`, token);
     if (!record(latest.object) || latest.object.sha !== baseCommit) throw new Failure(409, "base-moved", "The branch changed since you opened it. Refresh the repository and review your changes again.");
-    const commit = await object(`/repos/${repo}/git/commits/${baseCommit}`, token); if (!record(commit.tree) || !sha(commit.tree.sha)) throw new Failure(502, "github-unavailable", "GitHub returned an unexpected commit.");
-    const baseTree = await call(`/repos/${repo}/git/trees/${commit.tree.sha}?recursive=1`, token, "GET", undefined, 8_000_000);
-    if (!record(baseTree.data) || !Array.isArray(baseTree.data.tree) || baseTree.data.truncated === true) throw new Failure(413, "too-large", "This repository is too large to safely prepare these changes. Use a smaller repository or the coding workspace.");
-    const existing = new Map<string, JsonObject>();
-    for (const item of baseTree.data.tree) if (record(item) && typeof item.path === "string") existing.set(item.path, item);
-    const treeEntries: JsonObject[] = [];
-    for (const file of files) {
-      const previous = existing.get(file.path);
-      if (previous !== undefined && (previous.type !== "blob" || !["100644", "100755"].includes(String(previous.mode)))) return invalid("Only regular text files can be changed.");
-      if (file.content === null && previous === undefined) return invalid("A deleted file no longer exists in the selected commit.");
-      const mode = previous?.mode ?? "100644";
-      if (file.content === null) treeEntries.push({ path: file.path, mode, type: "blob", sha: null });
-      else { const blob = await object(`/repos/${repo}/git/blobs`, token, "POST", { content: file.content, encoding: "utf-8" }); if (!sha(blob.sha)) throw new Failure(502, "github-unavailable", "GitHub could not save a file."); treeEntries.push({ path: file.path, mode, type: "blob", sha: blob.sha }); }
-    }
-    const tree = await object(`/repos/${repo}/git/trees`, token, "POST", { base_tree: commit.tree.sha, tree: treeEntries }); if (!sha(tree.sha)) throw new Failure(502, "github-unavailable", "GitHub could not prepare these changes.");
-    const created = await object(`/repos/${repo}/git/commits`, token, "POST", { message: raw.title.trim(), tree: tree.sha, parents: [baseCommit] }); if (!sha(created.sha)) throw new Failure(502, "github-unavailable", "GitHub could not prepare this commit.");
+    const tree = await changedTree(baseCommit);
+    const created = await object(`/repos/${repo}/git/commits`, token, "POST", { message: raw.title.trim(), tree, parents: [baseCommit] }); if (!sha(created.sha)) throw new Failure(502, "github-unavailable", "GitHub could not prepare this commit.");
     // Check again after preparing objects. Never overwrite a branch that moved during generation.
     const checked = await object(`/repos/${repo}/git/ref/heads/${encodeURIComponent(baseBranch)}`, token);
     if (!record(checked.object) || checked.object.sha !== baseCommit) throw new Failure(409, "base-moved", "The branch changed while preparing the pull request. Refresh and review your changes again.");

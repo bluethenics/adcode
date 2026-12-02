@@ -14,6 +14,7 @@ import { ArrowUp, Check, Copy, ExternalLink, FolderOpen, GitMerge, Link2, LogOut
 import { githubRemoteFromInput, GITHUB_ADDRESS_HELP } from "../../shared/githubRepository.ts";
 import type { TeamGitHubReadiness } from "../../shared/api.ts";
 import type { TeamSnapshot } from "../../shared/team.ts";
+import { isWebSurface } from "../surface.ts";
 import { createIcon } from "../workbench/icons.ts";
 import { combinePrompt, feedLine, initials, inviteText, personHue, personLine, repositoryLine, syncLine, type TeamOn } from "./teamPageModel.ts";
 
@@ -151,7 +152,9 @@ export function createTeamPage(deps: TeamPageDeps): TeamPage {
 
   function joinBox(): HTMLElement {
     const box = card("team-join");
-    box.append(el("h3", "", "Join a teammate's project"), el("p", "team-muted", "Paste the GitHub address your teammate sent. ADCode copies the project to a folder you pick and opens it here."));
+    box.append(el("h3", "", "Join a teammate's project"), el("p", "team-muted", isWebSurface()
+      ? "Paste the GitHub address your teammate sent. ADCode opens the project from GitHub in this tab and joins you to the team."
+      : "Paste the GitHub address your teammate sent. ADCode copies the project to a folder you pick and opens it here."));
     const row = el("div", "team-row");
     const input = el("input", "team-input");
     input.placeholder = "github.com/owner/project";
@@ -296,7 +299,9 @@ export function createTeamPage(deps: TeamPageDeps): TeamPage {
     if (team.conflict === null) return null;
     const box = card("team-conflict");
     box.append(el("strong", "", "Your changes and a teammate's touch the same lines"),
-      el("p", "team-muted", `${team.conflict.files.join(", ")}. Nothing was lost and nothing was pushed: your work is committed here, theirs is on GitHub.`));
+      el("p", "team-muted", team.conflict.marked === true
+        ? `${team.conflict.files.join(", ")}. Both versions are in those files between <<<<<<< and >>>>>>> markers. Nothing was pushed: keep what both meant, remove the markers, then Sync.`
+        : `${team.conflict.files.join(", ")}. Nothing was lost and nothing was pushed: your work is committed here, theirs is on GitHub.`));
     const conflict = team.conflict;
     box.append(button("Ask the AI to combine them", GitMerge, "ad-btn team-primary", () => deps.ask(combinePrompt(conflict))));
     return box;
@@ -389,8 +394,21 @@ export function createTeamPage(deps: TeamPageDeps): TeamPage {
       const row = el("div", "team-row team-center");
       row.append(button("Open a project", FolderOpen, "ad-btn team-primary", deps.openProject), button("Join a teammate's project", Link2, "ad-btn", () => { joining = true; draw(); }));
       parts.push(row);
+    } else if (current.state === "not-github" && isWebSurface()) {
+      parts.push(lead("Open the project from GitHub", "On the web, a team is a GitHub repository: everyone who can push to it is on the team, and each person's AI works in their own copy.", Users));
+      const box = card("team-connect");
+      box.append(el("p", "team-note", current.readiness.message));
+      const row = el("div", "team-row");
+      row.append(button("Open from GitHub", FolderOpen, "ad-btn team-primary", () => deps.run("github.openRepository")));
+      box.append(row);
+      parts.push(box, joinLink());
     } else if (current.state === "not-github") {
       parts.push(lead("Put this project on GitHub", "A team is a GitHub repository: everyone who can push to it is on the team, and each person's AI works in their own copy.", Users), connectSteps(current.readiness), joinLink());
+    } else if (current.state === "no-identity" && isWebSurface()) {
+      parts.push(lead("Connect GitHub", "On the web your GitHub account is your name on the team: it labels your row and your commits.", Users));
+      const row = el("div", "team-row team-center");
+      row.append(button("Connect GitHub", Link2, "ad-btn team-primary", () => deps.run("github.openRepository")), button("Check again", RefreshCw, "ad-btn", () => void act(() => window.adcode.team.refresh())));
+      parts.push(row);
     } else if (current.state === "no-identity") {
       parts.push(lead("Tell Git who you are", "Your name labels your commits and your row on the team. Git keeps it on this computer.", Users));
       const row = el("div", "team-row team-center");

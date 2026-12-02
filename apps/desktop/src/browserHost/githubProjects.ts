@@ -32,6 +32,8 @@ export interface GitHubProjectMeta {
   /** GitHub listed more files than one copy takes. */
   readonly truncated: boolean;
   readonly pullRequests: readonly PullRequestRecord[];
+  /** Team on the web: this copy has seen an adcode-team branch, so a turn reads the team first. */
+  readonly teamSeen?: boolean;
 }
 
 const decoder = new TextDecoder();

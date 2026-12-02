@@ -37,6 +37,7 @@ function fixture() {
     if (path.endsWith("/git/blobs") || path.endsWith("/git/trees")) return Response.json({ sha: TREE });
     if (path.endsWith("/git/commits")) return Response.json({ sha: CREATED });
     if (path.endsWith("/git/refs")) return Response.json({ ref: "created" });
+    if (path.includes("/git/refs/heads/")) return Response.json({ object: { sha: CREATED } });
     if (path.endsWith("/pulls")) return Response.json({ html_url: "https://github.com/owner/project/pull/7", number: 7 });
     return Response.json({ unexpected: path }, { status: 500 });
   });
@@ -204,5 +205,53 @@ describe("reviewed repository changes", () => {
     f.respond.mockImplementation(async (path, method, body) => path.includes("/git/trees/") ? Response.json({ truncated: true, tree: [] }) : original(path, method, body));
     const truncated = await f.call("pull-request", "POST", change()); expect(truncated.status).toBe(413);
     expect(f.calls.every(x => x.method === "GET")).toBe(true);
+  });
+});
+
+describe("commits straight onto a branch (Team on the web)", () => {
+  const commit = (files = [{ path: "people/sam-1a2b.json", content: "{}" }], parent: string | null = BASE) => ({ repo: "owner/project", branch: "adcode-team", parent, message: "Sam: working", files });
+
+  it("fast-forwards the branch from the head the browser built on, never forced", async () => {
+    const f = fixture(); await f.authorize();
+    const response = await f.call("commit", "POST", commit());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ commit: CREATED, branch: "adcode-team" });
+    const created = f.calls.find(x => x.path.endsWith("/git/commits") && x.method === "POST");
+    expect(created?.body).toMatchObject({ message: "Sam: working", parents: [BASE] });
+    const moved = f.calls.find(x => x.method === "PATCH");
+    expect(moved?.path).toBe("/repos/owner/project/git/refs/heads/adcode-team");
+    expect(moved?.body).toEqual({ sha: CREATED, force: false });
+    expect(f.calls.some(x => x.path.endsWith("/pulls"))).toBe(false);
+  });
+
+  it("says base-moved and writes nothing when the branch is not where the browser saw it", async () => {
+    const f = fixture(); await f.authorize();
+    const response = await f.call("commit", "POST", commit(undefined, "e".repeat(40)));
+    expect(response.status).toBe(409);
+    expect(((await response.json()) as { error: { code: string } }).error.code).toBe("base-moved");
+    expect(f.calls.every(x => x.method === "GET")).toBe(true);
+  });
+
+  it("starts a new branch with no history when there is none yet, and only then", async () => {
+    const f = fixture(); await f.authorize();
+    const original = f.respond.getMockImplementation()!;
+    f.respond.mockImplementation(async (path, method, body) => path.includes("/git/ref/heads/") ? Response.json({ message: "Not Found" }, { status: 404 }) : original(path, method, body));
+    const response = await f.call("commit", "POST", commit([{ path: "team.json", content: "{}" }, { path: "people/sam-1a2b.json", content: "{}" }], null));
+    expect(response.status).toBe(200);
+    const tree = f.calls.find(x => x.path.endsWith("/git/trees") && x.method === "POST");
+    expect(tree?.body).not.toHaveProperty("base_tree");
+    expect(f.calls.find(x => x.path.endsWith("/git/commits") && x.method === "POST")?.body).toMatchObject({ parents: [] });
+    expect(f.calls.find(x => x.path.endsWith("/git/refs") && x.method === "POST")?.body).toEqual({ ref: "refs/heads/adcode-team", sha: CREATED });
+    // The branch exists after all (someone started it first): nothing is created on top of nothing.
+    f.respond.mockImplementation(original); f.calls.length = 0;
+    expect((await f.call("commit", "POST", commit(undefined, null))).status).toBe(409);
+    expect(f.calls.every(x => x.method === "GET")).toBe(true);
+  });
+
+  it("keeps the same file rules as pull requests", async () => {
+    const f = fixture(); await f.authorize();
+    expect((await f.call("commit", "POST", commit([{ path: ".env", content: "KEY=1" }]))).status).toBe(403);
+    expect((await f.call("commit", "POST", { ...commit(), message: "" })).status).toBe(400);
+    expect(f.calls).toHaveLength(0);
   });
 });

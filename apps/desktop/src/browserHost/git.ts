@@ -18,6 +18,12 @@ export function useGitHubApi(value: GitHubApi): void {
   api = value;
 }
 
+/** The GitHub routes, for Team on the web (teamHost.ts); throws until hostMain.ts has set them. */
+export function gitHubApi(): GitHubApi {
+  if (api === null) throw new Error("GitHub is not ready yet. Try again in a moment.");
+  return api;
+}
+
 export function createGit(deps: GitDeps): Git {
   return createGitHubGit({
     root: deps.root,

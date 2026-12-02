@@ -38,6 +38,7 @@ function fakeApi(overrides: Partial<GitHubApi> = {}): GitHubApi & { pulls: PullR
       pulls.push(input);
       return { url: "https://github.com/baker/bakery/pull/7", branch: "adcode/x", number: 7 };
     },
+    commit: async () => { throw new GitHubError("Not used here.", "not-found", 404); },
     ...overrides,
   };
 }

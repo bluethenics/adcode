@@ -76,6 +76,9 @@ function browserHostResolve(): Plugin {
       // (browserHost/liveServer.ts). Only preview.ts's import is swapped; the stand-in reuses the real
       // file's helpers, which must stay the real file.
       if (source === "./liveServer.ts" && normalizePath(importer ?? "").endsWith("/src/main/preview.ts")) return at(DESKTOP, "src/browserHost/liveServer.ts");
+      // Team on the web: no git program, no folder picker - GitHub's API does the git work
+      // (browserHost/teamHost.ts). Only teamIpc.ts's import is swapped.
+      if (source === "./teamHost.ts" && normalizePath(importer ?? "").endsWith("/src/main/team/teamIpc.ts")) return at(DESKTOP, "src/browserHost/teamHost.ts");
       return null;
     },
     load(id) {

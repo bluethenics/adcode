@@ -69,7 +69,15 @@ export function inviteText(repository: string): string {
 }
 
 /** What the chat is asked when a Sync stopped on lines both people changed. */
-export function combinePrompt(conflict: { readonly files: readonly string[]; readonly branch: string }): string {
+export function combinePrompt(conflict: { readonly files: readonly string[]; readonly branch: string; readonly marked?: boolean }): string {
+  // The web version has no git: both versions are already in the files, between conflict markers.
+  if (conflict.marked === true) {
+    return [
+      `My teammates' changes on ${conflict.branch} and mine touch the same lines in ${conflict.files.join(", ")}.`,
+      "Both versions are in those files between <<<<<<< yours, ======= and >>>>>>> your teammates' (GitHub) markers.",
+      "Combine each one keeping what both sides meant, remove every marker, and check the project still works. Then tell me what you kept from each side.",
+    ].join(" ");
+  }
   return [
     `My teammates pushed changes to ${conflict.branch} that touch the same lines as my unshared commits, in ${conflict.files.join(", ")}.`,
     `Combine them: run \`git pull --rebase\`, resolve each conflict keeping what both sides meant (read both versions and the commit messages first), run the project's checks, and finish the rebase.`,

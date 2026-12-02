@@ -2136,10 +2136,6 @@ function withModTool(base: ToolRunner): ToolRunner {
   };
 }
 
-/** Team on GitHub runs where git does: the desktop app, not the web version. */
-function teamAvailable(): boolean {
-  return process.env["ADCODE_PLATFORM"] !== "web";
-}
 
 /**
  * The chat's agent: the one it has, or a new one when there is none or the model changed.
@@ -2152,7 +2148,7 @@ function teamAvailable(): boolean {
 async function ensureChatAgent(thread: ChatThread, providerId: string, model: string): Promise<Agent | string> {
   // Team on GitHub (team/): a chat in a project whose team this person is in gets the team tool,
   // and its runner tells the team which files it writes. Joining or leaving rebuilds the agent.
-  const onTeam = teamAvailable() && thread.session.side !== true && githubTeam().joined(thread.root);
+  const onTeam = thread.session.side !== true && githubTeam().joined(thread.root);
   if (!thread.rebuild && thread.agent !== null && thread.agentProvider === providerId && thread.agentModel === model && thread.agentEndpoint === baseUrlOf(providerId) && thread.agentTeam === onTeam) {
     return thread.agent;
   }
@@ -2183,7 +2179,8 @@ async function ensureChatAgent(thread: ChatThread, providerId: string, model: st
   // Sub-agents share this runner, so their edits land in the same undoable turn. A lean
   // (local) model is not offered them: it should not be juggling helpers.
   const ownRunner = withBuiltinSkills(withAssistantExtensions(toolRunner(() => thread.checkpoint, () => thread.session.id)), designTasteOn);
-  const teamRunner = teamAvailable() ? withTeam(ownRunner, { hooks: githubTeam(), root: () => thread.root, sessionId: () => thread.session.id }) : ownRunner;
+  // Team on GitHub, on the desktop and the web alike (the web does its git through GitHub's API).
+  const teamRunner = withTeam(ownRunner, { hooks: githubTeam(), root: () => thread.root, sessionId: () => thread.session.id });
   // A file another working chat is editing is refused here, before anything is written
   // (fileClaims.ts). Helpers share this runner and so their parent's claims.
   const baseRunner = withFileClaims(teamRunner, { claims: fileClaims, owner: () => ({ id: thread.session.id, title: thread.session.title }) });
@@ -2244,7 +2241,7 @@ async function ensureChatAgent(thread: ChatThread, providerId: string, model: st
     // In a live room, every member's assistant works from the same picture of it.
     ...(liveRoomContext() === "" ? [] : [liveRoomContext()]),
     // In a team project, who else is working, on which files, and their notes (team/teamService.ts).
-    teamAvailable() ? githubTeam().brief(thread.root) : null,
+    githubTeam().brief(thread.root),
     ...(thread.root === null ? [] : [describePreviewForAi(thread.root)]),
     describeBackgroundCommands(),
     // Session-start hook output: said once with the first message, like Claude Code's own.
@@ -2569,7 +2566,7 @@ async function sendMessage(
   // answer was done - and again after every stop-hook round.
   startSponsorAsks(chat, text, thread.root);
   // Team on GitHub: teammates see this chat working, and it starts from their latest pushed work.
-  if (teamAvailable() && chat.side !== true) {
+  if (chat.side !== true) {
     const said = await githubTeam().turnStarted(thread.root, chat.id, text).catch(() => null);
     if (said !== null) chatEvents.push({ kind: "status", text: said, sessionId: chat.id } as unknown as AgentEvent);
   }
@@ -2626,7 +2623,7 @@ async function sendMessage(
     fileClaims.release(chat.id);
     announceRuns();
     // What it did goes to the team's feed, and with Keep in step its work goes to GitHub.
-    if (teamAvailable() && chat.side !== true) {
+    if (chat.side !== true) {
       void githubTeam().turnEnded(thread.root, chat.id, ended, outcome.kind === "done" ? outcome.answer ?? "" : "").catch(() => undefined);
     }
     if (finishedNoticeOn(currentSettings())) announceFinishedUnseen(thread.session.title, ended);

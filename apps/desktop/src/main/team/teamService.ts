@@ -20,7 +20,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { GitExec } from "@adcode/git";
 import {
-  TEAM_BRANCH,
   newTeamPerson,
   pathKey,
   teamBrief,
@@ -38,8 +37,9 @@ import {
 } from "@adcode/collab";
 import type { TeamGitHubReadiness } from "../../shared/api.ts";
 import type { TeamSnapshot, TeamSyncView } from "../../shared/team.ts";
-import { catchUp, shareCode, type CodeSync } from "./teamCode.ts";
-import { fetchTeam, readTeam, saveTeam, type TeamRepo } from "./teamStore.ts";
+import { gitTeamBackend, type TeamBackend } from "./teamBackend.ts";
+import type { CodeSync } from "./teamCode.ts";
+import type { TeamRepo } from "./teamStore.ts";
 
 /** The doorbell's side of one team: ring it after saving; it calls back when others do. */
 export interface TeamBellLink {
@@ -59,6 +59,8 @@ export interface TeamBellOptions {
 
 export interface TeamServiceDeps {
   readonly exec: GitExec;
+  /** Where the git work happens; the git program through `exec` unless given (the web passes GitHub's API). */
+  readonly backend?: TeamBackend;
   readonly now: () => number;
   readonly readiness: (root: string) => Promise<TeamGitHubReadiness>;
   /** Settings > Keep my copy in step with my team. */
@@ -105,7 +107,7 @@ interface Team {
   /** The Sync running now; a second one waits for it instead of racing it in git. */
   sharing: Promise<CodeSync> | null;
   lastSync: TeamSyncView | null;
-  conflict: { readonly files: readonly string[]; readonly branch: string } | null;
+  conflict: { readonly files: readonly string[]; readonly branch: string; readonly marked?: boolean } | null;
   bell: TeamBellLink | null;
   live: boolean;
   online: ReadonlySet<string>;
@@ -133,6 +135,7 @@ function plural(count: number, one: string): string {
 export function createTeamService(deps: TeamServiceDeps) {
   const teams = new Map<string, Team>();
   const saveGap = deps.saveGapMs ?? 15_000;
+  const backend = deps.backend ?? gitTeamBackend(deps.exec);
 
   function team(root: string): Team {
     let found = teams.get(root);
@@ -147,11 +150,6 @@ export function createTeamService(deps: TeamServiceDeps) {
       teams.set(root, found);
     }
     return found;
-  }
-
-  async function git(repo: TeamRepo, args: readonly string[]): Promise<string | null> {
-    const result = await repo.exec.run(args, { cwd: repo.root });
-    return result.code === 0 ? result.stdout.trim() : null;
   }
 
   const joined = (one: Team): boolean => one.me !== null && (one.mine !== null || one.people.some((person) => person.id === one.me!.id));
@@ -212,15 +210,11 @@ export function createTeamService(deps: TeamServiceDeps) {
         one.repository = readiness.repository;
         const repo: TeamRepo = { exec: deps.exec, root, remote: readiness.remote };
         one.repo = repo;
-        const [name, email, branch] = await Promise.all([
-          git(repo, ["config", "user.name"]),
-          git(repo, ["config", "user.email"]),
-          git(repo, ["symbolic-ref", "--quiet", "--short", "HEAD"]),
-        ]);
-        one.me = name && email ? { id: teamPersonId(name, email), name } : null;
-        one.branch = branch ?? "";
+        const [identity, branch] = await Promise.all([backend.identity(repo), backend.branch(repo)]);
+        one.me = identity === null ? null : { id: teamPersonId(identity.name, identity.email), name: identity.name };
+        one.branch = branch;
         if (one.me === null) return;
-        const fetched = await fetchTeam(repo);
+        const fetched = await backend.fetchTeam(repo);
         if (fetched.kind === "none") {
           one.exists = false;
           one.people = [];
@@ -232,7 +226,7 @@ export function createTeamService(deps: TeamServiceDeps) {
           const head = fetched.head;
           one.error = fetched.kind === "offline" ? `GitHub could not be reached, so this is the team as last seen. (${fetched.message})` : null;
           if (head !== null) {
-            const contents = await readTeam(repo, head, one.cache);
+            const contents = await backend.readTeam(repo, head, one.cache);
             one.exists = true;
             one.people = contents.people;
             one.config = contents.config;
@@ -271,7 +265,7 @@ export function createTeamService(deps: TeamServiceDeps) {
       const now = deps.now();
       const person = withTeamActivity(base(one), [...one.activities.values()], one.branch, now);
       try {
-        await saveTeam(one.repo, { person, message: `${one.me.name}: ${person.working ? person.doing || "working" : "idle"}` });
+        await backend.saveTeam(one.repo, { person, message: `${one.me.name}: ${person.working ? person.doing || "working" : "idle"}` });
         one.mine = person;
         one.lastSavedAt = now;
         one.error = null;
@@ -318,7 +312,7 @@ export function createTeamService(deps: TeamServiceDeps) {
   async function shareOnce(one: Team, repo: TeamRepo, summary: string): Promise<CodeSync> {
     let result: CodeSync;
     try {
-      result = await shareCode(repo, summary);
+      result = await backend.shareCode(repo, summary);
     } catch (error) {
       result = { kind: "blocked", message: message(error) };
     }
@@ -331,7 +325,7 @@ export function createTeamService(deps: TeamServiceDeps) {
         await save(one);
       }
     } else if (result.kind === "conflict") {
-      one.conflict = { files: result.files, branch: result.branch };
+      one.conflict = { files: result.files, branch: result.branch, ...(result.marked === true ? { marked: true } : {}) };
     } else {
       one.error = result.message;
     }
@@ -384,7 +378,7 @@ export function createTeamService(deps: TeamServiceDeps) {
         const now = deps.now();
         const person = newTeamPerson(one.me.id, one.me.name, one.branch, now);
         const config: TeamConfig | undefined = one.exists ? undefined : { format: 1, createdAt: now, createdBy: one.me.name, bell: randomBytes(16).toString("hex") };
-        await saveTeam(one.repo, { person, ...(config === undefined ? {} : { config }), message: `${one.me.name} ${one.exists ? "joined" : "started"} the team` });
+        await backend.saveTeam(one.repo, { person, ...(config === undefined ? {} : { config }), message: `${one.me.name} ${one.exists ? "joined" : "started"} the team` });
         one.mine = person;
         one.lastSavedAt = now;
       }
@@ -396,7 +390,7 @@ export function createTeamService(deps: TeamServiceDeps) {
       const one = team(root);
       if (one.repo !== null && one.me !== null && joined(one)) {
         await one.saving;
-        await saveTeam(one.repo, { person: { remove: one.me.id }, message: `${one.me.name} left the team` });
+        await backend.saveTeam(one.repo, { person: { remove: one.me.id }, message: `${one.me.name} left the team` });
         one.mine = null;
         dropBell(one);
       }
@@ -460,19 +454,20 @@ export function createTeamService(deps: TeamServiceDeps) {
         if (!one.exists) {
           if (one.localCheckAt !== null && deps.now() - one.localCheckAt < NO_TEAM_RECHECK_MS) return null;
           one.localCheckAt = deps.now();
-          const local = await deps.exec.run(["for-each-ref", "--count=1", "--format=%(refname)", `refs/remotes/*/${TEAM_BRANCH}`], { cwd: root }).catch(() => null);
-          if (local === null || local.code !== 0 || local.stdout.trim() === "") return null;
+          if (!await backend.seenTeam(root).catch(() => false)) return null;
         }
         await withTimeout(refresh(root), 15_000, undefined);
       }
       if (!one.exists || !joined(one) || one.repo === null) return null;
       let said: string | null = null;
       if (deps.keepInStep() && one.activities.size === 0 && !one.syncing) {
-        const caught = await withTimeout(catchUp(one.repo).catch((): CodeSync => ({ kind: "blocked", message: "" })), 30_000, { kind: "blocked", message: "" } as CodeSync);
+        const caught = await withTimeout(backend.catchUp(one.repo).catch((): CodeSync => ({ kind: "blocked", message: "" })), 30_000, { kind: "blocked", message: "" } as CodeSync);
         if (caught.kind === "done" && caught.pulled > 0) said = `Brought in ${plural(caught.pulled, "change")} your teammates pushed.`;
         if (caught.kind === "conflict") {
-          one.conflict = { files: caught.files, branch: caught.branch };
-          said = `Your unshared commits and a teammate's change touch the same lines in ${caught.files.join(", ")}. Press Sync on the Team page to combine them.`;
+          one.conflict = { files: caught.files, branch: caught.branch, ...(caught.marked === true ? { marked: true } : {}) };
+          said = caught.marked === true
+            ? `A teammate's change and yours touch the same lines in ${caught.files.join(", ")}. Both versions are in those files between <<<<<<< and >>>>>>> - keep what both meant, then Sync.`
+            : `Your unshared commits and a teammate's change touch the same lines in ${caught.files.join(", ")}. Press Sync on the Team page to combine them.`;
         }
       }
       one.activities.set(sessionId, { doing: teamDoingFrom(request), files: [], since: deps.now() });

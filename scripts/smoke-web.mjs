@@ -86,6 +86,9 @@ const endpoint = `http://127.0.0.1:${model.address().port}/v1`;
 
 const FILES = { "README.md": "# Bakery\n\nFresh bread.\n", "index.html": "<h1>Bakery</h1>\n", "src/menu.ts": "export const menu = [\"bread\"];\n" };
 const pulls = [];
+/** Team on the web: the adcode-team branch, which this fake starts without (a 404, as GitHub answers). */
+const team = { head: null, files: {}, commits: [] };
+let teamCount = 0;
 /** The smoke's banned step: refuse every signed-in call as the API and the cloud Worker refuse a banned account. */
 let banned = false;
 const BANNED = { error: "account-banned", message: "This ADCode account has been banned.", support: "adcode.support@gmail.com" };
@@ -102,14 +105,27 @@ const github = createServer(async (req, res) => {
   switch (url.pathname) {
     case "/api/github/status": return json(200, { connected: true, login: "baker" });
     case "/api/github/repos": return json(200, { repos: [{ fullName: "baker/bakery", defaultBranch: "main", private: false, canPush: true, htmlUrl: "https://github.com/baker/bakery" }], nextPage: null });
-    case "/api/github/tree": return json(200, { repo: "baker/bakery", ref: url.searchParams.get("ref"), commit: "a".repeat(40), files: Object.keys(FILES).map((path) => ({ path, sha: "b".repeat(40), size: FILES[path].length })), truncated: false });
+    case "/api/github/tree": if (url.searchParams.get("ref") === "adcode-team" || (team.head !== null && url.searchParams.get("ref") === team.head)) {
+      if (team.head === null) return json(404, { error: { code: "not-found", message: "That repository, branch or file was not found." } });
+      return json(200, { repo: "baker/bakery", ref: "adcode-team", commit: team.head, files: Object.keys(team.files).map((path) => ({ path, sha: String(team.files[path].length).padStart(40, "e"), size: team.files[path].length })), truncated: false });
+    } else return json(200, { repo: "baker/bakery", ref: url.searchParams.get("ref"), commit: "a".repeat(40), files: Object.keys(FILES).map((path) => ({ path, sha: "b".repeat(40), size: FILES[path].length })), truncated: false });
     case "/api/github/file": {
       const path = url.searchParams.get("path");
+      if (team.head !== null && url.searchParams.get("ref") === team.head) return json(200, { path, sha: "e".repeat(40), content: team.files[path], bytes: team.files[path].length });
       return json(200, { path, sha: "c".repeat(40), content: FILES[path], bytes: FILES[path].length });
     }
     case "/api/github/pull-request": {
       pulls.push(JSON.parse(body));
       return json(200, { url: "https://github.com/baker/bakery/pull/1", branch: "adcode/smoke", number: 1 });
+    }
+    case "/api/github/commit": {
+      const input = JSON.parse(body);
+      if (input.branch !== "adcode-team") return json(403, { error: { code: "github-permission", message: "This smoke only takes team status commits." } });
+      if (input.parent !== team.head) return json(409, { error: { code: "base-moved", message: "The branch moved on GitHub." } });
+      for (const file of input.files) { if (file.content === null) delete team.files[file.path]; else team.files[file.path] = file.content; }
+      team.head = String(++teamCount).padStart(40, "d");
+      team.commits.push(input);
+      return json(200, { commit: team.head, branch: "adcode-team" });
     }
     default: return json(404, { error: { code: "not-found", message: "Not found." } });
   }
@@ -280,6 +296,18 @@ try {
   checks.ryeReply = await askAssistant("web-smoke: add rye to the page", "Rye is on the page");
   checks.previewReloaded = await waitInPreview("document.querySelector('#rye')?.textContent === 'Rye on Saturdays.'");
 
+  // Team on the web: the Team page starts a team on the repository's adcode-team branch through
+  // the commit route, with the person's GitHub login as their name; a note is one more commit.
+  checks.teamOpened = await runCommand("Team: Open");
+  checks.teamStartOffered = await browser.waitFor("[...document.querySelectorAll('.team-page button')].some((b) => b.offsetParent !== null && b.textContent.includes('Start the team'))", { timeoutMs: 20_000 });
+  await shot("team-start");
+  await clickText(".team-page button", "Start the team");
+  checks.teamJoined = await browser.waitFor("window.adcode.team.state().then((s) => s.state === 'team' && s.exists && s.joined && s.me.name === 'baker' && s.people.length === 1)", { timeoutMs: 30_000 });
+  checks.teamBranch = team.commits.length >= 1 && team.commits[0].parent === null && "team.json" in team.files && Object.keys(team.files).some((path) => /^people\/baker-[0-9a-f]{8}\.json$/.test(path));
+  checks.teamNote = await browser.evaluate("window.adcode.team.note('Smoke: the menu is mine today', null).then((s) => s.feed.some((item) => item.text.includes('the menu is mine')))");
+  checks.teamNoteSaved = Object.values(team.files).some((text) => text.includes("the menu is mine"));
+  await shot("team");
+
   // Everything lives in this tab's storage: a reload brings the project and the chat back.
   await sleep(1_500);
   checks.reloaded = await signIn();
@@ -328,6 +356,7 @@ const passed = checks.threw === undefined && checks.ready && checks.mode === "br
   typeof checks.commit === "string" && checks.commit.includes("pull/1") && checks.pullRequest &&
   checks.pageReply && checks.previewUrl === `${PREVIEW_ORIGIN}/preview/bakery/` && checks.previewShowsPage && checks.previewStyled === "rgb(170, 51, 0)" &&
   checks.previewIsolated === PREVIEW_ORIGIN && checks.ryeReply && checks.previewReloaded &&
+  checks.teamStartOffered && checks.teamJoined && checks.teamBranch && checks.teamNote && checks.teamNoteSaved &&
   checks.reloaded && checks.projectsAfterReload?.includes("bakery") && checks.chatsAfterReload >= 1 &&
   checks.bannedAsked === true && Object.values(checks.bannedScreen ?? {}).length === 6 && Object.values(checks.bannedScreen).every(Boolean) &&
   checks.bannedChatsRefused === "403 banned" && checks.unbanLifts === true;

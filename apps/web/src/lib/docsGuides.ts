@@ -117,9 +117,11 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "If your work and a teammate's change the same lines, nothing is pushed and nothing is lost. Team names the files; press Ask the AI to combine them and your AI merges the two in a normal turn.",
       "Not online at the same time? It still works: open the project tomorrow and Team - and your AI - show what your teammates did and the notes they left, and your first AI turn starts from their pushed work.",
       "Leave team removes your status file. To end the team, delete the adcode-team branch on GitHub.",
+      "On the web version (web.bluethenics.com) it is the same Team: open the repository with Open from GitHub, then Team on the left rail. Your GitHub account is your name on the team, and Join a teammate's project opens their repository in the tab. Keep in step and Sync commit straight to the branch through GitHub. If your changes and a teammate's touch the same lines, both versions go into the file between <<<<<<< and >>>>>>> markers and nothing is pushed until they are gone - Ask the AI to combine them clears them.",
     ],
     benefits: [
       "Nothing new to sign up for or pay for: GitHub decides who is on the team and stores the work; ADCode adds one small file per person.",
+      "Teammates on the desktop app and on the web version are on the same team, in the same repository.",
       "Two AIs stop rewriting the same file, because each one knows which files the other is changing right now.",
       "Everyone can see who is doing what, without a stand-up or a chat thread.",
       "Notes reach the other person's AI too, so a handoff like 'the login API is done, use /api/session' is acted on, not lost.",

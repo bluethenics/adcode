@@ -49,7 +49,12 @@ export type TeamSnapshot =
     readonly syncing: boolean;
     readonly lastSync: TeamSyncView | null;
     /** The last Sync stopped because teammates' changes and these touched the same lines. */
-    readonly conflict: { readonly files: readonly string[]; readonly branch: string } | null;
+    readonly conflict: {
+      readonly files: readonly string[];
+      readonly branch: string;
+      /** The web version: both versions are in the files between conflict markers, nothing was pushed. */
+      readonly marked?: boolean;
+    } | null;
     /** GitHub could not be reached, or refused: the words to show. */
     readonly error: string | null;
     readonly checkedAt: number | null;

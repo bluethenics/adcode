@@ -37,6 +37,15 @@ export interface PullRequestInput {
   readonly files: readonly { readonly path: string; readonly content: string | null }[];
 }
 
+/** Files committed straight onto a branch: a fast-forward of `parent`, or a new branch when it is null. */
+export interface CommitInput {
+  readonly repo: string;
+  readonly branch: string;
+  readonly parent: string | null;
+  readonly message: string;
+  readonly files: readonly { readonly path: string; readonly content: string | null }[];
+}
+
 export interface GitHubApi {
   status(): Promise<{ connected: boolean; login: string | null }>;
   start(): Promise<{ userCode: string; verificationUri: string; expiresAt: number; intervalMs: number }>;
@@ -46,6 +55,8 @@ export interface GitHubApi {
   tree(repo: string, ref: string): Promise<GitHubTree>;
   file(repo: string, commit: string, path: string): Promise<{ path: string; sha: string; content: string; bytes: number }>;
   pullRequest(input: PullRequestInput): Promise<{ url: string; branch: string; number: number }>;
+  /** Team on the web: a commit onto the branch itself. A moved branch is a GitHubError with code `base-moved`. */
+  commit(input: CommitInput): Promise<{ commit: string; branch: string }>;
 }
 
 /** A refusal from the GitHub routes, with the code the Worker gave (`github-not-connected`, `too-large`...). */
@@ -100,6 +111,7 @@ export function createGitHubApi(deps: GitHubApiDeps): GitHubApi {
     tree: (repo, ref) => call(query("/github/tree", { repo, ref })),
     file: (repo, commit, path) => call(query("/github/file", { repo, ref: commit, path })),
     pullRequest: (input) => call("/github/pull-request", "POST", input),
+    commit: (input) => call("/github/commit", "POST", input),
   };
 }
 

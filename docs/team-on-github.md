@@ -46,6 +46,28 @@ ADCode relay room as an optional speed-up.
 4. **The `adcode_team` tool** (deferred; offered only to members): `status` and `note`.
 5. **After:** the finished summary and files go to the feed; Keep in step pushes the work.
 
+## On the web version
+
+Added 2 December 2026. The web version runs the same service in the tab's worker; only the git
+work is swapped (`main/team/teamBackend.ts` is the seam, `browserHost/teamHost.ts` replaces
+`main/team/teamHost.ts` in `vite.browserHost.config.ts`).
+
+- **Who you are** is your GitHub login (`login@users.noreply.github.com` makes the id).
+- **The team branch** is read with the cloud Worker's `/github/tree` and `/github/file`, and
+  written with `/github/commit` (apps/cloud `githubWorkspace.ts`): one commit per save, a
+  fast-forward of the head the tab read or a new branch with no history; a moved branch is
+  `base-moved` and the save goes again on top. The web never folds the branch; a desktop
+  member's save does.
+- **The code** is a web project (a GitHub commit copied into the tab, with its base beside it).
+  Catching up re-downloads the files teammates changed when nothing is unshared. Sync merges
+  teammates' changes file by file (`browserHost/merge3.ts`) and commits straight onto the
+  branch. Same lines changed on both sides: both versions go into the file between conflict
+  markers, `conflict.marked` tells the page, and nothing is pushed until the markers are gone.
+  Secret-looking files and `.github/workflows` (which the Worker refuses) are left out and named.
+- **No doorbell** on the web yet: the page reads GitHub while it is open, and before each turn.
+
+**Deploy:** the `/github/commit` route needs the cloud Worker deployed before the web page.
+
 ## The ADCode server's part
 
 `apps/collab-relay/src/teamBell.ts`: a Durable Object room per team, named by sha256 of the
@@ -74,4 +96,5 @@ chat stay on disk and now show as ordinary chats. The relay's `/projects` routes
 | Service, hooks | `apps/desktop/src/main/team/teamService.ts`, `teamIpc.ts`, `teamTool.ts`, `teamBell.ts` |
 | Page | `apps/desktop/src/renderer/team/teamPage.ts`, `teamPageModel.ts`, `styles/team.css` |
 | Relay room | `apps/collab-relay/src/teamBell.ts` |
-| Tests | `teamStore`, `teamCode`, `teamService` (real git, two clones), `teamTool`, `teamPageModel`, `teamGitHub` (Chromium fixture `fixtures/teamPage.cjs`), `collab/teamOnGitHub`, `collab-relay/teamBell` |
+| Web | `apps/desktop/src/browserHost/teamGitHub.ts`, `teamHost.ts`, `merge3.ts`; cloud `/github/commit` |
+| Tests | `teamStore`, `teamCode`, `teamService` (real git, two clones), `teamTool`, `teamPageModel`, `teamGitHub` (Chromium fixture `fixtures/teamPage.cjs`), `teamWeb` (two tabs against a fake GitHub), `collab/teamOnGitHub`, `collab-relay/teamBell`, cloud `githubWorkspace`, `smoke:web` |

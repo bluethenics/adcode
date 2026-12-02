@@ -1,20 +1,17 @@
 /**
  * Team on GitHub's door into the app: one service for every window, IPC for the Team page,
  * and the hooks the chat calls around each agent turn (ai.ts).
+ *
+ * The machine-specific parts - git, cloning, the doorbell - come from teamHost.ts, which the
+ * web version's browser host swaps for its GitHub-API answer; everything here runs on both.
  */
-import { basename, join } from "node:path";
-import { homedir } from "node:os";
 import { BrowserWindow, ipcMain } from "electron";
-import { createGit, nodeGitExec } from "@adcode/git";
 import { CHANNELS } from "../../shared/api.ts";
-import { githubRepositoryName } from "../../shared/githubRepository.ts";
 import type { TeamSnapshot } from "../../shared/team.ts";
 import { appendOutputEvent } from "../output.ts";
 import { currentSettings } from "../settings.ts";
-import { projectServiceOrigin, projectToken } from "../sharedProjects.ts";
-import { teamGitHubReadiness, teamGitHubRemotePlan } from "../teamGitHub.ts";
-import { currentWorkspace, pickFolder } from "../workspace.ts";
-import { connectTeamBell } from "./teamBell.ts";
+import { currentWorkspace } from "../workspace.ts";
+import { teamHost } from "./teamHost.ts";
 import { createTeamService, type TeamService } from "./teamService.ts";
 
 export const TEAM_KEEP_IN_STEP_SETTING = "adcode.team.keepInStep";
@@ -24,26 +21,15 @@ let service: TeamService | null = null;
 /** The one team service. Built on first use, so a person who never opens a team project never runs it. */
 export function teamService(): TeamService {
   service ??= createTeamService({
-    exec: nodeGitExec,
+    exec: teamHost.exec,
+    ...(teamHost.backend === undefined ? {} : { backend: teamHost.backend }),
     now: Date.now,
-    readiness: (root) => {
-      const git = createGit({ exec: nodeGitExec, root });
-      return teamGitHubReadiness({
-        root,
-        repoState: () => git.repoState(),
-        remotes: () => git.remotes(),
-        gitInstalled: async () => (await nodeGitExec.run(["--version"], { cwd: homedir() }).catch(() => ({ code: 1 }))).code === 0,
-      });
-    },
+    readiness: (root) => teamHost.readiness(root),
     keepInStep: () => currentSettings()[TEAM_KEEP_IN_STEP_SETTING] !== false,
     changed: (root) => {
       for (const window of BrowserWindow.getAllWindows()) if (!window.isDestroyed()) window.webContents.send(CHANNELS.teamChanged, root);
     },
-    bell: (options) => connectTeamBell({
-      origin: projectServiceOrigin,
-      token: () => projectToken().catch(() => null),
-      log: (message) => appendOutputEvent("git", message),
-    }, options),
+    ...(teamHost.bell === undefined ? {} : { bell: teamHost.bell }),
     log: (message) => appendOutputEvent("git", message),
   });
   return service;
@@ -68,27 +54,15 @@ async function connectGitHub(address: unknown): Promise<TeamSnapshot> {
   const open = root();
   if (open === null) return { state: "no-folder" };
   const pasted = text(address, 500, "Paste the repository's address from GitHub.");
-  const git = createGit({ exec: nodeGitExec, root: open });
   const before = await teamService().refresh(open);
   if (before.state === "not-github" && ["no-folder", "no-git", "not-repo", "untrusted"].includes(before.readiness.state)) throw new Error(before.readiness.message);
-  const plan = teamGitHubRemotePlan(pasted, await git.remotes());
-  if (!plan.ok) throw new Error(plan.message);
-  const added = await git.addRemote(plan.name, plan.url);
-  if (!added.ok) throw new Error(`Git couldn't add the GitHub address: ${added.message}`);
+  await teamHost.connectGitHub(open, pasted);
   return teamService().refresh(open);
 }
 
-/** Join from another computer: pick where, clone the team's repository there, and say the folder. */
+/** Join from another computer (or tab): copy the team's repository and say the folder. */
 async function clone(address: unknown): Promise<string | null> {
-  const pasted = text(address, 500, "Paste the team's GitHub address.");
-  const repository = githubRepositoryName(pasted.includes("://") || pasted.startsWith("git@") ? pasted : `https://github.com/${pasted.replace(/^github\.com\//i, "")}`);
-  if (repository === null) throw new Error("That isn't a github.com repository address. Ask your teammate for the address their Team page shows, like github.com/owner/project.");
-  const parent = await pickFolder();
-  if (parent === null) return null;
-  const target = join(parent, basename(repository));
-  const cloned = await createGit({ exec: nodeGitExec, root: parent }).clone(`https://github.com/${repository}.git`, target);
-  if (!cloned.ok) throw new Error(`Git couldn't copy github.com/${repository}: ${cloned.message}. If it is private, its owner has to add you on GitHub first.`);
-  return target;
+  return teamHost.clone(text(address, 500, "Paste the team's GitHub address."));
 }
 
 export function registerTeamIpc(): void {
