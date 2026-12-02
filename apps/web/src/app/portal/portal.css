@@ -435,3 +435,5 @@
 .ap-match-line { font-size: 14.5px; }
 .ap-match-terms { color: var(--faint); font-size: 12.5px; line-height: 1.5; }
 .ap-banner .adv-match-inline { display: block; margin-top: 8px; color: var(--money); font-weight: 600; }
+.ap-launch-copy .ap-launch-match { margin: 0 0 18px; }
+.ap-launch-copy .adv-match-badge { border-radius: 16px; }
