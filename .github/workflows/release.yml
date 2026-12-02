@@ -89,7 +89,9 @@ jobs:
           sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
       - run: xvfb-run -a npm run verify
       # Electron and Monaco are devDependencies but ship in the desktop app.
-      - run: npm audit --audit-level=high
+      # High/critical advisories fail the release; scripts/audit-gate.mjs holds the few
+      # dated, build-tool-only exceptions.
+      - run: node scripts/audit-gate.mjs
 
   # Installer files cross runners through a run-owned draft prerelease. GitHub Releases
   # storage is separate from billed Actions artifacts, so daily builds do not accumulate
