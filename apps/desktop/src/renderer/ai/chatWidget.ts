@@ -1481,9 +1481,12 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     lineage.hidden = false;
   }
 
-  /** Team chats live in Team; Solo's history is the person's own chats. */
+  /**
+   * Every saved chat is the person's own. (Chats that mirrored a team's server-held chat before
+   * Team moved to GitHub on 2 December 2026 are ordinary chats now, kept with their history.)
+   */
   function soloChats(list: readonly ChatSessionView[]): ChatSessionView[] {
-    return list.filter((one) => one.team === undefined);
+    return [...list];
   }
 
   async function refreshHistory(): Promise<void> {

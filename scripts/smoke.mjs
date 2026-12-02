@@ -6672,16 +6672,15 @@ checks.collabSessionStartsAndStops = await evaluate(
 );
 
 /*
- * Team's door to GitHub (2.6.6). "Share this project" needs the open folder on github.com, and
- * before this it answered every missing step with one sentence written into a hidden element.
- * This repository is on GitHub, so the readiness must say "ready" and name it, and the command
- * must put the steps card on screen with Share offered. Nothing here adds a remote, creates a
- * shared project or logs a handler error; the not-ready steps and a refused address are drawn
- * by apps/desktop/test/teamGitHub.test.ts's Chromium fixture.
+ * Team on GitHub (2 December 2026). This repository is on GitHub, so Team: Open must put the
+ * Team page on screen naming it, with a way in - Start the team, Join the team, or the team
+ * itself with Sync - or, on a computer where Git has no name yet, the button that sets one.
+ * Nothing here starts, joins, notes or pushes anything: those are drawn by
+ * apps/desktop/test/teamGitHub.test.ts's Chromium fixture and run against real git by
+ * teamService.test.ts.
  */
-checks.teamConnectsGitHub = await evaluate(
+checks.teamPageOpens = await evaluate(
   `(async () => {
-     const readiness = await window.adcode.collab.sharedGitHub();
      const palette = async (query) => {
        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'P', ctrlKey: true, shiftKey: true, bubbles: true }));
        await new Promise((r) => setTimeout(r, 350));
@@ -6695,31 +6694,30 @@ checks.teamConnectsGitHub = await evaluate(
        row.click();
        return true;
      };
-     const ran = await palette('Team: Connect This Project to GitHub');
-     let card = null;
-     for (let i = 0; i < 40 && card === null; i++) {
+     const ran = await palette('Team: Open');
+     let page = null;
+     for (let i = 0; i < 120 && page === null; i++) {
        await new Promise((r) => setTimeout(r, 150));
-       card = [...document.querySelectorAll('.team-connect')].find((one) => one.getClientRects().length > 0) ?? null;
+       const found = document.querySelector('.team-page');
+       if (found !== null && found.getClientRects().length > 0 && found.dataset.state !== undefined && found.dataset.state !== 'loading') page = found;
      }
-     const account = await window.adcode.account.status().catch(() => null);
-     const signedIn = account?.state === 'linked';
-     const box = card?.getBoundingClientRect();
+     const state = page?.dataset.state ?? 'not shown';
+     const subtitle = page?.querySelector('.team-subtitle')?.textContent ?? '';
+     const buttons = [...(page?.querySelectorAll('button') ?? [])].filter((b) => b.getClientRects().length > 0).map((b) => b.textContent.trim());
      const shown = {
-       readyHere: readiness.state === 'ready' && readiness.repository === 'bluethenics/adcode',
        commandRuns: ran,
-       cardOnScreen: card !== null && box.width > 0 && box.height > 0 && card.classList.contains('team-connect') && card.dataset.state === 'ready',
-       stepsTicked: [...(card?.querySelectorAll('.team-connect-step') ?? [])].slice(0, 3).every((one) => one.dataset.status === 'done'),
-       // The Git steps need no account; signed out, the last step asks to sign in instead.
-       shareOffered: [...(card?.querySelectorAll('button') ?? [])].some((b) => b.textContent === (signedIn ? 'Share this project' : 'Sign in to share') && !b.disabled),
+       pageOnScreen: page !== null,
+       namesTheRepository: state === 'no-identity' || subtitle.startsWith('github.com/bluethenics/adcode'),
+       offersAWayIn: state === 'no-identity' ? buttons.includes('Set name and email') : buttons.some((b) => b === 'Start the team' || b === 'Join the team' || b === 'Sync'),
      };
-     window.__teamAccount = signedIn ? 'signed in: Share offered' : 'signed out: Sign in to share';
-     await palette('Solo: Show My Own Conversations');
+     window.__teamState = state + (subtitle ? ' · ' + subtitle : '');
+     document.querySelector('.vibe-page-item[data-page="chat"]')?.click();
      await new Promise((r) => setTimeout(r, 300));
      return shown;
    })()`,
 );
 
-checks.teamAccount = await evaluate(`window.__teamAccount ?? 'not reached'`);
+checks.teamState = await evaluate(`window.__teamState ?? 'not reached'`);
 
 /* ── The explanation layer (P1) ───────────────────────────────────────── */
 
@@ -8325,12 +8323,12 @@ for (const line of bad) process.stdout.write(`  ${line}\n`);
 const observations = new Set([
   "title", "restoredWorkspace", "branch", "quickOpenRanks", "scmShowsBranch",
   "conflictsSaysNone", "conflictsStatusLine", "paletteFinds", "multipleTerminals",
-  "terminalContextMenu", "problemsRowJumpsToTheColumn", "teamAccount",
+  "terminalContextMenu", "problemsRowJumpsToTheColumn", "teamState",
 ]);
 const requiredEvidence = {
   treeSitterColoursByMeaning: ["painted", "foundBoth", "toldApart"],
   terminalOffersSharedMemory: ["shown", "namesTheAgent", "carriesTheCommand", "offersCopy"],
-  teamConnectsGitHub: ["readyHere", "commandRuns", "cardOnScreen", "stepsTicked", "shareOffered"],
+  teamPageOpens: ["commandRuns", "pageOnScreen", "namesTheRepository", "offersAWayIn"],
   settingsMcpCardStatesNode: ["statesRequirement", "showsCommandOrReason", "noDeadCopy", "noteFitsTheCard"],
   peekShowsTheDefinition: ["opened", "saysHowItWasFound", "matchedByName", "showsSource", "namesTheFile"],
   welcomeScreenIsUsable: ["primaryClickable", "showsVersion", "marked"],

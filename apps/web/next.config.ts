@@ -61,6 +61,8 @@ const config: NextConfig = {
       { source: "/advertise", destination: "/advertisers", permanent: true },
       { source: "/rss.xml", destination: "/feed.xml", permanent: true },
       { source: "/rss", destination: "/feed.xml", permanent: true },
+      // Solo and Team became Team on GitHub (2 December 2026); old links land on the new guide.
+      { source: "/docs/workbench-solo-team", destination: "/docs/workbench-team", permanent: true },
     ];
   },
 

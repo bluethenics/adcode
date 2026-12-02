@@ -21,7 +21,7 @@ describe("chat parity audit", () => {
 
   it("gives the features the chat was asked to reach a route", () => {
     const rows = new Map(parityRows().map((row) => [row.id, row]));
-    for (const id of ["workbench.agentFlow", "workbench.mods", "ai.taskAgents", "workbench.toolsPage", "workbench.projectWindows", "workbench.soloTeam", "workbench.agentsBoard", "workbench.preview", "workbench.terminal", "adcode.git.stageCommitUi", "ai.usage", "account.earnings", "ads.convertEarnings"]) {
+    for (const id of ["workbench.agentFlow", "workbench.mods", "ai.taskAgents", "workbench.toolsPage", "workbench.projectWindows", "workbench.team", "workbench.agentsBoard", "workbench.preview", "workbench.terminal", "adcode.git.stageCommitUi", "ai.usage", "account.earnings", "ads.convertEarnings"]) {
       expect(rows.get(id)?.access, id).not.toBe("explained only");
     }
     expect(rows.get("adcode.ai.fullAccess")?.access).toBe("refused");

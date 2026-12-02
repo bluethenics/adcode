@@ -134,8 +134,6 @@ import { recordAgentEdit } from "./activity.ts";
 import { recordMilestone, recordRetention } from "./milestones.ts";
 import { SLOW_FIRST_ANSWER_MS, cliFailureOf } from "@adcode/retention";
 import { collabRemoteTool, registerCollabToolHandler, collabFileChanged, collabIsJoined, onCollabModeChange } from "./collabIpc.ts";
-import { finishTeamTurn, postTeamMessage, registerProjectAiReply, renewTeamTurn, teamSnapshot } from "./sharedProjects.ts";
-import { aiRequest, mergeTeamMessages, teamChatId } from "../shared/teamChat.ts";
 import { createKeychainStore } from "./keychain.ts";
 import { createAiToolRunner } from "./aiTools.ts";
 import { createCodeSandbox } from "./codeSandbox.ts";
@@ -181,6 +179,8 @@ import { compactThreshold, contextWindowFor, keptUserTurns, parseCompactFocus } 
 import { checksFromTraces, holdReason, riskFlags } from "../shared/runEvidence.ts";
 import { createLiveBatcher, liveEventFrom, type LiveEventView, type LiveSourceView } from "../shared/liveAgents.ts";
 import { createTeamRoleRunner } from "./teamRoleRunner.ts";
+import { teamService as githubTeam } from "./team/teamIpc.ts";
+import { TEAM_TOOL, withTeam } from "./team/teamTool.ts";
 import { normalizeForCompare } from "./pathSafety.ts";
 import { recoverableDrafts } from "./history.ts";
 import { workspaceHasUnsavedDraft, summarizeUnsavedDrafts } from "./aiWorkspaceDrafts.ts";
@@ -773,6 +773,8 @@ interface ChatThread {
   agentProvider: string | null;
   agentModel: string | null;
   agentEndpoint: string | null;
+  /** The agent was built with the team tool (its project's team had this person in it). */
+  agentTeam: boolean;
   rebuild: boolean;
   /** What the person was looking at when they last sent here; folded into every round-trip. */
   editorContext: AiEditorContextView | null;
@@ -842,6 +844,7 @@ function threadFor(chat: ChatSession): ChatThread {
     agentProvider: null,
     agentModel: null,
     agentEndpoint: null,
+    agentTeam: false,
     rebuild: false,
     editorContext: null,
     includedRequestId: undefined,
@@ -1490,17 +1493,6 @@ registerCollabToolHandler(async (call, signal) => {
   }
 });
 
-registerProjectAiReply(async (messages, prompt) => {
-  // Only the explicitly shared transcript enters this new thread. Private chats stay local.
-  const chat: ChatSession = { ...startSession(), id: `shared-${crypto.randomUUID()}`, title: "Shared project conversation", renamed: true,
-    messages: messages.filter(message => message.kind !== "error").map(message => ({ role: message.kind === "assistant" ? "assistant" as const : "user" as const, text: message.kind === "member" ? `${message.authorName}: ${message.text}` : message.text, at: message.at })) };
-  const thread = threadFor(chat);
-  if (!await aiSend(prompt, [], null, chat.id)) throw new Error("The assistant could not finish. Check the AI status in ADCode, then try again.");
-  const answer = thread.session.messages.at(-1);
-  if (answer?.role !== "assistant" || !answer.text.trim()) throw new Error("The assistant returned no reply. Please try again.");
-  return answer.text;
-});
-
 export async function aiStatus(): Promise<AiStatus> {
   void refreshIncludedAi();
   adoptCatalogue();
@@ -2039,6 +2031,11 @@ function withModTool(base: ToolRunner): ToolRunner {
   };
 }
 
+/** Team on GitHub runs where git does: the desktop app, not the web version. */
+function teamAvailable(): boolean {
+  return process.env["ADCODE_PLATFORM"] !== "web";
+}
+
 /**
  * The chat's agent: the one it has, or a new one when there is none or the model changed.
  *
@@ -2048,7 +2045,10 @@ function withModTool(base: ToolRunner): ToolRunner {
  * Returns what to tell the user when no agent can be built.
  */
 async function ensureChatAgent(thread: ChatThread, providerId: string, model: string): Promise<Agent | string> {
-  if (!thread.rebuild && thread.agent !== null && thread.agentProvider === providerId && thread.agentModel === model && thread.agentEndpoint === baseUrlOf(providerId)) {
+  // Team on GitHub (team/): a chat in a project whose team this person is in gets the team tool,
+  // and its runner tells the team which files it writes. Joining or leaving rebuilds the agent.
+  const onTeam = teamAvailable() && thread.session.side !== true && githubTeam().joined(thread.root);
+  if (!thread.rebuild && thread.agent !== null && thread.agentProvider === providerId && thread.agentModel === model && thread.agentEndpoint === baseUrlOf(providerId) && thread.agentTeam === onTeam) {
     return thread.agent;
   }
   const provider = await buildProvider(providerId, undefined, "chat", undefined, (requestId) => {
@@ -2077,7 +2077,8 @@ async function ensureChatAgent(thread: ChatThread, providerId: string, model: st
   const lean = providerId === "ollama";
   // Sub-agents share this runner, so their edits land in the same undoable turn. A lean
   // (local) model is not offered them: it should not be juggling helpers.
-  const baseRunner = withBuiltinSkills(withAssistantExtensions(toolRunner(() => thread.checkpoint, () => thread.session.id)), designTasteOn);
+  const ownRunner = withBuiltinSkills(withAssistantExtensions(toolRunner(() => thread.checkpoint, () => thread.session.id)), designTasteOn);
+  const baseRunner = teamAvailable() ? withTeam(ownRunner, { hooks: githubTeam(), root: () => thread.root, sessionId: () => thread.session.id }) : ownRunner;
   // The project's tool rules and hooks check every call exactly once: the chat's own calls
   // (delegate_task included) at its runner, each helper's at the helpers' runner.
   const rules = { root: () => thread.root, sessionId: () => thread.session.id };
@@ -2096,6 +2097,7 @@ async function ensureChatAgent(thread: ChatThread, providerId: string, model: st
       ...chatTools(),
       ...(isFork ? CHAT_FORK_PARTICIPANT_TOOLS : CHAT_FORK_TOOLS),
       ...(lean || isFork ? [] : [DELEGATE_TASK, CREATE_AGENT, MANAGE_AGENT_FLOW, modToolDefinition(builtInSlashCommands())]),
+      ...(onTeam ? [TEAM_TOOL] : []),
     ];
   const context = async (): Promise<string> => {
       const root = thread.root;
@@ -2132,6 +2134,8 @@ async function ensureChatAgent(thread: ChatThread, providerId: string, model: st
     ...editorContextLines(thread.editorContext),
     // In a live room, every member's assistant works from the same picture of it.
     ...(liveRoomContext() === "" ? [] : [liveRoomContext()]),
+    // In a team project, who else is working, on which files, and their notes (team/teamService.ts).
+    teamAvailable() ? githubTeam().brief(thread.root) : null,
     ...(thread.root === null ? [] : [describePreviewForAi(thread.root)]),
     describeBackgroundCommands(),
     // Session-start hook output: said once with the first message, like Claude Code's own.
@@ -2235,6 +2239,7 @@ async function ensureChatAgent(thread: ChatThread, providerId: string, model: st
   thread.agentProvider = providerId;
   thread.agentModel = model;
   thread.agentEndpoint = baseUrlOf(providerId);
+  thread.agentTeam = onTeam;
   return built;
 }
 
@@ -2324,115 +2329,10 @@ export async function aiSend(
 ): Promise<boolean> {
   const targetId = sessionId ?? shown()?.id;
   const target = targetId === undefined ? null : threads.get(targetId)?.session ?? (shown()?.id === targetId ? shown() : null) ?? (sessionId === undefined ? null : (await aiSessions()).find((one) => one.id === sessionId) ?? null);
-  if (target?.team !== undefined) return sendTeamMessage(target, text, attachments, editor);
   // Everything this message causes - model calls, tools, helper agents, confirmations -
   // runs inside one agent turn. That scope is the only place full access can answer a
   // dialog on the person's behalf; the tool bridge and app startup stay outside it.
   return runAgentTurn(() => sendMessage(text, attachments, editor, sessionId));
-}
-
-/* ── Team chats ─────────────────────────────────────────────────────────────
- * A team chat is an ordinary chat linked to a shared project's session (shared/teamChat.ts).
- * It opens in the real chat; a message posts to the team; and when the AI is asked, the turn
- * runs here, in the chat the person is looking at, with every tool - then its answer goes back
- * to the team. Teammates see the answer; the person who asked also sees it being built.
- */
-
-/** Merge the service's messages into a team chat, keeping its thread (if any) in step. */
-async function syncTeamSession(chat: ChatSession): Promise<{ readonly session: ChatSession; readonly added: number }> {
-  const team = chat.team;
-  if (team === undefined) return { session: chat, added: 0 };
-  const snapshot = await teamSnapshot(team.projectId, team.sessionId);
-  const nameOf = (uid: string): string => snapshot.members.find((member) => member.uid === uid)?.name ?? "A teammate";
-  const merged = mergeTeamMessages(chat.messages, snapshot.messages, snapshot.selfId, nameOf);
-  const title = snapshot.sessions.find((one) => one.id === team.sessionId)?.title ?? chat.title;
-  if (merged.added === 0 && merged.messages.every((message, index) => message === chat.messages[index]) && title === chat.title) return { session: chat, added: 0 };
-  const next: ChatSession = { ...chat, title, renamed: true, messages: merged.messages, updatedAt: merged.added > 0 ? Date.now() : chat.updatedAt, team: { ...team, projectName: snapshot.name } };
-  const thread = threads.get(chat.id);
-  if (thread !== undefined) {
-    adoptSession(thread, next);
-    // A teammate's words are not in the agent's own history yet: rebuild it from the chat.
-    if (merged.fromOthers > 0) thread.rebuild = true;
-  } else followShown(next);
-  await writeSession(threads.get(next.id)?.root ?? currentWorkspace()?.root ?? null, next);
-  return { session: next, added: merged.added };
-}
-
-/** Open (or make) the team chat for a shared session; returns its local chat id. */
-export async function aiTeamOpen(projectRaw: unknown, sessionRaw: unknown): Promise<{ readonly id: string }> {
-  if (typeof projectRaw !== "string" || !/^[a-f0-9]{64}$/.test(projectRaw) || typeof sessionRaw !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(sessionRaw)) throw new Error("Choose a team chat.");
-  const id = teamChatId(sessionRaw);
-  const existing = threads.get(id)?.session ?? (await aiSessions()).find((one) => one.id === id) ?? null;
-  const base: ChatSession = existing ?? { ...startSession(), id, title: "Team chat", renamed: true, team: { projectId: projectRaw, sessionId: sessionRaw, projectName: "Team", aiReplies: true } };
-  const linked: ChatSession = base.team === undefined ? { ...base, team: { projectId: projectRaw, sessionId: sessionRaw, projectName: "Team", aiReplies: true } } : base;
-  if (runs.isRunning(id)) return { id };
-  const { session: synced } = await syncTeamSession(linked);
-  if (existing === null && synced === linked) await writeSession(currentWorkspace()?.root ?? null, linked);
-  return { id };
-}
-
-/** Pull new team messages into a team chat; says whether any arrived. Never while it works. */
-export async function aiTeamSync(idRaw: unknown): Promise<{ readonly added: number }> {
-  if (typeof idRaw !== "string" || !idRaw.startsWith("team-") || runs.isRunning(idRaw)) return { added: 0 };
-  const chat = threads.get(idRaw)?.session ?? (await aiSessions()).find((one) => one.id === idRaw) ?? null;
-  if (chat?.team === undefined) return { added: 0 };
-  const { added, session: synced } = await syncTeamSession(chat);
-  if (added > 0 && shownAnywhere(synced.id)) broadcast(CHANNELS.aiSessionChanged, lightSession(synced));
-  return { added };
-}
-
-/** Whether messages sent in this team chat also ask the AI. */
-export async function aiTeamSetAi(idRaw: unknown, on: unknown): Promise<boolean> {
-  if (typeof idRaw !== "string" || typeof on !== "boolean") return false;
-  const chat = threads.get(idRaw)?.session ?? (await aiSessions()).find((one) => one.id === idRaw) ?? null;
-  if (chat?.team === undefined) return false;
-  const next: ChatSession = { ...chat, team: { ...chat.team, aiReplies: on } };
-  const thread = threads.get(chat.id);
-  if (thread !== undefined) adoptSession(thread, next); else followShown(next);
-  await writeSession(thread?.root ?? currentWorkspace()?.root ?? null, next);
-  return true;
-}
-
-export async function aiTeamState(idRaw: unknown): Promise<{ readonly aiReplies: boolean; readonly projectId: string; readonly sessionId: string } | null> {
-  if (typeof idRaw !== "string") return null;
-  const chat = threads.get(idRaw)?.session ?? (await aiSessions()).find((one) => one.id === idRaw) ?? null;
-  return chat?.team === undefined ? null : { aiReplies: chat.team.aiReplies, projectId: chat.team.projectId, sessionId: chat.team.sessionId };
-}
-
-async function sendTeamMessage(chat: ChatSession, raw: string, attachments: readonly AiAttachmentView[], editor: AiEditorContextView | null): Promise<boolean> {
-  const team = chat.team!;
-  const { ask, text } = aiRequest(raw, team.aiReplies);
-  let posted: Awaited<ReturnType<typeof postTeamMessage>>;
-  try {
-    posted = await postTeamMessage(team.projectId, team.sessionId, text, ask, crypto.randomUUID());
-  } catch (error) {
-    broadcast(CHANNELS.aiEvent, { kind: "error", detail: error instanceof Error ? error.message : "The message could not reach the team.", sessionId: chat.id });
-    return false;
-  }
-  if (!ask || posted.lease === null) {
-    // A message for the people only: it joins the chat, and the composer is free again.
-    await syncTeamSession(threads.get(chat.id)?.session ?? chat).then(({ session: synced }) => { if (shownAnywhere(synced.id)) broadcast(CHANNELS.aiSessionChanged, lightSession(synced)); }).catch(() => undefined);
-    broadcast(CHANNELS.aiEvent, { kind: "turn-end", reason: "end-turn", sessionId: chat.id });
-    if (ask) broadcast(CHANNELS.aiEvent, { kind: "status", text: "Someone else's request to the AI is still being answered - yours is in the chat, ask again when it finishes.", sessionId: chat.id });
-    return true;
-  }
-  const lease = posted.lease;
-  const renewal = setInterval(() => { void renewTeamTurn(team.projectId, team.sessionId, lease).catch(() => undefined); }, 30_000);
-  let ok = false;
-  try {
-    ok = await runAgentTurn(() => sendMessage(text, attachments, editor, chat.id));
-  } finally {
-    clearInterval(renewal);
-  }
-  const after = threads.get(chat.id)?.session ?? chat;
-  const answer = [...after.messages].reverse().find((message) => message.role === "assistant" && message.seq === undefined)?.text ?? "";
-  try {
-    await finishTeamTurn(team.projectId, team.sessionId, lease, answer, !ok || answer.trim() === "");
-    await syncTeamSession(threads.get(chat.id)?.session ?? after);
-  } catch (error) {
-    recordDebug("warn", "ai", `Team answer not delivered: ${error instanceof Error ? error.message : String(error)}`);
-  }
-  return ok;
 }
 
 /**
@@ -2559,6 +2459,11 @@ async function sendMessage(
   // 2026-11-29 this sat after the first turn had finished, so Gravity was asked only once the
   // answer was done - and again after every stop-hook round.
   startSponsorAsks(chat, text, thread.root);
+  // Team on GitHub: teammates see this chat working, and it starts from their latest pushed work.
+  if (teamAvailable() && chat.side !== true) {
+    const said = await githubTeam().turnStarted(thread.root, chat.id, text).catch(() => null);
+    if (said !== null) chatEvents.push({ kind: "status", text: said, sessionId: chat.id } as unknown as AgentEvent);
+  }
   try {
     for (;;) {
       outcome = await runTurn(thread, prompt, files, editor);
@@ -2609,6 +2514,10 @@ async function sendMessage(
     chatEvents.flush();
     runs.end(chat.id);
     announceRuns();
+    // What it did goes to the team's feed, and with Keep in step its work goes to GitHub.
+    if (teamAvailable() && chat.side !== true) {
+      void githubTeam().turnEnded(thread.root, chat.id, ended, outcome.kind === "done" ? outcome.answer ?? "" : "").catch(() => undefined);
+    }
     if (finishedNoticeOn(currentSettings())) announceFinishedUnseen(thread.session.title, ended);
     // Last of all: the computer may go to sleep once nothing is left working.
     powerTurnEnded(ended, runs.list().length);

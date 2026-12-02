@@ -29,7 +29,7 @@ import { projectsStore, recentFolders } from "./recents.ts";
 import { recentKey } from "./recentsStore.ts";
 import { readProjectDetails } from "./projects.ts";
 import { basename } from "node:path";
-import { createSharedProject, currentRepository, projectRequest, registerSharedProjectsIpc, teamGitHub } from "./sharedProjects.ts";
+import { createSharedProject, currentRepository, projectRequest, teamGitHub } from "./sharedProjects.ts";
 import type { SharedProjectSnapshot } from "../shared/api.ts";
 
 type RemoteCall = { id: string; name: string; input: Record<string, unknown> };
@@ -117,7 +117,6 @@ function requirePosition(value: unknown, field: string): { line: number; column:
 
 export function registerCollabIpc(deps: { readonly workspaceRoot: () => string | null }): void {
   workspaceRootOf = deps.workspaceRoot;
-  registerSharedProjectsIpc();
 
   async function knownProjects() {
     const root = deps.workspaceRoot();

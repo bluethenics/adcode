@@ -12,9 +12,16 @@ export interface GitExecResult {
   readonly code: number;
 }
 
+/** How one git command runs: where, and - for plumbing such as `hash-object --stdin` - what it reads. */
+export interface GitExecOptions {
+  readonly cwd: string;
+  /** Written to git's standard input, which is then closed. */
+  readonly input?: string;
+}
+
 /** The seam that keeps this package testable and free of Electron. */
 export interface GitExec {
-  run(args: readonly string[], options: { cwd: string }): Promise<GitExecResult>;
+  run(args: readonly string[], options: GitExecOptions): Promise<GitExecResult>;
 }
 
 export type FileChange = "none" | "added" | "modified" | "deleted" | "renamed" | "untracked";

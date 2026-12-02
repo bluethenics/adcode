@@ -39,6 +39,7 @@ export const DEDICATED_ROUTES: Readonly<Record<string, string>> = {
   "account.earnings": "`adcode_action` app: earnings reads ad earnings and AI credits; `view.earnings` opens the card.",
   "ads.convertEarnings": "`adcode_action` app: convert_earnings with an amount, confirmed with both balances before and after.",
   "community.roomContext": "`adcode_room`: read, say, note, shared plan.",
+  "workbench.team": "`adcode_team`: status (who is working on what, notes, finished work) and note; Start, Join and Sync stay one press on the Team page (`team.open`, `team.sync`).",
   "workbench.collab": "`adcode_room` inside a room; joining or sharing is started by the person (`collab.liveRoom`, `community.shareProject`).",
 };
 

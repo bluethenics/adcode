@@ -78,10 +78,11 @@ function formatCount(value: number): string {
 }
 
 /** The pages Vibe's centre switches between. Everything else opens as a floating panel. */
-export type VibePage = "chat" | "agents" | "plugins" | "artifacts";
+export type VibePage = "chat" | "team" | "agents" | "plugins" | "artifacts";
 
 export const VIBE_PAGES: readonly { readonly id: VibePage; readonly label: string }[] = [
   { id: "chat", label: "Chat" },
+  { id: "team", label: "Team" },
   { id: "agents", label: "Agents" },
   { id: "plugins", label: "Plugins" },
   { id: "artifacts", label: "Artifacts" },

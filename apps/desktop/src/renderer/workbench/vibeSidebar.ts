@@ -45,6 +45,8 @@ const PATH = {
   chat: "M2.5 3.5h11v7.5h-6l-3 2.5V11h-2z",
   agents: "M5.5 7.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM11 7.5a1.6 1.6 0 1 0 0-3.2 1.6 1.6 0 0 0 0 3.2zM2 13c0-2 1.6-3.5 3.5-3.5S9 11 9 13M9.8 10.1c.4-.3.8-.4 1.2-.4 1.4 0 2.5 1.1 2.5 2.6",
   tools: "M10.6 2.6a3 3 0 0 0-3.1 3.9l-4.9 4.9 2 2 4.9-4.9a3 3 0 0 0 3.9-3.1l-1.9 1.9-1.8-.2-.2-1.8z",
+  // Two people, side by side: the Team page.
+  team: "M5.5 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM10.5 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM1.8 13c.3-2 1.8-3.5 3.7-3.5s3.4 1.5 3.7 3.5M8.3 10.2c.6-.5 1.4-.7 2.2-.7 1.9 0 3.4 1.5 3.7 3.5",
   // Four blocks, one lifted out: plugins people build and share.
   plugins: "M2.5 8.5h5v5h-5zM8.5 8.5h5v5h-5zM2.5 2.5h5v5h-5zM9.5 1.8l3.7 3.7-3.7 3.7-3.7-3.7z",
   // Three agents, one handing work to two: the Flow page.
@@ -232,6 +234,7 @@ export function createVibeSidebar(deps: VibeSidebarDeps): VibeSidebar {
    * floating panels over whichever page is showing. */
   const PAGE_DETAIL: Readonly<Record<VibePage, { icon: string; title: string }>> = {
     chat: { icon: PATH.chat, title: "The conversation with the assistant" },
+    team: { icon: PATH.team, title: "Team: the people working on this project on GitHub, and what each one's AI is doing" },
     agents: { icon: PATH.agents, title: "Agents: runs working in parallel, the flow that connects them, and their tools" },
     plugins: { icon: PATH.plugins, title: "Plugins: add AI actions, chat commands, add-ons and themes, or build your own" },
     artifacts: { icon: PATH.artifacts, title: "Artifacts: share a project, remix others, send and review improvements" },
@@ -466,7 +469,7 @@ export function createVibeSidebar(deps: VibeSidebarDeps): VibeSidebar {
     const rail = createWebRail({
       home: () => { deps.showPage("chat"); closeDrawer(); },
       // Plugins and Artifacts install into this computer's ADCode folders: desktop pages, not the web's.
-      places: VIBE_PAGES.filter((page) => !web || (page.id !== "plugins" && page.id !== "artifacts")).map((page) => ({ id: page.id, label: page.label, icon: WEB_ICON[page.id], run: () => { deps.showPage(page.id); closeDrawer(); } })),
+      places: VIBE_PAGES.filter((page) => !web || (page.id !== "plugins" && page.id !== "artifacts" && page.id !== "team")).map((page) => ({ id: page.id, label: page.label, icon: WEB_ICON[page.id], run: () => { deps.showPage(page.id); closeDrawer(); } })),
       panels: [
         accountPanel,
         ...(document.getElementById("open-projects") === null || document.getElementById("open-projects")!.hidden ? [] : [{ id: "projects", control: document.getElementById("open-projects")! }]),

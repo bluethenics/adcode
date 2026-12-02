@@ -65,8 +65,8 @@ describe("Vibe project card", () => {
 
 describe("Vibe pages", () => {
   it("lists Chat, Agents, Plugins and Artifacts in navigation order (Flow and Tools are tabs of Agents)", () => {
-    expect(VIBE_PAGES.map((page) => page.id)).toEqual(["chat", "agents", "plugins", "artifacts"]);
-    expect(VIBE_PAGES.map((page) => page.label)).toEqual(["Chat", "Agents", "Plugins", "Artifacts"]);
+    expect(VIBE_PAGES.map((page) => page.id)).toEqual(["chat", "team", "agents", "plugins", "artifacts"]);
+    expect(VIBE_PAGES.map((page) => page.label)).toEqual(["Chat", "Team", "Agents", "Plugins", "Artifacts"]);
   });
 
   it("accepts only known pages when a stored or routed value comes back", () => {

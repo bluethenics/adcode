@@ -133,10 +133,7 @@ export type { SharedProjectLibrary, SharedProjectSnapshot, ProjectChatMessage };
  * Whether the open project can become a Team project, and the next step when it cannot.
  * Team keys a shared project by its github.com repository; `message` is the sentence to show.
  */
-export type TeamGitHubReadiness =
-  | { readonly state: "no-folder" | "no-git" | "not-repo" | "untrusted" | "no-remote"; readonly folder: string; readonly message: string }
-  | { readonly state: "other-remote"; readonly folder: string; readonly remotes: readonly string[]; readonly message: string }
-  | { readonly state: "ready"; readonly folder: string; readonly repository: string; readonly remote: string; readonly message: string };
+export type { TeamGitHubReadiness } from "./team.ts";
 import type { MilestoneName } from "./milestones.ts";
 import type { AssistantControlAction, AssistantControlsView } from "./assistantControls.ts";
 import type { McpNodeCheck } from "./mcpNode.ts";
@@ -144,6 +141,7 @@ import type { LiveAgentEventView } from "./liveAgents.ts";
 import type { UsageRange } from "./aiUsage.ts";
 import type { AnalysedUsageView } from "./usageInsights.ts";
 import type { TagflowAllowanceView } from "./tagflow.ts";
+import type { TeamApi, TeamGitHubReadiness } from "./team.ts";
 
 export type { ActivityDelta };
 
@@ -814,10 +812,15 @@ export const CHANNELS = {
   aiCancelCompletion: "ai:cancel-completion",
   aiInlineEdit: "ai:inline-edit",
   aiCancelInlineEdit: "ai:cancel-inline-edit",
-  teamChatOpen: "team-chat:open",
-  teamChatSync: "team-chat:sync",
-  teamChatSetAi: "team-chat:set-ai",
-  teamChatState: "team-chat:state",
+  teamState: "team:state",
+  teamRefresh: "team:refresh",
+  teamEnter: "team:enter",
+  teamLeave: "team:leave",
+  teamNote: "team:note",
+  teamSync: "team:sync",
+  teamConnectGitHub: "team:connect-github",
+  teamClone: "team:clone",
+  teamChanged: "team:changed",
   aiCancel: "ai:cancel",
   aiReset: "ai:reset",
   /** The conversations working right now. */
@@ -1054,16 +1057,6 @@ export const CHANNELS = {
   communityInstallFromFolder: "community:install-from-folder",
   communityPreviewFromMarketplace: "community:preview-from-marketplace",
   communityPluginsChanged: "community:plugins-changed",
-  sharedProjectLibrary: "shared-project:library",
-  sharedProjectCreate: "shared-project:create",
-  sharedProjectGitHub: "shared-project:github",
-  sharedProjectConnectGitHub: "shared-project:connect-github",
-  sharedProjectJoin: "shared-project:join",
-  sharedProjectSnapshot: "shared-project:snapshot",
-  sharedProjectSession: "shared-project:session",
-  sharedProjectMessage: "shared-project:message",
-  sharedProjectManage: "shared-project:manage",
-  sharedProjectChanged: "shared-project:changed",
   collabSetRole: "collab:set-role",
   collabSetTerminalWrite: "collab:set-terminal-write",
   collabOpenDoc: "collab:open-doc",
@@ -1667,7 +1660,7 @@ export interface ChatSessionView {
   readonly forkedAt?: number;
   /** The part the parent gave this fork. */
   readonly forkTask?: string;
-  /** Set for a team chat: the shared session it mirrors. */
+  /** Set on a chat that mirrored a server-held team chat before Team moved to GitHub; an ordinary chat now. */
   readonly team?: { readonly projectId: string; readonly sessionId: string; readonly projectName: string; readonly aiReplies: boolean };
   /** The model this chat uses; each chat keeps its own. Absent until its first turn. */
   readonly model?: { readonly provider: string; readonly model: string };
@@ -3058,18 +3051,6 @@ export interface AdcodeApi {
    * job here is to draw a roster, bind Monaco to a document, and paint other people's cursors.
    */
   readonly collab: {
-    sharedLibrary(): Promise<SharedProjectLibrary>;
-    sharedCreate(): Promise<SharedProjectSnapshot>;
-    /** Whether the open project has a github.com repository Team can share, and if not, why. */
-    sharedGitHub(): Promise<TeamGitHubReadiness>;
-    /** Add a pasted github.com address as the open project's remote; throws with the next step. */
-    sharedConnectGitHub(address: string): Promise<TeamGitHubReadiness>;
-    sharedJoin(invite: string): Promise<SharedProjectSnapshot>;
-    sharedSnapshot(id: string, session?: string | null, before?: number): Promise<SharedProjectSnapshot>;
-    sharedSession(id: string, title: string): Promise<SharedProjectSnapshot>;
-    sharedMessage(id: string, session: string, text: string, ask: boolean, nonce: string): Promise<SharedProjectSnapshot>;
-    sharedManage(id: string, action: "archive" | "invite" | "remove", target?: string): Promise<unknown>;
-    onSharedChanged(listener: (id: string) => void): () => void;
     projects(): Promise<readonly RecentFolderView[]>;
     projectDetails(root: string): Promise<ProjectDetailsView>;
     /**
@@ -3129,14 +3110,8 @@ export interface AdcodeApi {
    */
   readonly usageStats: { record(name: string): void };
   /**
-   * Team chats: a shared project's session opened as an ordinary chat. `open` makes or refreshes
-   * the local chat and returns its id (then open it like any chat); `sync` pulls teammates' new
-   * messages in; `setAi` says whether sending also asks the AI.
+   * Team on GitHub (shared/team.ts): the people working on the open project's repository,
+   * what each is doing, and sharing code with them.
    */
-  readonly team: {
-    open(projectId: string, sessionId: string): Promise<{ readonly id: string }>;
-    sync(chatId: string): Promise<{ readonly added: number }>;
-    setAi(chatId: string, on: boolean): Promise<boolean>;
-    state(chatId: string): Promise<{ readonly aiReplies: boolean; readonly projectId: string; readonly sessionId: string } | null>;
-  };
+  readonly team: TeamApi;
 }

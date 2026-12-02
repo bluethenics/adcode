@@ -778,6 +778,14 @@ export const SETTINGS_SCHEMA: readonly Setting[] = [
     true,
   ),
   bool(
+    "adcode.team.keepInStep",
+    "ai",
+    "Keep my copy in step with my team",
+    "In a project whose team you joined (Team page), the assistant starts each turn from what your teammates pushed to GitHub - when you have no unshared changes - and when it finishes, commits the changes in your copy and pushes them, so everyone builds on everyone's latest. Nothing is forced: if your work and a teammate's touch the same lines, nothing is pushed and Team offers to have the AI combine them. Files that look like secrets (.env, keys) are never committed. Off, use Sync on the Team page.",
+    true,
+    true,
+  ),
+  bool(
     "adcode.collab.chatNotify",
     "ai",
     "Notify me about live session messages",

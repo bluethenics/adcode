@@ -24,6 +24,7 @@ import { BrowserWindow, app, ipcMain, shell } from "electron";
 import { registerAddonProtocol, registerAppProtocol, registerSchemePrivileges, RENDERER_ORIGIN } from "./protocol.ts";
 import { installedAddon } from "./community.ts";
 import { registerIpc } from "./ipc.ts";
+import { disposeTeam } from "./team/teamIpc.ts";
 import { closeAssistantControls } from "./assistantControls.ts";
 import { configureToolBridge, stopToolBridge } from "./toolBridge.ts";
 import { registerSupportIpc } from "./supportIpc.ts";
@@ -511,4 +512,6 @@ app.on("before-quit", () => {
   void stopAllPreviews();
   // Dev servers and watchers the assistant started in the background, and its browser.
   aiStopToolProcesses();
+  // Team doorbells and a status save that was still waiting.
+  disposeTeam();
 });

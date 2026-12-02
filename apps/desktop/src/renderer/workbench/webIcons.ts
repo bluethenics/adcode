@@ -23,6 +23,7 @@ export const WEB_ICON = {
   chevronRight: ChevronRight,
   chat: MessageSquare,
   agents: Bot,
+  team: Users,
   tools: Wrench,
   plugins: Blocks,
   artifacts: GitFork,
