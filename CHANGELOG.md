@@ -3,6 +3,24 @@
 All notable changes to ADCode. Dates are the date the version was prepared; a version is
 only public once its installers are attached to a GitHub release.
 
+## 2.8.0 — 2026-12-02
+
+- **Run agents in parallel.** Run in parallel starts several chats on one project at once; **Running now** (top right of the chat) shows each one live, and file claims stop two agents editing the same file. Chats can open as tabs.
+- **Team on GitHub, rebuilt.** A project's GitHub repo is the team: everyone with push access is a member. Each person's agent sees what the others are doing, pauses before a file a teammate's agent is changing, and **Keep in step** pulls and pushes around every turn. Works in the web version too.
+- **Several Claude Code and Codex accounts.** Add more than one sign-in for each and switch without signing out. **Connect a model** now has side tabs (Free models, Coding CLIs, Accounts, API keys) and one search over all of them.
+- **Edits read like Claude Code.** Every edit shows +N −M and its changed lines, and a finished turn keeps its edits in view after it folds. The chat list is laid out like Claude Code's, with chats grouped by project folder.
+- **Code mode.** The agent can run one short script that calls many tools, instead of many separate tool calls, using fewer tokens.
+- **Plugins like Claude Code's.** Richer plugin manifests, a page per plugin, marketplaces, and your OK before a plugin's code runs.
+- **Settings you can search, reset and move**, including editor and AI options that used to be fixed.
+- **Appearance:** save and share looks, Reset to original, choose the interface font and the code font, a neutral near-black Dark (Midnight keeps true black), calmer tooltips and smoother switches.
+- **Delete your account** from the app, the website or the web version.
+- **Safer sending:** a warning for hidden characters in pasted text, Ctrl+Enter to send now, Ctrl+F to find in a chat.
+- **Agent flow cards** show each agent's live status, with give a task, pause and stop.
+- Agents can see attached images, stalled turns carry on by themselves, and each project has one preview.
+- Phone link: control the desktop and answer its questions from your phone.
+- The model list shows free models first, then daily-credit, then paid.
+- Changing project switches the current window; a new window opens only when you ask.
+
 ## 2.7.1 — 2026-11-27
 
 - Attach more than pictures and text: **PDF, Word, Excel, PowerPoint and OpenDocument files** are read into text on your computer, so every model (and OpenCode, Claude Code and Codex) can use them. **Right-click in the message box** for Cut, Copy, Paste (screenshots and copied files attach, like Ctrl+V), Paste as plain text and Attach files. Unusual code and config files (Dockerfile, .env, .vue) are read as text.
