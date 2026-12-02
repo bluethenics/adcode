@@ -136,10 +136,10 @@ button {
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg-app: #151515;
-    --bg-chrome: rgba(16, 15, 12, 0.78);
-    --bg-elevated: #1c1b19;
-    --bg-editor: #151515;
+    --bg-app: #1f2024;
+    --bg-chrome: rgba(24, 25, 28, 0.82);
+    --bg-elevated: #27282d;
+    --bg-editor: #1f2024;
     --bg-hover: rgba(255, 255, 255, 0.06);
     --bg-active: rgba(255, 255, 255, 0.12);
     --bg-selected: rgba(236, 233, 226, 0.14);
