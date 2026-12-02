@@ -160,7 +160,7 @@ import { firstBuildPrompt, looksLikeBuildRequest } from "../../shared/firstBuild
 import { BUY_TOKENS_URL } from "../../shared/tagflow.ts";
 import { createLimitPauseCard, parseLimitPause } from "./limitPause.ts";
 import { createLiveSessionDock } from "../collab/liveSessionDock.ts";
-import { Activity, AppWindow, Archive, ArrowDown, ArrowRight, CalendarClock, CircleAlert, Folder, Maximize2, MessagesSquare, Mic, Moon, Rows3, Smartphone, Target, Users, type IconNode } from "lucide";
+import { Activity, AppWindow, Archive, ArchiveRestore, ArrowDown, ArrowRight, CalendarClock, CircleAlert, Folder, Maximize2, MessagesSquare, Mic, Moon, Rows3, Smartphone, Target, Users, type IconNode } from "lucide";
 import {
   addToStash,
   browserStore,
@@ -3808,11 +3808,11 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   };
   toolsMenu.append(
     toolShortcut("Goal", Target, "Keep going until it is done: /goal", () => typeCommand("goal")),
-    toolShortcut("Side chat", MessagesSquare, "Ask about this chat without adding to it: /btw", () => typeCommand("btw")),
-    toolShortcut("Run in parallel", Rows3, "Start several agents at once, one chat each: /parallel", () => openRunParallel(input.value)),
-    toolShortcut("Running now", Activity, "Every agent working now - open, message or stop each: /running", () => runningNow.open()),
+    toolShortcut("Side chat", MessagesSquare, "Ask without adding to it: /btw", () => typeCommand("btw")),
+    toolShortcut("Run in parallel", Rows3, "Several agents at once: /parallel", () => openRunParallel(input.value)),
+    toolShortcut("Running now", Activity, "Every agent at work: /running", () => runningNow.open()),
     toolShortcut("Stash prompt", Archive, "Put this prompt aside for later", () => stashPrompt()),
-    toolShortcut("Stashed prompts", Archive, "Bring back a prompt you put aside", () => openStash(toolsLabel)),
+    toolShortcut("Stashed prompts", ArchiveRestore, "Bring back a prompt you put aside", () => openStash(toolsLabel)),
   );
 
   // A live session is shared with other people over this computer's connection: a desktop
