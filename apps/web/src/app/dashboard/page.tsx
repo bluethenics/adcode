@@ -18,6 +18,7 @@ const DASHBOARD_SIDEBAR: SideNavGroup[] = [
       { href: "/dashboard", label: "Overview", icon: "grid" },
       { href: "/dashboard#earnings", label: "Earnings", icon: "chart" },
       { href: "/dashboard#invites", label: "Invites", icon: "person" },
+      { href: "/dashboard#refer", label: "Bring an advertiser", icon: "tag" },
       { href: "/dashboard#payouts", label: "Payouts", icon: "send" },
       { href: "/dashboard#activity", label: "Activity", icon: "clock" },
       { href: "/dashboard#ledger", label: "Ledger", icon: "list" },

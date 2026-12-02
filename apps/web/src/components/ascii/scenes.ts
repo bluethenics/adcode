@@ -264,7 +264,14 @@ export function flowFrame(elapsed: number): Frame {
 
 /* ── The 404's spinning torus, the way terminal demos have drawn it since 2006 ────────── */
 
-export const DONUT = { width: 54, height: 22 } as const;
+export const DONUT = { width: 44, height: 16 } as const;
+/*
+ * Columns and rows per unit. A character cell is about twice as tall as it is wide, so the
+ * rows get half the columns' scale, or the torus draws as an egg. At these numbers no frame
+ * of a full turn touches the edge (pinned in test/asciiScenes.test.ts).
+ */
+const DONUT_SCALE_X = 18.4;
+const DONUT_SCALE_Y = 9.2;
 const LUMINANCE = ".,-~:;=!*#$@";
 
 export function donutFrame(elapsed: number): Frame {
@@ -281,8 +288,8 @@ export function donutFrame(elapsed: number): Frame {
       const circle = cosT + 2;
       const inverse = 1 / (sinP * circle * sinA + sinT * cosA + 5);
       const t = sinP * circle * cosA - sinT * sinA;
-      const x = Math.floor(W / 2 + (W * 0.36) * inverse * (cosP * circle * cosB - t * sinB));
-      const y = Math.floor(H / 2 + (H * 0.62) * inverse * (cosP * circle * sinB + t * cosB));
+      const x = Math.floor(W / 2 + DONUT_SCALE_X * inverse * (cosP * circle * cosB - t * sinB));
+      const y = Math.floor(H / 2 + DONUT_SCALE_Y * inverse * (cosP * circle * sinB + t * cosB));
       const n = Math.floor(8 * ((sinT * sinA - sinP * cosT * cosA) * cosB - sinP * cosT * sinA - sinT * cosA - cosP * cosT * sinB));
       const index = x + W * y;
       if (y >= 0 && y < H && x >= 0 && x < W && inverse > (depth[index] ?? 0)) {

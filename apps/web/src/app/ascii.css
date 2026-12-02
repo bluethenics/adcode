@@ -207,3 +207,7 @@
 .motion-switch:hover { color: var(--text); border-color: var(--border-strong, var(--hairline)); }
 .motion-switch:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .motion-switch span:first-child { font-family: var(--ascii-font); color: var(--money); }
+
+/* The 404's donut (app/not-found.tsx). */
+.notfound-donut { max-width: 520px; margin: 40px auto 0; padding: 18px; border: 1px solid var(--hairline); border-radius: 20px; color: var(--money); }
+.notfound-donut .ascii { --ascii-max: 12px; justify-content: center; }

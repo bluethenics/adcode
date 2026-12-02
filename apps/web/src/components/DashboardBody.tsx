@@ -25,6 +25,7 @@ import {
   type LedgerRowView,
   type PayoutsView,
 } from "@/lib/api";
+import { ReferAdvertiser } from "@/components/ReferAdvertiser";
 
 /*
  * How much of the ledger the screen reads by itself. The API pages it 200 rows at a time and a
@@ -191,6 +192,8 @@ export function DashboardBody() {
         <h2 className="workspace-section-title" id="invites-title">Invites</h2>
         <InvitePanel progress={{ activeMs: activity?.totals.activeMs ?? 0, lifetimeMicros: balance?.lifetimeMicros ?? "0" }} />
       </section>
+
+      <ReferAdvertiser audience="developer" />
 
       <section className="workspace-section" id="payouts" aria-labelledby="payouts-title">
         <h2 className="workspace-section-title" id="payouts-title">Payouts</h2>

@@ -8,6 +8,7 @@ import { pageMetadata } from "@/lib/seo";
 import { SITE, url } from "@/lib/site";
 import { Icon } from "@/components/Icon";
 import { ArrowRight } from "lucide";
+import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
 
 export const metadata: Metadata = pageMetadata({
   path: COMPARE_PREFIX,
@@ -120,6 +121,8 @@ export default function CompareIndex() {
                 </Link>
               </div>
             </section>
+
+            <AdvertiserCallout topic="compare" />
           </article>
         </div>
       </section>

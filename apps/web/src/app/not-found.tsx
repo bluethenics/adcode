@@ -1,6 +1,7 @@
 import Link from "@/components/IntentLink";
 import type { Metadata } from "next";
 import { Buck } from "@/components/buck/Buck";
+import { AsciiScene } from "@/components/ascii/AsciiScene";
 
 /**
  * The 404.
@@ -48,7 +49,16 @@ export default function NotFound() {
             <strong>Support</strong>
             <span>Tell us what went wrong.</span>
           </Link>
+          <Link href="/advertisers">
+            <strong>Advertise</strong>
+            <span>Put your product in front of developers, from $1.</span>
+          </Link>
         </nav>
+
+        {/* Something to look at while deciding: the page is lost, the donut is not. */}
+        <figure className="ascii-panel notfound-donut">
+          <AsciiScene scene="donut" label="A spinning ASCII donut, drawn in text characters." />
+        </figure>
       </div>
     </section>
   );

@@ -10,6 +10,7 @@ import {
 } from "@/lib/landings";
 import { breadcrumbs, faqPage, landingArticle } from "@/lib/schema";
 import { SITE, WEB_VERSION_URL } from "@/lib/site";
+import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
 
 /**
  * One renderer for every landing page.
@@ -126,6 +127,9 @@ export function LandingArticle({ page }: { page: Landing }) {
                 </aside>
               </section>
             )}
+
+            {/* Mid-page, where a reader who sells to developers still is: the band at the foot is easy to miss. */}
+            <AdvertiserCallout topic={comparison !== undefined ? "compare" : "guide"} />
 
             <section className="landing-faq">
               <h2>Common questions</h2>
