@@ -214,6 +214,7 @@ import { toAiTeamActivityView, toAiTeamTraceView, toAiTeamView } from "./aiTeamV
 import { createAiAutomationService, type AiAutomationService } from "./aiAutomationService.ts";
 import { toAiAutomationView } from "./aiAutomationViews.ts";
 import { askOllama, localModels, startOllama } from "./localModels.ts";
+import { activeCliAccountView, cliRunAccount } from "./cliAccounts.ts";
 import { cliModels, cliModelsNow, cliModelsQuick, detectCliAgents, detectCliAgentsQuick, forgetCliModels, spawnCli, spawnCliLive, stopLiveClis } from "./cliAgents.ts";
 import { claudeToolBridge } from "./toolBridge.ts";
 import { AUDIT_PAGE, CLI_AGENTS, CODE_MODE_SETTING, DEFERRED_TOOL_NAMES, codeModeOn, OPEN_PREVIEW, STALL_NUDGES, VIEW_PAGE, cliAgentFor, endedOnPromise, cliProviderId, createAcpProvider, createCliProvider, createCodexProvider, type CliLiveEntry, type CliPermissionAnswer, type CliPermissionAsk } from "@adcode/ai";
@@ -1345,13 +1346,21 @@ const traitsFor = (providerId: string) => (model: string) => traitsOf(catalogue,
 /**
  * The output allowance a chat request starts with, and the most it may grow to.
  *
- * Starting at 16K (or the model's own ceiling, when lower) leaves room for hidden reasoning
- * plus a real answer; a reply cut off part way doubles it, up to the model's ceiling. A model
- * the catalogue does not know grows to the agent's default instead.
+ * Starting at 32K (or the model's own ceiling, when lower) leaves room for hidden reasoning
+ * plus a long answer - a whole file, a whole game - without stopping to continue. A model with
+ * a small context window starts lower, a quarter of the window but never under 16K, because the
+ * allowance is reserved out of the window and a big one would compact the chat too early. A
+ * reply cut off part way doubles it, up to the model's ceiling (at most 128K). A model the
+ * catalogue does not know starts at 16K and grows to the agent's default (64K) instead.
  */
+export const OUTPUT_START_TOKENS = 32_768;
+export const OUTPUT_CEILING_TOKENS = 131_072;
 function outputBudget(providerId: string, model: string): { maxTokens: number; maxOutputTokens?: number } {
   const ceiling = traitsOf(catalogue, providerId, model)?.maxOutput ?? null;
-  return ceiling === null ? { maxTokens: 16_384 } : { maxTokens: Math.min(16_384, ceiling), maxOutputTokens: Math.min(ceiling, 65_536) };
+  if (ceiling === null) return { maxTokens: 16_384 };
+  const window = contextWindowFor(catalogue, providerId, model);
+  const start = Math.min(OUTPUT_START_TOKENS, ceiling, window > 0 ? Math.max(16_384, Math.floor(window / 4)) : OUTPUT_START_TOKENS);
+  return { maxTokens: start, maxOutputTokens: Math.min(ceiling, OUTPUT_CEILING_TOKENS) };
 }
 
 /**
@@ -1405,10 +1414,11 @@ export async function buildProvider(
     if (!cli.headless || !(await detectCliAgentsQuick(homedir())).some((view) => view.id === cli.id && view.installed)) return null;
     // Kept on disk, so a long CLI chat resumes the same CLI session after a restart.
     const sessions = cliSessionsFor(cli.id);
-    const listedModels = await cliModelsQuick(cli, homedir());
+    // Run as the account chosen in Connect a model (cliAccounts.ts); its models can differ.
+    const listedModels = await cliModelsQuick(cli, homedir(), cliRunAccount(cli.id));
     // ACP agents (OpenCode, Gemini CLI, Copilot, Cursor...) through one protocol client, Codex
     // through its app-server, Claude Code through its own stream-JSON.
-    return (cli.protocol === "acp" ? createAcpProvider : cli.protocol === "codex-app-server" ? createCodexProvider : createCliProvider)({ spec: cli, models: listedModels.map((model) => model.id), modelEfforts: Object.fromEntries(listedModels.filter((model) => model.efforts !== undefined).map((model) => [model.id, model.efforts!])), spawn: spawnCli, live: spawnCliLive, liveProcesses: cliLive, cwd: () => chat?.root() ?? currentWorkspace()?.root ?? homedir(), sessions, mcp: claudeToolBridge, bypassPermissions: () => fullAccessActive(), readOnly: () => chat !== undefined && threads.get(chat.id())?.session.side === true, askPermission: askCliPermission, savePictures: saveCliPictures, ...(chat === undefined ? {} : { conversation: chat.id }) });
+    return (cli.protocol === "acp" ? createAcpProvider : cli.protocol === "codex-app-server" ? createCodexProvider : createCliProvider)({ spec: cli, models: listedModels.map((model) => model.id), modelEfforts: Object.fromEntries(listedModels.filter((model) => model.efforts !== undefined).map((model) => [model.id, model.efforts!])), spawn: spawnCli, live: spawnCliLive, liveProcesses: cliLive, cwd: () => chat?.root() ?? currentWorkspace()?.root ?? homedir(), sessions, mcp: claudeToolBridge, bypassPermissions: () => fullAccessActive(), readOnly: () => chat !== undefined && threads.get(chat.id())?.session.side === true, askPermission: askCliPermission, savePictures: saveCliPictures, account: () => cliRunAccount(cli.id), ...(chat === undefined ? {} : { conversation: chat.id }) });
   }
   const key = offeredKey ?? (KEYLESS.has(id) ? "" : ((await keys.get(id)) ?? ""));
   const paced = (provider: Provider) => requestScheduler.wrap(provider, id, () => connections().find(item => item.id === id)?.rpm ?? 6000);
@@ -1657,7 +1667,9 @@ export async function aiStatus(): Promise<AiStatus> {
     if (!view.installed && spec.featured !== true) continue;
     const usable = view.installed && spec.headless;
     // Never awaited here: a cold ask takes up to 30 s per CLI, and the picker waits on this list.
-    const models = usable ? cliModelsNow(spec, homedir(), () => broadcast(CHANNELS.aiProvidersChanged, null)) : [];
+    const models = usable ? cliModelsNow(spec, homedir(), () => broadcast(CHANNELS.aiProvidersChanged, null), cliRunAccount(spec.id)) : [];
+    // Claude Code and Codex: the account it runs as, read from the CLI's own files.
+    const account = view.installed ? await activeCliAccountView(spec.id) : undefined;
     providers.push({
       id: cliProviderId(spec.id),
       // "Codex CLI" already says it: not "Codex CLI (CLI)" in the picker and on the Usage page.
@@ -1666,7 +1678,7 @@ export async function aiStatus(): Promise<AiStatus> {
       models: models.map((model) => ({ id: model.id, name: model.name, toolCall: true, reasoning: false, recommended: model.id === "default", ...(model.description === undefined ? {} : { note: model.description }), ...(model.efforts === undefined ? {} : { efforts: model.efforts }) })),
       hasKey: usable,
       needsKey: false,
-      cli: view,
+      cli: account === undefined ? view : { ...view, account },
       transport: spec.headless ? "native" : "unsupported",
       doc: spec.docs,
     });

@@ -181,8 +181,8 @@ describe("what every request carries", () => {
 });
 
 describe("the Connect screen's tabs", () => {
-  it("gives coding CLIs a tab of their own, between free models and keys", () => {
-    expect(CONNECT_TABS).toEqual(["free", "cli", "all"]);
+  it("gives coding CLIs and their accounts side tabs of their own, between free models and keys", () => {
+    expect(CONNECT_TABS).toEqual(["free", "cli", "accounts", "all"]);
   });
 });
 

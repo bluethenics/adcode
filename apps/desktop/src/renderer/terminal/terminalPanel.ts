@@ -59,7 +59,8 @@ interface Tab {
 
 export interface TerminalPanel {
   /** Open a new terminal, creating the panel if it is closed. */
-  create(options?: { profileId?: string }): Promise<void>;
+  /** `cliAccount`: a Claude Code or Codex account the new shell runs as (its folder variable is set by the main process). */
+  create(options?: { profileId?: string; cliAccount?: string }): Promise<void>;
   /** The active tab's title, which is the shell it is running. */
   activeTitle(): string | null;
   /** Add a pane beside the active terminal. */
@@ -596,7 +597,7 @@ export function createTerminalPanel(deps: TerminalPanelDeps): TerminalPanel {
   }
 
   /** Start one pty and mount it into a pane element. */
-  async function spawnPane(into: HTMLElement, profileId: string | undefined): Promise<Pane> {
+  async function spawnPane(into: HTMLElement, profileId: string | undefined, cliAccount?: string): Promise<Pane> {
     const element = document.createElement("div");
     element.className = "terminal-pane";
     into.append(element);
@@ -606,6 +607,7 @@ export function createTerminalPanel(deps: TerminalPanelDeps): TerminalPanel {
     const host = await createTerminalHost(element, {
       ...(profileId === undefined || profileId === "" ? {} : { profileId }),
       ...(cwd === null ? {} : { cwd }),
+      ...(cliAccount === undefined ? {} : { cliAccount }),
       theme: deps.theme(),
       fontSize,
       ...(fontFamily === undefined ? {} : { fontFamily }),
@@ -727,7 +729,7 @@ export function createTerminalPanel(deps: TerminalPanelDeps): TerminalPanel {
     return pane;
   }
 
-  async function create(options?: { profileId?: string }): Promise<void> {
+  async function create(options?: { profileId?: string; cliAccount?: string }): Promise<void> {
     const wasClosed = !deps.isOpen();
     deps.setOpen(true);
 
@@ -739,7 +741,7 @@ export function createTerminalPanel(deps: TerminalPanelDeps): TerminalPanel {
 
     let pane: Pane;
     try {
-      pane = await spawnPane(element, profileId);
+      pane = await spawnPane(element, profileId, options?.cliAccount);
     } catch (error) {
       element.remove();
       if (wasClosed && tabs.length === 0) deps.setOpen(false);

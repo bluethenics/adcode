@@ -647,6 +647,16 @@ export const AI_ENTRIES: readonly HelpEntry[] = [
     related: ["ai.autoCompact", "adcode.ai.model", "ai.promptCaching"],
   },
   {
+    id: "ai.cliAccounts",
+    title: "Claude Code and Codex accounts",
+    plain: "Sign in to more than one Claude Code or Codex account - work and personal, say - and switch which one answers in ADCode's chat with one click.",
+    why: "One subscription runs out, or work and personal use must stay apart. Signing out and in again in a terminal every time is slow and easy to get wrong; here each account stays signed in and you just pick one.",
+    how: "Open Connect a model and choose Accounts in the side tabs, or run AI: Claude Code and Codex Accounts. Each CLI starts with its Default account, the sign-in it already has. Press + Add account, give it a name such as Work, and choose Add and sign in: a terminal tab opens already set up for that account - in Claude Code choose Log in and finish in the browser; Codex opens its sign-in page itself. Come back to ADCode and the account is read again by itself (or press Read again). Press Use on an account and that CLI answers as it from your next message; on the Coding CLIs tab each card also shows its account, with a list to switch when there are several. Every account shows only what the CLI itself wrote on this computer: the email, the plan (Pro, Max, Plus...) and, for Codex, the date the plan runs to. Where this comes from lists the exact files and when they last changed. Anything the CLI did not write is shown as not recorded rather than guessed - on a Mac, Claude Code keeps its plan in the keychain, so it shows Plan not recorded on this computer. Rename changes the name; Remove asks once more, then deletes that account's folder, which holds its sign-in and its CLI history on this computer (your account with Anthropic or OpenAI is not touched). How it works: each added account is its own folder in ADCode's data folder, and ADCode runs Claude Code with CLAUDE_CONFIG_DIR, or Codex with CODEX_HOME, pointed at it - the CLIs' own way to keep separate sign-ins. ADCode never reads, copies or sends a password or token. Each account keeps its own CLI sessions and its own model list.",
+    group: "ai",
+    settingIds: [],
+    related: ["ai.codingCli", "ai.connect", "ai.cliUsage"],
+  },
+  {
     id: "ai.cliUsage",
     title: "Claude Code and Codex usage",
     plain: "See what Claude Code and Codex used - tokens, cache savings, cost per model and day, and Codex's plan limits - read from the history they keep on this computer, including work done outside ADCode.",

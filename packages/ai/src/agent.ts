@@ -86,7 +86,7 @@ export const MAX_TURNS = 100;
 const DEFAULT_MAX_TOKENS = 16_384;
 
 /** How far the allowance grows for a model whose ceiling nobody told this loop. */
-const DEFAULT_OUTPUT_CEILING = 32_768;
+const DEFAULT_OUTPUT_CEILING = 65_536;
 
 /** Times one send carries on a reply the output limit cut off before saying so. */
 const MAX_CONTINUATIONS = 3;

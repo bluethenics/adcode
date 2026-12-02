@@ -16,6 +16,7 @@ export * from "./teamMerge.ts";
 export * from "./automation.ts";
 export * from "./continuation.ts";
 export * from "./cliAgents.ts";
+export * from "./cliAccounts.ts";
 export { endedOnPromise, STALL_NUDGES } from "./turnStall.ts";
 export * from "./acp.ts";
 export * from "./codexAppServer.ts";

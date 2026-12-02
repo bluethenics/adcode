@@ -501,7 +501,7 @@
  * brackets for hands and whatever that kind of Buck wears drawn in the same colour. The light
  * falls on the plate as a faint sheen rather than shading a ball.
  */
-.agent-mascot { --mascot-plate: #18191c; --mascot-face: #f6f6f4; }
+.agent-mascot { --mascot-plate: #0a0a0a; --mascot-face: #f6f6f4; }
 .agent-mascot-body { fill: var(--mascot-plate); stroke: var(--mascot-body); stroke-width: 2.2; }
 .agent-mascot-shade { opacity: 0.35; }
 .agent-mascot-hands,

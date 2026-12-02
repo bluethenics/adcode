@@ -22,7 +22,7 @@
  * Pure apart from the injected `CliLiveSpawn`, so every rule is tested.
  */
 import { EventQueue } from "./acp.ts";
-import { HEARTBEAT_MS, LIVE_IDLE_MS, LIVE_MAX, SIGNED_OUT, activity, cliEffort, cliEnv, cliPicturesFor, cliPrompt, cliProviderId, codexBridgeOverrides, conversationKey, createCliProvider, dropLive, isSafeCliToken, permissionOutcome, permissionWaiting, unfinishedRunNote, withHeartbeat, type CliEvent, type CliLiveEntry, type CliLiveProcess, type CliMcpServer, type CliPermissionAnswer, type CliPermissionAsk, type CliProviderOptions } from "./cliAgents.ts";
+import { HEARTBEAT_MS, LIVE_IDLE_MS, LIVE_MAX, SIGNED_OUT, activity, cliEffort, cliEnv, cliPicturesFor, cliPrompt, cliProviderId, codexBridgeOverrides, accountSessionKey, conversationKey, createCliProvider, signInHint, dropLive, isSafeCliToken, permissionOutcome, permissionWaiting, unfinishedRunNote, withHeartbeat, type CliEvent, type CliLiveEntry, type CliLiveProcess, type CliMcpServer, type CliPermissionAnswer, type CliPermissionAsk, type CliProviderOptions } from "./cliAgents.ts";
 import type { Provider, ProviderEvent } from "./types.ts";
 
 const record = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -430,7 +430,8 @@ export function createCodexProvider(options: CliProviderOptions): Provider {
     models: options.models,
     async *stream(request, signal): AsyncIterable<ProviderEvent> {
       const chat = options.conversation?.();
-      const key = chat !== undefined && chat !== "" ? `${spec.id}:${request.model}:chat:${chat}` : conversationKey(spec.id, request.model, request);
+      const account = options.account?.() ?? null;
+      const key = accountSessionKey(chat !== undefined && chat !== "" ? `${spec.id}:${request.model}:chat:${chat}` : conversationKey(spec.id, request.model, request), account);
       const prior = sessions.get(key);
       const resume = prior !== undefined && request.messages.length > prior.messages;
       const readOnly = options.readOnly?.() === true;
@@ -439,14 +440,14 @@ export function createCodexProvider(options: CliProviderOptions): Provider {
       const cwd = options.cwd();
       const effort = cliEffort(request, options.modelEfforts).effort;
       const args = codexAppServerArgs(mcp);
-      const env = cliEnv(spec.id, mcp);
+      const env = { ...(account?.env ?? {}), ...cliEnv(spec.id, mcp) };
       // Model, access and tools are settled per thread and process; a change to any starts afresh
       // (and resumes the thread). The reasoning level goes with each turn.
       const signature = JSON.stringify([cwd, env, args, request.model, bypass, readOnly]);
       const fail = (error: unknown): never => {
         const message = error instanceof Error ? error.message : String(error);
         const out = SIGNED_OUT.test(message);
-        throw Object.assign(new Error(`${spec.name}: ${message}${out ? ` Sign in by running \`${spec.signIn}\` in a terminal, then send your message again.` : ""}`), { code: out ? "cli-signed-out" : "cli-failed", retryable: false });
+        throw Object.assign(new Error(`${spec.name}: ${message}${out ? signInHint(spec, account) : ""}`), { code: out ? "cli-signed-out" : "cli-failed", retryable: false });
       };
 
       let entry = liveProcesses.get(key);

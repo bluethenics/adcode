@@ -859,6 +859,11 @@ export const CHANNELS = {
   aiDetectOllama: "ai:detect-ollama",
   aiStartOllama: "ai:start-ollama",
   aiRefreshCliAgents: "ai:refresh-cli-agents",
+  aiCliAccounts: "ai:cli-accounts",
+  aiAddCliAccount: "ai:add-cli-account",
+  aiUseCliAccount: "ai:use-cli-account",
+  aiRenameCliAccount: "ai:rename-cli-account",
+  aiRemoveCliAccount: "ai:remove-cli-account",
   aiToolBridge: "ai:tool-bridge",
   aiRegenerateToolBridgeToken: "ai:tool-bridge-regenerate",
   aiImportScan: "ai:import-scan",
@@ -1553,6 +1558,39 @@ export interface CliAgentView {
   readonly latest?: string | null;
   /** The terminal command that updates it, when a newer version than this one is out. */
   readonly update?: string | null;
+  /** Claude Code and Codex: the account it runs as now (cliAccounts.ts). */
+  readonly account?: CliAccountView;
+}
+
+/**
+ * One Claude Code or Codex account: a folder the CLI keeps its sign-in in, run with
+ * `CLAUDE_CONFIG_DIR` or `CODEX_HOME` pointed at it. Every fact below is copied from the
+ * CLI's own files - nothing is estimated - and `sources` says which files and when they changed.
+ */
+export interface CliAccountView {
+  /** "default" is the CLI's own folder, as it is without ADCode. */
+  readonly id: string;
+  readonly cli: "claude" | "codex";
+  readonly label: string;
+  /** The folder, with the home folder shortened to ~. */
+  readonly location: string;
+  readonly active: boolean;
+  readonly signedIn: boolean;
+  readonly method: "subscription" | "api-key" | null;
+  readonly email: string | null;
+  readonly name: string | null;
+  readonly organization: string | null;
+  /** The plan as the CLI recorded it, capitalised ("Pro", "Max", "Plus"); null when it did not. */
+  readonly plan: string | null;
+  /** When the plan runs to, as recorded (ISO), or null. */
+  readonly planUntil: string | null;
+  readonly sources: readonly { readonly path: string; readonly found: boolean; readonly changedAt: number | null }[];
+  /** When ADCode read those files (ms). */
+  readonly readAt: number;
+}
+
+export interface CliAccountsView {
+  readonly accounts: readonly CliAccountView[];
 }
 
 /** What is true of Ollama on this computer right now - asked, never assumed. */
@@ -2345,7 +2383,11 @@ export interface AdcodeApi {
   };
   readonly terminal: {
     profiles(): Promise<TerminalProfile[]>;
-    create(options: { profileId?: string; cwd?: string; cols: number; rows: number }): Promise<string>;
+    /**
+     * `cliAccount` names a Claude Code or Codex account: the main process sets that CLI's
+     * folder variable in the new shell itself, so the renderer never hands over environment.
+     */
+    create(options: { profileId?: string; cwd?: string; cols: number; rows: number; cliAccount?: string }): Promise<string>;
     write(id: string, data: string): void;
     resize(id: string, cols: number, rows: number): void;
     dispose(id: string): void;
@@ -2538,6 +2580,15 @@ export interface AdcodeApi {
     startOllama(): Promise<AiStatus>;
     /** Look again for coding CLIs on this computer (after installing one) and return the status. */
     refreshCliAgents(): Promise<AiStatus>;
+    /** Every Claude Code and Codex account, each read fresh from the CLI's own files. */
+    cliAccounts(): Promise<CliAccountsView>;
+    /** A new, empty account folder for that CLI; sign in to it in a terminal next. Returns the new account's id. */
+    addCliAccount(cli: "claude" | "codex", label: string): Promise<{ readonly id: string; readonly view: CliAccountsView }>;
+    /** Run that CLI as this account from the next message on. */
+    useCliAccount(cli: "claude" | "codex", id: string): Promise<CliAccountsView>;
+    renameCliAccount(id: string, label: string): Promise<CliAccountsView>;
+    /** Forget an added account and delete its folder - its sign-in and the CLI's history there. Never the default. */
+    removeCliAccount(id: string): Promise<CliAccountsView>;
     /** Whether other AI tools can use ADCode's tools now, where, and configs to paste into them. */
     toolBridge(): Promise<ToolBridgeView>;
     /** A new key for the tool bridge; configs pasted before stop working. */

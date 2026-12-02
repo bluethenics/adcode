@@ -192,6 +192,11 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
     actions: [command("workspace.codeFiles", "Show code and files")],
     keywords: ["code", "see the code", "view code", "file tree", "file structure", "files panel", "project files", "read file", "code viewer", "side panel", "beside the chat", "what did the ai write", "explorer", "vibe code"],
   },
+  "ai.cliAccounts": {
+    added: "2026-12-02",
+    actions: [command("ai.cliAccounts", "Manage Claude Code and Codex accounts")],
+    keywords: ["multiple accounts", "two accounts", "second account", "switch account", "claude code account", "codex account", "work account", "personal account", "sign in", "log in", "login", "another subscription", "claude max", "claude pro", "chatgpt plus", "chatgpt pro", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "which account", "account email", "plan"],
+  },
   "ai.cliUsage": {
     added: "2026-11-24",
     actions: [command("ai.showCliUsage", "Show Claude Code and Codex usage")],
@@ -459,7 +464,7 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
   },
   "ai.connect": {
     actions: [command("ai.connect", "Connect")],
-    keywords: ["api key", "provider", "model", "free models", "BYOK", "bring your own key", "tabs", "local ai", "NVIDIA NIM", "custom endpoint", "connections", "requests per minute", "RPM", "rate limit", "429"],
+    keywords: ["api key", "provider", "model", "free models", "BYOK", "bring your own key", "tabs", "side tabs", "search models", "find a model", "model search", "local ai", "NVIDIA NIM", "custom endpoint", "connections", "requests per minute", "RPM", "rate limit", "429"],
   },
   "ai.codingCli": {
     actions: [command("ai.useCodingCli", "Use a coding CLI")],

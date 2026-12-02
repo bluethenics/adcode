@@ -1,20 +1,20 @@
 /* Model connection workspace. Shared tokens and controls come from design-system.css. */
 .popup-shell[data-popup-id="connect"] .popup-shell-surface {
-  width: min(860px, calc(100vw - 32px));
-  height: min(660px, calc(100vh - 48px));
+  width: min(1040px, calc(100vw - 32px));
+  height: min(700px, calc(100vh - 48px));
 }
 .connect-view { container-type: inline-size; }
 .connect-view .connect-panel {
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   background: var(--bg-elevated);
 }
-.connect-view .connect-header { padding: 24px 28px 12px; align-items: flex-start; gap: 16px; }
+.connect-view .connect-header { padding: 22px 24px 14px; align-items: flex-start; gap: 16px; }
 .connect-heading-group { min-width: 0; }
 .connect-heading-group .settings-title { font-size: 22px; font-weight: 650; letter-spacing: -.025em; }
 .connect-heading-group > p { margin: 5px 0 0; color: var(--text-secondary); font-size: var(--text-sm); }
 .connect-header > button { flex: none; }
 .connect-view .connect-all-panel > .help-lede { padding: 0 24px 18px; font-size: var(--text-xs); }
-.connect-view .connect-toolbar { padding: 0 24px 20px; gap: 10px; }
+.connect-view .connect-toolbar { padding: 0 24px 16px; gap: 10px; justify-content: flex-end; }
 .connect-view .connect-toolbar .settings-search { min-height: 38px; border-radius: var(--radius-sm); padding: 8px 12px; }
 .connect-view .connect-toolbar > .btn { min-height: 38px; }
 .connect-all-panel { min-height: 0; display: grid; grid-template-rows: auto auto auto auto auto minmax(0, 1fr); overflow: hidden; }
@@ -32,23 +32,43 @@
   scrollbar-width: thin;
   overscroll-behavior: contain;
 }
-.connect-tabs { display: flex; gap: 4px; margin: 0 28px; padding: 4px; justify-self: start; border: 1px solid var(--border-hairline); border-radius: 10px; background: var(--bg-app); }
-.connect-tab { flex: 0 1 auto; min-width: 0; border: 1px solid transparent; border-radius: 7px; padding: 8px 16px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+/* One search over everything, above the side tabs. */
+.connect-searchbar { position: relative; display: flex; align-items: center; margin: 0 24px 14px; }
+.connect-view .connect-searchbar .settings-search { flex: 1; min-width: 0; width: 100%; margin: 0; min-height: 40px; padding: 9px 120px 9px 36px; border-radius: var(--radius-md); font-size: var(--text-sm); }
+.connect-search-icon { position: absolute; top: 50%; left: 14px; margin-top: -7px; width: 11px; height: 11px; border: 1.5px solid var(--text-tertiary); border-radius: 50%; pointer-events: none; }
+.connect-search-icon::after { content: ""; position: absolute; right: -4px; bottom: -4px; width: 5px; height: 1.5px; background: var(--text-tertiary); transform: rotate(45deg); transform-origin: left center; }
+.connect-search-count { position: absolute; top: 50%; right: 40px; transform: translateY(-50%); color: var(--text-tertiary); font-size: var(--text-xs); font-variant-numeric: tabular-nums; pointer-events: none; }
+
+/* Side tabs on the left, the chosen tab (or the search results) on the right. */
+.connect-shell { min-height: 0; display: grid; grid-template-columns: 212px minmax(0, 1fr); border-top: 1px solid var(--border-hairline); border-bottom: 1px solid var(--border-hairline); }
+.connect-tabs { display: flex; flex-direction: column; gap: 2px; min-height: 0; padding: 12px 10px; overflow-y: auto; border-right: 1px solid var(--border-hairline); background: var(--bg-app); }
+.connect-tab { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label count" "hint count"; align-items: center; gap: 1px 8px; width: 100%; min-width: 0; padding: 9px 10px 9px 12px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font: inherit; text-align: left; cursor: pointer; }
+.connect-tab-label { grid-area: label; color: inherit; font-size: var(--text-sm); font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.connect-tab-hint { grid-area: hint; color: var(--text-tertiary); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.connect-tab-count { grid-area: count; min-width: 18px; padding: 1px 6px; border-radius: 999px; color: var(--text-secondary); background: var(--bg-hover); font-size: 10.5px; font-variant-numeric: tabular-nums; text-align: center; }
+.connect-tab-count:empty { display: none; }
 .connect-tab:hover { background: var(--bg-hover); color: var(--text-primary); }
-.connect-tab[aria-selected="true"] { color: var(--text-primary); background: var(--bg-elevated); border-color: var(--border-hairline); box-shadow: var(--shadow-control); font-weight: 600; }
+.connect-tab[aria-selected="true"] { color: var(--text-primary); background: var(--surface-sheen), var(--surface-selected); border-color: var(--border-hairline); }
+.connect-tab[aria-selected="true"]::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; border-radius: 2px; background: var(--text-primary); }
 .connect-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.connect-free-panel { min-height: 0; padding: 20px 28px 28px; overflow: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+/* While searching, the rail shows how many matched in each tab; empty tabs fade. */
+.connect-view[data-searching="true"] .connect-tab[aria-selected="true"] { background: transparent; border-color: transparent; }
+.connect-view[data-searching="true"] .connect-tab[aria-selected="true"]::before { display: none; }
+.connect-view[data-searching="true"] .connect-tab[data-matches="0"] { opacity: .45; }
+.connect-stage { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); background: var(--bg-elevated); }
+.connect-stage > [hidden] { display: none !important; }
+.connect-free-panel { min-height: 0; padding: 20px 24px 24px; overflow: auto; scrollbar-width: thin; overscroll-behavior: contain; }
 .connect-free-intro { margin: 0 0 18px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
 .connect-free-heading { margin: 0; font-size: 20px; font-weight: 620; letter-spacing: -.025em; }
 .connect-free-note { margin: 4px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
-.connect-free-group { display: grid; gap: 12px; margin-top: 16px; padding: 16px; border: 1px solid var(--border-hairline); border-radius: 14px; background: var(--bg-app); }
+.connect-free-group { display: grid; gap: 8px; margin-top: 14px; padding: 14px; border: 1px solid var(--border-hairline); border-radius: var(--radius-lg); background: var(--bg-app); }
 .connect-free-group > h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .connect-free-group-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .connect-free-avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--bg-elevated); border: 1px solid var(--border-hairline); color: var(--text-primary); font-size: 12px; font-weight: 700; }
 .connect-free-group-copy { flex: 1; min-width: 0; }
 .connect-free-group-copy h2 { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .connect-source-badge { flex: none; border-radius: 6px; padding: 3px 7px; font-size: 10px; color: var(--text-secondary); background: var(--bg-hover); }
-.connect-free-model { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px; border: 1px solid var(--border-hairline); border-radius: 10px; background: var(--bg-elevated); transition: border-color 120ms ease, background 120ms ease; }
+.connect-free-model { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px; border: 1px solid var(--border-hairline); border-radius: var(--radius-md); background: var(--bg-elevated); transition: border-color 120ms ease, background 120ms ease; }
 .connect-free-model[data-current="true"] { border-color: color-mix(in srgb, var(--accent) 50%, var(--border-hairline)); background: color-mix(in srgb, var(--accent) 5%, var(--bg-elevated)); }
 .connect-free-model-copy { min-width: 0; }
 .connect-free-model-copy > strong { display: block; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
@@ -56,7 +76,7 @@
 .connect-free-model > button { flex: none; min-width: 94px; min-height: 32px; padding: 6px 12px; font-size: 12px; }
 .connect-free-model[data-current="true"] > button { opacity: 1; border-color: transparent; color: var(--accent); background: transparent; }
 .connect-free-model[data-current="true"] > button::before { content: "\2713"; margin-right: 6px; }
-.connect-free-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.connect-free-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .connect-free-facts:empty { display: none; }
 .connect-free-facts > span { padding: 2px 6px; border-radius: 5px; border: 1px solid var(--border-hairline); color: var(--text-secondary); font-size: 10px; line-height: 1.4; }
 .connect-free-facts > .connect-free-recommended { color: var(--text-primary); background: var(--bg-hover); }
@@ -65,10 +85,16 @@
 .connect-free-disclosure p { margin: 8px 0 0; max-width: 65ch; overflow-wrap: anywhere; }
 .connect-free-disclosure summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
 .connect-view[data-tab="free"] .connect-footer > span:last-child { display: none; }
+@container (max-width: 760px) {
+  .connect-searchbar { margin-inline: 16px; }
+  .connect-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .connect-tabs { flex-direction: row; padding: 8px 12px; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--border-hairline); scrollbar-width: none; }
+  .connect-tab { flex: none; width: auto; grid-template-areas: "label count"; padding: 7px 10px; }
+  .connect-tab-hint { display: none; }
+  .connect-tab[aria-selected="true"]::before { left: 10px; right: 10px; top: auto; bottom: -1px; width: auto; height: 2px; }
+}
 @container (max-width: 480px) {
   .connect-view .connect-header { padding: 18px 16px 12px; }
-  .connect-tabs { margin-inline: 16px; }
-  .connect-tab { padding: 9px 10px; font-size: var(--text-xs); }
   .connect-free-panel { padding: 18px 16px; }
   .connect-free-group { padding: 12px; }
   .connect-free-model { align-items: flex-start; flex-direction: column; gap: 12px; padding: 12px; }
@@ -367,4 +393,129 @@
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   :root:not([data-reduced-motion="true"]) .connect-cli-pick:not(:disabled):hover { transform: translateY(-1px); }
+}
+
+/* ── Search results (connectView.ts, renderSearch): every tab's matches, one action each ── */
+.connect-hits-panel { min-height: 0; display: grid; align-content: start; gap: 18px; padding: 18px 24px 24px; overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+.connect-hits > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.connect-hits h3 { margin: 0; color: var(--text-secondary); font-size: var(--text-xs); font-weight: 600; }
+.connect-hit-list { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border-hairline); border-radius: var(--radius-md); background: var(--bg-app); overflow: hidden; }
+.connect-hit { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 10px 8px 14px; }
+.connect-hit + .connect-hit { border-top: 1px solid var(--border-hairline); }
+.connect-hit > div { display: grid; gap: 2px; min-width: 0; }
+.connect-hit strong { font-size: var(--text-sm); font-weight: 560; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.connect-hit span { color: var(--text-tertiary); font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.connect-hit > button { flex: none; min-width: 72px; min-height: 28px; padding: 4px 10px; font-size: var(--text-xs); }
+.connect-hit[data-current="true"] { background: color-mix(in srgb, var(--success) 6%, transparent); }
+.connect-hit[data-current="true"] > button:disabled { opacity: 1; border-color: transparent; background: transparent; color: var(--success); }
+@media (hover: hover) and (pointer: fine) { .connect-hit:hover { background: var(--bg-hover); } }
+
+/* ── Accounts (connectAccounts.ts): more than one Claude Code or Codex sign-in ── */
+.connect-accounts-host { min-height: 0; overflow-y: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+.connect-accounts-host > .connect-free-intro, .connect-accounts-host > .ad-btn { margin: 20px 24px 0; }
+.connect-accounts-panel { display: grid; align-content: start; gap: var(--space-4); padding: 20px 24px 24px; }
+.connect-accounts-panel > .connect-free-intro { margin: 0; max-width: 68ch; }
+.connect-account-group { display: grid; gap: 10px; }
+.connect-account-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.connect-account-head > div { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.connect-account-head h3 { margin: 0; font-size: var(--text-md); font-weight: 600; }
+.connect-account-head span { color: var(--text-tertiary); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.connect-account-head > .ad-btn { min-height: 28px; padding: 4px 10px; font-size: var(--text-xs); }
+.connect-account-missing { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px dashed var(--border-hairline); border-radius: var(--radius-md); }
+.connect-account-missing > p { flex: 1 1 260px; margin: 0; color: var(--text-secondary); font-size: var(--text-xs); line-height: 1.5; }
+.connect-account-add, .connect-account-rename { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.connect-account-add .connect-input, .connect-account-rename .connect-input { flex: 1 1 200px; min-width: 0; }
+.connect-account-rename .ad-btn { min-height: 28px; padding: 4px 10px; font-size: var(--text-xs); }
+.connect-account-note { margin: 0; padding: 9px 12px; border-radius: var(--radius-sm); color: var(--text-secondary); background: var(--bg-hover); font-size: var(--text-xs); line-height: 1.5; }
+.connect-account-list { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border-hairline); border-radius: var(--radius-md); background: var(--bg-app); overflow: hidden; }
+.connect-account { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 14px; padding: 12px 14px; }
+.connect-account + .connect-account { border-top: 1px solid var(--border-hairline); }
+.connect-account[data-active="true"] { background: color-mix(in srgb, var(--success) 5%, transparent); }
+.connect-account-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.connect-account-mark { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border: 1px solid var(--border-hairline); border-radius: 50%; color: var(--text-secondary); background: var(--surface-control); font-size: 12px; font-weight: 650; }
+.connect-account[data-active="true"] .connect-account-mark { border-color: color-mix(in srgb, var(--success) 55%, var(--border-hairline)); color: var(--success); }
+.connect-account-copy { display: grid; gap: 2px; min-width: 0; }
+.connect-account-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.connect-account-top strong { font-size: var(--text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.connect-account-badge { flex: none; padding: 1px 7px; border-radius: 999px; color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); font-size: 10.5px; font-weight: 600; }
+.connect-account-who { margin: 0; color: var(--text-primary); font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.connect-account[data-signed-in="false"] .connect-account-who { color: var(--warning); }
+.connect-account-facts { margin: 0; color: var(--text-tertiary); font-size: var(--text-xs); }
+.connect-account-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.connect-account-actions .ad-btn { min-height: 28px; padding: 4px 10px; font-size: var(--text-xs); }
+.connect-account-remove[data-danger="true"] { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--border-hairline)); }
+.connect-account-source { grid-column: 1 / -1; color: var(--text-tertiary); font-size: 11px; line-height: 1.6; }
+.connect-account-source > summary { width: fit-content; cursor: pointer; }
+.connect-account-source > p { margin: 4px 0 0; font-family: var(--font-mono); font-size: 10.5px; overflow-wrap: anywhere; }
+.connect-account-source > p:last-child { font-family: var(--font-ui); font-size: 11px; }
+.connect-account-source > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+
+/* The account a Claude Code or Codex card runs as, with a quick switch when there are more. */
+.connect-cli-account { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border: 1px solid var(--border-hairline); border-radius: var(--radius-md); background: var(--bg-app); min-width: 0; }
+.connect-cli-account-label { color: var(--text-tertiary); font-size: var(--text-xs); }
+.connect-cli-account-who { flex: 1 1 140px; min-width: 0; font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.connect-cli-account[data-signed-in="false"] .connect-cli-account-who { color: var(--warning); }
+.connect-view .connect-cli-account-select { flex: 1 1 160px; min-width: 0; min-height: 28px; padding: 3px 8px; font-size: var(--text-xs); }
+
+@container (max-width: 680px) {
+  .connect-hits-panel, .connect-accounts-panel { padding: 16px; }
+  .connect-account { grid-template-columns: minmax(0, 1fr); }
+  .connect-account-actions { justify-content: flex-start; }
+}
+
+/* Black gradients, after the OpenCode desktop app: in the dark looks the pop-up is near-black,
+   lit faintly from the top, with hairline edges and quiet chips. The colours are the app's own
+   Dark steps (tokens.css: #0a0a0a / #161616 / #232323); these only add the light. Light is
+   untouched because every gradient below reads a variable only the dark looks define. */
+:root[data-theme="dark"] .connect-view,
+:root[data-theme="midnight"] .connect-view {
+  --cx-panel: linear-gradient(180deg, #1a1a1a 0, #161616 120px, #121212 100%);
+  --cx-rail: linear-gradient(180deg, #121212 0, #0d0d0d 100%);
+  --cx-stage: radial-gradient(120% 70% at 50% 0, rgb(255 255 255 / .03), transparent 60%), linear-gradient(180deg, #161616 0, #121212 100%);
+  --cx-card: linear-gradient(180deg, #1c1c1c 0, #171717 100%);
+  --cx-raised: linear-gradient(180deg, #212121 0, #1a1a1a 100%);
+  --cx-selected: linear-gradient(180deg, #282828 0, #202020 100%);
+  --cx-well: linear-gradient(180deg, #0b0b0b 0, #0f0f0f 100%);
+  --cx-footer: linear-gradient(180deg, #111111 0, #0c0c0c 100%);
+  --cx-lift: inset 0 1px 0 rgb(255 255 255 / .045), 0 1px 2px rgb(0 0 0 / .45);
+  --cx-lift-strong: inset 0 1px 0 rgb(255 255 255 / .06), 0 8px 24px -12px rgb(0 0 0 / .8);
+  --cx-focus: 1px solid #5a5a5a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="dark"]):not([data-theme="midnight"]) .connect-view {
+    --cx-panel: linear-gradient(180deg, #1a1a1a 0, #161616 120px, #121212 100%);
+    --cx-rail: linear-gradient(180deg, #121212 0, #0d0d0d 100%);
+    --cx-stage: radial-gradient(120% 70% at 50% 0, rgb(255 255 255 / .03), transparent 60%), linear-gradient(180deg, #161616 0, #121212 100%);
+    --cx-card: linear-gradient(180deg, #1c1c1c 0, #171717 100%);
+    --cx-raised: linear-gradient(180deg, #212121 0, #1a1a1a 100%);
+    --cx-selected: linear-gradient(180deg, #282828 0, #202020 100%);
+    --cx-well: linear-gradient(180deg, #0b0b0b 0, #0f0f0f 100%);
+    --cx-footer: linear-gradient(180deg, #111111 0, #0c0c0c 100%);
+    --cx-lift: inset 0 1px 0 rgb(255 255 255 / .045), 0 1px 2px rgb(0 0 0 / .45);
+    --cx-lift-strong: inset 0 1px 0 rgb(255 255 255 / .06), 0 8px 24px -12px rgb(0 0 0 / .8);
+    --cx-focus: 1px solid #5a5a5a;
+  }
+}
+.connect-view .connect-panel { background-image: var(--cx-panel, none); }
+.connect-tabs, .connect-rail { background-image: var(--cx-rail, none); }
+.connect-stage { background-image: var(--cx-stage, none); }
+.connect-view .connect-detail { background: var(--cx-stage, var(--bg-elevated)); }
+.connect-footer { background-image: var(--cx-footer, none); }
+.connect-free-group, .connect-cli-card[data-installed="true"], .connect-hit-list, .connect-account-list, .connect-cli-account, .connect-view .connect-models {
+  background-image: var(--cx-card, none);
+  box-shadow: var(--cx-lift, none);
+}
+.connect-key-section, .connect-view .connect-selection, .connect-effort {
+  background-image: var(--cx-card, var(--surface-sheen));
+  box-shadow: var(--cx-lift, none);
+}
+.connect-free-model:not([data-current="true"]), .connect-cli-pick:not([data-current="true"]) { background-image: var(--cx-raised, none); }
+.connect-tab[aria-selected="true"] { background-image: var(--cx-selected, var(--surface-sheen)); box-shadow: var(--cx-lift, none); }
+.connect-view .connect-row[data-selected="true"] { background-image: var(--cx-selected, var(--surface-sheen)); box-shadow: var(--cx-lift, var(--shadow-control)); }
+.connect-view[data-searching="true"] .connect-tab[aria-selected="true"] { background-image: none; box-shadow: none; }
+.connect-view .connect-searchbar .settings-search { background-image: var(--cx-well, none); }
+.connect-view .connect-searchbar .settings-search:focus { outline: var(--cx-focus, 2px solid var(--accent)); }
+.connect-tab-count, .connect-rail-heading > span { border: 1px solid var(--border-subtle); background: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .connect-cli-card[data-installed="true"]:hover { box-shadow: var(--cx-lift-strong, none); }
 }

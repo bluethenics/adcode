@@ -28,7 +28,7 @@ export const APPEARANCE_ENTRIES: readonly HelpEntry[] = [
   {
     id: "adcode.appearance.theme",
     title: "Appearance",
-    plain: "Warm light, charcoal dark, or midnight. System follows your computer's appearance.",
+    plain: "Warm light, a neutral near-black dark in the style of OpenCode, or true-black midnight. System follows your computer's appearance.",
     why: "Dark is easier at night, light is easier in daylight, and following the system means you never think about it.",
     how: "Light is the default for new installs. Choose Dark, Midnight, or System in Settings. Your explicit preference stays selected across modes.",
     group: "appearance",

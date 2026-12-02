@@ -128,29 +128,30 @@ button {
 :root[data-theme="light"] { color-scheme: light; }
 
 /*
- * Dark is the warm charcoal the Assistant introduced, now the app's own ground:
- * near-black brown-grey surfaces, hairline borders, and an off-white accent.
- * Monochrome like a professional IDE — colour is spent only on meaning
- * (green success, red errors, amber warnings). Midnight below is untouched.
+ * Dark is OpenCode's palette, measured off its desktop app on 2 December 2026: a
+ * near-black canvas (#0a0a0a), panels one step up (#161616), raised surfaces another
+ * (#232323), neutral greys with no tint, hairline edges and an off-white accent.
+ * Colour is spent only on meaning (green success, red errors, amber warnings).
+ * Midnight below is untouched.
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg-app: #1f2024;
-    --bg-chrome: rgba(24, 25, 28, 0.82);
-    --bg-elevated: #27282d;
-    --bg-editor: #1f2024;
+    --bg-app: #161616;
+    --bg-chrome: rgba(10, 10, 10, 0.82);
+    --bg-elevated: #232323;
+    --bg-editor: #161616;
     --bg-hover: rgba(255, 255, 255, 0.06);
     --bg-active: rgba(255, 255, 255, 0.12);
     --bg-selected: rgba(236, 233, 226, 0.14);
 
-    --text-primary: #ebe8e1;
-    --text-secondary: #8f8c85;
-    --text-tertiary: #5f5d58;
-    --text-on-accent: #1a1917;
+    --text-primary: #ededed;
+    --text-secondary: #a1a1a1;
+    --text-tertiary: #707070;
+    --text-on-accent: #0a0a0a;
 
-    --border-hairline: #2d2b28;
-    --accent: #ece9e2;
+    --border-hairline: #282828;
+    --accent: #ededed;
     --danger: #e0685c;
     --success: #6fb98f;
     --warning: #d9a03f;
@@ -160,22 +161,22 @@ button {
 }
 
 :root[data-theme="dark"] {
-  /* Lightened to a cool charcoal on 2 December 2026, matching the Vibe window (webFrame.css). */
-  --bg-app: #1f2024;
-  --bg-chrome: rgba(24, 25, 28, 0.82);
-  --bg-elevated: #27282d;
-  --bg-editor: #1f2024;
+  /* OpenCode's neutral steps (2 December 2026), matching the Vibe window (webFrame.css). */
+  --bg-app: #161616;
+  --bg-chrome: rgba(10, 10, 10, 0.82);
+  --bg-elevated: #232323;
+  --bg-editor: #161616;
   --bg-hover: rgba(255, 255, 255, 0.06);
   --bg-active: rgba(255, 255, 255, 0.12);
   --bg-selected: rgba(236, 233, 226, 0.14);
 
-  --text-primary: #ececee;
-  --text-secondary: #a9abb2;
-  --text-tertiary: #767881;
-  --text-on-accent: #18191c;
+  --text-primary: #ededed;
+  --text-secondary: #a1a1a1;
+  --text-tertiary: #707070;
+  --text-on-accent: #0a0a0a;
 
-  --border-hairline: #33343a;
-  --accent: #ececee;
+  --border-hairline: #282828;
+  --accent: #ededed;
   --danger: #e0685c;
   --success: #6fb98f;
   --warning: #d9a03f;
@@ -279,12 +280,12 @@ button {
 
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg-chrome: #100f0c;
+      --bg-chrome: #0a0a0a;
     }
   }
 
   :root[data-theme="dark"] {
-    --bg-chrome: #18191c;
+    --bg-chrome: #0a0a0a;
   }
 
   :root[data-theme="midnight"] {
@@ -315,12 +316,12 @@ button {
 
 @media (prefers-color-scheme: dark) {
   :root[data-perf="lite"]:not([data-theme="light"]) {
-    --bg-chrome: #100f0c;
+    --bg-chrome: #0a0a0a;
   }
 }
 
 :root[data-perf="lite"][data-theme="dark"] {
-  --bg-chrome: #100f0c;
+  --bg-chrome: #0a0a0a;
 }
 
 :root[data-perf="lite"][data-theme="midnight"] {

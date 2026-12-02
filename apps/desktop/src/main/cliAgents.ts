@@ -11,7 +11,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { access, constants, readFile } from "node:fs/promises";
 import { delimiter, dirname, extname, join } from "node:path";
 import { createInterface } from "node:readline";
-import { AcpConnection, CLI_AGENTS, acpInitializeParams, cliUpdateCommand, cliVersionNumber, isNewerCliVersion, parseAcpModels, type CliLiveProcess, type CliLiveSpawn, codexPageRequest, isSafeCliToken, mergeCliModels, modelRequest, parseClaudeModels, parseCodexModels, parseModelList, type CliAgentId, type CliAgentSpec, type CliModelInfo, type CliProcess, type CliSpawn } from "@adcode/ai";
+import { AcpConnection, CLI_AGENTS, acpInitializeParams, cliUpdateCommand, cliVersionNumber, isNewerCliVersion, parseAcpModels, type CliLiveProcess, type CliLiveSpawn, codexPageRequest, isSafeCliToken, mergeCliModels, modelRequest, parseClaudeModels, parseCodexModels, parseModelList, type CliAgentId, type CliAgentSpec, type CliRunAccount, type CliModelInfo, type CliProcess, type CliSpawn } from "@adcode/ai";
 import type { CliAgentView } from "../shared/api.ts";
 
 const VERSION_TIMEOUT_MS = 8_000;
@@ -93,10 +93,10 @@ function start(path: string, args: readonly string[], cwd: string, extra: Readon
 }
 
 /** Runs a short command to completion and returns its stdout, or null. */
-function capture(path: string, args: readonly string[], cwd: string, timeoutMs: number): Promise<string | null> {
+function capture(path: string, args: readonly string[], cwd: string, timeoutMs: number, env: Readonly<Record<string, string>> = {}): Promise<string | null> {
   return new Promise((resolve) => {
     let child: ChildProcess;
-    try { child = start(path, args, cwd); } catch { resolve(null); return; }
+    try { child = start(path, args, cwd, env); } catch { resolve(null); return; }
     let out = "";
     const timer = setTimeout(() => { killTree(child); resolve(null); }, timeoutMs);
     child.stdout?.on("data", (chunk: Buffer) => { if (out.length < 2_000_000) out += chunk.toString("utf8"); });
@@ -108,9 +108,11 @@ function capture(path: string, args: readonly string[], cwd: string, timeoutMs: 
 
 const paths = new Map<CliAgentId, string | null>();
 let detected: { at: number; views: Promise<CliAgentView[]> } | null = null;
-const listed = new Map<CliAgentId, { at: number; models: readonly CliModelInfo[] }>();
+/** Keyed by CLI and account (`listKey`): each account can be offered different models. */
+const listed = new Map<string, { at: number; models: readonly CliModelInfo[] }>();
 /** Asking a CLI for its models starts it; one ask per CLI at a time. */
-const asking = new Map<CliAgentId, Promise<CliModelInfo[]>>();
+const asking = new Map<string, Promise<CliModelInfo[]>>();
+const listKey = (spec: CliAgentSpec, account: CliRunAccount | null): string => `${spec.id}|${account?.id ?? "default"}`;
 /** Long enough for a cold start of a Node CLI on a slow disk; the picker shows the aliases meanwhile. */
 const ASK_TIMEOUT_MS = 25_000;
 const MAX_CODEX_PAGES = 6;
@@ -125,14 +127,14 @@ export function forgetCliModels(): void {
  * Starting Claude Code this way loads no model and sends no prompt: the answer to
  * `initialize` comes from its configuration and account. Null when it could not be asked.
  */
-function askForModels(spec: CliAgentSpec, path: string, cwd: string): Promise<CliModelInfo[] | null> {
+function askForModels(spec: CliAgentSpec, path: string, cwd: string, env: Readonly<Record<string, string>> = {}): Promise<CliModelInfo[] | null> {
   const protocol = spec.modelProtocol;
   if (protocol === undefined) return Promise.resolve(null);
   if (protocol === "acp") return askAcpForModels(spec, path, cwd);
   const args = protocol === "claude-initialize" ? ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"] : ["app-server"];
   return new Promise((resolve) => {
     let child: ChildProcess;
-    try { child = start(path, args, cwd); } catch { resolve(null); return; }
+    try { child = start(path, args, cwd, env); } catch { resolve(null); return; }
     const found: CliModelInfo[] = [];
     let settled = false;
     let page = 2;
@@ -241,24 +243,25 @@ export function detectCliAgents(home: string, fresh = false): Promise<CliAgentVi
  * own protocol), with the built-in aliases only when it could not be asked. Cached for ten
  * minutes, and asked at most once at a time.
  */
-export async function cliModels(spec: CliAgentSpec, home: string): Promise<CliModelInfo[]> {
+export async function cliModels(spec: CliAgentSpec, home: string, account: CliRunAccount | null = null): Promise<CliModelInfo[]> {
   const path = paths.get(spec.id);
   if (path === null || path === undefined || (spec.listModels === undefined && spec.modelProtocol === undefined)) return mergeCliModels(spec, []);
-  const cached = listed.get(spec.id);
+  const id = listKey(spec, account);
+  const cached = listed.get(id);
   if (cached !== undefined && Date.now() - cached.at < MODELS_TTL_MS) return mergeCliModels(spec, cached.models);
-  let pending = asking.get(spec.id);
+  let pending = asking.get(id);
   if (pending === undefined) {
     pending = (async () => {
       let models: CliModelInfo[] | null;
       if (spec.listModels !== undefined) {
-        const output = await capture(path, spec.listModels, home, LIST_TIMEOUT_MS);
+        const output = await capture(path, spec.listModels, home, LIST_TIMEOUT_MS, account?.env);
         models = output === null ? null : parseModelList(output).map((id) => ({ id, name: id }));
-      } else models = await askForModels(spec, path, home);
+      } else models = await askForModels(spec, path, home, account?.env);
       // A failed ask is remembered briefly too, so a signed-out CLI is not restarted on every repaint.
-      listed.set(spec.id, { at: models === null ? Date.now() - MODELS_TTL_MS + 60_000 : Date.now(), models: models ?? [] });
+      listed.set(id, { at: models === null ? Date.now() - MODELS_TTL_MS + 60_000 : Date.now(), models: models ?? [] });
       return models ?? [];
-    })().finally(() => asking.delete(spec.id));
-    asking.set(spec.id, pending);
+    })().finally(() => asking.delete(id));
+    asking.set(id, pending);
   }
   return mergeCliModels(spec, await pending);
 }
@@ -280,12 +283,12 @@ export function detectCliAgentsQuick(home: string): Promise<CliAgentView[]> {
  * ask in the background; only the very first turn waits for the CLI to answer. A turn after ten
  * quiet minutes used to wait up to 30 s for `opencode models` before the CLI even started.
  */
-export async function cliModelsQuick(spec: CliAgentSpec, home: string): Promise<CliModelInfo[]> {
-  const cached = listed.get(spec.id);
+export async function cliModelsQuick(spec: CliAgentSpec, home: string, account: CliRunAccount | null = null): Promise<CliModelInfo[]> {
+  const cached = listed.get(listKey(spec, account));
   // Never asked yet: the turn starts on the built-in names while the CLI is asked alongside.
   // Waiting here started Claude Code twice for a first message - once to list its models,
   // once to answer - and the model the person picked is passed through either way.
-  if (cached === undefined || Date.now() - cached.at >= MODELS_TTL_MS) void cliModels(spec, home).catch(() => undefined);
+  if (cached === undefined || Date.now() - cached.at >= MODELS_TTL_MS) void cliModels(spec, home, account).catch(() => undefined);
   return mergeCliModels(spec, cached?.models ?? []);
 }
 
@@ -295,14 +298,14 @@ export async function cliModelsQuick(spec: CliAgentSpec, home: string): Promise<
  * once the answer differs from what was returned. The model picker reads this, so an installed
  * CLI never holds the whole picker for the 25-30 s a cold ask can take.
  */
-export function cliModelsNow(spec: CliAgentSpec, home: string, onChange: () => void): CliModelInfo[] {
+export function cliModelsNow(spec: CliAgentSpec, home: string, onChange: () => void, account: CliRunAccount | null = null): CliModelInfo[] {
   const path = paths.get(spec.id);
   if (path === null || path === undefined || (spec.listModels === undefined && spec.modelProtocol === undefined)) return mergeCliModels(spec, []);
-  const cached = listed.get(spec.id);
+  const cached = listed.get(listKey(spec, account));
   const now = mergeCliModels(spec, cached?.models ?? []);
   if (cached === undefined || Date.now() - cached.at >= MODELS_TTL_MS) {
     const before = JSON.stringify(now);
-    void cliModels(spec, home).then((models) => { if (JSON.stringify(models) !== before) onChange(); }, () => undefined);
+    void cliModels(spec, home, account).then((models) => { if (JSON.stringify(models) !== before) onChange(); }, () => undefined);
   }
   return now;
 }

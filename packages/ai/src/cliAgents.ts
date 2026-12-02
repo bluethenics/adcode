@@ -1073,6 +1073,33 @@ export interface CliProviderOptions {
   readonly liveIdleMs?: number;
   /** Saves attached pictures where the CLI can open them (see `CliPictures`). */
   readonly savePictures?: CliPictureSaver;
+  /**
+   * The account the CLI runs as (cliAccounts.ts), read per turn: its id, and the environment
+   * that points the CLI at that account's folder. Null or missing: the CLI's own default.
+   * Sessions are kept per account, so a chat never tries to resume another account's session.
+   */
+  readonly account?: () => CliRunAccount | null;
+}
+
+/** An account a CLI turn runs as: `CLAUDE_CONFIG_DIR` or `CODEX_HOME` set to its folder. */
+export interface CliRunAccount {
+  readonly id: string;
+  readonly env: Readonly<Record<string, string>>;
+}
+
+/**
+ * What to do when the CLI says it is signed out. An added account signs in from Connect a
+ * model > Accounts, whose terminal runs as that account - a bare `claude` would sign in the default.
+ */
+export function signInHint(spec: Pick<CliAgentSpec, "signIn">, account: CliRunAccount | null | undefined): string {
+  return account !== null && account !== undefined && account.id !== "default"
+    ? " This account is signed out: open Connect a model, choose Accounts and press Sign in on it, then send your message again."
+    : ` Sign in by running \`${spec.signIn}\` in a terminal, then send your message again.`;
+}
+
+/** The session key for a turn run as `account`: unchanged for the default, so existing chats still resume. */
+export function accountSessionKey(key: string, account: CliRunAccount | null | undefined): string {
+  return account === null || account === undefined || account.id === "default" ? key : `${key}:account:${account.id}`;
 }
 
 export function dropLive(processes: Map<string, CliLiveEntry>, key: string): void {
@@ -1141,7 +1168,8 @@ export function createCliProvider(options: CliProviderOptions): Provider {
     models: options.models,
     async *stream(request: ProviderRequest, signal: AbortSignal): AsyncIterable<ProviderEvent> {
       const chat = options.conversation?.();
-      const key = chat !== undefined && chat !== "" ? `${spec.id}:${request.model}:chat:${chat}` : conversationKey(spec.id, request.model, request);
+      const account = options.account?.() ?? null;
+      const key = accountSessionKey(chat !== undefined && chat !== "" ? `${spec.id}:${request.model}:chat:${chat}` : conversationKey(spec.id, request.model, request), account);
       const prior = sessions.get(key);
       const resume = prior !== undefined && request.messages.length > prior.messages;
       const readOnly = options.readOnly?.() === true;
@@ -1149,7 +1177,7 @@ export function createCliProvider(options: CliProviderOptions): Provider {
       const mcp = spec.id === "claude" || spec.id === "codex" || spec.id === "opencode" ? options.mcp?.() ?? null : null;
       const argOptions = { model: request.model, mcp: spec.id === "claude" || spec.id === "codex" ? mcp : null, ...cliEffort(request, options.modelEfforts), bypassPermissions: bypass, readOnly };
       const cwd = options.cwd();
-      const env = cliEnv(spec.id, mcp);
+      const env = { ...(account?.env ?? {}), ...cliEnv(spec.id, mcp) };
       const liveArgs = options.live === undefined ? null : cliLiveArgs(spec.id, argOptions);
       const liveEntry = liveArgs === null ? undefined : liveProcesses.get(key);
       // A kept process for this chat is used when it is idle, alive, already holds this
@@ -1268,7 +1296,7 @@ export function createCliProvider(options: CliProviderOptions): Provider {
           throw Object.assign(new Error(`${spec.name} no longer has this chat's earlier session - it removes old ones. Send your message again and it starts a new session with this conversation so far.`), { code: "cli-session-gone", retryable: false });
         }
         if (failure !== null) {
-          const hint = SIGNED_OUT.test(failure) ? ` Sign in by running \`${spec.signIn}\` in a terminal, then send your message again.` : "";
+          const hint = SIGNED_OUT.test(failure) ? signInHint(spec, account) : "";
           throw Object.assign(new Error(`${spec.name}: ${failure}${hint}`), { code: SIGNED_OUT.test(failure) ? "cli-signed-out" : "cli-failed", retryable: false });
         }
         // A run that ended right after asking for tools stopped part way: say so, and why.

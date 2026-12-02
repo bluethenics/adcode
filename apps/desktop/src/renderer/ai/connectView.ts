@@ -19,7 +19,8 @@ import {
   NIM_BASE_URL,
   type ConnectionProfile,
 } from "@adcode/ai/connections";
-import type { AiModelInfo, AiProviderInfo, AiStatus, CliAgentView, LocalModelsView } from "../../shared/api.ts";
+import type { AiModelInfo, AiProviderInfo, AiStatus, CliAccountView, CliAgentView, LocalModelsView } from "../../shared/api.ts";
+import { accountFacts, accountSearchText, accountWho, createAccountsPanel, type AccountsPanel, type CliAccountsDeps } from "./connectAccounts.ts";
 import { pasteText } from "../clipboard.ts";
 import { createQuickConnect, type QuickConnect } from "./quickConnect.ts";
 import { localDescription as localDescriptionText, localLabel as localLabelText, WEB_LOCAL_MODELS } from "./localModelsText.ts";
@@ -34,6 +35,8 @@ export interface ConnectView {
   showQuick(): void;
   /** Open on one provider's page, such as a coding CLI's. */
   select(providerId: string): void;
+  /** Open on one side tab, such as Accounts. */
+  showTab(tab: ConnectTab): void;
   shown(): void;
   hidden(): void;
   open(): void;
@@ -59,11 +62,27 @@ export interface ConnectViewDeps {
   readonly runInTerminal?: (command: string) => void;
   /** Looks for coding CLIs again after one is installed. */
   readonly refreshCliAgents?: () => Promise<AiStatus>;
+  /** Claude Code and Codex accounts (connectAccounts.ts). Missing: no Accounts tab content (the web). */
+  readonly cliAccounts?: CliAccountsDeps;
 }
 
-/** The Connect screen's tabs, in order. */
-export const CONNECT_TABS = ["free", "cli", "all"] as const;
+/** The Connect screen's side tabs, in order. */
+export const CONNECT_TABS = ["free", "cli", "accounts", "all"] as const;
 export type ConnectTab = (typeof CONNECT_TABS)[number];
+export const CONNECT_TAB_LABELS: Readonly<Record<ConnectTab, string>> = { free: "Free models", cli: "Coding CLIs", accounts: "Accounts", all: "API keys" };
+const CONNECT_TAB_HINTS: Readonly<Record<ConnectTab, string>> = { free: "No key, no setup", cli: "Use your own plan", accounts: "Switch CLI sign-ins", all: "Your own provider keys" };
+
+/** True when every word of the search appears somewhere in `text`. */
+export function searchMatches(query: string, text: string): boolean {
+  const words = query.trim().toLowerCase().split(/\s+/).filter((word) => word.length > 0);
+  const haystack = text.toLowerCase();
+  return words.every((word) => haystack.includes(word));
+}
+
+/** "Work · you@example.com · Pro plan": the account a CLI runs as, only what was recorded. */
+export function cliAccountLine(account: CliAccountView): string {
+  return [account.label, accountWho(account), ...accountFacts(account).slice(0, 1)].join(" · ");
+}
 
 /** A coding CLI's state in the provider list: what is true of this computer. */
 export function cliLabel(cli: CliAgentView): string {
@@ -211,12 +230,28 @@ export function createConnectView(deps: ConnectViewDeps): ConnectView {
   const search = document.createElement("input");
   search.className = "settings-search";
   search.type = "search";
-  search.placeholder = "Search providers and models";
-  search.setAttribute("aria-label", "Search providers and models");
+  search.placeholder = "Search models, coding CLIs, accounts and providers";
+  search.setAttribute("aria-label", "Search every model, coding CLI, account and provider");
   search.addEventListener("input", () => {
     query = search.value;
-    renderProviders();
+    renderSearch();
   });
+  search.addEventListener("keydown", (event) => {
+    // Escape empties the search first; a second Escape closes the window as usual.
+    if (event.key !== "Escape" || search.value === "") return;
+    event.preventDefault();
+    event.stopPropagation();
+    clearSearch();
+  });
+  const searchBar = document.createElement("div");
+  searchBar.className = "connect-searchbar";
+  const searchIcon = document.createElement("span");
+  searchIcon.className = "connect-search-icon";
+  searchIcon.setAttribute("aria-hidden", "true");
+  const searchCount = document.createElement("span");
+  searchCount.className = "connect-search-count";
+  searchCount.setAttribute("role", "status");
+  searchBar.append(searchIcon, search, searchCount);
 
   const lede = document.createElement("p");
   lede.className = "help-lede";
@@ -246,7 +281,7 @@ export function createConnectView(deps: ConnectViewDeps): ConnectView {
   add.addEventListener("click", () => renderConnection());
   const toolbar = document.createElement("div");
   toolbar.className = "connect-toolbar";
-  toolbar.append(search, add);
+  toolbar.append(add);
   const footer = document.createElement("footer");
   footer.className = "connect-footer";
   const connectionStatus = document.createElement("span");
@@ -296,6 +331,7 @@ export function createConnectView(deps: ConnectViewDeps): ConnectView {
   tabs.className = "connect-tabs";
   tabs.setAttribute("role", "tablist");
   tabs.setAttribute("aria-label", "Model connection options");
+  tabs.setAttribute("aria-orientation", "vertical");
   const freePanel = document.createElement("section");
   freePanel.className = "connect-free-panel";
   freePanel.id = `${tabPrefix}-free-panel`;
@@ -313,32 +349,86 @@ export function createConnectView(deps: ConnectViewDeps): ConnectView {
   cliPanel.id = `${tabPrefix}-cli-panel`;
   cliPanel.setAttribute("role", "tabpanel");
   cliPanel.setAttribute("aria-labelledby", `${tabPrefix}-cli-tab`);
+  /* Accounts: more than one Claude Code or Codex sign-in (connectAccounts.ts). */
+  const accountsHost = document.createElement("section");
+  accountsHost.className = "connect-accounts-host";
+  accountsHost.id = `${tabPrefix}-accounts-panel`;
+  accountsHost.setAttribute("role", "tabpanel");
+  accountsHost.setAttribute("aria-labelledby", `${tabPrefix}-accounts-tab`);
+  const accountsPanel: AccountsPanel | null = deps.cliAccounts === undefined || isWebSurface() ? null : createAccountsPanel(deps.cliAccounts, {
+    changed: () => {
+      void deps.status().then((next) => {
+        status = next;
+        if (activeTab === "cli") renderCliFinder();
+        renderProviders();
+        renderSearch();
+      }, () => undefined);
+    },
+    openCli: () => selectTab("cli", true),
+  });
+  if (accountsPanel !== null) accountsHost.append(accountsPanel.element);
+  else {
+    const note = document.createElement("p");
+    note.className = "connect-free-intro";
+    note.textContent = "Claude Code and Codex accounts live on your own computer: add and switch them in the desktop app.";
+    accountsHost.append(note);
+    if (isWebSurface()) {
+      const get = document.createElement("button");
+      get.type = "button"; get.className = "ad-btn"; get.textContent = "Get the desktop app";
+      get.addEventListener("click", () => { window.open(DESKTOP_DOWNLOAD_URL, "_blank", "noopener"); });
+      accountsHost.append(get);
+    }
+  }
+  /* Search results: everything that matches, from every tab, each with its one action. */
+  const resultsPanel = document.createElement("section");
+  resultsPanel.className = "connect-hits-panel";
+  resultsPanel.setAttribute("aria-label", "Search results");
+  resultsPanel.hidden = true;
   const tabButtons = CONNECT_TABS.map((mode) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "connect-tab";
     button.id = `${tabPrefix}-${mode}-tab`;
-    button.textContent = mode === "free" ? "Free models" : mode === "cli" ? "Coding CLIs" : "Your API key";
+    const label = document.createElement("span");
+    label.className = "connect-tab-label";
+    label.textContent = CONNECT_TAB_LABELS[mode];
+    const hint = document.createElement("span");
+    hint.className = "connect-tab-hint";
+    hint.textContent = CONNECT_TAB_HINTS[mode];
+    const count = document.createElement("span");
+    count.className = "connect-tab-count";
+    count.setAttribute("aria-hidden", "true");
+    button.append(label, hint, count);
+    button.setAttribute("aria-label", CONNECT_TAB_LABELS[mode]);
     button.setAttribute("role", "tab");
     button.setAttribute("aria-controls", `${tabPrefix}-${mode}-panel`);
-    button.addEventListener("click", () => selectTab(mode));
+    button.addEventListener("click", () => { clearSearch(); selectTab(mode); });
     button.addEventListener("keydown", (event) => {
-      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
       event.preventDefault();
+      clearSearch();
       const at = CONNECT_TABS.indexOf(activeTab);
-      const step = event.key === "ArrowLeft" ? -1 : 1;
+      const step = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
       selectTab(event.key === "Home" ? CONNECT_TABS[0] : event.key === "End" ? CONNECT_TABS[CONNECT_TABS.length - 1]! : CONNECT_TABS[(at + step + CONNECT_TABS.length) % CONNECT_TABS.length]!, true);
     });
     tabs.append(button);
     return button;
   });
+  /** Which panel shows: the search results while searching, otherwise the active tab. */
+  function paintPanels(): void {
+    const searching = query.trim() !== "";
+    freePanel.hidden = searching || activeTab !== "free";
+    allPanel.hidden = searching || activeTab !== "all";
+    cliPanel.hidden = searching || activeTab !== "cli";
+    accountsHost.hidden = searching || activeTab !== "accounts";
+    resultsPanel.hidden = !searching;
+  }
   function selectTab(mode: ConnectTab, focus = false): void {
     activeTab = mode;
     element.dataset["tab"] = mode;
-    freePanel.hidden = mode !== "free";
-    allPanel.hidden = mode !== "all";
-    cliPanel.hidden = mode !== "cli";
+    paintPanels();
     if (mode === "cli") renderCliFinder();
+    if (mode === "accounts" && accountsPanel !== null && open) void accountsPanel.refresh();
     tabButtons.forEach((button, index) => {
       const selected = mode === CONNECT_TABS[index];
       button.setAttribute("aria-selected", String(selected));
@@ -366,8 +456,7 @@ export function createConnectView(deps: ConnectViewDeps): ConnectView {
       if (!freeError) { const loading = document.createElement("p"); loading.className = "connect-free-note"; loading.textContent = "Checking available models…"; loading.setAttribute("role", "status"); freePanel.append(loading); }
       return;
     }
-    // Coding CLIs are not "free models": they bill through their own accounts.
-    const providers = status.providers.filter((provider) => provider.cli === undefined && !provider.needsKey && provider.hasKey && provider.models.length > 0 && (provider.local === undefined || provider.local.running));
+    const providers = freeProviders();
     if (providers.length === 0) {
       const empty = document.createElement("p");
       empty.className = "empty-hint";
@@ -586,7 +675,9 @@ export function createConnectView(deps: ConnectViewDeps): ConnectView {
       const moreSummary = document.createElement("summary");
       moreSummary.textContent = "More options";
       more.append(moreSummary, cliActions(provider, cli));
-      card.append(head, text, detail, connect);
+      card.append(head, text, detail);
+      if (cli.account !== undefined && cli.installed) card.append(cliAccountRow(provider, cli.account, said));
+      card.append(connect);
       // A newer version is out: one click updates it in a terminal, from ADCode's own command.
       if (cli.installed && typeof cli.update === "string" && cli.update !== "") {
         const updateCommand = cli.update;
@@ -631,12 +722,245 @@ export function createConnectView(deps: ConnectViewDeps): ConnectView {
     bar.append(summary, again);
     cliPanel.replaceChildren(intro, bar, grid);
   }
+  /** Coding CLIs are not "free models": they bill through their own accounts. */
+  function freeProviders(): AiProviderInfo[] {
+    return (status?.providers ?? []).filter((provider) => provider.cli === undefined && !provider.needsKey && provider.hasKey && provider.models.length > 0 && (provider.local === undefined || provider.local.running));
+  }
+
+  /** Choose a model from anywhere on this screen, then repaint whatever shows it. */
+  async function useModel(provider: AiProviderInfo, modelId: string): Promise<void> {
+    await deps.write("adcode.ai.provider", provider.id);
+    await deps.write("adcode.ai.model", modelId);
+    status = await deps.status();
+    renderProviders();
+    renderFreeModels();
+    if (activeTab === "cli") renderCliFinder();
+    renderSearch();
+  }
+
+  function clearSearch(): void {
+    if (query === "" && search.value === "") return;
+    search.value = "";
+    query = "";
+    renderSearch();
+  }
+
+  /** One search result: what it is, where it comes from, and its one action. */
+  interface Hit {
+    readonly title: string;
+    readonly detail: string;
+    readonly action: string;
+    readonly current?: boolean;
+    readonly run: () => Promise<void> | void;
+  }
+
+  function searchGroups(): Array<{ readonly tab: ConnectTab; readonly hits: Hit[] }> {
+    if (status === null) return [];
+    const now = status;
+    const inUse = (provider: AiProviderInfo, model: string) => now.ready && now.activeProvider === provider.id && now.activeModel === model;
+    const free: Hit[] = [];
+    for (const provider of freeProviders()) {
+      const local = provider.local !== undefined;
+      for (const model of provider.models) {
+        if (!searchMatches(query, `${model.name} ${model.id} ${provider.displayName} ${local ? "local ollama on this computer" : "free included adcode"} ${model.note ?? ""}`)) continue;
+        const current = inUse(provider, model.id);
+        free.push({ title: modelName(model, local), detail: [local ? "On this computer" : "Included with ADCode", modelFacts(model)].filter((part) => part !== "").join(" · "), action: current ? "In use" : "Use", current, run: () => useModel(provider, model.id) });
+      }
+    }
+    const cli: Hit[] = [];
+    for (const provider of (status.providers).filter((one) => one.cli !== undefined)) {
+      const agent = provider.cli!;
+      const account = agent.account === undefined ? "" : accountSearchText(agent.account);
+      if (searchMatches(query, `${agent.name} ${provider.displayName} cli ${cliLabel(agent)} ${account}`)) {
+        cli.push({ title: agent.name, detail: agent.account !== undefined ? `${cliLabel(agent)} · ${cliAccountLine(agent.account)}` : cliLabel(agent), action: "Open", run: () => { clearSearch(); selectTab("cli", true); } });
+      }
+      for (const model of provider.models) {
+        if (!searchMatches(query, `${model.name} ${model.id} ${model.note ?? ""} ${agent.name}`)) continue;
+        const current = inUse(provider, model.id);
+        cli.push({ title: model.name, detail: [agent.name, model.note ?? ""].filter((part) => part !== "").join(" · "), action: current ? "In use" : "Use", current, run: () => useModel(provider, model.id) });
+      }
+    }
+    const accounts: Hit[] = [];
+    for (const account of accountsPanel?.accounts() ?? []) {
+      if (!searchMatches(query, accountSearchText(account))) continue;
+      const cliName = account.cli === "claude" ? "Claude Code" : "Codex CLI";
+      accounts.push({
+        title: `${account.label} · ${cliName}`,
+        detail: [accountWho(account), ...accountFacts(account)].join(" · "),
+        action: account.active ? "In use" : "Use",
+        current: account.active,
+        run: async () => { if (deps.cliAccounts === undefined) return; await deps.cliAccounts.use(account.cli, account.id); await accountsPanel?.refresh(); },
+      });
+    }
+    const keyed: Hit[] = [];
+    for (const provider of status.providers.filter((one) => listed(one) && one.cli === undefined)) {
+      const ready = provider.hasKey || !provider.needsKey;
+      const open = () => { clearSearch(); selected = provider.id; selectTab("all"); renderProviders(); renderDetail(); };
+      if (searchMatches(query, `${provider.displayName} ${provider.id} provider api key`)) {
+        keyed.push({ title: provider.displayName, detail: ready ? "Key saved" : provider.transport === "unsupported" ? "Needs an address" : "Needs an API key", action: "Open", run: open });
+      }
+      for (const model of provider.models) {
+        if (!searchMatches(query, `${model.name} ${model.id} ${provider.displayName}`)) continue;
+        const current = inUse(provider, model.id);
+        keyed.push({ title: model.name, detail: [provider.displayName, modelFacts(model)].filter((part) => part !== "").join(" · "), action: current ? "In use" : ready ? "Use" : "Add key", current, run: ready ? () => useModel(provider, model.id) : open });
+      }
+    }
+    return [{ tab: "free", hits: free }, { tab: "cli", hits: cli }, { tab: "accounts", hits: accounts }, { tab: "all", hits: keyed }];
+  }
+
+  /** The counts beside each side tab: what is there, or, while searching, what matched. */
+  function paintTabCounts(groups: ReturnType<typeof searchGroups> | null): void {
+    const counts: Record<ConnectTab, number | null> = { free: null, cli: null, accounts: null, all: null };
+    if (groups !== null) for (const group of groups) counts[group.tab] = group.hits.length;
+    else if (status !== null) {
+      counts.free = freeProviders().reduce((sum, provider) => sum + provider.models.length, 0);
+      counts.cli = status.providers.filter((provider) => provider.cli?.installed === true).length || null;
+      counts.accounts = accountsPanel === null ? null : accountsPanel.accounts().length || null;
+      counts.all = status.providers.filter((provider) => listed(provider) && provider.cli === undefined && (provider.hasKey || !provider.needsKey)).length || null;
+    }
+    tabButtons.forEach((button, index) => {
+      const mode = CONNECT_TABS[index]!;
+      const count = button.querySelector<HTMLElement>(".connect-tab-count");
+      if (count === null) return;
+      const value = counts[mode];
+      count.textContent = value === null ? "" : String(value);
+      button.dataset["matches"] = groups === null ? "" : String(value ?? 0);
+    });
+  }
+
+  function renderSearch(): void {
+    const searching = query.trim() !== "";
+    element.dataset["searching"] = String(searching);
+    paintPanels();
+    if (!searching) {
+      resultsPanel.replaceChildren();
+      searchCount.textContent = "";
+      paintTabCounts(null);
+      return;
+    }
+    const groups = searchGroups();
+    paintTabCounts(groups);
+    const total = groups.reduce((sum, group) => sum + group.hits.length, 0);
+    searchCount.textContent = total === 1 ? "1 result" : `${String(total)} results`;
+    resultsPanel.replaceChildren();
+    if (total === 0) {
+      const empty = document.createElement("p");
+      empty.className = "empty-hint";
+      empty.textContent = `Nothing matches “${query.trim()}”. Try a model, a provider, a coding CLI or an account email.`;
+      resultsPanel.append(empty);
+      return;
+    }
+    const shown = 8;
+    for (const group of groups) {
+      if (group.hits.length === 0) continue;
+      const section = document.createElement("section");
+      section.className = "connect-hits";
+      section.dataset["tab"] = group.tab;
+      const head = document.createElement("header");
+      const title = document.createElement("h3");
+      title.textContent = CONNECT_TAB_LABELS[group.tab];
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "connect-cli-models-all";
+      more.textContent = group.hits.length > shown ? `All ${String(group.hits.length)} in ${CONNECT_TAB_LABELS[group.tab]}` : `Open ${CONNECT_TAB_LABELS[group.tab]}`;
+      more.addEventListener("click", () => { clearSearch(); selectTab(group.tab, true); });
+      head.append(title, more);
+      const list = document.createElement("ul");
+      list.className = "connect-hit-list";
+      for (const hit of group.hits.slice(0, shown)) {
+        const row = document.createElement("li");
+        row.className = "connect-hit";
+        row.dataset["current"] = String(hit.current === true);
+        const copy = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = hit.title;
+        const detail = document.createElement("span");
+        detail.textContent = hit.detail;
+        copy.append(name, detail);
+        const act = document.createElement("button");
+        act.type = "button";
+        act.className = "ad-btn";
+        act.textContent = hit.action;
+        act.disabled = hit.current === true;
+        act.setAttribute("aria-label", `${hit.action}: ${hit.title}`);
+        act.addEventListener("click", () => {
+          act.disabled = true;
+          void Promise.resolve(hit.run()).then(() => { if (query.trim() !== "") renderSearch(); }, (error: unknown) => {
+            act.disabled = false;
+            detail.textContent = error instanceof Error ? error.message : "That did not work. Try again.";
+          });
+        });
+        row.append(copy, act);
+        list.append(row);
+      }
+      section.append(head, list);
+      resultsPanel.append(section);
+    }
+  }
+
+  /**
+   * The account a Claude Code or Codex card runs as, and a quick switch when there are more.
+   * Only what the CLI's own files recorded (connectAccounts.ts).
+   */
+  function cliAccountRow(provider: AiProviderInfo, account: CliAccountView, said: HTMLElement): HTMLElement {
+    const row = document.createElement("div");
+    row.className = "connect-cli-account";
+    row.dataset["signedIn"] = String(account.signedIn);
+    const label = document.createElement("span");
+    label.className = "connect-cli-account-label";
+    label.textContent = "Account";
+    const others = (accountsPanel?.accounts() ?? []).filter((one) => one.cli === account.cli);
+    if (others.length > 1 && deps.cliAccounts !== undefined) {
+      const choose = document.createElement("select");
+      choose.className = "ad-input connect-cli-account-select";
+      choose.setAttribute("aria-label", `Account ${provider.cli?.name ?? ""} runs as`);
+      for (const one of others) {
+        const option = document.createElement("option");
+        option.value = one.id;
+        option.textContent = `${one.label} · ${accountWho(one)}`;
+        option.selected = one.id === account.id;
+        choose.append(option);
+      }
+      choose.addEventListener("change", () => {
+        choose.disabled = true;
+        const next = others.find((one) => one.id === choose.value);
+        void deps.cliAccounts!.use(account.cli, choose.value).then(async () => {
+          await accountsPanel?.refresh();
+          said.textContent = next === undefined ? "" : `${provider.cli?.name ?? "It"} runs as ${next.label} from your next message.`;
+        }, (error: unknown) => { said.textContent = error instanceof Error ? error.message : "Could not switch account."; choose.disabled = false; });
+      });
+      row.append(label, choose);
+    } else {
+      const who = document.createElement("span");
+      who.className = "connect-cli-account-who";
+      who.textContent = cliAccountLine(account);
+      row.append(label, who);
+    }
+    if (accountsPanel !== null) {
+      const manage = document.createElement("button");
+      manage.type = "button";
+      manage.className = "connect-cli-models-all";
+      manage.textContent = others.length > 1 ? "Manage" : "Add account";
+      manage.addEventListener("click", () => selectTab("accounts", true));
+      row.append(manage);
+    }
+    return row;
+  }
+
   // Back from a terminal where a CLI was installed or signed in: look again without being asked.
   window.addEventListener("focus", () => {
-    if (!open || activeTab !== "cli" || deps.refreshCliAgents === undefined) return;
+    if (!open) return;
+    if ((activeTab === "accounts" || activeTab === "cli") && accountsPanel !== null) void accountsPanel.refresh();
+    if (activeTab !== "cli" || deps.refreshCliAgents === undefined) return;
     void deps.refreshCliAgents().then((next) => { status = next; if (activeTab === "cli") renderCliFinder(); }, () => undefined);
   });
-  panel.append(header, tabs, freePanel, cliPanel, allPanel, footer);
+  const stage = document.createElement("div");
+  stage.className = "connect-stage";
+  stage.append(freePanel, cliPanel, accountsHost, allPanel, resultsPanel);
+  const shell = document.createElement("div");
+  shell.className = "connect-shell";
+  shell.append(tabs, stage);
+  panel.append(header, searchBar, shell, footer);
   selectTab("free");
   renderFreeModels();
   element.append(panel);
@@ -796,9 +1120,9 @@ export function createConnectView(deps: ConnectViewDeps): ConnectView {
     "custom",
   ];
 
-  /** In the provider list: anything that needs a key, and the coding CLIs. */
+  /** In the API keys list: anything that needs a key. Coding CLIs have their own side tab. */
   function listed(provider: AiProviderInfo): boolean {
-    return provider.needsKey || provider.cli !== undefined;
+    return provider.needsKey && provider.cli === undefined;
   }
 
   function orderedProviders(): AiProviderInfo[] {
@@ -821,12 +1145,15 @@ export function createConnectView(deps: ConnectViewDeps): ConnectView {
     providerCount.textContent = String(status.providers.filter((provider) => listed(provider) && matches(provider)).length);
     const current = status.providers.find((provider) => provider.id === status?.activeProvider);
     const currentModel = current?.models.find((model) => model.id === status?.activeModel);
+    const runningAs = current?.cli?.account;
     connectionStatus.textContent = status.ready
-      ? `Using ${currentModel ? modelName(currentModel, current?.local !== undefined) : status.activeModel || "default model"}`
+      ? `Using ${currentModel ? modelName(currentModel, current?.local !== undefined) : status.activeModel || "default model"}${current?.cli !== undefined ? ` · ${current.cli.name}` : ""}${runningAs !== undefined ? ` as ${runningAs.label}${runningAs.email === null ? "" : ` (${runningAs.email})`}` : ""}`
       : "No model selected";
     connectionStatus.title = `${current?.displayName ?? status.activeProvider} · ${status.activeModel}`;
     connectionStatus.dataset["ready"] = String(status.ready);
     catalogueStatus.textContent = status.catalogueIsLive ? "Live model catalogue" : "Bundled model catalogue";
+    if (query.trim() === "") paintTabCounts(null);
+    accountsPanel?.setInstalled(Object.fromEntries(status.providers.filter((provider) => provider.cli !== undefined).map((provider) => [provider.id, provider.cli!.installed])));
     catalogueStatus.title = `Catalogue updated ${status.catalogueTakenOn}`;
 
     for (const provider of orderedProviders()) {
@@ -1615,6 +1942,8 @@ export function createConnectView(deps: ConnectViewDeps): ConnectView {
           renderProviders();
           paintQuick(next.ready);
           renderFreeModels();
+          if (activeTab === "cli") renderCliFinder();
+          if (query.trim() !== "") renderSearch();
         }
       }
     } catch { /* Keep the last usable status during a transient error. */ }
@@ -1692,13 +2021,12 @@ export function createConnectView(deps: ConnectViewDeps): ConnectView {
       open = true;
 
       void load();
+      if (accountsPanel !== null) void accountsPanel.refresh();
       unsubscribeStatus = deps.onStatusChanged?.(() => { void refreshActivityStatus(); });
       polling = setInterval(() => { void refreshActivityStatus(); }, 3000);
 
-      requestAnimationFrame(() => {
-        if (activeTab === "free") tabButtons[0]?.focus();
-        else search.focus();
-      });
+      // Search first: typing a model's name is the fastest way to it, from any tab.
+      requestAnimationFrame(() => search.focus());
     },
 
     showQuick(): void {
@@ -1708,14 +2036,23 @@ export function createConnectView(deps: ConnectViewDeps): ConnectView {
     select(providerId: string): void {
       selected = providerId;
       forceQuick = false;
+      clearSearch();
       // A coding CLI is found on its own tab; anything else lives with the key providers.
       selectTab(providerId.startsWith("cli-") ? "cli" : "all");
       if (open) { renderProviders(); renderDetail(); } else deps.requestOpen();
     },
 
+    showTab(tab: ConnectTab): void {
+      forceQuick = false;
+      clearSearch();
+      selectTab(tab);
+      if (!open) deps.requestOpen();
+    },
+
     hidden(): void {
       open = false;
       forceQuick = false;
+      clearSearch();
       quick?.dispose();
       quick = null;
       quickHost.replaceChildren();

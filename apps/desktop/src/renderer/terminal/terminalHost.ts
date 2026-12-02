@@ -61,10 +61,10 @@ function forShell(text: string): string {
 
 const THEMES = {
   dark: {
-    background: "#1f2024",
-    foreground: "#ececee",
-    cursor: "#ececee",
-    selectionBackground: "#ececee44",
+    background: "#161616",
+    foreground: "#ededed",
+    cursor: "#ededed",
+    selectionBackground: "#ededed44",
     // `black` is lifted to visible charcoal: programs do print it, and pure
     // near-black on this ground is unreadable.
     black: "#3a3835",
@@ -141,6 +141,8 @@ export async function createTerminalHost(
   options: {
     profileId?: string;
     cwd?: string;
+    /** A Claude Code or Codex account this shell signs in to (`terminal.create`). */
+    cliAccount?: string;
     theme: ThemeChoice;
     /** 12 unless Appearance > Text size says otherwise. */
     fontSize?: number;
@@ -196,6 +198,7 @@ export async function createTerminalHost(
   const id = await window.adcode.terminal.create({
     ...(options.profileId === undefined ? {} : { profileId: options.profileId }),
     ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
+    ...(options.cliAccount === undefined ? {} : { cliAccount: options.cliAccount }),
     cols: terminal.cols,
     rows: terminal.rows,
   });

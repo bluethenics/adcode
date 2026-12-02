@@ -5375,7 +5375,27 @@ function createConnectContent(requestOpen: () => void, requestClose: () => void)
     requestClose,
     runInTerminal: (command) => { void runInTerminal(command); },
     refreshCliAgents: () => window.adcode.ai.refreshCliAgents(),
+    cliAccounts: {
+      list: () => window.adcode.ai.cliAccounts(),
+      add: (cli, label) => window.adcode.ai.addCliAccount(cli, label),
+      use: (cli, id) => window.adcode.ai.useCliAccount(cli, id),
+      rename: (id, label) => window.adcode.ai.renameCliAccount(id, label),
+      remove: (id) => window.adcode.ai.removeCliAccount(id),
+      signIn: (account, command) => { void signInToCliAccount(account.id, command); },
+    },
   });
+}
+
+/**
+ * Sign in to one Claude Code or Codex account: a new terminal tab whose shell the main process
+ * started with that account's folder variable set, and the CLI's sign-in typed into it. The
+ * default account is the CLI's own folder, so it signs in in an ordinary terminal.
+ */
+async function signInToCliAccount(account: string, command: string): Promise<void> {
+  if (account === "default") { await runInTerminal(command); return; }
+  const panel = terminalPanel();
+  await panel.create({ cliAccount: account });
+  panel.send(command);
 }
 
 const dependentConnectView = createConnectContent(
@@ -6276,6 +6296,9 @@ function registerCommands(): void {
     for (const tab of [...tabs]) closeTab(tab.path);
   });
   add("settings.open", "Preferences", () => openSettings("keyboard"));
+  // Saved looks: keep how ADCode looks under a name, or go back to how it shipped.
+  add("appearance.saveLook", "Appearance: Save This Look", () => { openSettings("keyboard"); settingsView.saveLook(); });
+  add("appearance.resetToOriginal", "Appearance: Reset to Original", () => { openSettings("keyboard"); void settingsView.resetLook(); });
   // Settings to and from a file, for a second computer or a reinstall. The same as the Settings footer.
   const settingsFile = (kind: "export" | "import"): void => {
     if (isWebSurface()) {
@@ -6296,9 +6319,6 @@ function registerCommands(): void {
   add("account.delete", "Account: Delete Account…", () => {
     if (isWebSurface()) openWebAccount("delete-account");
     else openAccountDeletion();
-  // Saved looks: keep how ADCode looks under a name, or go back to how it shipped.
-  add("appearance.saveLook", "Appearance: Save This Look", () => { openSettings("keyboard"); settingsView.saveLook(); });
-  add("appearance.resetToOriginal", "Appearance: Reset to Original", () => { openSettings("keyboard"); void settingsView.resetLook(); });
   });
   // Asks the server now. Banned: the banned screen comes up (renderer/accountBan.ts); otherwise say so.
   add("account.checkStanding", "Account: Check Account Standing", () => {
@@ -6599,6 +6619,7 @@ function registerCommands(): void {
     const best = clis.find((provider) => provider.cli?.installed === true && provider.cli.headless) ?? clis.find((provider) => provider.cli?.installed === true) ?? clis[0];
     connectView.select(best?.id ?? "cli-claude");
   });
+  add("ai.cliAccounts", "AI: Claude Code and Codex Accounts", () => connectView.showTab("accounts"));
   add("onboarding.moveIn", "Move In: Bring Your AI Accounts and Conversations", () => openMoveInDialog());
   add("ai.askMockup", "Ask the Assistant for a Mockup", () => { showChatSurface(); chat.draft("Sketch a mockup of "); });
   add("tools.sortSkills", "Tools: Sort, Pin and Group Skills", () => openTools("skills"));

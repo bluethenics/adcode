@@ -820,6 +820,17 @@ How to use it: Send a message, then open another conversation (or press + New) a
 
 Access: `All Features → Chats that keep working`; `Show working chats`; `Settings`.
 
+<!-- feature:ai.cliAccounts -->
+### Claude Code and Codex accounts
+
+Sign in to more than one Claude Code or Codex account - work and personal, say - and switch which one answers in ADCode's chat with one click.
+
+Why use it: One subscription runs out, or work and personal use must stay apart. Signing out and in again in a terminal every time is slow and easy to get wrong; here each account stays signed in and you just pick one.
+
+How to use it: Open Connect a model and choose Accounts in the side tabs, or run AI: Claude Code and Codex Accounts. Each CLI starts with its Default account, the sign-in it already has. Press + Add account, give it a name such as Work, and choose Add and sign in: a terminal tab opens already set up for that account - in Claude Code choose Log in and finish in the browser; Codex opens its sign-in page itself. Come back to ADCode and the account is read again by itself (or press Read again). Press Use on an account and that CLI answers as it from your next message; on the Coding CLIs tab each card also shows its account, with a list to switch when there are several. Every account shows only what the CLI itself wrote on this computer: the email, the plan (Pro, Max, Plus...) and, for Codex, the date the plan runs to. Where this comes from lists the exact files and when they last changed. Anything the CLI did not write is shown as not recorded rather than guessed - on a Mac, Claude Code keeps its plan in the keychain, so it shows Plan not recorded on this computer. Rename changes the name; Remove asks once more, then deletes that account's folder, which holds its sign-in and its CLI history on this computer (your account with Anthropic or OpenAI is not touched). How it works: each added account is its own folder in ADCode's data folder, and ADCode runs Claude Code with CLAUDE_CONFIG_DIR, or Codex with CODEX_HOME, pointed at it - the CLIs' own way to keep separate sign-ins. ADCode never reads, copies or sends a password or token. Each account keeps its own CLI sessions and its own model list.
+
+Access: `All Features → Claude Code and Codex accounts`; `Manage Claude Code and Codex accounts`.
+
 <!-- feature:ai.cliUsage -->
 ### Claude Code and Codex usage
 
@@ -845,11 +856,11 @@ Access: `All Features → Code mode: one script instead of many tool calls`; `Tu
 <!-- feature:ai.connect -->
 ### Connect a model
 
-Choose ready models in Free · no API key, or use Bring your own key to connect a provider or named API endpoint.
+One window for every way to power the assistant - free models, coding CLIs and their accounts, and your own API keys - with side tabs and one search over all of it.
 
 Why use it: A key that was pasted wrong should say so immediately, not silently fail the first time you ask a question.
 
-How to use it: Open Connect a model. Free · no API key opens first with included models and ready local models: choose Use this model. Included models require a verified ADCode account; Tagflow AI and all other included models share one weekly free allowance. Use the local setup buttons to start or download Ollama. Bring your own key contains personal provider connections and the three-step guide: choose a provider, check and save its key, pick a model. Add a named connection with an OpenAI-compatible base URL and exact model ID for other endpoints; the NVIDIA NIM preset fills its hosted endpoint. Set requests per minute, save the connection, then check and save its API key. Select the connection for chat or an agent. Chat, completion, and team requests share its queue. Server cooldowns are respected; token or account quotas can still cause rate-limit errors. Keys remain encrypted by the operating system. Administrators can add, hide and select default models in the linked Free models and BYOK models catalogs.
+How to use it: Open Connect a model. Side tabs down the left hold everything: Free models, Coding CLIs, Accounts (more than one Claude Code or Codex sign-in) and API keys, each with a count. The search box at the top looks through all of them at once - type a model, a provider, a coding CLI or an account's email - and lists every match grouped by tab, each with its one action: Use, Open, or Add key; the side tabs show how many matched where. Esc empties the search; a second Esc closes the window. Up and Down arrows move between the side tabs. The bottom line names the model in use and, for a coding CLI, the account it runs as. Free models opens first with included models and ready local models: choose Use model. Included models require a verified ADCode account; Tagflow AI and all other included models share one weekly free allowance. Use the local setup buttons to start or download Ollama. API keys contains personal provider connections and the three-step guide: choose a provider, check and save its key, pick a model. Add a named connection with an OpenAI-compatible base URL and exact model ID for other endpoints; the NVIDIA NIM preset fills its hosted endpoint. Set requests per minute, save the connection, then check and save its API key. Select the connection for chat or an agent. Chat, completion, and team requests share its queue. Server cooldowns are respected; token or account quotas can still cause rate-limit errors. Keys remain encrypted by the operating system. Administrators can add, hide and select default models in the linked Free models and BYOK models catalogs.
 
 Access: `All Features → Connect a model`; `Connect`; `Settings`.
 
@@ -2008,7 +2019,7 @@ Access: `All Features → Welcome: what do you want to build?`; `Show welcome`.
 <!-- feature:adcode.appearance.theme -->
 ### Appearance
 
-Warm light, charcoal dark, or midnight. System follows your computer's appearance.
+Warm light, a neutral near-black dark in the style of OpenCode, or true-black midnight. System follows your computer's appearance.
 
 Why use it: Dark is easier at night, light is easier in daylight, and following the system means you never think about it.
 

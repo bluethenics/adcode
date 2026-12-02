@@ -1367,40 +1367,39 @@
  * neutral greys for text, solid grey pills for the open tab and the selected row.
  */
 /*
- * Dark, lightened (2 December 2026): the owner asked for the black to be "light and
- * professional". The near-black canvas became a cool charcoal - three steps a little apart, so
- * panels read as panels without borders shouting - with text a touch softer and shadows lighter.
- * Midnight keeps the true black below for anyone who chose it.
+ * Dark (2 December 2026): the owner asked for OpenCode's colours everywhere. Measured off its
+ * window: canvas #080808 (here #0a0a0a), panels #161616, raised surfaces #232323, neutral greys
+ * with no blue tint. Earlier the same day Dark had been a cool charcoal (#18191c/#1f2024/#27282d).
  */
 :root[data-frame="web"][data-theme="dark"] {
-  --bg-app: #1f2024;
-  --bg-chrome: #18191c;
-  --bg-elevated: #27282d;
-  --bg-editor: #1f2024;
+  --bg-app: #161616;
+  --bg-chrome: #0a0a0a;
+  --bg-elevated: #232323;
+  --bg-editor: #161616;
   --bg-hover: rgb(255 255 255 / 0.05);
   --bg-active: rgb(255 255 255 / 0.09);
   --bg-selected: rgb(255 255 255 / 0.075);
-  --text-primary: #ececee;
-  --text-secondary: #a9abb2;
-  --text-tertiary: #767881;
-  --text-on-accent: #18191c;
+  --text-primary: #ededed;
+  --text-secondary: #a1a1a1;
+  --text-tertiary: #707070;
+  --text-on-accent: #0a0a0a;
   --border-hairline: rgb(255 255 255 / 0.07);
   --border-subtle: rgb(255 255 255 / 0.1);
   --border-strong: rgb(255 255 255 / 0.17);
-  --accent: #ececee;
+  --accent: #ededed;
   --shadow-floating: 0 20px 56px rgb(0 0 0 / 0.42), 0 2px 8px rgb(0 0 0 / 0.28);
-  --web-canvas: #18191c;
-  --web-panel: #1f2024;
-  --web-panel-raised: #27282d;
+  --web-canvas: #0a0a0a;
+  --web-panel: #161616;
+  --web-panel-raised: #232323;
   --web-line: rgb(255 255 255 / 0.07);
   --web-line-strong: rgb(255 255 255 / 0.14);
   --web-hover: rgb(255 255 255 / 0.05);
   --web-selected: rgb(255 255 255 / 0.075);
   --web-sheen: inset 0 1px 0 rgb(255 255 255 / 0.04);
-  --frame-plane: #18191c;
-  --frame-sheet: #1f2024;
-  --glass: rgb(38 39 44 / 0.8);
-  --glass-strong: rgb(33 34 38 / 0.93);
+  --frame-plane: #0a0a0a;
+  --frame-sheet: #161616;
+  --glass: rgb(35 35 35 / 0.8);
+  --glass-strong: rgb(28 28 28 / 0.93);
   --glass-edge: rgb(255 255 255 / 0.1);
   --glass-blur: blur(24px) saturate(160%);
   color-scheme: dark;

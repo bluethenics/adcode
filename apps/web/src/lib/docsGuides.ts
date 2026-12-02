@@ -1132,8 +1132,10 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
   "ai-connect": {
     steps: [
       "Open Connect a model from the Assistant or command palette - or choose Connect on the banner that says ADCode works directly with your codebase.",
-      "The Free · no API key tab lists included models and ready local models. Choose Use this model to connect immediately. Included models need a verified ADCode account; Tagflow AI and all other included models share one weekly free allowance.",
-      "Switch to Bring your own key for your personal provider connections. Administrators control both model catalogs, including new models, hidden models, recommendations and defaults.",
+      "Know what you want? Type it in the search box at the top - a model such as opus or gpt, a provider, a coding CLI, or an account's email. Every match from every tab is listed, grouped by where it lives, each with one button: Use, Open or Add key. Esc clears the search.",
+      "Or browse with the side tabs on the left: Free models, Coding CLIs, Accounts and API keys. Each shows how many it holds; Up and Down arrows move between them.",
+      "Free models lists included models and ready local models. Choose Use model to connect immediately. Included models need a verified ADCode account; Tagflow AI and all other included models share one weekly free allowance.",
+      "Coding CLIs is for Claude Code, Codex and the other agents you already pay for; Accounts lets one of them sign in as more than one account. API keys holds your personal provider connections. Administrators control both model catalogs, including new models, hidden models, recommendations and defaults.",
       "Follow the three steps at the top: choose a provider, check and save its key, pick a model. The steps light up and the progress bar fills as you complete them. Add a named connection with its OpenAI-compatible base URL and exact model ID for anything else. Use the NVIDIA NIM preset for https://integrate.api.nvidia.com/v1.",
       "Choose a requests-per-minute limit that fits your provider account and save the connection. All agents using that connection share the same queue.",
       "Paste your API key and choose Check and save. Keys are encrypted using this computer's operating-system credential store.",
@@ -1143,12 +1145,47 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "For local file tasks, choose an Ollama model that supports tools. ADCode recovers complete tool calls returned as plain JSON or tool_call envelopes and runs them through the usual file controls. Examples and incomplete replies stay text. If a model keeps inventing tools or returning invalid arguments, the turn stops after three identical failed calls; try a fresh chat or another tool-capable model.",
     ],
     benefits: [
+      "One search finds a model wherever it comes from - free, a coding CLI, or a provider key - so you never hunt through tabs.",
       "A mistyped key fails at setup, with a clear message - not silently on your first question.",
       "Bring-your-own means the model bill comes from your provider at their price, with no markup.",
       "Keys live in your operating system's password store, never in a plaintext settings file.",
     ],
     betterThan:
       "Subscription AI editors lock you to one vendor's models and resell access at a margin. ADCode takes no cut: connect Anthropic, OpenAI, Google, a local Ollama, or any gateway - and switch between them per question if you like.",
+  },
+
+  "ai-cli-accounts": {
+    steps: [
+      "Open Connect a model and choose Accounts in the side tabs - or run AI: Claude Code and Codex Accounts from the command palette (Ctrl+Shift+P).",
+      "Find your Default account under Claude Code and Codex CLI. It is the sign-in each CLI already had, with its email and plan as the CLI recorded them.",
+      "Press + Add account beside Claude Code (or Codex CLI), type a name such as Work, and choose Add and sign in.",
+      "A terminal tab opens, already set up for that account. In Claude Code choose Log in and finish in your browser; Codex opens its sign-in page by itself. Close the browser tab when it says you are signed in.",
+      "Come back to ADCode. The account is read again on its own and now shows its email and plan. If it still says Not signed in, press Read again.",
+      "Press Use on the account you want. From your next message, that CLI answers in ADCode's chat as that account. The line at the bottom of the window names it.",
+      "Switch any time: press Use on another account, or pick it from the Account list on the CLI's card in the Coding CLIs tab.",
+      "To check where a fact came from, open Where this comes from under an account: it lists the exact files the CLI wrote and when each last changed.",
+      "Rename an account with Rename. Remove asks once more, then deletes that account's folder on this computer - its sign-in and the CLI's history there. Your Anthropic or OpenAI account itself is not touched.",
+    ],
+    benefits: [
+      "Keep work and personal subscriptions apart, or move to a second plan when one hits its limit, without signing out and in again.",
+      "Each account stays signed in, keeps its own CLI sessions and shows its own model list, so switching takes one click.",
+      "Nothing is estimated: the email, plan and end date come straight from the CLI's own files, and anything the CLI did not record is shown as not recorded.",
+      "ADCode never reads, copies or sends a password or token - it only tells the CLI which folder to use.",
+    ],
+    betterThan:
+      "Claude Code and Codex can each keep separate sign-ins, but only if you set CLAUDE_CONFIG_DIR or CODEX_HOME by hand in every terminal and remember which is which. Other editors that wrap these CLIs run whichever account was signed in last. ADCode does the folder bookkeeping for you, shows which account each CLI will use before you send a message, and switches with a click - using the CLIs' own documented mechanism, not a copy of your credentials.",
+    sections: [
+      {
+        title: "What each account shows, and where it comes from",
+        intro: "Read on this computer, from the files each CLI writes when you sign in. Nothing leaves the computer.",
+        items: [
+          "**Claude Code** - email, name and organisation from `.claude.json` (`oauthAccount`); the plan (Pro, Max...) from `.credentials.json` (`claudeAiOauth.subscriptionType`). On a Mac the credentials live in the keychain, so the plan shows as not recorded.",
+          "**Codex CLI** - email, plan (Plus, Pro...) and the date the plan runs to, from the sign-in Codex saved in `auth.json`; an API-key sign-in shows as API key.",
+          "**Default account** - the CLI's usual folder (`~/.claude` and `~/.claude.json`, or `~/.codex`), or `CLAUDE_CONFIG_DIR` / `CODEX_HOME` if you already set them.",
+          "**Added accounts** - one folder each in ADCode's data folder; the exact path is under Where this comes from.",
+        ],
+      },
+    ],
   },
 
   "ai-free-key": {
@@ -2882,6 +2919,24 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "Zoom-hacking the whole UI distorts text; density toggles the spacing itself. Comfortable and Compact are the only two answers that were ever actually needed.",
   },
 
+  "appearance-looks": {
+    steps: [
+      "Open Settings (the gear, or Ctrl+,) and choose Appearance. Your looks is at the top.",
+      "Set ADCode up the way you like: the theme, fonts, zoom, text size, the assistant's face and reply style - or ask the chat for new colours, such as \"make it feel like warm paper\".",
+      "Press Save this look, type a name such as Late night and press Enter. Saving again under the same name updates that look.",
+      "Try anything else. To go back, press Use on the look: every Appearance setting returns to how the look had it, and its own colours come back.",
+      "To share a look, press its copy button and send the code (it starts ADLOOK1:). Whoever gets it presses Add a shared look, pastes it, presses Add and then Use.",
+      "To start over, press Reset to original. ADCode asks first, then puts every Appearance setting back to its default and turns colours from mods off. Your mods stay installed and your saved looks stay in the list.",
+      "From the command palette (Ctrl+Shift+P): Appearance: Save This Look and Appearance: Reset to Original.",
+    ],
+    benefits: [
+      "Trying a new look costs nothing: the one you had is one press away.",
+      "A whole look travels as one line of text - no theme files, no extensions to install.",
+      "Reset to original undoes every appearance change at once, including colours the chat made, without uninstalling anything.",
+      "Codes from other people are checked: they can change only appearance settings and colours, nothing else.",
+    ],
+    betterThan: "Most editors save a colour theme but not the rest - the font, the zoom, the density, how the assistant looks - so going back means redoing each by hand, and sharing means a theme extension. ADCode keeps the whole look under a name, brings any of them back in one press, shares it as a line of text, and resets everything to how it shipped with one confirmation.",
+  },
   "appearance-fonts": {
     steps: [
       "Open Settings (the gear, or Ctrl+,) and choose Appearance.",
@@ -2919,24 +2974,6 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "Press Ctrl+Shift+. (the > key) to make the text you read bigger - the same key Word uses.",
       "Press Ctrl+Shift+, (the < key) to make it smaller.",
       "Code in every editor, every terminal and the chat's messages change together; menus and panels stay the same size.",
-  "appearance-looks": {
-    steps: [
-      "Open Settings (the gear, or Ctrl+,) and choose Appearance. Your looks is at the top.",
-      "Set ADCode up the way you like: the theme, fonts, zoom, text size, the assistant's face and reply style - or ask the chat for new colours, such as \"make it feel like warm paper\".",
-      "Press Save this look, type a name such as Late night and press Enter. Saving again under the same name updates that look.",
-      "Try anything else. To go back, press Use on the look: every Appearance setting returns to how the look had it, and its own colours come back.",
-      "To share a look, press its copy button and send the code (it starts ADLOOK1:). Whoever gets it presses Add a shared look, pastes it, presses Add and then Use.",
-      "To start over, press Reset to original. ADCode asks first, then puts every Appearance setting back to its default and turns colours from mods off. Your mods stay installed and your saved looks stay in the list.",
-      "From the command palette (Ctrl+Shift+P): Appearance: Save This Look and Appearance: Reset to Original.",
-    ],
-    benefits: [
-      "Trying a new look costs nothing: the one you had is one press away.",
-      "A whole look travels as one line of text - no theme files, no extensions to install.",
-      "Reset to original undoes every appearance change at once, including colours the chat made, without uninstalling anything.",
-      "Codes from other people are checked: they can change only appearance settings and colours, nothing else.",
-    ],
-    betterThan: "Most editors save a colour theme but not the rest - the font, the zoom, the density, how the assistant looks - so going back means redoing each by hand, and sharing means a theme extension. ADCode keeps the whole look under a name, brings any of them back in one press, shares it as a line of text, and resets everything to how it shipped with one confirmation.",
-  },
       "Choose View > Appearance > Reset Text Size, or Default in Settings > Appearance > Text size, to go back.",
     ],
     benefits: [

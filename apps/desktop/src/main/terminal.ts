@@ -68,7 +68,7 @@ export interface TerminalEvents {
 }
 
 export function createTerminal(
-  options: { profileId?: string; cwd?: string; cols: number; rows: number },
+  options: { profileId?: string; cwd?: string; cols: number; rows: number; env?: Readonly<Record<string, string>> },
   events: TerminalEvents,
 ): string {
   const profiles = detectProfiles();
@@ -82,7 +82,7 @@ export function createTerminal(
     cols: Math.max(2, Math.floor(options.cols)),
     rows: Math.max(1, Math.floor(options.rows)),
     cwd: options.cwd ?? homedir(),
-    env: { ...process.env } as Record<string, string>,
+    env: { ...process.env, ...(options.env ?? {}) } as Record<string, string>,
   });
 
   child.onData((data) => events.onData(id, data));

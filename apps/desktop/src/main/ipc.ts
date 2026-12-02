@@ -20,6 +20,8 @@ import { BrowserWindow, app, clipboard, dialog, ipcMain, shell } from "electron"
 import { isInsideWorkspace } from "./pathSafety.ts";
 import { clearAiUsage, readAiUsage } from "./aiUsage.ts";
 import { readCliUsage } from "./cliUsage.ts";
+import { addCliAccount, cliAccountTerminalEnv, cliAccountsView, removeCliAccount, renameCliAccount, useCliAccount } from "./cliAccounts.ts";
+import { forgetCliModels } from "./cliAgents.ts";
 import { readTagflowAllowance, submitTagflowFeedback, tagflowAudience } from "./tagflowAi.ts";
 import {
   detectPreviewProject,
@@ -810,6 +812,13 @@ export function registerIpc(
   // Start Ollama on the person's click: the executable is found here, never named by the renderer.
   ipcMain.handle(CHANNELS.aiStartOllama, () => aiStartOllama());
   ipcMain.handle(CHANNELS.aiRefreshCliAgents, () => aiRefreshCliAgents());
+  // Claude Code and Codex accounts. A change says so, so every model picker shows the new account's models.
+  const accountsChanged = <T,>(view: T): T => { forgetCliModels(); broadcast(CHANNELS.aiProvidersChanged, null); return view; };
+  ipcMain.handle(CHANNELS.aiCliAccounts, () => cliAccountsView());
+  ipcMain.handle(CHANNELS.aiAddCliAccount, async (_event, cli: unknown, label: unknown) => accountsChanged(await addCliAccount(cli, label)));
+  ipcMain.handle(CHANNELS.aiUseCliAccount, async (_event, cli: unknown, id: unknown) => accountsChanged(await useCliAccount(cli, id)));
+  ipcMain.handle(CHANNELS.aiRenameCliAccount, async (_event, id: unknown, label: unknown) => accountsChanged(await renameCliAccount(id, label)));
+  ipcMain.handle(CHANNELS.aiRemoveCliAccount, async (_event, id: unknown) => accountsChanged(await removeCliAccount(id)));
   // No arguments: the key is made here, never chosen by the renderer.
   ipcMain.handle(CHANNELS.aiToolBridge, () => toolBridgeView());
   ipcMain.handle(CHANNELS.aiRegenerateToolBridgeToken, () => regenerateToolBridgeToken());
@@ -889,6 +898,8 @@ export function registerIpc(
       {
         ...(isString(o["profileId"]) ? { profileId: o["profileId"] } : {}),
         ...(isString(o["cwd"]) ? { cwd: o["cwd"] } : {}),
+        // Named, never given: the folder variable comes from ADCode's own account list.
+        ...(isString(o["cliAccount"]) ? { env: cliAccountTerminalEnv(o["cliAccount"]) } : {}),
         cols: o["cols"],
         rows: o["rows"],
       },

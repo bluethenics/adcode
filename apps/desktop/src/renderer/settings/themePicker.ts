@@ -38,12 +38,12 @@ const PALETTES: Record<string, Palette> = {
     code: ["#af52de", "#26241f", "#3f8f62"],
   },
   dark: {
-    chrome: "#18191c",
-    app: "#1f2024",
-    editor: "#1f2024",
-    text: "#ececee",
-    faint: "#767881",
-    accent: "#ececee",
+    chrome: "#0a0a0a",
+    app: "#161616",
+    editor: "#161616",
+    text: "#ededed",
+    faint: "#707070",
+    accent: "#ededed",
     code: ["#bf5af2", "#ece9e2", "#6fb98f"],
   },
   midnight: {
