@@ -32,7 +32,10 @@ import {
 } from "@adcode/ai";
 
 /** A family can grow over several turns; this keeps the sidebar from becoming a tree. */
-export const MAX_FORKS_PER_CHAT = 6;
+export const MAX_FORKS_PER_CHAT = 12;
+
+/** Who a message typed in Running now is from, as the chat that receives it reads it. */
+export const PERSON_SENDER = "the person (from Running now)";
 
 interface ForkRunRecord {
   outcome: "running" | "finished" | "stopped" | "failed";
@@ -88,6 +91,11 @@ export interface ChatForkService {
   stop(from: ChatSession, input: unknown): Promise<ToolRunResult>;
   /** Unread messages for a chat, as the text a model reads after a tool result. */
   deliver(session: ChatSession): Promise<string | null>;
+  /**
+   * A message from the person to one chat, from Running now: a working chat reads it at its
+   * next step, an idle one starts working on it. Returns what happened, in a few words.
+   */
+  tell(sessionId: string, text: string): Promise<{ readonly ok: boolean; readonly message: string }>;
 }
 
 const fail = (content: string): ToolRunResult => ({ content, isError: true });
@@ -296,10 +304,9 @@ export function createChatForkService(deps: ChatForkServiceDeps): ChatForkServic
       if (existing + tasks.length > MAX_FORKS_PER_CHAT) {
         return fail(`This chat already has ${String(existing)} fork${existing === 1 ? "" : "s"}. At most ${String(MAX_FORKS_PER_CHAT)} per chat; remove one or do this work here.`);
       }
-      const available = deps.freeSlots();
-      if (available < tasks.length) {
-        return fail(`Only ${String(Math.max(0, available))} chat slot${available === 1 ? " is" : "s are"} free. Wait for a chat to finish, or start fewer forks.`);
-      }
+      // Forks beyond the free slots wait in line and start as other chats finish (ai.ts
+      // sendMessage), so a batch larger than the limit is started whole rather than refused.
+      const queued = Math.max(0, tasks.length - Math.max(0, deps.freeSlots()));
       const at = now();
       const created: ChatSession[] = [];
       for (const task of tasks) {
@@ -310,13 +317,14 @@ export function createChatForkService(deps: ChatForkServiceDeps): ChatForkServic
           task: task.prompt,
           at,
           ...(task.fresh === true ? { fresh: true } : {}),
+          ...(task.model === undefined ? {} : { model: task.model }),
         });
         await deps.write(child);
         created.push(child);
       }
       for (const child of created) start(child, child.forkTask ?? "Continue the work you were given.");
       return done([
-        `Started ${String(created.length)} fork chat${created.length === 1 ? "" : "s"}. They are visible in History and have their own tabs.${deps.reportBack === undefined ? "" : " If you end your turn first, their reports come back to you when they are all done."}`,
+        `Started ${String(created.length)} fork chat${created.length === 1 ? "" : "s"}. They are visible in History and have their own tabs.${queued === 0 ? "" : ` ${String(queued)} of them wait${queued === 1 ? "s" : ""} in line for a free chat slot and start by ${queued === 1 ? "itself" : "themselves"}.`}${deps.reportBack === undefined ? "" : " If you end your turn first, their reports come back to you when they are all done."}`,
         ...created.map((child) => `- ${child.title} (${child.id})`),
         "",
         "Use wait_for_chat_forks to wait for their reports. Use send_chat_message to give one more instructions while it works. They can message you and each other.",
@@ -446,6 +454,20 @@ export function createChatForkService(deps: ChatForkServiceDeps): ChatForkServic
       if (messages.length === 0) return null;
       const sessions = await deps.sessions();
       return formatInbox(messages, titleMap(sessions));
+    },
+
+    async tell(sessionId, text) {
+      const message = text.trim();
+      if (message.length === 0) return { ok: false, message: "Type a message first." };
+      if (message.length > 2_000) return { ok: false, message: "Keep it to about 2,000 characters." };
+      const target = (await deps.sessions()).find((session) => session.id === sessionId);
+      if (target === undefined) return { ok: false, message: "That chat is no longer here." };
+      if (working(target.id)) {
+        mailbox.post(familyRoot(target), PERSON_SENDER, target.id, message, now());
+        return { ok: true, message: `Sent - ${target.title} reads it at its next step.` };
+      }
+      start(target, message);
+      return { ok: true, message: `Sent - ${target.title} is working on it now.` };
     },
   };
 }

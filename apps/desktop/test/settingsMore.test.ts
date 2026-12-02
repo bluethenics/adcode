@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { defaultSettings } from "@adcode/settings";
 import { autoSaveDelayMs, editorOptionsFor } from "../src/renderer/editor/editorOptions.ts";
-import { finishedNoticeOn, KEEP_GOING_LIMIT, keepGoingLimit, shouldKeepGoing, stallNudgeLimit } from "../src/main/chatRuns.ts";
+import { finishedNoticeOn, KEEP_GOING_LIMIT, keepGoingLimit, MAX_PARALLEL_CHATS, parallelChatsSetting, shouldKeepGoing, stallNudgeLimit } from "../src/main/chatRuns.ts";
 import { createSettingsStore } from "../src/main/settingsStore.ts";
 import { settingsExportFile, settingsImportFile } from "../src/main/settingsFiles.ts";
 import { SETTINGS_LINKS, searchSettingsLinks } from "../src/renderer/settings/settingsLinks.ts";
@@ -53,6 +53,15 @@ describe("AI rows", () => {
     expect(limit).toBe(5);
     expect(shouldKeepGoing({ detail: "Reached the step limit", keepGoing: true, continued: 4, limit })).toBe(true);
     expect(shouldKeepGoing({ detail: "Reached the step limit", keepGoing: true, continued: 5, limit })).toBe(false);
+  });
+
+  it("Chats working at once sets how many chats run together, four unless chosen", () => {
+    expect(defaults["adcode.ai.parallelChats"]).toBe("4");
+    expect(parallelChatsSetting(defaults)).toBe(MAX_PARALLEL_CHATS);
+    expect(parallelChatsSetting({ ...defaults, "adcode.ai.parallelChats": "8" })).toBe(8);
+    expect(parallelChatsSetting({ ...defaults, "adcode.ai.parallelChats": "2" })).toBe(2);
+    // Anything else - an old file, a hand edit - falls back rather than running unbounded.
+    expect(parallelChatsSetting({ ...defaults, "adcode.ai.parallelChats": "99" })).toBe(MAX_PARALLEL_CHATS);
   });
 
   it("Carry on when a reply stops mid-promise allows the nudges only while on", () => {

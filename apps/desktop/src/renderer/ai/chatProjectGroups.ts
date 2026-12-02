@@ -69,6 +69,8 @@ export interface GroupOptions {
   readonly recentOrder?: readonly string[];
   /** Ids already drawn elsewhere (the Pinned section): left out of every group. */
   readonly exclude?: ReadonlySet<string>;
+  /** The order the person dragged chats into, read when `mode` is "custom". */
+  readonly order?: readonly string[];
 }
 
 /**
@@ -110,7 +112,7 @@ export function groupChatsByProject<T extends GroupableChat>(
   const groups: ChatProjectGroup<T>[] = [];
   for (const [key, entry] of merged) {
     const current = key === currentKey;
-    const chats = sortChats([...entry.chats.values()], mode, activity);
+    const chats = sortChats([...entry.chats.values()], mode, activity, options.order);
     if (chats.length === 0 && !current) continue;
     groups.push({
       key,

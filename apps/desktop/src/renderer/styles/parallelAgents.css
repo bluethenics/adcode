@@ -1,0 +1,225 @@
+/*
+ * Several agents at once: Run in parallel (ai/parallelRunDialog.ts) and Running now
+ * (ai/runningNowDialog.ts). Both are result dialogs, left-aligned because they hold lists
+ * and forms rather than one centred message.
+ */
+
+.parallel-run-dialog,
+.running-now-dialog {
+  width: min(600px, calc(100vw - 48px));
+  max-width: min(600px, calc(100vw - 48px));
+}
+
+:is(.parallel-run-card, .running-now-card) {
+  justify-items: stretch;
+  text-align: left;
+  gap: var(--space-3);
+  max-height: calc(100vh - 80px);
+  overflow: auto;
+}
+
+:is(.parallel-run-card, .running-now-card) .result-summary {
+  max-width: none;
+}
+
+:is(.parallel-run-card, .running-now-card) .confirm-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* ── Run in parallel ─────────────────────────────────────────────────── */
+
+.parallel-run-modes {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.parallel-run-mode {
+  align-items: flex-start;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.parallel-run-mode:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.parallel-run-mode-words {
+  display: grid;
+  gap: 2px;
+}
+
+.parallel-run-mode-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.parallel-run-mode-hint,
+.parallel-run-count,
+.parallel-run-empty {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.parallel-run-text {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  font-family: var(--font-ui);
+}
+
+.parallel-run-models {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.parallel-run-model-list {
+  display: grid;
+  gap: 2px;
+  max-height: 180px;
+  overflow: auto;
+  padding: var(--space-1);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+}
+
+.parallel-run-model,
+.parallel-run-context {
+  font-size: var(--text-sm);
+}
+
+.parallel-run-problem {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--danger);
+}
+
+/* ── Running now ─────────────────────────────────────────────────────── */
+
+.running-now-header {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.running-now-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.running-now-row {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  background: var(--bg-app);
+}
+
+.running-now-row-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.running-now-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.running-now-row[data-waiting="true"] .running-now-dot {
+  background: var(--text-tertiary);
+}
+
+.running-now-words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.running-now-title {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.running-now-meta,
+.running-now-activity,
+.running-now-notice,
+.running-now-empty-hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.running-now-activity {
+  padding-left: calc(8px + var(--space-2));
+  color: var(--text-primary);
+}
+
+.running-now-actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+}
+
+.running-now-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding-left: calc(8px + var(--space-2));
+}
+
+.running-now-file {
+  padding: 1px 6px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.running-now-message {
+  display: flex;
+  gap: var(--space-2);
+  padding-left: calc(8px + var(--space-2));
+}
+
+.running-now-message-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.running-now-empty {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4) 0;
+  text-align: center;
+  font-size: var(--text-sm);
+}
+
+.running-now-empty p {
+  margin: 0;
+}
+
+@media (max-width: 520px) {
+  .running-now-row-top {
+    flex-wrap: wrap;
+  }
+
+  .running-now-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

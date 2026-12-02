@@ -40,6 +40,12 @@ import {
   type SubagentTask,
   BUNDLED_CATALOGUE,
   CHAT_FORK_TOOLS,
+  FORK_CHATS_NAME,
+  MAX_CHAT_FORKS,
+  WAIT_FOR_CHAT_FORKS_NAME,
+  createFileClaims,
+  releasingClaimsOn,
+  withFileClaims,
   CHAT_FORK_PARTICIPANT_TOOLS,
   AUTO_FORK_GUIDANCE,
   chatForkBriefing,
@@ -107,6 +113,9 @@ import {
   type AiCompactResultView,
   type AiCheckpointView,
   type AiRunView,
+  type AiRunningNowView,
+  type AiRunParallelInputView,
+  type AiRunParallelResultView,
   type AiContextUsageView,
   type AiKeyCheck,
   type AiQuickConnectResult,
@@ -145,11 +154,12 @@ import { createCheckpointStore, type CheckpointTurn, type UndoResult } from "./a
 import { outsideToolForChat, startCliTurnSnapshot, workspaceSnapshotDeps, writesUnnamed, type CliTurnSnapshot } from "./cliTurnSnapshot.ts";
 import { announceFinishedUnseen, keepAwakeWhileWorking } from "./backgroundWork.ts";
 import { powerTurnEnded, powerTurnStarted } from "./powerAfterTasks.ts";
-import { createChatRuns, finishedNoticeOn, keepGoingLimit, MAX_PARALLEL_CHATS, shouldKeepGoing, stallNudgeLimit } from "./chatRuns.ts";
+import { createChatRuns, finishedNoticeOn, keepGoingLimit, parallelChatsSetting, shouldKeepGoing, stallNudgeLimit } from "./chatRuns.ts";
 import { activeFlowFor, flowContext, flowTaskAgents, readFlows, type AgentFlow } from "@adcode/ai/agentFlow";
 import { describeInstalledMods, describeMod, modToolDefinition, readMod, MOD_TOOL_NAME } from "@adcode/community";
 import { builtInSlashCommands, installedPlugins, installLocalPlugin, setPluginEnabled, uninstallPlugin } from "./community.ts";
 import { createChatForkService, MAX_FORKS_PER_CHAT, withChatForks, type ChatForkService } from "./aiChatForks.ts";
+import { runningNowView } from "./runningNow.ts";
 import { CONTINUE_PROMPT } from "../shared/continuePrompt.ts";
 import { lightSession } from "../shared/sessionDelta.ts";
 import { checkpointView, checkpointsForSession } from "./aiCheckpointView.ts";
@@ -692,7 +702,7 @@ function configuredEditPolicy(): "review" | "trusted" {
  * Full access outranks Review even when this is read outside a turn (a manual fork, say).
  */
 function maxParallelChats(): number {
-  return currentSettings()["adcode.ai.editPolicy"] === "review" && !isFullAccessOn(currentSettings()) ? 1 : MAX_PARALLEL_CHATS;
+  return currentSettings()["adcode.ai.editPolicy"] === "review" && !isFullAccessOn(currentSettings()) ? 1 : parallelChatsSetting(currentSettings());
 }
 
 // The debug log names the selected provider and model - ids only, never keys.
@@ -803,6 +813,11 @@ const runs = createChatRuns({
 });
 /** Chats waiting for a free slot, so Stop can take one out of the line. */
 const slotWaits = new Map<string, AbortController>();
+
+/** Which working chat is editing which file, so two never write one file over each other. */
+const fileClaims = createFileClaims();
+/** The tools with which a chat hands its work to forks, and so its files with it. */
+const HANDING_ON_TOOLS: ReadonlySet<string> = new Set([FORK_CHATS_NAME, WAIT_FOR_CHAT_FORKS_NAME]);
 
 /**
  * The fork family's shared state: mailboxes, who is working, and the tools that start and
@@ -1019,6 +1034,79 @@ export function aiRuns(): AiRunView[] {
 export function aiLiveTurn(sessionId: string): readonly unknown[] {
   chatEvents.flush();
   return runs.replay(sessionId);
+}
+
+/**
+ * Every chat working or waiting for a slot, in every project: what each is doing, which main
+ * chat started it and the files it holds (runningNow.ts). A working chat of another project
+ * is not in this project's History, so its open thread supplies its title.
+ */
+export async function aiRunningNow(): Promise<AiRunningNowView> {
+  const saved = await aiSessions().catch(() => [] as ChatSession[]);
+  const live = new Map(saved.map((session) => [session.id, session]));
+  for (const thread of threads.values()) live.set(thread.session.id, thread.session);
+  return runningNowView({
+    runs: runs.list(),
+    queued: [...slotWaits.keys()],
+    sessions: [...live.values()],
+    claims: fileClaims.list(Date.now()),
+    replay: (sessionId) => runs.replay(sessionId),
+    limit: maxParallelChats(),
+  });
+}
+
+/** A message from the person to one chat, from Running now (aiChatForks.ts `tell`). */
+export function aiTellChat(sessionId: string, text: string): Promise<{ readonly ok: boolean; readonly message: string }> {
+  return chatForks().tell(sessionId, text);
+}
+
+/**
+ * Run in parallel: the person's tasks start at once, each as its own chat under one main chat,
+ * which hears their reports when they are all done and sums up (aiChatForks.ts report back).
+ * Tasks beyond the free slots wait in line. A new, empty main chat is given the request as its
+ * first message, so the conversation says what was asked.
+ */
+export async function aiRunParallel(input: AiRunParallelInputView): Promise<AiRunParallelResultView> {
+  const tasks = input.tasks.filter((task) => task.prompt.trim().length > 0);
+  if (tasks.length === 0) return { ok: false, message: "Add at least one task." };
+  if (tasks.length > MAX_CHAT_FORKS) return { ok: false, message: `Up to ${String(MAX_CHAT_FORKS)} tasks at once. Group some of them, or start the rest after these.` };
+  const all = await aiSessions();
+  const find = (id: string): ChatSession | null => threads.get(id)?.session ?? (shown()?.id === id ? shown() : null) ?? all.find((one) => one.id === id) ?? null;
+  let parent: ChatSession | null = input.sessionId === undefined ? shown() : find(input.sessionId);
+  // A fork cannot start forks: the batch belongs to its main chat.
+  if (parent !== null && parent.parentId !== undefined) parent = find(parent.parentId);
+  if (parent === null) {
+    if (input.sessionId !== undefined) return { ok: false, message: "That conversation is no longer here." };
+    parent = startSession();
+    setShown(parent);
+  }
+  if (!runs.isRunning(parent.id)) {
+    const at = Date.now();
+    const request = [
+      `Run in parallel - ${String(tasks.length)} task${tasks.length === 1 ? "" : "s"}, each in its own chat:`,
+      ...tasks.map((task, index) => `${String(index + 1)}. ${task.prompt.trim()}${task.model === undefined ? "" : ` (on ${task.model.model})`}`),
+    ].join("\n");
+    parent = {
+      ...parent,
+      ...(parent.messages.length === 0 ? { title: titleFor([{ role: "user", text: tasks[0]!.prompt, at }]), renamed: false } : {}),
+      updatedAt: at,
+      messages: [...parent.messages, { role: "user", text: request, at }],
+    };
+    const thread = threads.get(parent.id);
+    if (thread !== undefined) thread.session = parent;
+    followShown(parent);
+    await writeSession(thread?.root ?? currentWorkspace()?.root ?? null, parent);
+  }
+  const result = await chatForks().create(parent, {
+    tasks: tasks.map((task) => ({
+      title: task.title.trim().length > 0 ? task.title : task.prompt,
+      prompt: task.prompt,
+      context: input.withConversation === true ? "fork" : "fresh",
+      ...(task.model === undefined ? {} : { model: task.model }),
+    })),
+  });
+  broadcast(CHANNELS.aiSessionsChanged);
+  return { ok: !result.isError, message: result.content.split("\n")[0] ?? "", parentId: parent.id };
 }
 
 /** Retain the live history until the next model has taken it, including completed tools. */
@@ -1347,7 +1435,24 @@ export async function buildProvider(
  */
 const chatCommands = createCommandRunner();
 
-/** Stop what the assistant left running: the folder changed, or the app is quitting. */
+/**
+ * No window shows this project any more (1 December 2026). Its chats that are working keep
+ * working, as T3 Code's threads do - opening a chat from another project used to stop every
+ * chat in every project. Idle chats let go of their memory; the project's dev servers stop only
+ * when none of its chats is working, and the agent's browser only when no chat is.
+ */
+export function aiLeaveProject(root: string): void {
+  let working = false;
+  for (const [id, thread] of [...threads]) {
+    if (!sameWorkspace(thread.root, root)) continue;
+    if (runs.isRunning(id) || slotWaits.has(id)) working = true;
+    else dropThread(id);
+  }
+  if (!working) chatCommands.stopUnder(root);
+  if (runs.list().length === 0) closeAgentBrowser();
+}
+
+/** Stop what the assistant left running: the app is quitting. */
 export function aiStopToolProcesses(): void {
   // Every chat's work belongs to the folder being left - including a task waiting for
   // tomorrow's allowance - so all of it stops, and the threads go with the folder.
@@ -2077,17 +2182,23 @@ async function ensureChatAgent(thread: ChatThread, providerId: string, model: st
   const lean = providerId === "ollama";
   // Sub-agents share this runner, so their edits land in the same undoable turn. A lean
   // (local) model is not offered them: it should not be juggling helpers.
-  const baseRunner = withBuiltinSkills(withAssistantExtensions(toolRunner(() => thread.checkpoint, () => thread.session.id)), designTasteOn);
+  // A file another working chat is editing is refused here, before anything is written
+  // (fileClaims.ts). Helpers share this runner and so their parent's claims.
+  const baseRunner = withFileClaims(
+    withBuiltinSkills(withAssistantExtensions(toolRunner(() => thread.checkpoint, () => thread.session.id)), designTasteOn),
+    { claims: fileClaims, owner: () => ({ id: thread.session.id, title: thread.session.title }) },
+  );
   // The project's tool rules and hooks check every call exactly once: the chat's own calls
   // (delegate_task included) at its runner, each helper's at the helpers' runner.
   const rules = { root: () => thread.root, sessionId: () => thread.session.id };
   const helperRunner = withAgentRules(baseRunner, { ...rules, agent: "helper" });
   // Forks talk to their family; only the main chat can start or stop one.
   const isFork = thread.session.parentId !== undefined;
-  const forkRunner = withChatForks(baseRunner, {
+  // Starting forks or waiting on them hands this chat's files over, so the forks can write them.
+  const forkRunner = releasingClaimsOn(withChatForks(baseRunner, {
     service: chatForks(),
     session: () => thread.session,
-  });
+  }), { claims: fileClaims, ownerId: () => thread.session.id, tools: HANDING_ON_TOOLS });
   // A side chat (/btw) looks and answers: read-only tools, and none that message the main
   // chat or start work. The note it reads says so; this makes it true.
   const tools = thread.session.side === true
@@ -2608,6 +2719,8 @@ async function sendMessage(
     chatEvents.push({ kind: "run-ended", ended, sessionId: chat.id } as unknown as AgentEvent);
     chatEvents.flush();
     runs.end(chat.id);
+    // The turn is over, so the files it was editing are free for other chats.
+    fileClaims.release(chat.id);
     announceRuns();
     if (finishedNoticeOn(currentSettings())) announceFinishedUnseen(thread.session.title, ended);
     // Last of all: the computer may go to sleep once nothing is left working.

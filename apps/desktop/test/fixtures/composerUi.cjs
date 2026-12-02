@@ -119,9 +119,9 @@ app.whenReady().then(async () => {
       result.stopCancelsWait=document.querySelector('.chat-composer .chat-send').dataset.mode==='send'&&sent.length===beforeStop;
       emit('ai.onEvent',{kind:'status',text:'Free AI allowance reached. This task will resume automatically after tomorrow. Keep ADCode open; press Stop to cancel.'});
       const beforeWorkspaceSends=sent.length, beforeWorkspaceCancels=cancelCalls;
-      widget.setWorkspace('/another-project');
-      emit('ai.onEvent',{kind:'cancelled'});await pause(50);
-      result.workspaceCancelsWait=cancelCalls===beforeWorkspaceCancels+1&&sent.length===beforeWorkspaceSends&&document.querySelector('.chat-composer .chat-send').dataset.mode==='send';
+      widget.setWorkspace('/another-project');await pause(50);
+      // Another project opening in this window leaves the waiting chat to carry on in the background.
+      result.workspaceKeepsWaitRunning=cancelCalls===beforeWorkspaceCancels&&sent.length===beforeWorkspaceSends&&document.querySelector('.chat-composer .chat-send').dataset.mode==='send';
       window.__composerWaitDiagnostics={stopMode:document.querySelector('.chat-composer .chat-send').dataset.mode,stopExtraSends:sent.length-beforeStop};
       // A slow account response must not overwrite totals after switching to another provider.
       let releaseAllowance, probeChanged, probeStopped = false, probeReads = 0;
@@ -151,7 +151,7 @@ app.whenReady().then(async () => {
       results.layouts &&= await win.webContents.executeJavaScript('window.__composerLayout()');
     }
     results.noErrors = await win.webContents.executeJavaScript('window.__composerErrors.length === 0');
-    if(!results.automaticWaitVisible||!results.stopCancelsWait||!results.workspaceCancelsWait)console.log('WAIT_DIAGNOSTICS='+JSON.stringify(await win.webContents.executeJavaScript('window.__composerWaitDiagnostics')));
+    if(!results.automaticWaitVisible||!results.stopCancelsWait||!results.workspaceKeepsWaitRunning)console.log('WAIT_DIAGNOSTICS='+JSON.stringify(await win.webContents.executeJavaScript('window.__composerWaitDiagnostics')));
     if (!results.noErrors) console.error(await win.webContents.executeJavaScript('window.__composerErrors'));
     const screenshots = process.env.ADCODE_COMPOSER_SCREENSHOTS;
     if (screenshots) {

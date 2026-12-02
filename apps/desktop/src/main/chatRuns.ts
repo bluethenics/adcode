@@ -17,8 +17,14 @@
  * Pure: no Electron, no IPC, no storage. `ai.ts` owns the agents and feeds this.
  */
 
-/** How many conversations may work at the same time. */
+/** How many conversations may work at the same time, unless AI > Chats working at once says otherwise. */
 export const MAX_PARALLEL_CHATS = 4;
+
+/** AI > Chats working at once: 2, 4, 6 or 8; four unless chosen. */
+export function parallelChatsSetting(values: Values): number {
+  const chosen = values["adcode.ai.parallelChats"];
+  return chosen === "2" || chosen === "4" || chosen === "6" || chosen === "8" ? Number(chosen) : MAX_PARALLEL_CHATS;
+}
 
 /**
  * How many times a turn that hit its step limit is continued by itself. Each request runs up to

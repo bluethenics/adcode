@@ -22,6 +22,7 @@ export * from "./codexAppServer.ts";
 export * from "./terminalTeam.ts";
 export * from "./teamMailbox.ts";
 export * from "./chatForks.ts";
+export * from "./fileClaims.ts";
 export * from "./subagents.ts";
 export * from "./taskAgents.ts";
 export * from "./agentFlowTool.ts";

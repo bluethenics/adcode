@@ -8,6 +8,21 @@
 export const MASCOT_SHAPES = ["circle", "capsule", "pebble", "drop", "hexagon", "cloud", "squircle", "egg"] as const;
 export type MascotShape = (typeof MASCOT_SHAPES)[number];
 
+/**
+ * Each "shape" is now a kind of Buck (agentMascot.ts) - what he wears. The saved names stay, so
+ * existing agents keep their look; these are the names a person reads in the pickers.
+ */
+export const MASCOT_SHAPE_LABELS: Readonly<Record<MascotShape, string>> = {
+  circle: "Classic Buck",
+  capsule: "Buck with a headset",
+  pebble: "Buck in glasses",
+  drop: "Buck with an antenna",
+  hexagon: "Buck in a cap",
+  cloud: "Buck in a bow tie",
+  squircle: "Buck with a coin",
+  egg: "Buck with a sprout",
+};
+
 /** Names only; each maps to a `--mascot-<name>` token defined for light and dark themes. */
 export const MASCOT_COLORS = ["blue", "teal", "green", "lime", "amber", "orange", "coral", "pink", "violet", "slate"] as const;
 export type MascotColor = (typeof MASCOT_COLORS)[number];

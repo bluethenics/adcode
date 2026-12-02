@@ -32,11 +32,12 @@ describe("fork tasks", () => {
   });
 
   it("refuses a call with no tasks, too many, or a blank field", () => {
-    expect(parseChatForkTasks({})).toMatch(/one to 3/);
-    expect(parseChatForkTasks({ tasks: [] })).toMatch(/one to 3/);
+    expect(parseChatForkTasks({})).toMatch(new RegExp(`one to ${String(MAX_CHAT_FORKS)}`));
+    expect(parseChatForkTasks({ tasks: [] })).toMatch(new RegExp(`one to ${String(MAX_CHAT_FORKS)}`));
     expect(parseChatForkTasks({
       tasks: Array.from({ length: MAX_CHAT_FORKS + 1 }, (_, index) => ({ title: `T${String(index)}`, prompt: "work" })),
-    })).toMatch(/At most 3/);
+    })).toMatch(new RegExp(`At most ${String(MAX_CHAT_FORKS)}`));
+    expect(parseChatForkTasks({ tasks: [{ title: "API", prompt: "work", model: { provider: "", model: "x" } }] })).toMatch(/Task 1: model/);
     expect(parseChatForkTasks({ tasks: [{ title: " ", prompt: "work" }] })).toMatch(/Task 1/);
     expect(parseChatForkTasks({ tasks: [{ title: "API", prompt: "" }] })).toMatch(/Task 1/);
   });
@@ -65,6 +66,15 @@ describe("forkChatSession", () => {
     // The copy is a copy: later divergence cannot change the parent.
     expect(child.messages).not.toBe(parent.messages);
     expect(child.messages[0]).not.toBe(parent.messages[0]);
+  });
+
+  it("runs on its own model when one is given, the parent's otherwise", () => {
+    const onParent = forkChatSession({ parent: { ...parent, model: { provider: "openai", model: "gpt-5" } }, id: "fork-1", title: "Docs", at: 10 });
+    expect(onParent.model).toEqual({ provider: "openai", model: "gpt-5" });
+    const own = forkChatSession({ parent: { ...parent, model: { provider: "openai", model: "gpt-5" } }, id: "fork-2", title: "Docs", at: 10, model: { provider: "deepseek", model: "deepseek-chat" } });
+    expect(own.model).toEqual({ provider: "deepseek", model: "deepseek-chat" });
+    const parsed = parseChatForkTasks({ tasks: [{ title: "A", prompt: "p", model: { provider: "deepseek", model: "deepseek-chat" } }] });
+    expect(parsed).toEqual([{ title: "A", prompt: "p", model: { provider: "deepseek", model: "deepseek-chat" } }]);
   });
 
   it("points a fork of a fork at the same root", () => {

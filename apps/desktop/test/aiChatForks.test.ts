@@ -109,7 +109,7 @@ describe("chat fork service", () => {
     ]);
   });
 
-  it("refuses a fork starting workers, too many forks, or no free chat slots", async () => {
+  it("refuses a fork starting workers, or too many forks", async () => {
     const h = harness();
     const fork = { ...parent, id: "fork-9", parentId: "main" };
     expect((await h.service.create(fork, tasks(1))).content).toMatch(/Only the main chat/);
@@ -119,10 +119,37 @@ describe("chat fork service", () => {
       id: `existing-${String(index)}`,
       parentId: "main",
     })));
-    expect((await h.service.create(parent, tasks(1))).content).toMatch(/At most 6/);
+    expect((await h.service.create(parent, tasks(1))).content).toMatch(new RegExp(`At most ${String(MAX_FORKS_PER_CHAT)}`));
+  });
 
+  it("starts a batch larger than the free slots whole, the rest waiting in line", async () => {
     const tight = harness({ free: () => 1 });
-    expect((await tight.service.create(parent, tasks(2))).content).toMatch(/Only 1 chat slot/);
+    const result = await tight.service.create(parent, tasks(3));
+    expect(result.isError).toBe(false);
+    expect(result.content).toMatch(/2 of them wait in line/);
+    // Every fork is handed to the runner, which holds the extra ones until a slot frees.
+    expect(tight.pending.map((turn) => turn.sessionId)).toEqual(["fork-1", "fork-2", "fork-3"]);
+  });
+
+  it("starts the forks of a several-model run on their own models", async () => {
+    const h = harness();
+    await h.service.create(parent, { tasks: [
+      { title: "On A", prompt: "Same task", model: { provider: "openai", model: "gpt-5" } },
+      { title: "On B", prompt: "Same task", model: { provider: "deepseek", model: "deepseek-chat" } },
+    ] });
+    expect(h.sessions.filter((one) => one.parentId === "main").map((one) => one.model?.model)).toEqual(["gpt-5", "deepseek-chat"]);
+  });
+
+  it("passes the person's message to a working chat at its next step, and starts an idle one", async () => {
+    const h = harness();
+    await started(h.service, parent, 1);
+    expect(await h.service.tell("fork-1", "Use the blue theme")).toEqual({ ok: true, message: "Sent - Part 1 reads it at its next step." });
+    expect(await h.service.deliver(h.sessions.find((one) => one.id === "fork-1")!)).toContain("Use the blue theme");
+    await h.pending[0]?.finish();
+    expect((await h.service.tell("fork-1", "Now the docs")).message).toMatch(/working on it now/);
+    expect(h.pending.at(-1)?.text).toBe("Now the docs");
+    expect((await h.service.tell("nobody", "hi")).ok).toBe(false);
+    expect((await h.service.tell("fork-1", "  ")).ok).toBe(false);
   });
 
   it("sends to a busy fork through the mailbox and starts an idle one", async () => {
@@ -199,6 +226,7 @@ describe("withChatForks", () => {
     list: async () => ({ content: "", isError: false }),
     stop: async () => ({ content: "", isError: false }),
     deliver: async () => null,
+    tell: async () => ({ ok: true, message: "" }),
   };
 
   it("appends unread messages to the next tool result", async () => {

@@ -8,7 +8,7 @@
  */
 import { createAgentMascot } from "../agents/agentMascot.ts";
 import { createAdcodeMascot } from "../mascot/adcodeMascot.ts";
-import { MASCOT_COLORS, MASCOT_SHAPES } from "../agents/mascotStyle.ts";
+import { MASCOT_COLORS, MASCOT_SHAPES, MASCOT_SHAPE_LABELS } from "../agents/mascotStyle.ts";
 import { button, el, field, openFormModal } from "../dialogs/formDialog.ts";
 import {
   AGENT_AVATARS_SETTING,
@@ -85,12 +85,12 @@ export async function openChatAppearanceDialog(options: { readonly openAgents?: 
 
     const shapes = el("div", "agents-swatches agents-shapes");
     shapes.setAttribute("role", "radiogroup");
-    shapes.setAttribute("aria-label", "Shape");
+    shapes.setAttribute("aria-label", "Kind of Buck");
     for (const shape of MASCOT_SHAPES) {
       const choice = button("", "agents-swatch", () => { draft = { ...draft, look: { ...draft.look, shape } }; paint(); });
       choice.setAttribute("role", "radio");
-      choice.setAttribute("aria-label", shape);
-      choice.title = shape;
+      choice.setAttribute("aria-label", MASCOT_SHAPE_LABELS[shape]);
+      choice.title = MASCOT_SHAPE_LABELS[shape];
       choice.dataset["value"] = shape;
       choice.append(createAgentMascot({ look: { shape, color: "slate" }, mood: "sleepy", size: 22 }).element);
       shapes.append(choice);

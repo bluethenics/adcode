@@ -29,7 +29,7 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "Look at the starting flow: Thinker, Coder, Reviewer, Tester and Researcher. The Thinker has a lightning mark - that is your chat, the agent every message reaches first.",
       "Add an agent: drag a role from Add an agent onto the canvas, or click it to drop it in the middle. A flow holds up to 50 agents.",
       "Connect two agents: press on the small dot on an agent's right edge and drag to another agent. Click the new link to choose what it means - hands work to, sends for review to, or can ask.",
-      "Click an agent to edit it on the right: its name, role, shape and colour, the kinds of work it takes over (Coding, Bug fixing, Testing, UI and design and more), the model it runs on and its instructions. Tick Read-only for a reviewer that should never edit.",
+      "Click an agent to edit it on the right: its name, role, kind of Buck and colour, the kinds of work it takes over (Coding, Bug fixing, Testing, UI and design and more), the model it runs on and its instructions. Tick Read-only for a reviewer that should never edit.",
       "Check the routing before you use it: under Try it, type a message such as fix the crash in parser.ts and press play. The agents that will handle it light up in order.",
       "Flows start Off. Switch it On, and choose Every chat or Chosen chats (then tick the chats). The switch says which, and the Flow tab shows On. Your next message in those chats goes through the flow.",
       "To share it, press Copy link and send the link. Whoever receives it opens Flow, presses the link icon and pastes it; the flow arrives switched off until they turn it on.",
@@ -105,21 +105,24 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
 
   "workbench-solo-team": {
     steps: [
-      "Open ADCode's Vibe window. Above Conversations in the left sidebar there is a switch: Solo and Team.",
+      "Open ADCode's Vibe window. Press Team on the left rail - or use the Solo / Team switch above Conversations in the sidebar. Chat on the rail brings you back to Solo.",
       "Solo is where you already are: your own chats with the AI, saved on this computer.",
       "Press Team. If you are not signed in, press Sign in to start - team projects belong to your account.",
       "The first time, choose one of the two cards: Share this project or Join with an invite (paste the invite a teammate sent you and press Join).",
       "A team project is a GitHub repository. If the open folder is not on GitHub yet, Share this project opens Connect this project to GitHub, with one button per step: Start tracking (or Trust this folder on a FAT32 or USB drive) if the folder has no Git repository ADCode can read; Open GitHub, which opens github.com/new with the folder's name filled in - leave README, .gitignore and licence off and press Create repository; then paste the new repository's HTTPS address and press Connect. Ticked steps are done. You can open the same card any time with Team: Connect This Project to GitHub from the command palette; the Git steps work before you sign in, and only sharing needs your account.",
       "When the card says Ready to share, press Share this project. To let teammates open the code too, commit and push it from Source Control.",
-      "Your team projects appear in the sidebar with their chats. Press + beside a project to start a chat and give it a name.",
-      "The chat opens in ADCode's normal chat - the same box, model picker, tools and build cards you use alone - with a strip above it showing the chat's people, Invite and AI replies. Every message carries the name of whoever wrote it.",
+      "Team opens on its home: What should we build together?, the project's name under it (click it to switch project), one message box, and who will see the chat under the box. Write what you want and press Enter - ADCode starts a new team chat named after your first message and sends the message into it.",
+      "Team's sidebar starts with New team chat, which brings back the home, and Artifacts, where you share a copy of a project or build one live with friends. Below them are your team projects with their chats; click a chat to open it.",
+      "The chat opens in ADCode's normal chat - the same box, model picker, tools and build cards you use alone - with a top bar above it reading project / chat and showing the chat's people, Invite and AI replies. Every message carries the name of whoever wrote it.",
       "Write in the box and press Enter. With AI replies on, the AI takes your message as a task and builds it right there: it reads the project, edits files and runs commands on your computer, and everyone sees its answer, marked with who asked. Turn AI replies off to talk to the people only; start a message with @ai to ask the AI just this once.",
       "Teammates' messages and the answers to their requests appear in your chat within a few seconds.",
-      "Press Invite in the strip to copy the invite link for more people. The ... menu lists everyone, starts editing files together live, and lets the owner replace the invite or archive the project.",
+      "Press Invite in the top bar to copy the invite link for more people. The project menu on its right lists everyone, starts editing files together live, opens Artifacts, and lets the owner replace the invite or archive the project.",
       "Press Solo to go back. Any solo chat that was still working kept going while you were away.",
     ],
     benefits: [
       "One thread for the people and the AI, so nobody pastes chat logs between apps.",
+      "Starting is one box: type what you want and press Enter - no naming a chat first.",
+      "Group chats, shared copies and live building are one place, Team, instead of two pages.",
       "It is the chat you already use: same composer, model picker, tools and build cards, Enter to send.",
       "The team builds with the AI together: anyone can ask it to change the project, and everyone sees what it did.",
       "Team chats never mix with your private chats, so there is nothing to hide before you share your screen.",
@@ -139,6 +142,27 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "Find the long conversation with the decisions in it, or the oldest task still open, without scrolling.",
       "The chats you return to every day stay in one place however the rest are sorted.",
     ],
+  },
+  "ai-switch-chats": {
+    steps: [
+      "To open a chat, click anywhere on its row in the sidebar - its name, its age on the right (5m, 3h, 2d) or the space around them. The open chat is marked with a bar at its left edge.",
+      "To flip between the chats you have open, press Ctrl+Tab for the next tab and Ctrl+Shift+Tab for the previous one, the way a browser does. Ctrl+1 to Ctrl+8 open that tab; Ctrl+9 opens the last.",
+      "A chat you open from the list shows in the preview tab - its name in italics - and the next chat you open takes its place, so browsing never fills the tab row. Double-click the tab, or send a message in that chat, to keep it as a tab of its own.",
+      "Each chat keeps its own half-written message: switch away and the box empties; come back and your words are where you left them.",
+      "To jump to any chat, press Ctrl+E (or run Conversations: Switch to Another Chat from the command palette). A search box opens over the window with every chat - this project's and your other projects' - newest first, each with its project and how long ago it moved. Type part of its name, its project or something said in it, use Up and Down to pick, and press Enter. Esc closes it.",
+      "The Search chats box at the top of the sidebar list narrows the list itself; Enter there opens the first match.",
+      "To rearrange, drag a chat up or down its list. A line shows where it will land. The first time you drag, the order menu beside Search chats changes to Your order, and the order is remembered on this computer.",
+      "New chats appear at the top of Your order until you move them. A fork stays under its chat and moves with it. Drag inside Pinned to put your pins in order.",
+      "From the keyboard, focus a chat and press Alt+Up or Alt+Down - or open its ... menu and choose Move up or Move down.",
+      "To go back to the automatic order, pick Recent activity (or Newest first, Name and the rest) from the order menu. Your order is kept for when you pick it again.",
+    ],
+    benefits: [
+      "The chats you live in stay where you put them, instead of being reshuffled every time another chat gets a message.",
+      "Switching chats is a key press, not a hunt through the list.",
+      "Every pixel of a row opens its chat, so a quick click never misses.",
+      "Each row shows how long ago it moved, so stale chats are easy to spot.",
+    ],
+    betterThan: "Most AI coding apps sort their chat list by last activity and nothing else, so the order changes under you all day, and switching means scrolling back to find a name. ADCode lets you drag chats into an order that stays put, flips between open chats with Ctrl+Tab like browser tabs, and opens any chat from the keyboard by typing part of its name - with the list grouped by project and your pins kept on top.",
   },
   "ai-project-groups": {
     steps: [
@@ -1825,6 +1849,66 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "Claude Code introduced allow, ask and deny rules and lifecycle hooks, but they live in a terminal session and its own settings file. ADCode reads the same idea from .adcode/settings.json and applies it inside the editor, to the chat, its helpers and Team agents alike, with the question asked in the app's own dialog and every refused step marked in the chat's timeline. Editors that offer only 'approve every edit' or 'approve nothing' make you choose between speed and safety for the whole session; rules let you keep the speed and fence off only what matters.",
   },
 
+  "ai-run-parallel": {
+    steps: [
+      "Open a chat. Type /parallel in the composer, or choose Run in parallel from the composer's Tools menu, or run AI: Run in Parallel from the command palette (Ctrl+Shift+P).",
+      "Choose how to run it. One task per line: paste a to-do list - \"Add a dark mode toggle\", \"Write tests for the cart\", \"Fix the header on phones\" - and each line becomes its own chat. Bullets and numbers are ignored.",
+      "Or choose Let the AI split it and describe one big job, such as \"build the settings page with profile, notifications and billing tabs\". The chat divides it into independent parts, each owning its own files, and starts them as fork chats.",
+      "Or choose Same task, several models, type the task once and tick two or more connected models. One chat per model starts, so you can compare their work side by side.",
+      "Leave Give each chat this conversation so far off unless the tasks need the background: each chat then starts with only its own task, which is faster and cheaper.",
+      "Press Start (or Ctrl+Enter). Up to six tasks start at once. If that is more than Chats working at once allows, the rest wait in line and start by themselves as others finish.",
+      "Running now opens and shows every task: what each is doing, the files it is editing, and Open, Message and Stop. The tasks also appear in Conversations under the chat you started from.",
+      "Carry on with something else. When every task is done, the chat you started from gets their reports, checks them and tells you where everything stands.",
+    ],
+    benefits: [
+      "A list of five jobs takes about as long as the slowest one, not all five added together.",
+      "One box for the three common kinds of parallel work - a list, one big task, or a model comparison - instead of knowing which of forks, helpers, Team or race mode to reach for.",
+      "Every task is a real chat you can open, read, message or stop, not a hidden helper whose work disappears into one reply.",
+      "Agents working side by side cannot overwrite each other: a file one chat is editing is held for it until it is done.",
+      "Nothing is refused for being too many: tasks past the limit queue and start on their own.",
+      "The results come back to one place, checked, so you read one summary rather than six transcripts.",
+    ],
+    betterThan:
+      "Cursor's background agents and Claude Code's parallel sessions let you run several agents, but each one is started and watched separately, and two of them editing one file is left to you to notice. Here a list becomes a batch in one press, the batch reports back to one chat, and the editor itself stops two agents writing the same file. The honest limit: chats share your project's working folder. For work you want isolated and merged at the end, with a cost cap and a review step, use a Team run on the Agents board instead.",
+  },
+
+  "ai-running-now": {
+    steps: [
+      "Start some work: send messages in two or three chats, or start a batch with Run in parallel.",
+      "Type /running in the composer, choose Running now from the composer's Tools menu, or run AI: Show Running Now. It also opens by itself after Run in parallel starts.",
+      "Read the top line: how many chats are working out of the limit, how many are waiting for a slot, and how many Agents board runs are going.",
+      "Read each row: the chat's title, the main chat that started it, its model, how long it has run, and what it is doing right now - Editing src/app.ts, Running npm test, Thinking. The chips underneath are the files it is holding.",
+      "Press Message on a row to tell that agent something - \"use the blue theme\", \"skip the tests for now\". A working chat reads it at its next step; an idle one starts working on it.",
+      "Press Open to jump to that chat or board run, or Stop to stop just that one. Stop all stops every agent after asking. Each conversation and the changes it already made stay.",
+      "Want more or fewer at once? Press Chats at once to open the setting: 2, 4 (the default), 6 or 8.",
+    ],
+    benefits: [
+      "One answer to \"what are my agents doing?\" instead of opening each chat in turn.",
+      "Steer a working agent without stopping it or switching to its chat.",
+      "See which files each agent holds before you start another one on the same area.",
+      "Stop one runaway agent, or all of them, from one place.",
+    ],
+    betterThan:
+      "Most AI editors show a spinner per chat and leave you to open each one to find out what it is doing. Agent dashboards that do show more usually cover only their own kind of agent. Running now lists chats, fork chats, parallel tasks and Agents board runs together, live, with the same three buttons on each.",
+  },
+
+  "ai-file-claims": {
+    steps: [
+      "Nothing to switch on: it works whenever two or more chats work at once.",
+      "When a chat edits, rewrites, moves or deletes a file, that file is held for it while it keeps working on it.",
+      "If another chat tries to write the same file, its edit is refused before anything changes. It is told which chat holds the file and when the hold ends, and to work on its other files first or message that chat.",
+      "The hold ends when the holding chat finishes its turn, or after two minutes without another write to that file. A main chat that starts fork chats hands its files over to them straight away.",
+      "To see which files each chat holds, run AI: Show Files Agents Are Editing: Running now opens, and each row lists its held files under it.",
+    ],
+    benefits: [
+      "Two agents never silently overwrite each other's work in the same file.",
+      "A refused edit is never half-applied, and the agent is told what to do instead of just failing.",
+      "No setup and nothing to unlock by hand: holds end by themselves.",
+    ],
+    betterThan:
+      "Running several coding agents in one folder usually means hoping they stay out of each other's way, or giving each one its own git worktree and merging later. File claims keep the simple setup - one folder, changes you can see straight away - and remove its main risk. The limit: shell commands and outside coding CLIs are not covered, and two chats can still make changes that conflict in meaning across different files; for fully isolated work, use a Team run on the Agents board.",
+  },
+
   "ai-subagents": {
     steps: [
       "Ask for something with several independent parts - \"add tests for the cart, the checkout and the account pages\", or \"find every place we call the payments API and list what each one sends\".",
@@ -3339,7 +3423,7 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
 
   "community-artifacts": {
     steps: [
-      "Choose Artifacts in the sidebar. The Start tab asks what you want to do, with three choices: Work together on this project, Join a friend, and Find a project to copy.",
+      "Press Team on the Vibe window's left rail, then Artifacts at the top of Team's sidebar (or run Artifacts: Browse Shared Projects from the command palette). The Start tab asks what you want to do, with three choices: Work together on this project, Join a friend, and Find a project to copy.",
       "To build with friends, open your project folder and press Start working together. The first time, a short dialog shows what will be shared and starts it as Private. Read anything flagged at the top - a file that looks like it holds a key is listed with Leave these files out - then press Share and start.",
       "ADCode opens a team room, starts live editing and shows your invite code. Press Copy code and send it to your friends, or Copy a ready-made message for one that also explains how to install ADCode.",
       "Your friends open Artifacts, paste what you sent into the box under Join a friend and press Join. The code alone, the code without its adartifact: start, or your whole message all work. The first time, ADCode downloads the project to Documents › ADCode Projects, opens it and joins, then says You joined ... Your changes sync live.",

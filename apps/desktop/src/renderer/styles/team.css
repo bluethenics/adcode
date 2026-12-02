@@ -11,10 +11,21 @@
 
 /* ── The chat ───────────────────────────────────────────────────────── */
 .team-chat { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; min-height: 0; font-family: var(--font-ui); color: var(--text-primary); }
-.team-chat-header { display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 12px max(24px, calc((100% - 760px) / 2)); border-bottom: 1px solid var(--border-hairline); }
-.team-chat-titles { display: grid; gap: 2px; min-width: 0; flex: 1; }
-.team-chat-title { margin: 0; font-size: var(--text-md); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.team-chat-subtitle { margin: 0; color: var(--text-tertiary); font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The top bar: "project / chat" on the left, people and the project menu on the right (after
+   Codex's "No project / New thread"). No rule under it - the page is one surface. */
+.team-chat-header { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 16px 8px 20px; }
+.team-chat-titles { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+.team-crumb-project { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 45%; min-height: 30px; padding: 0 8px; margin-left: -8px; border: 0; border-radius: 8px; background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--text-sm); cursor: pointer; transition: background 140ms ease, color 140ms ease; }
+.team-crumb-project:hover, .team-crumb-project[aria-expanded="true"] { background: var(--bg-hover); color: var(--text-primary); }
+.team-crumb-project svg { width: 14px; height: 14px; flex: none; }
+.team-crumb-project svg:last-child { width: 12px; height: 12px; opacity: .7; }
+.team-crumb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-crumb-sep { flex: none; color: var(--text-tertiary); font-size: var(--text-sm); }
+.team-chat-title { margin: 0; min-width: 0; font-size: var(--text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Read aloud with the title; on screen the avatars and the project menu say it. */
+.team-chat-subtitle { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.team-project-menu { left: -8px; right: auto; top: calc(100% + 6px); }
+.team-header-button[hidden], .team-ai-switch[hidden] { display: none; }
 .team-header-actions { position: relative; display: flex; align-items: center; gap: 8px; flex: none; }
 .team-header-actions[hidden] { display: none; }
 .team-avatars { display: flex; align-items: center; padding-right: 4px; }
@@ -26,21 +37,32 @@
 .team-header-button svg { width: 14px; height: 14px; }
 .team-header-button:hover { background: var(--bg-hover); }
 .team-header-button:active { transform: scale(.97); }
-.team-header-icon { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--text-secondary); cursor: pointer; }
-.team-header-icon:hover { background: var(--bg-hover); color: var(--text-primary); }
+.team-header-icon { display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 30px; height: 30px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--text-secondary); cursor: pointer; transition: background 140ms ease, color 140ms ease; }
+.team-header-icon:hover, .team-header-icon[aria-expanded="true"] { background: var(--bg-hover); color: var(--text-primary); }
 .team-header-icon svg { width: 16px; height: 16px; }
-.team-menu { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; display: grid; gap: 2px; width: 280px; max-height: 420px; overflow-y: auto; padding: 8px; border: 1px solid var(--border-hairline); border-radius: 12px; background: var(--bg-elevated); box-shadow: var(--shadow-floating, 0 12px 32px rgba(0,0,0,.28)); animation: team-in 160ms var(--ease-toast); }
+.team-header-menu svg:last-child { width: 12px; height: 12px; opacity: .7; }
+/* Menus: Codex's rounded popover - the project named on top, then rows with an icon each. */
+.team-menu { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; display: grid; gap: 1px; width: 284px; max-height: 440px; overflow-y: auto; padding: 6px; border: 1px solid var(--border-hairline); border-radius: 14px; background: var(--bg-elevated); box-shadow: var(--shadow-floating, 0 12px 32px rgba(0,0,0,.28)); transform-origin: top right; animation: team-menu-in 150ms var(--ease-toast); }
+.team-project-menu { transform-origin: top left; }
+.team-menu-project { display: flex; align-items: center; gap: 10px; padding: 8px 8px 6px; }
+.team-menu-project > svg { width: 16px; height: 16px; flex: none; color: var(--text-secondary); }
+.team-menu-project-names { display: grid; min-width: 0; }
+.team-menu-project-names strong { overflow: hidden; font-size: var(--text-sm); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.team-menu-project-names span { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.team-menu-item > svg:last-child:not(:first-child) { margin-left: auto; color: var(--text-primary); }
+@keyframes team-menu-in { from { opacity: 0; transform: scale(.97); } }
 .team-menu[hidden] { display: none; }
 .team-menu-heading { margin: 4px 8px 6px; color: var(--text-tertiary); font-size: 11px; }
 .team-menu-person { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 4px 8px; font-size: var(--text-xs); }
 .team-menu-person > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team-menu-remove { border: 0; background: transparent; color: var(--danger); font: inherit; font-size: 11px; cursor: pointer; }
 .team-menu-rule { width: 100%; margin: 6px 0; border: 0; border-top: 1px solid var(--border-hairline); }
-.team-menu-item { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text-primary); font: inherit; font-size: var(--text-xs); text-align: left; cursor: pointer; }
+.team-menu-item { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text-primary); font: inherit; font-size: var(--text-sm); font-weight: 500; text-align: left; cursor: pointer; }
+.team-menu-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team-menu-item svg { width: 15px; height: 15px; color: var(--text-secondary); }
 .team-menu-item:hover, .team-menu-item:focus-visible { background: var(--bg-hover); outline: none; }
 .team-menu-item.is-danger, .team-menu-item.is-danger svg { color: var(--danger); }
-.team-status { margin: 8px max(24px, calc((100% - 760px) / 2)) 0; padding: 8px 12px; border-radius: 10px; font-size: var(--text-xs); line-height: 1.5; background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--text-primary); }
+.team-status { margin: 4px max(24px, calc((100% - 736px) / 2)) 0; padding: 8px 12px; border-radius: 10px; font-size: var(--text-xs); line-height: 1.5; background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--text-primary); }
 .team-status[data-tone="info"] { background: var(--bg-selected); }
 .team-status[hidden] { display: none; }
 
@@ -89,21 +111,50 @@
 .team-ai-switch.is-on { background: color-mix(in srgb, var(--accent) 22%, transparent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--text-primary); }
 .team-send { flex: none; }
 
-/* Empty states: what Team is, and the one step that unlocks it. */
-.team-empty { display: grid; place-items: center; flex: 1; min-height: 0; overflow-y: auto; padding: 24px; }
+/* ── Home and empty states ────────────────────────────────────────────
+   After Codex's new-thread screen: one question, the project under it in small bold type, one
+   composer, and who sees the chat under that - nothing else on the page. Sits a little above
+   the middle, where the eye lands. */
+.team-empty { display: grid; place-items: center; flex: 1; min-height: 0; overflow-y: auto; padding: 24px 24px 10vh; }
 .team-empty[hidden] { display: none; }
-.team-empty-card { display: grid; justify-items: center; gap: 10px; width: min(560px, 100%); text-align: center; animation: team-in 260ms var(--ease-toast); }
-.team-empty-card h3 { margin: 4px 0 0; font-size: var(--text-lg); font-weight: 650; }
-.team-empty-lead { margin: 0; max-width: 46ch; color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.6; }
-.team-empty-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--bg-elevated); border: 1px solid var(--border-hairline); }
-.team-empty-icon svg { width: 24px; height: 24px; }
-.team-empty-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; margin-top: 10px; text-align: left; }
-.team-option { display: grid; align-content: start; gap: 8px; padding: 16px; border: 1px solid var(--border-hairline); border-radius: 14px; background: var(--bg-elevated); }
+.team-empty-card { text-align: center; }
+.team-home { display: grid; justify-items: center; width: min(736px, 100%); animation: team-in 260ms var(--ease-toast); }
+.team-home-title { margin: 0; font-size: clamp(24px, 2.6vw, 32px); font-weight: 500; letter-spacing: -0.02em; line-height: 1.2; text-align: center; text-wrap: balance; }
+.team-home-project { max-width: 100%; margin-top: 6px; padding: 2px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--text-primary); font: inherit; font-size: var(--text-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; transition: background 140ms ease; }
+.team-home-project:hover { background: var(--bg-hover); }
+.team-home-sub { margin: 8px 0 0; max-width: 52ch; color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.55; text-align: center; }
+.team-home-composer { display: grid; gap: 6px; width: 100%; margin-top: 24px; padding: 14px 10px 10px 16px; border: 1px solid var(--border-hairline); border-radius: 20px; background: var(--bg-elevated); box-shadow: var(--shadow-surface, none); transition: border-color 160ms ease; }
+.team-home-composer:focus-within { border-color: var(--border-strong, var(--text-tertiary)); }
+.team-home-input { width: 100%; min-height: 48px; max-height: 200px; padding: 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--text-primary); font: inherit; font-size: var(--text-md); line-height: 1.5; }
+.team-home-input::placeholder { color: var(--text-tertiary); }
+.team-home-input:disabled { cursor: not-allowed; }
+.team-home-footer { display: flex; align-items: center; gap: 8px; }
+.team-home-hint { flex: 1; min-width: 0; color: var(--text-tertiary); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The AI switch reads like Codex's model label: quiet text until it is on. */
+.team-home-ai { border-color: transparent; font-weight: 550; }
+.team-home-send { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border: 0; border-radius: 999px; background: var(--text-primary); color: var(--bg-app); cursor: pointer; transition: transform 120ms ease, opacity 140ms ease, background 140ms ease; }
+.team-home-send svg { width: 16px; height: 16px; }
+.team-home-send:hover:not(:disabled) { opacity: .88; }
+.team-home-send:active:not(:disabled) { transform: scale(.94); }
+.team-home-send:disabled { background: var(--bg-active); color: var(--text-tertiary); cursor: default; }
+.team-home-send:focus-visible, .team-home-project:focus-visible, .team-crumb-project:focus-visible, .team-header-icon:focus-visible, .team-nav-row:focus-visible, .team-nav-icon:focus-visible { outline: 2px solid var(--focus-ring, var(--accent)); outline-offset: 2px; }
+.team-home-note { display: inline-flex; align-items: center; gap: 6px; justify-self: end; margin: 10px 14px 0 0; color: var(--text-tertiary); font-size: 12px; }
+.team-home-note svg { width: 13px; height: 13px; flex: none; }
+.team-home-artifacts { justify-self: center; display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; text-decoration: none; }
+.team-home-artifacts svg { width: 13px; height: 13px; }
+.team-home-artifacts:hover { color: var(--text-primary); }
+.team-empty-lead { margin: 10px 0 18px; max-width: 50ch; color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.6; text-align: center; }
+/* No project yet: Share and Join as two rows of one composer-shaped card. */
+.team-empty-options { display: grid; width: 100%; margin-top: 24px; border: 1px solid var(--border-hairline); border-radius: 20px; background: var(--bg-elevated); text-align: left; overflow: hidden; }
+.team-option { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 16px 16px 18px; }
+.team-option + .team-option { border-top: 1px solid var(--border-hairline); }
+.team-option-body { display: grid; gap: 3px; min-width: 0; }
+.team-option .team-join-row { flex: 0 1 300px; }
 .team-option strong { font-size: var(--text-sm); }
 .team-option-text { margin: 0; color: var(--text-secondary); font-size: var(--text-xs); line-height: 1.5; }
 .team-join-row { display: flex; gap: 6px; }
-.team-join-input { flex: 1; min-width: 0; min-height: 34px; padding: 0 10px; border: 1px solid var(--border-hairline); border-radius: 9px; background: var(--bg-app); color: var(--text-primary); font: inherit; font-size: var(--text-xs); }
-.team-cta { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: var(--text-primary); color: var(--bg-app); font: inherit; font-size: var(--text-xs); font-weight: 600; cursor: pointer; transition: transform 120ms ease, opacity 140ms ease; }
+.team-join-input { flex: 1; min-width: 0; min-height: 34px; padding: 0 12px; border: 1px solid var(--border-hairline); border-radius: 999px; background: var(--bg-app); color: var(--text-primary); font: inherit; font-size: var(--text-xs); }
+.team-cta { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--text-primary); color: var(--bg-app); font: inherit; font-size: var(--text-xs); font-weight: 600; cursor: pointer; transition: transform 120ms ease, opacity 140ms ease; }
 .team-cta svg { width: 14px; height: 14px; }
 .team-cta:hover { opacity: .9; }
 .team-cta:active { transform: scale(.97); }
@@ -111,8 +162,20 @@
 .team-cta:focus-visible, .team-header-button:focus-visible, .team-ai-switch:focus-visible, .team-nav-button:focus-visible, .team-session:focus-visible, .team-project-toggle:focus-visible { outline: 2px solid var(--focus-ring, var(--accent)); outline-offset: 2px; }
 
 /* ── Sidebar ────────────────────────────────────────────────────────── */
-.team-nav-inner { display: grid; align-content: start; gap: 10px; min-width: 0; }
-.team-nav-actions { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 6px; }
+/* New team chat and Artifacts first, like Codex's New thread row; then Projects with their chats. */
+.team-nav-inner { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.team-nav-places { display: grid; gap: 1px; margin-bottom: 8px; }
+.team-nav-row { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text-primary); font: inherit; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; transition: background 120ms ease; }
+.team-nav-row[hidden] { display: none; }
+.team-nav-row svg { width: 15px; height: 15px; flex: none; color: var(--text-secondary); }
+.team-nav-row > span:first-of-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-nav-row:hover { background: var(--bg-hover); }
+.team-nav-row[aria-current="page"] { background: var(--bg-selected); }
+.team-nav-row:disabled { opacity: .6; cursor: default; }
+.team-nav-badge { min-width: 18px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--text-on-accent, #fff); font-size: 10px; font-weight: 650; line-height: 18px; text-align: center; }
+.team-nav-badge[hidden] { display: none; }
+.team-nav-section { display: flex; align-items: center; gap: 2px; padding: 0 2px 0 10px; }
+.team-nav-label { flex: 1; color: var(--text-tertiary); font-size: 12px; font-weight: 500; }
 .team-nav-actions[hidden], .team-chat-header[hidden] { display: none; }
 .team-nav-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: 1; min-width: 0; min-height: 30px; padding: 0 8px; border: 1px solid var(--border-hairline); border-radius: 9px; background: var(--bg-elevated); color: var(--text-primary); font: inherit; font-size: 12px; font-weight: 550; white-space: nowrap; cursor: pointer; transition: background 140ms ease; }
 .team-nav-button span { overflow: hidden; text-overflow: ellipsis; }
@@ -121,21 +184,25 @@
 .team-nav-button-primary { background: var(--text-primary); color: var(--bg-app); border-color: transparent; }
 .team-nav-button-primary:hover { background: var(--text-secondary); }
 .team-nav-button:disabled { opacity: .5; cursor: default; }
-.team-nav-icon { display: grid; place-items: center; flex: none; width: 30px; border: 1px solid var(--border-hairline); border-radius: 9px; background: transparent; color: var(--text-secondary); cursor: pointer; }
-.team-nav-icon svg { width: 13px; height: 13px; }
-.team-quota { margin: 0 4px; color: var(--text-tertiary); font-size: 11px; line-height: 1.4; }
+.team-nav-icon { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border: 0; border-radius: 7px; background: transparent; color: var(--text-tertiary); cursor: pointer; transition: background 120ms ease, color 120ms ease; }
+.team-nav-icon:hover { background: var(--bg-hover); color: var(--text-primary); }
+.team-nav-icon:disabled { opacity: .5; cursor: default; }
+.team-nav-icon svg { width: 14px; height: 14px; }
+.team-quota { margin: 8px 10px 0; color: var(--text-tertiary); font-size: 11px; line-height: 1.4; }
 .team-project-list { display: grid; gap: 4px; }
 .team-project-head { display: flex; align-items: center; gap: 2px; }
-.team-project-toggle { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; min-height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text-primary); font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.team-project-toggle { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; min-height: 32px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text-primary); font: inherit; font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; }
 .team-project-toggle:hover { background: var(--bg-hover); }
 .team-project-toggle svg { width: 15px; height: 15px; color: var(--text-secondary); flex: none; }
 .team-project-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .team-project-count { padding: 0 6px; border-radius: 999px; background: var(--bg-active); color: var(--text-secondary); font-size: 10px; font-weight: 600; }
-.team-project-add { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: var(--text-secondary); cursor: pointer; opacity: .7; }
+.team-project-add { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: var(--text-secondary); cursor: pointer; opacity: 0; transition: opacity 120ms ease; }
+.team-project-head:hover .team-project-add, .team-project-add:focus-visible, .team-project[data-home="true"] .team-project-add { opacity: .8; }
+.team-project[data-home="true"] .team-project-toggle { background: var(--bg-selected); }
 .team-project-add:hover { background: var(--bg-hover); color: var(--text-primary); opacity: 1; }
 .team-project-add svg { width: 14px; height: 14px; }
-.team-sessions { display: grid; gap: 1px; padding: 2px 0 6px 14px; }
-.team-session { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; transition: background 120ms ease, color 120ms ease; }
+.team-sessions { display: grid; gap: 1px; padding: 2px 0 6px 18px; }
+.team-session { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; transition: background 120ms ease, color 120ms ease; }
 .team-session:hover { background: var(--bg-hover); color: var(--text-primary); }
 .team-session[aria-current="true"] { background: var(--bg-selected); color: var(--text-primary); }
 .team-session-dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--text-tertiary); }
@@ -165,9 +232,13 @@
 @media (max-width: 700px) {
   .shared-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .shared-workspace > .team-nav-inner { max-height: 220px; border-right: 0; border-bottom: 1px solid var(--border-hairline); }
-  .team-empty-options { grid-template-columns: minmax(0, 1fr); }
-  .team-composer-hint { display: none; }
-  .team-chat-header { padding: 10px 16px; }
+  .team-option { flex-direction: column; align-items: stretch; }
+  .team-option .team-join-row { flex-basis: auto; }
+  .team-composer-hint, .team-home-hint { display: none; }
+  .team-home-footer { justify-content: flex-end; }
+  .team-chat-header { padding: 8px 12px; }
+  .team-crumb-project { max-width: 40%; }
+  .team-header-actions .team-avatars { display: none; }
 }
 
 /* ── Team chat in the real chat (Vibe) ───────────────────────────────────
@@ -178,7 +249,7 @@
 body[data-work-area="team"][data-team-chat="open"] #vibe-page-chat > .shared-chat-host { display: none !important; }
 body[data-work-area="team"][data-team-chat="open"] #vibe-page-chat > .team-strip { display: block !important; }
 .team-strip { display: none; flex: none; border-bottom: 1px solid var(--border-hairline); background: var(--bg-app); animation: work-area-in 220ms var(--ease-toast); }
-.team-strip > .team-chat-header { min-height: 56px; padding: 10px max(16px, calc((100% - 760px) / 2)); border-bottom: 0; }
+.team-strip > .team-chat-header { min-height: 52px; padding: 8px 16px 8px 20px; }
 .team-strip > .team-status { margin: 0 max(16px, calc((100% - 760px) / 2)) 10px; }
 .team-strip > .team-status[hidden] { display: none; }
 /* The strip names the chat; the chat card's own title would say it twice. */
@@ -252,3 +323,47 @@ body[data-work-area="team"][data-team-chat="open"] #vibe-page-chat > .chat-card 
 /* Back to Solo: the team chat is not shown again while the person's own chat replaces it. */
 body[data-team-chat="leaving"] #vibe-page-chat > .chat-card { visibility: hidden; }
 body[data-team-chat="leaving"] #vibe-page-chat > .team-strip { display: none !important; }
+
+/* ── Team and Artifacts: one quiet surface, continuous corners ──────────────
+   1 December 2026, after T3 Code: no extra chrome, hairlines at a few percent of the text
+   colour, cards a breath lighter than the page, and corners drawn as squircles (the iPhone's
+   continuous curve) where Chromium can - `corner-shape` changes how a radius is drawn, so the
+   radii inside @supports are larger to look as round as before, only smoother. Colours come
+   from the app's tokens, so light mode and any theme keep working. Artifacts is part of Team,
+   so its page shares the treatment here. */
+.shared-chat-host, .team-strip, .shared-workspace, .team-nav-inner, .community-page[data-hub="artifacts"] {
+  --team-line: color-mix(in srgb, var(--text-primary) 9%, transparent);
+  --team-card: color-mix(in srgb, var(--bg-app) 95%, var(--text-primary));
+  --team-hover: color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+.team-strip { border-bottom-color: var(--team-line); }
+.team-home-composer, .team-empty-options { border-color: var(--team-line); background: var(--team-card); box-shadow: 0 1px 0 color-mix(in srgb, var(--text-primary) 4%, transparent) inset, 0 12px 32px -18px rgba(0, 0, 0, .5); }
+.team-home-composer:focus-within { border-color: color-mix(in srgb, var(--text-primary) 18%, transparent); }
+.team-option + .team-option { border-top-color: var(--team-line); }
+.team-menu { border-color: var(--team-line); background: var(--team-card); }
+.team-menu-rule { border-top-color: var(--team-line); }
+.team-header-button { border-color: var(--team-line); background: transparent; }
+.team-header-button:hover, .team-nav-row:hover, .team-session:hover, .team-project-toggle:hover, .team-menu-item:hover, .team-menu-item:focus-visible, .team-header-icon:hover, .team-crumb-project:hover, .team-home-project:hover, .team-nav-icon:hover, .team-project-add:hover { background: var(--team-hover); }
+.team-join-input { border-color: var(--team-line); }
+.team-older, .team-day { border-color: var(--team-line); }
+.team-bubble-other { border-color: var(--team-line); }
+
+/* Artifacts' cards and controls, in Team's clothes. */
+.community-page[data-hub="artifacts"] :is(.artifacts-choice, .artifacts-how, .artifacts-outcome, .community-card, .community-empty) { border-color: var(--team-line); }
+.community-page[data-hub="artifacts"] :is(.artifacts-choice, .artifacts-how, .community-card):hover { border-color: color-mix(in srgb, var(--text-primary) 16%, transparent); }
+
+@supports (corner-shape: squircle) {
+  .team-home-composer, .team-empty-options { border-radius: 30px; corner-shape: squircle; }
+  .team-menu, .team-skeleton-composer, .team-connect-step, .team-option { border-radius: 20px; corner-shape: squircle; }
+  .team-nav-row, .team-session, .team-project-toggle, .team-menu-item, .team-header-button, .team-header-icon, .team-crumb-project, .team-home-project, .team-nav-icon, .team-project-add, .team-status, .team-connect-note { border-radius: 14px; corner-shape: squircle; }
+  .team-cta, .team-join-input, .team-ai-switch { corner-shape: squircle; }
+  .team-cta, .team-join-input, .team-ai-switch { border-radius: 16px; }
+  .team-chat .chat-bubble, .team-skeleton-row.is-them, .team-skeleton-row.is-you { corner-shape: squircle; border-radius: 22px; }
+  .community-page[data-hub="artifacts"] :is(.artifacts-choice, .artifacts-how, .artifacts-outcome, .community-card, .community-empty) { border-radius: 28px; corner-shape: squircle; }
+  .community-page[data-hub="artifacts"] :is(button, input, select, textarea, .artifacts-choice-icon, .community-tabs, [role="tab"]):not(.team-avatar) { corner-shape: squircle; }
+  .community-page[data-hub="artifacts"] :is(button, input, select, textarea):not([class*="avatar"]) { border-radius: 14px; }
+  .community-page[data-hub="artifacts"] :is(.community-tabs) { border-radius: 16px; }
+  .community-page[data-hub="artifacts"] :is([role="tab"], .artifacts-choice-icon) { border-radius: 12px; }
+}
+/* Team's own page has no rule under its top bar - the page is one surface, as in T3 Code. */
+.team-chat > .team-chat-header { border-bottom: 0; box-shadow: none; background: transparent; }

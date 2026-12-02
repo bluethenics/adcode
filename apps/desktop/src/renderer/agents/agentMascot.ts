@@ -1,5 +1,5 @@
 /**
- * Agent mascots: a small coloured body with a face that shows how its run is doing.
+ * Agent mascots: Buck, in the agent's colour and kit, with a face that shows how its run is doing.
  *
  * Each saved agent has its own shape and colour (see `mascotStyle.ts`), so a Reviewer and a
  * Tester are told apart at a glance on a busy board. The face follows the run: thinking while
@@ -44,16 +44,38 @@ export function mascotMoodForStatus(status: BoxStatus): AgentMood {
   return MOOD[status];
 }
 
-/** Bodies on a 48-unit grid, each leaving the middle band (y 18-34) clear for the face. */
+/*
+ * Every mascot is Buck (1 December 2026, "remove mascots like that round one and only use
+ * different types of Buck everywhere"): ADCode's `<$>` plate with a face, its two brackets for
+ * hands. An agent's colour is Buck's edge and hands; its "shape" is now which kind of Buck it is -
+ * what he wears - so a board of agents still tells them apart at a glance. Saved looks keep their
+ * shape names, so nobody's agent changes identity: a circle agent is the classic Buck, a capsule
+ * one wears a headset, and so on.
+ */
+
+/** Buck's plate on the 48-unit grid: a rounded square, leaving y 18-34 for the face. */
+export const BUCK_PLATE = "M15 9h18a7 7 0 0 1 7 7v16a7 7 0 0 1-7 7H15a7 7 0 0 1-7-7V16a7 7 0 0 1 7-7z";
+/** The brackets of `<$>`, held at his sides as hands. */
+export const BUCK_HANDS = "M6 18.5 2.5 24 6 29.5M42 18.5 45.5 24 42 29.5";
+
+/** What each kind of Buck wears, by the look's shape name. The classic Buck wears nothing. */
 export const MASCOT_BODIES: Readonly<Record<MascotShape, string>> = {
-  circle: "M24 5a19 19 0 1 1 0 38a19 19 0 1 1 0-38z",
-  capsule: "M15 9h18a15 15 0 0 1 0 30H15a15 15 0 0 1 0-30z",
-  pebble: "M8 23c0-10 8-17 17-17 9.5 0 16 6.5 16 16 0 11-7.5 20-17 20S8 33.5 8 23z",
-  drop: "M24 4c6 8 17 15.5 17 25a17 17 0 0 1-34 0c0-9.5 11-17 17-25z",
-  hexagon: "M21 5.2a6 6 0 0 1 6 0l12 7a6 6 0 0 1 3 5.2v13.2a6 6 0 0 1-3 5.2l-12 7a6 6 0 0 1-6 0l-12-7a6 6 0 0 1-3-5.2V17.4a6 6 0 0 1 3-5.2z",
-  cloud: "M15 39a10 10 0 0 1-2.5-19.7A12 12 0 0 1 35.3 17 9.5 9.5 0 0 1 37 39z",
-  squircle: "M24 5c15.5 0 19 3.5 19 19s-3.5 19-19 19S5 39.5 5 24 8.5 5 24 5z",
-  egg: "M24 4c9.5 0 16.5 13.5 16.5 23.5a16.5 16.5 0 0 1-33 0C7.5 17.5 14.5 4 24 4z",
+  // Classic: the logo as it is.
+  circle: "",
+  // Support: a headset with a mic.
+  capsule: "M9 21a15 15 0 0 1 30 0M38.5 26q0 7.5-7.5 8.5",
+  // Reviewer: glasses.
+  pebble: "M13.5 18h8.5v7h-8.5zM26 18h8.5v7H26zM22 21h4",
+  // Explorer: an antenna.
+  drop: "M24 9V4.5M24 1.6a1.6 1.6 0 1 1 0 3.2a1.6 1.6 0 1 1 0-3.2z",
+  // Builder: a cap with its visor to the side.
+  hexagon: "M13 11.5q11-8 22 0zM34.5 11h7",
+  // Host: a bow tie under the plate.
+  cloud: "M24 42.5l-5.5-3v6zM24 42.5l5.5-3v6z",
+  // Earner: a coin on the forehead.
+  squircle: "M24 10.6a2.6 2.6 0 1 1 0 5.2a2.6 2.6 0 1 1 0-5.2z",
+  // Grower: a sprout.
+  egg: "M24 9V4.8M24 6.4q-4.5-3.8-7.5-.8q3.4 3.2 7.5.8M24 5.2q3.4-4 6.6-1.8q-2.2 3.4-6.6 1.8",
 };
 
 /** Faces: eyes and a mouth, drawn in the face colour over the body. */
@@ -161,14 +183,20 @@ export function createAgentMascot(options: { readonly look: MascotLook; readonly
   const badgeMark = document.createElementNS(SVG_NS, "path");
   badgeMark.setAttribute("d", "M40 4.8v3.8M40 11.2v.1");
   badge.append(badgeDot, badgeMark);
-  svg.append(defs, body, shade, face, badge);
+  const hands = document.createElementNS(SVG_NS, "path");
+  hands.setAttribute("class", "agent-mascot-hands");
+  hands.setAttribute("d", BUCK_HANDS);
+  const gear = document.createElementNS(SVG_NS, "path");
+  gear.setAttribute("class", "agent-mascot-gear");
+  body.setAttribute("d", BUCK_PLATE);
+  shade.setAttribute("d", BUCK_PLATE);
+  svg.append(defs, hands, body, shade, gear, face, badge);
   element.append(svg);
 
   function setLook(look: MascotLook): void {
     element.dataset["shape"] = look.shape;
     element.dataset["color"] = look.color;
-    body.setAttribute("d", MASCOT_BODIES[look.shape]);
-    shade.setAttribute("d", MASCOT_BODIES[look.shape]);
+    gear.setAttribute("d", MASCOT_BODIES[look.shape]);
   }
 
   function setMood(mood: AgentMood): void {

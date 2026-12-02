@@ -6768,6 +6768,74 @@ checks.licencesDialog = await (async () => {
   return { ...shown, closes: closes === true };
 })();
 
+/*
+ * Several agents at once: Run in parallel and Running now open from the palette and show
+ * what they promise. A pasted list reads as one task per line and counts its chats; the
+ * several-models mode shows its model list; Running now says whether anything is working.
+ */
+checks.parallelAgentsDialogs = await (async () => {
+  try {
+    await choosePaletteCommand("ai.runParallel", "AI: Run in Parallel");
+  } catch (error) {
+    return `THREW: ${error instanceof Error ? error.message : String(error)}`;
+  }
+  await sleep(500);
+  const parallel = await evaluate(
+    `(async () => {
+       const dialog = document.querySelector('.parallel-run-dialog');
+       if (!dialog?.open) return { opened: false };
+       const text = dialog.querySelector('.parallel-run-text');
+       text.value = '- Add dark mode\\n- Write cart tests\\n- Fix the header';
+       text.dispatchEvent(new Event('input', { bubbles: true }));
+       dialog.querySelector('input[value="lines"]').click();
+       await new Promise((r) => setTimeout(r, 100));
+       const count = dialog.querySelector('.parallel-run-count')?.textContent ?? '';
+       const modelsHiddenForLines = dialog.querySelector('.parallel-run-models')?.hidden === true;
+       dialog.querySelector('input[value="models"]').click();
+       await new Promise((r) => setTimeout(r, 100));
+       const modelsShownForModels = dialog.querySelector('.parallel-run-models')?.hidden === false;
+       dialog.querySelector('.result-close').click();
+       await new Promise((r) => setTimeout(r, 100));
+       const problem = dialog.querySelector('.parallel-run-problem');
+       const card = dialog.querySelector('.parallel-run-card').getBoundingClientRect();
+       return {
+         opened: true,
+         threeModes: dialog.querySelectorAll('.parallel-run-mode').length === 3,
+         countsThreeChats: count.includes('3 tasks'),
+         modelsHiddenForLines,
+         modelsShownForModels,
+         asksForTwoModels: problem?.hidden === false && (problem.textContent ?? '').includes('two or more models'),
+         fitsTheWindow: card.left >= 0 && card.right <= innerWidth && card.top >= 0 && card.bottom <= innerHeight,
+       };
+     })()`,
+  );
+  await pressEscape();
+  await sleep(250);
+  try {
+    await choosePaletteCommand("ai.runningNow", "AI: Show Running Now");
+  } catch (error) {
+    return { parallel, runningNow: `THREW: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  await sleep(700);
+  const runningNow = await evaluate(
+    `(() => {
+       const dialog = document.querySelector('.running-now-dialog');
+       const rows = dialog?.querySelectorAll('.running-now-row').length ?? -1;
+       const headline = dialog?.querySelector('.running-now-headline')?.textContent ?? '';
+       return {
+         opened: dialog?.open === true,
+         headline,
+         saysWhatIsWorking: rows > 0 ? /working/.test(headline) : headline === 'Nothing is working.' && dialog.querySelector('.running-now-empty')?.hidden === false,
+         stopAllOffered: dialog?.querySelector('.running-now-stop-all') !== null,
+       };
+     })()`,
+  );
+  await pressEscape();
+  await sleep(250);
+  const closes = await evaluate(`document.querySelector('.running-now-dialog')?.open === false`);
+  return { parallel, runningNow: { ...runningNow, closes: closes === true } };
+})();
+
 checks.helpGuideOpens = await (async () => {
   await choosePaletteCommand("help.guide", "Feature Guide");
   await sleep(500);
@@ -7065,7 +7133,7 @@ checks.settingsFindAndMove = await (async () => {
          agentRulesDoor: sheet.querySelector('[data-settings-link="link.agentRules"]') !== null,
          exportButton: sheet.querySelector('[data-settings-file="export"]') !== null,
          importButton: sheet.querySelector('[data-settings-file="import"]') !== null,
-         newRows: ['adcode.ai.keepGoingLimit', 'adcode.ai.carryOnStalled', 'adcode.ai.finishedNotice'].every((id) => sheet.querySelector('[data-setting-id="' + id + '"]') !== null),
+         newRows: ['adcode.ai.keepGoingLimit', 'adcode.ai.parallelChats', 'adcode.ai.carryOnStalled', 'adcode.ai.finishedNotice'].every((id) => sheet.querySelector('[data-setting-id="' + id + '"]') !== null),
        };
      })()`,
   );

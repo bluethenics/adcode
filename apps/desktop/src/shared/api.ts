@@ -825,6 +825,12 @@ export const CHANNELS = {
   aiRunsChanged: "ai:runs-changed",
   /** A working conversation's turn so far, for a chat opened partway through it. */
   aiLiveTurnState: "ai:live-turn-state",
+  /** Every chat working or waiting for a slot, with what it is doing and the files it holds. */
+  aiRunningNow: "ai:running-now",
+  /** Start several chats at once from the person's Run in parallel. */
+  aiRunParallel: "ai:run-parallel",
+  /** A message from the person to one chat, from Running now. */
+  aiTellChat: "ai:tell-chat",
   aiAnswerAnyway: "ai:answer-anyway",
   /** The assistant asked the user something; the card is drawn in the conversation (main/aiQuestion.ts). */
   aiQuestion: "ai:question",
@@ -1735,6 +1741,48 @@ export type ThemedConfirmAnswer = boolean | "alternate";
 
 /** One automatic-mode turn's edits, undoable from the chat. Paths are workspace-relative. */
 /** A conversation that is working, in the background or on screen. */
+/** One row of Running now (main/runningNow.ts). */
+export interface AiRunningChatView {
+  readonly sessionId: string;
+  readonly title: string;
+  readonly state: "working" | "queued";
+  readonly startedAt: number | null;
+  readonly continued: number;
+  readonly parentId: string | null;
+  readonly parentTitle: string | null;
+  readonly model: string | null;
+  readonly activity: string | null;
+  readonly files: readonly string[];
+}
+
+export interface AiRunningNowView {
+  readonly rows: readonly AiRunningChatView[];
+  readonly limit: number;
+}
+
+/** One task of a Run in parallel batch. */
+export interface AiParallelTaskView {
+  readonly title: string;
+  readonly prompt: string;
+  /** Run it on this model instead of the main chat's ("same task on several models"). */
+  readonly model?: { readonly provider: string; readonly model: string };
+}
+
+export interface AiRunParallelInputView {
+  /** The chat it starts from; absent, the chat on screen (or a new one). */
+  readonly sessionId?: string;
+  readonly tasks: readonly AiParallelTaskView[];
+  /** Give each task a copy of the conversation so far, rather than only its own prompt. */
+  readonly withConversation?: boolean;
+}
+
+export interface AiRunParallelResultView {
+  readonly ok: boolean;
+  readonly message: string;
+  /** The main chat the tasks report back to. */
+  readonly parentId?: string;
+}
+
 export interface AiRunView {
   readonly sessionId: string;
   readonly title: string;
@@ -2539,6 +2587,12 @@ export interface AdcodeApi {
      * pieces joined. Empty when it is not working.
      */
     liveTurn(sessionId: string): Promise<readonly unknown[]>;
+    /** Every chat working or waiting for a slot: what it is doing and the files it holds. */
+    runningNow(): Promise<AiRunningNowView>;
+    /** Start several tasks as chats that work at the same time and report back to one main chat. */
+    runParallel(input: AiRunParallelInputView): Promise<AiRunParallelResultView>;
+    /** A message from the person to one chat: read at its next step, or started on if idle. */
+    tellChat(sessionId: string, text: string): Promise<{ readonly ok: boolean; readonly message: string }>;
     /** Summarise the older part of the conversation now, optionally with a focus. */
     compact(focus?: string): Promise<AiCompactResultView>;
     contextUsage(): Promise<AiContextUsageView>;

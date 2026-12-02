@@ -1343,3 +1343,661 @@
   :root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.vibe-topbar .vibe-sidebar-toggle, .vibe-topbar .vibe-topbar-project, .web-compact-actions > button, .chat-quick-action, .chat-card .chat-send, .chat-card .chat-team-button) { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; }
   :root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.vibe-topbar .vibe-sidebar-toggle, .vibe-topbar .vibe-topbar-project, .web-compact-actions > button, .chat-quick-action, .chat-card .chat-send, .chat-card .chat-team-button):active { transform: scale(0.97); }
 }
+
+/* ══ Black glass (1 December 2026) ══════════════════════════════════════════════
+ *
+ * Asked for: OpenCode's look - "blacky, glassy, Apple-like borders, the panels as well, minimal
+ * and easy to use" - with T3 Code's chat list. What that means here:
+ *
+ *   - A true black window. The conversation, and every panel beside it, is a card on that black:
+ *     rounded 12px, a one-pixel border of white at 9%, and a 4% white line along its top edge,
+ *     the way macOS draws a raised surface. No shadows standing in for edges.
+ *   - Greys are neutral, not warm, and the accent is near-white: a filled button is white with
+ *     black words, as OpenCode's are. The money green stays for money and "finished".
+ *   - Anything that floats - menus, the model picker, selects, the quick open, hover previews,
+ *     dialogs - is smoked glass: translucent black, blurred, the same border.
+ *   - The sidebar sits on the black with no card: the chats are its body.
+ *
+ * Dark and Midnight only; Light keeps its own sheet. Scoped to the frame (the Vibe window and the
+ * web), so the Code window keeps its chrome.
+ */
+/*
+ * The values are OpenCode's, read off its desktop app on 1 December 2026: a near-black canvas,
+ * panels one step lighter (#161616) with a faint edge, raised controls another step up (#1f1f1f),
+ * neutral greys for text, solid grey pills for the open tab and the selected row.
+ */
+:root[data-frame="web"]:is([data-theme="dark"], [data-theme="midnight"]) {
+  --bg-app: #161616;
+  --bg-chrome: #0a0a0a;
+  --bg-elevated: #1f1f1f;
+  --bg-editor: #161616;
+  --bg-hover: rgb(255 255 255 / 0.055);
+  --bg-active: rgb(255 255 255 / 0.1);
+  --bg-selected: rgb(255 255 255 / 0.085);
+  --text-primary: #ececec;
+  --text-secondary: #a3a3a3;
+  --text-tertiary: #6e6e6e;
+  --text-on-accent: #0a0a0a;
+  --border-hairline: rgb(255 255 255 / 0.075);
+  --border-subtle: rgb(255 255 255 / 0.1);
+  --border-strong: rgb(255 255 255 / 0.18);
+  --accent: #ececec;
+  --shadow-floating: 0 24px 64px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4);
+  --web-canvas: #0a0a0a;
+  --web-panel: #161616;
+  --web-panel-raised: #1f1f1f;
+  --web-line: rgb(255 255 255 / 0.075);
+  --web-line-strong: rgb(255 255 255 / 0.15);
+  --web-hover: rgb(255 255 255 / 0.055);
+  --web-selected: rgb(255 255 255 / 0.085);
+  --web-sheen: inset 0 1px 0 rgb(255 255 255 / 0.035);
+  --frame-plane: #0a0a0a;
+  --frame-sheet: #161616;
+  --glass: rgb(28 28 28 / 0.82);
+  --glass-strong: rgb(24 24 24 / 0.92);
+  --glass-edge: rgb(255 255 255 / 0.1);
+  --glass-blur: blur(24px) saturate(160%);
+  color-scheme: dark;
+}
+:root[data-frame="web"] {
+  --frame-plane: var(--web-canvas);
+  --frame-sheet: var(--bg-app);
+  --frame-row: 30px;
+  --frame-radius: 10px;
+  --glass: color-mix(in srgb, var(--bg-elevated) 80%, transparent);
+  --glass-strong: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
+  --glass-edge: var(--web-line);
+  --glass-blur: blur(20px) saturate(150%);
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] { background: var(--frame-plane); }
+
+/* The conversation: a card on the black, 8px from the window's edges. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"][data-vibe-rail="docked"] .workbench {
+  margin: var(--web-tabs) var(--web-gap) var(--web-gap) calc(var(--vibe-rail-width, 272px) + var(--web-rail) + var(--web-gap));
+  border: 1px solid var(--web-line);
+  border-radius: var(--frame-radius);
+  background: var(--frame-sheet);
+  box-shadow: var(--web-sheen);
+}
+/* Panels beside it (Changes, Code, the review column) wear the same card. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"].workspace-review-open .vibe-workspace,
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.workspace-context, .workspace-review, .floating-panel) {
+  border-color: var(--web-line);
+  border-radius: var(--frame-radius);
+  box-shadow: var(--web-sheen);
+}
+
+/* The sidebar: on the black, no card. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-panel {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-panel .vibe-rail-main { padding: 8px 6px 4px 4px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-brand { height: 38px; margin: 0 0 4px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-wordmark { font-size: 16px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-rail-home { border-radius: 10px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-rail .web-rail-item:is([aria-current="page"], [aria-pressed="true"]) { background: var(--web-selected); box-shadow: inset 0 0 0 1px var(--web-line); }
+
+/* New chat: a plain row; its shortcut shows when pointed at. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-panel .vibe-nav-item.vibe-new-button {
+  min-height: 34px;
+  margin-bottom: 2px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-weight: 600;
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-panel .vibe-nav-item.vibe-new-button:hover { background: var(--web-hover); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-panel .vibe-new-button .vibe-shortcut { background: transparent; opacity: 0; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-panel .vibe-new-button:is(:hover, :focus-visible) .vibe-shortcut { opacity: 0.8; }
+
+/* The project: one line - folder, name, its state in small type after it. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-panel .vibe-project-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  margin: 0 0 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-panel .vibe-project-card:hover { background: var(--web-hover); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-panel .vibe-project-card > svg:first-child { width: 17px; height: 17px; color: var(--text-secondary); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-panel .vibe-project-text { display: flex; align-items: baseline; gap: 8px; flex: 1; min-width: 0; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-panel .vibe-project-name { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13.5px/1.2 var(--font-ui); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-panel .vibe-project-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-tertiary); font-size: 12px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-panel .vibe-project-chevron { width: 13px; height: 13px; color: var(--text-tertiary); }
+
+/* Solo / Team: a quiet segmented control. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-panel :is(.work-area-switch, .chat-work-area) {
+  border: 1px solid var(--web-line);
+  border-radius: 10px;
+  background: transparent;
+}
+
+/* Chats: search and order on one quiet line, then the list. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-conversations { margin-top: 2px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-panel .vibe-conversations-label { display: none; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+  margin: 0 0 4px;
+  padding: 0 2px;
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-search {
+  min-height: 30px;
+  padding: 4px 10px 4px 30px;
+  border: 1px solid var(--web-line);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--text-primary) 3%, transparent) no-repeat 10px 50% / 14px 14px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238f8f8f' stroke-width='1.4' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.5 10.5 14 14'/%3E%3C/svg%3E");
+  color: var(--text-primary);
+  font-size: 12.5px;
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-search:focus { border-color: var(--web-line-strong); outline: none; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-tools .select-menu-trigger {
+  min-height: 30px;
+  max-width: 104px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-tools .select-menu-trigger:hover { background: var(--web-hover); color: var(--text-primary); }
+
+/* Rows: the whole row is the target, the open one marked, the age at the right edge. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-row {
+  position: relative;
+  min-height: var(--frame-row);
+  margin: 0;
+  padding: 0 4px 0 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-open {
+  padding: 6px 0;
+  color: var(--text-secondary);
+  font: 500 13px/1.3 var(--font-ui);
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-row:is(:hover, [data-active="true"]) .chat-history-open { color: var(--text-primary); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-row[data-active="true"] { background: var(--web-selected); box-shadow: inset 0 0 0 1px var(--web-line); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-time {
+  order: 3;
+  flex: none;
+  min-width: 24px;
+  color: var(--text-tertiary);
+  font: 500 11px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+/* The age and the menu share the right edge: hover or focus swaps one for the other. */
+/* The menu button stays in the layout (so it can be focused, and its menu opens under it), laid
+   over the age at the row's right edge and shown on hover or focus. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-options {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  order: 4;
+  opacity: 0;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-row:is(:hover, :focus-within) .chat-history-options,
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-options[aria-expanded="true"] { opacity: 1; pointer-events: auto; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-row:is(:hover, :focus-within) .chat-history-time { visibility: hidden; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-row:has(.chat-history-options[aria-expanded="true"]) .chat-history-time { visibility: hidden; }
+/* A working or finished chat says so where its age would be. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-row:has(> .chat-history-status:is([data-status="working"], [data-status="finished"], [data-status="attention"])) .chat-history-time { display: none; }
+
+/* Dragging: the row being carried fades, a line shows where it will land. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-row[data-dragging="true"] { opacity: 0.4; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-list[data-dragging="true"] .chat-history-row { cursor: grabbing; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-row[data-drop]::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  right: 4px;
+  left: 4px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--frame-plane);
+  pointer-events: none;
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-row[data-drop="before"]::before { top: -1px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-row[data-drop="after"]::before { bottom: -1px; }
+
+/* Section headers a little tighter and quieter, so more chats fit and the chats lead. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-project-head { margin: 8px 0 2px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host :is(.chat-pinned-toggle, .chat-project-toggle) { color: var(--text-tertiary); font-size: 12px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host :is(.chat-pinned-toggle, .chat-project-toggle):hover { color: var(--text-primary); }
+
+/* The footer: usage, earnings and invites as compact labelled rows, then the links (labelled,
+   as asked on 2 November; the short-window rule above still folds them to icons), then Open IDE. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-footer { gap: 4px; padding: 6px 6px 10px 4px; border-top: 1px solid var(--web-line); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-footer .web-usage { gap: 0; margin: 0; padding: 0 0 4px; border-bottom: 1px solid var(--web-line); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-footer :is(.vibe-nav-item, .web-time) { min-height: 30px; font-size: 13px; font-weight: 500; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-footer :is(.vibe-nav-item, .web-time) > svg { width: 16px; height: 16px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-footer .vibe-nav-text { color: var(--text-secondary); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-sidebar-footer .vibe-nav-item:hover .vibe-nav-text { color: var(--text-primary); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-links { gap: 1px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-promo { border-color: var(--web-line); border-radius: var(--frame-radius); background: var(--web-panel); box-shadow: var(--web-sheen); }
+/* Open IDE: white on black, the one filled button in the sidebar. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-promo .vibe-ide-button {
+  min-height: 32px;
+  border: 0;
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font-weight: 650;
+  box-shadow: none;
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-promo .vibe-ide-button:hover { filter: brightness(0.92); transform: none; }
+
+/* Tabs: on the black, the open one a soft pill. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-tab { height: 30px; border-radius: 9px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-tab[data-active="true"] { border-color: transparent; background: var(--web-panel-raised); box-shadow: none; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .web-tab-open { font-weight: 550; }
+
+/* The message box: a raised card with the same edge, lifting a little when you type. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .chat-composer {
+  border: 1px solid var(--web-line);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  box-shadow: var(--web-sheen);
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .chat-composer:focus-within {
+  border-color: var(--web-line-strong);
+  box-shadow: var(--web-sheen), 0 0 0 3px rgb(255 255 255 / 0.04), 0 16px 40px rgb(0 0 0 / 0.5);
+}
+
+/* ── Glass: everything that floats ─────────────────────────────────────────── */
+:root[data-frame="web"] :is(.menu-panel, .select-menu-popover, .quickopen-box, .chat-hover-preview, .model-picker, .model-picker-panel, .composer-menu, .chat-usage-popover) {
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--frame-radius);
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), var(--shadow-floating);
+}
+:root[data-frame="web"] :is(.menu-panel, .select-menu-popover) .menu-item,
+:root[data-frame="web"] .select-menu-popover [role="option"] { border-radius: 7px; }
+:root[data-frame="web"] :is(.popup-shell-surface, .ad-dialog, dialog.settings-dialog) {
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), var(--shadow-floating);
+}
+:root[data-frame="web"] :is(.popup-shell, .ad-dialog, dialog)::backdrop { background: rgb(0 0 0 / 0.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+:root[data-frame="web"] .quickopen-input { border-bottom: 1px solid var(--glass-edge); background: transparent; }
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-frame="web"] :is(.menu-panel, .select-menu-popover, .quickopen-box, .chat-hover-preview, .popup-shell-surface, .ad-dialog) { background: var(--bg-elevated); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ── The pages beside the chat, in the same voice ──────────────────────────────
+ * Agents, Plugins and Team each had a filled button on every card - a page of twelve cards was
+ * twelve calls to action, so none read as one. On a card the actions are quiet until pointed at;
+ * cards share one radius, one edge and one hover; labels read in sentence case; a card's
+ * destructive action sits apart at its end.
+ */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.agent-card, .community-card, .agent-box, .agents-column) {
+  border-color: var(--web-line);
+  border-radius: var(--frame-radius);
+  background: color-mix(in srgb, var(--frame-sheet) 92%, var(--text-primary));
+  box-shadow: var(--web-sheen);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.agent-card, .community-card):hover { border-color: var(--web-line-strong); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .agent-card .agent-box-actions { flex-wrap: nowrap; align-items: center; gap: 4px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .agent-card .agent-box-action {
+  min-height: 28px;
+  padding: 0 10px;
+  border-color: transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .agent-card .agent-box-action:hover { background: var(--web-hover); color: var(--text-primary); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .agent-card .agent-box-action-primary { border-color: var(--web-line-strong); color: var(--text-primary); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .agent-card .agent-box-action-primary:hover { background: var(--accent); color: var(--text-on-accent); filter: none; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .agent-card .agent-card-delete { margin-left: auto; color: var(--text-tertiary); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .agent-card .agent-card-delete:hover { border-color: transparent; background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.agents-column-title, .agents-detail-section h3) { letter-spacing: 0; text-transform: none; font-size: 12.5px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .community-card .community-install {
+  min-height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--web-line-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: none;
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .community-card .community-install:hover:not(:disabled) { border-color: var(--accent); background: var(--accent); color: var(--text-on-accent); }
+/* Segmented tabs and filter chips across the pages: one pill style. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is([role="tablist"]):not(.web-tabs-strip) { border-color: var(--web-line); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-page { scrollbar-width: thin; }
+
+/* Continuous (squircle) corners on every card and floating surface, where the engine has them. */
+@supports (corner-shape: squircle) {
+  :root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.workbench, .chat-composer, .web-tab, .web-promo, .agent-card, .community-card, .agent-box, .chat-history-row, .vibe-project-card),
+  :root[data-frame="web"] :is(.menu-panel, .select-menu-popover, .quickopen-box, .chat-hover-preview, .popup-shell-surface, .ad-dialog) { corner-shape: squircle; }
+}
+
+/* ── The chat switcher (Ctrl+E): a glass box over a dimmed window ─────────── */
+.chat-switcher {
+  width: min(680px, calc(100vw - 32px));
+  max-height: min(560px, calc(100vh - 120px));
+  margin: 12vh auto auto;
+  padding: 6px;
+  overflow: hidden;
+  border: 1px solid var(--glass-edge, var(--border-hairline));
+  border-radius: 14px;
+  background: var(--glass-strong, var(--bg-elevated));
+  -webkit-backdrop-filter: var(--glass-blur, blur(20px));
+  backdrop-filter: var(--glass-blur, blur(20px));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), var(--shadow-floating);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+}
+.chat-switcher[open] { display: flex; flex-direction: column; animation: chat-switcher-in 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.chat-switcher::backdrop { background: rgb(0 0 0 / 0.5); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+@keyframes chat-switcher-in { from { opacity: 0; transform: translateY(-6px) scale(0.985); } }
+.chat-switcher-input {
+  flex: none;
+  height: 42px;
+  margin: 0 0 6px;
+  padding: 0 12px 0 36px;
+  border: 0;
+  border-bottom: 1px solid var(--glass-edge, var(--border-hairline));
+  border-radius: 0;
+  background: transparent no-repeat 12px 50% / 15px 15px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238f8f8f' stroke-width='1.4' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='M10.5 10.5 14 14'/%3E%3C/svg%3E");
+  color: var(--text-primary);
+  font: 500 14.5px var(--font-ui);
+  outline: none;
+}
+.chat-switcher-input::placeholder { color: var(--text-tertiary); }
+.chat-switcher-list { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.chat-switcher-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.chat-switcher-row[aria-selected="true"] { background: var(--bg-selected); }
+.chat-switcher-mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  color: var(--text-secondary);
+  font: 700 10.5px/1 var(--font-ui);
+}
+.chat-switcher-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 600; }
+.chat-switcher-where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-tertiary); font-size: 12.5px; }
+.chat-switcher-age { color: var(--text-tertiary); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.chat-switcher-row[data-current="true"] .chat-switcher-age { color: var(--text-secondary); }
+.chat-switcher-empty { margin: 0; padding: 18px 12px; color: var(--text-secondary); font-size: 13px; }
+.chat-switcher-hint { flex: none; margin: 6px 0 0; padding: 6px 10px 2px; border-top: 1px solid var(--glass-edge, var(--border-hairline)); color: var(--text-tertiary); font-size: 11.5px; }
+@supports (corner-shape: squircle) { .chat-switcher, .chat-switcher-row { corner-shape: squircle; } }
+@media (prefers-reduced-motion: reduce) { .chat-switcher[open] { animation: none; } }
+
+/* The conversation itself is the sheet's colour; only things on it (the message box, your
+   messages, setup cards) are raised. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.chat-card, .vibe-page, .vibe-pages) { background: var(--frame-sheet); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .chat-card .chat-bubble-user { border-color: var(--web-line); background: var(--bg-elevated); box-shadow: var(--web-sheen); }
+/* Agent cards: Run, Edit and Duplicate on one line with Delete at its end, not a row of its own. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .agent-card .agent-card-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .agent-card .agent-card-actions .agent-card-delete { grid-column: auto; margin: 0 0 0 auto; }
+
+/* ── Scrollbars: OpenCode's thin grey thumb, no track, no arrows ───────────────
+ * The standard thin scrollbar still draws arrow buttons on Windows, so the frame resets every
+ * element to the default scrollbar and styles it with Chromium's scrollbar parts instead: a
+ * rounded thumb inset in a transparent 10px gutter, pale until the pointer is over it. The strips
+ * that hide their bar on purpose (tab rows, nav pills, the sidebar) keep it hidden.
+ */
+:root[data-frame="web"] :where(*) { scrollbar-width: auto !important; scrollbar-color: auto !important; }
+:root[data-frame="web"] ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+:root[data-frame="web"] ::-webkit-scrollbar-track,
+:root[data-frame="web"] ::-webkit-scrollbar-corner { background: transparent; }
+:root[data-frame="web"] ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+:root[data-frame="web"] ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.13) padding-box;
+}
+:root[data-frame="web"] ::-webkit-scrollbar-thumb:hover { background-color: rgb(255 255 255 / 0.26); }
+:root[data-frame="web"] ::-webkit-scrollbar-thumb:active { background-color: rgb(255 255 255 / 0.34); }
+:root[data-frame="web"][data-theme="light"] ::-webkit-scrollbar-thumb { background-color: rgb(0 0 0 / 0.18); }
+:root[data-frame="web"][data-theme="light"] ::-webkit-scrollbar-thumb:hover { background-color: rgb(0 0 0 / 0.32); }
+:root[data-frame="web"] :is(.model-picker-rail, .breadcrumbs, .panel-tabs, .tools-tabs, .chat-quick-actions, .vibe-rail-main, .web-tabs-strip, .settings-nav, .usage-sections-nav, .chat-header-actions)::-webkit-scrollbar { display: none; }
+
+/* Code in replies: the mono face on a quiet chip, as OpenCode sets it. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .chat-card :not(pre) > code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  font-size: 0.9em;
+}
+
+/* With a near-white accent, a switch that is on shows a dark knob on a light track. */
+:root[data-frame="web"]:is([data-theme="dark"], [data-theme="midnight"]) .ad-switch > input:checked::before { background: var(--text-on-accent); box-shadow: none; }
+
+/* Settings and other sheets: the panel colour, rows grouped on a raised card with the same edge. */
+:root[data-frame="web"] .settings-panel .inset-list {
+  border-color: var(--web-line);
+  border-radius: var(--frame-radius);
+  background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
+}
+:root[data-frame="web"] .settings-panel .settings-nav [aria-current="true"],
+:root[data-frame="web"] .settings-panel .settings-nav [aria-selected="true"] { background: var(--web-selected); }
+
+/* The empty chat: starters are quiet outlined pills. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .chat-card .chat-quick-action {
+  border: 1px solid var(--web-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .chat-card .chat-quick-action:hover { border-color: var(--web-line-strong); background: var(--web-hover); color: var(--text-primary); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .chat-card .chat-setup-step {
+  border-color: var(--web-line);
+  border-radius: var(--frame-radius);
+  background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
+  box-shadow: none;
+}
+:root[data-frame="web"]:is([data-theme="dark"], [data-theme="midnight"]) .ios-switch input:checked + .ios-switch-track { background: var(--accent); }
+:root[data-frame="web"]:is([data-theme="dark"], [data-theme="midnight"]) .ios-switch input:checked + .ios-switch-track .ios-switch-knob { background: var(--text-on-accent); box-shadow: none; }
+/* Search fields: a quiet edge that brightens a step on focus, not a white ring. */
+:root[data-frame="web"] :is(.settings-search, .ad-search, .community-search input, .chat-history-search):focus,
+:root[data-frame="web"] .ad-search:focus-within {
+  border-color: var(--web-line-strong);
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.04);
+}
+:root[data-frame="web"] .settings-search { border-color: var(--web-line); border-radius: 10px; background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
+
+/* ══ Buttons on one scale (1 December 2026) ═══════════════════════════════════
+ *
+ * Every button in the frame was sized and lit on its own: 26, 28, 30, 32, 34 and 36px tall,
+ * radii from 5 to 999, hovers that changed colour, or the border, or nothing. One scale now,
+ * from the golden ratio (φ ≈ 1.618) on a 32px control:
+ *
+ *   height     32 · regular      26 (32 ÷ √φ) · compact        42 (26 · φ) · large
+ *   padding    12 (32 ÷ φ²)      10 (26 ÷ φ²)                  16 (42 ÷ φ²)
+ *   radius      8 (32 ÷ φ³ ≈ 7.6, on the 2px grid)              icon 16 (26 ÷ φ)
+ *   gap         6 (16 ÷ φ²)
+ *
+ * And one behaviour: a quiet button lifts onto a 5.5% white wash under the pointer and to 10%
+ * when pressed, with its words going from secondary to primary; a filled (white) button dims to
+ * 90%; nothing moves sideways; the focus ring is a 2px white-28% outline outside the shape. The
+ * press is a 0.97 scale on a 120ms ease-out, the only motion, and none for reduced motion.
+ */
+:root[data-frame="web"] {
+  --phi-control: 32px;
+  --phi-control-sm: 26px;
+  --phi-control-lg: 42px;
+  --phi-pad: 12px;
+  --phi-pad-sm: 10px;
+  --phi-pad-lg: 16px;
+  --phi-radius: 8px;
+  --phi-gap: 6px;
+  --phi-icon: 16px;
+  --press: 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Quiet buttons: the chat header, the composer's tools, page and row actions, the frame's icons. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(
+  .ghost-button,
+  .web-tabs-button,
+  .web-tabs-add,
+  .web-sidebar-search,
+  .chat-header-actions > button,
+  .chat-composer-utilities > button,
+  .chat-composer-utilities > .composer-tools > summary,
+  .chat-team-button,
+  .chat-project-new,
+  .chat-history-options,
+  .chat-history-toggle
+) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--phi-gap);
+  min-height: var(--phi-control-sm);
+  border: 0;
+  border-radius: var(--phi-radius);
+  background: transparent;
+  color: var(--text-secondary);
+  box-shadow: none;
+  transition: background-color var(--press), color var(--press), scale var(--press);
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.ghost-button, .web-tabs-button, .chat-header-actions > button) { min-height: var(--phi-control); padding-inline: var(--phi-pad-sm); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.web-tabs-add, .web-sidebar-search, .chat-composer-utilities > button, .chat-composer-utilities > .composer-tools > summary, .chat-team-button) { width: var(--phi-control); min-width: var(--phi-control); height: var(--phi-control); padding: 0; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.chat-project-new, .chat-history-options, .chat-history-toggle) { width: var(--phi-control-sm); min-width: var(--phi-control-sm); height: var(--phi-control-sm); padding: 0; border-radius: 7px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.ghost-button, .web-tabs-button, .web-tabs-add, .web-sidebar-search, .chat-header-actions > button, .chat-composer-utilities > button, .chat-composer-utilities > .composer-tools > summary, .chat-team-button) svg { width: var(--phi-icon); height: var(--phi-icon); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.chat-project-new, .chat-history-options, .chat-history-toggle) svg { width: 14px; height: 14px; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(
+  .ghost-button, .web-tabs-button, .web-tabs-add, .web-sidebar-search, .chat-header-actions > button,
+  .chat-composer-utilities > button, .chat-composer-utilities > .composer-tools > summary, .chat-team-button,
+  .chat-project-new, .chat-history-options, .chat-history-toggle
+):is(:hover, [aria-haspopup][aria-expanded="true"]):not(:disabled) { background: var(--web-hover); color: var(--text-primary); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(
+  .ghost-button, .web-tabs-button, .web-tabs-add, .web-sidebar-search, .chat-header-actions > button,
+  .chat-composer-utilities > button, .chat-composer-utilities > .composer-tools > summary, .chat-team-button,
+  .chat-project-new, .chat-history-options, .chat-history-toggle
+):active:not(:disabled) { background: var(--bg-active); scale: 0.97; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.web-tabs-button, .ghost-button)[aria-pressed="true"] { background: var(--web-selected); color: var(--text-primary); }
+
+/* Outlined buttons on pages and cards: the same box with a hairline. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.ad-btn:not(.ad-btn-primary), .agent-box-action-primary, .community-install, .chat-setup-action.ghost-button) {
+  min-height: var(--phi-control);
+  padding-inline: var(--phi-pad);
+  border: 1px solid var(--web-line-strong);
+  border-radius: var(--phi-radius);
+  background: transparent;
+  color: var(--text-primary);
+  font-weight: 600;
+  transition: background-color var(--press), border-color var(--press), color var(--press), scale var(--press);
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.ad-btn:not(.ad-btn-primary), .agent-box-action-primary, .community-install, .chat-setup-action.ghost-button):hover:not(:disabled) { border-color: var(--border-strong); background: var(--web-hover); }
+
+/* Filled buttons: white with black words; under the pointer they dim, they never change hue. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.ad-btn-primary, .chat-send:not(.chat-composer .chat-send), .vibe-ide-button) {
+  min-height: var(--phi-control);
+  padding-inline: var(--phi-pad);
+  border: 0;
+  border-radius: var(--phi-radius);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font-weight: 650;
+  box-shadow: none;
+  transition: filter var(--press), scale var(--press);
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.ad-btn-primary, .chat-send:not(.chat-composer .chat-send), .vibe-ide-button):hover:not(:disabled) { filter: brightness(0.9); transform: none; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(.ad-btn, .agent-box-action, .community-install, .chat-send, .vibe-ide-button, .chat-quick-action):active:not(:disabled) { scale: 0.97; }
+
+/* One focus ring everywhere in the frame. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] :is(button, summary, [role="tab"], [role="option"], a):focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.28);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+:root[data-frame="web"][data-theme="light"] body[data-workspace-mode="vibe"] :is(button, summary, [role="tab"], [role="option"], a):focus-visible { outline-color: rgb(0 0 0 / 0.3); }
+
+/* ── The send button: OpenCode's small rounded square ──────────────────────────
+ * Grey and quiet with nothing to send; white with something typed or attached; while a turn runs
+ * it is Stop - a grey square with the stop mark and no ring (the round ring drawn for the old
+ * circle sat off-centre around the square). The working state is shown by the row above and the
+ * spinner on the chat's tab.
+ */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .chat-card .chat-composer .chat-send {
+  width: var(--phi-control);
+  min-width: var(--phi-control);
+  height: var(--phi-control);
+  margin-left: var(--phi-gap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--phi-radius);
+  background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  color: var(--text-tertiary);
+  box-shadow: none;
+  transition: background-color var(--press), color var(--press), filter var(--press), scale var(--press);
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .chat-card .chat-composer .chat-send svg { width: var(--phi-icon); height: var(--phi-icon); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .chat-card:not([data-working="true"]) .chat-composer:is(:not(:has(.chat-input:placeholder-shown)), :has(.chat-attachments:not([hidden]))) .chat-send[data-mode="send"]:not(:disabled) {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .chat-card:not([data-working="true"]) .chat-composer:is(:not(:has(.chat-input:placeholder-shown)), :has(.chat-attachments:not([hidden]))) .chat-send[data-mode="send"]:not(:disabled):hover { filter: brightness(0.9); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .chat-card .chat-composer .chat-send[data-mode="stop"] {
+  background: color-mix(in srgb, var(--text-primary) 16%, transparent);
+  color: var(--text-primary);
+}
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .chat-card .chat-composer .chat-send[data-mode="stop"]:hover { background: color-mix(in srgb, var(--text-primary) 24%, transparent); }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .chat-card .chat-composer .chat-send[data-mode="stop"]::after { content: none; display: none; animation: none; }
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .chat-card .chat-composer .chat-send:active:not(:disabled) { scale: 0.94; }
+
+/* ── Spinners that spin ───────────────────────────────────────────────────────
+ * The tab's working ring named a `web-spin` animation that no sheet ever defined, so it stood
+ * still. And with Windows' "Animation effects" off, the list's ring was stopped outright - but a
+ * spinner is how you tell a working chat from a stuck one, so under reduced motion it turns
+ * slowly instead.
+ */
+@keyframes web-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-frame="web"] .chat-history-status[data-status="working"]::before,
+  :root[data-frame="web"] .web-tab-status[data-status="working"] { animation: chat-spin 2.4s linear infinite !important; }
+}
+:root[data-frame="web"][data-reduced-motion="true"] .chat-history-status[data-status="working"]::before,
+:root[data-frame="web"][data-reduced-motion="true"] .web-tab-status[data-status="working"] { animation: chat-spin 2.4s linear infinite !important; }
+:root[data-frame="web"] .web-tab-status[data-status="working"] { border-top-color: var(--text-primary); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-frame="web"] body[data-workspace-mode="vibe"] :is(button, summary):active { scale: 1 !important; }
+}
+
+/* The preview tab (chatTabsModel.ts): italic until it is kept, as VS Code draws it. */
+:root[data-frame="web"] .web-tab[data-preview="true"] .web-tab-title { font-style: italic; font-weight: 500; }
+/* A row is one surface: its name never paints a background of its own over the row's. */
+:root[data-frame="web"] body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-open { background: transparent; }

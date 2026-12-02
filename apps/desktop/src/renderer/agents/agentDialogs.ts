@@ -11,7 +11,7 @@ import type { AgentProfile } from "../ai/agentProfiles.ts";
 import { button, el, field, openFormModal } from "../dialogs/formDialog.ts";
 import { AGENT_PICKABLE_TOOLS } from "../tools/builtInTools.ts";
 import { createAgentMascot } from "./agentMascot.ts";
-import { MASCOT_COLORS, MASCOT_SHAPES, defaultMascotFor, type MascotLook } from "./mascotStyle.ts";
+import { MASCOT_COLORS, MASCOT_SHAPES, MASCOT_SHAPE_LABELS, defaultMascotFor, type MascotLook } from "./mascotStyle.ts";
 import type { BoxModel, EvidenceChip } from "./agentBoardModel.ts";
 import type { RiskFlag, RunCheck } from "../../shared/runEvidence.ts";
 import { createIcon, ICON } from "../workbench/icons.ts";
@@ -212,7 +212,7 @@ export function openAgentEditorDialog(options: {
     const preview = createAgentMascot({ look, mood: "happy", size: 64 });
     const shapes = el("div", "agents-swatches agents-shapes");
     shapes.setAttribute("role", "radiogroup");
-    shapes.setAttribute("aria-label", "Shape");
+    shapes.setAttribute("aria-label", "Kind of Buck");
     const colors = el("div", "agents-swatches agents-colors");
     colors.setAttribute("role", "radiogroup");
     colors.setAttribute("aria-label", "Colour");
@@ -224,8 +224,8 @@ export function openAgentEditorDialog(options: {
     for (const shape of MASCOT_SHAPES) {
       const choice = button("", "agents-swatch", () => { look = { ...look, shape }; paintLook(); });
       choice.setAttribute("role", "radio");
-      choice.setAttribute("aria-label", shape);
-      choice.title = shape;
+      choice.setAttribute("aria-label", MASCOT_SHAPE_LABELS[shape]);
+      choice.title = MASCOT_SHAPE_LABELS[shape];
       choice.dataset["value"] = shape;
       choice.append(createAgentMascot({ look: { shape, color: "slate" }, mood: "sleepy", size: 22 }).element);
       shapes.append(choice);

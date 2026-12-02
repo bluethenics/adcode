@@ -494,3 +494,17 @@
   :is(.agents-primary, .agents-secondary, .agent-box-action, .agent-card-add) { transition: transform 160ms var(--ease-out, ease-out), background-color 160ms ease, filter 160ms ease; }
   :is(.agents-primary, .agents-secondary, .agent-box-action, .agent-card-add):active { transform: scale(0.97); }
 }
+
+/*
+ * Buck (agentMascot.ts, 1 December 2026): every mascot is the `<$>` plate with a face. The plate
+ * is Buck's near-black in every theme - it is the logo - edged in the agent's colour, with the
+ * brackets for hands and whatever that kind of Buck wears drawn in the same colour. The light
+ * falls on the plate as a faint sheen rather than shading a ball.
+ */
+.agent-mascot { --mascot-plate: #18191c; --mascot-face: #f6f6f4; }
+.agent-mascot-body { fill: var(--mascot-plate); stroke: var(--mascot-body); stroke-width: 2.2; }
+.agent-mascot-shade { opacity: 0.35; }
+.agent-mascot-hands,
+.agent-mascot-gear { fill: none; stroke: var(--mascot-body); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.agent-mascot-gear { stroke-width: 2; }
+.agent-mascot[data-shape="cloud"] .agent-mascot-gear { fill: var(--mascot-body); }

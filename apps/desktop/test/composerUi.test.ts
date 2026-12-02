@@ -16,6 +16,6 @@ it("keeps conversation actions, send and shortcuts usable without quota rings ac
     usageDetails: true, shortcuts: true, fileShortcut: true, liveContext: true, noQuotaAfterUpdate: true, externalNoQuota: true, sendPreserved: true, stopPreserved: true,
     failedPlanSettles: true, includedRecovery: true, dailyUsageAction: true, cancelledPlanSettles: true, unfinishedPlanHonest: true,
     providerRace: true, usageCleanup: true, layouts: true, noErrors: true,
-    automaticWaitVisible:true,switchingWaitingTask:true,stopCancelsWait:true,workspaceCancelsWait:true,
+    automaticWaitVisible:true,switchingWaitingTask:true,stopCancelsWait:true,workspaceKeepsWaitRunning:true,
   });
 }, 35_000);

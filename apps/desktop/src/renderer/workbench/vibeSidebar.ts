@@ -49,8 +49,8 @@ const PATH = {
   plugins: "M2.5 8.5h5v5h-5zM8.5 8.5h5v5h-5zM2.5 2.5h5v5h-5zM9.5 1.8l3.7 3.7-3.7 3.7-3.7-3.7z",
   // Three agents, one handing work to two: the Flow page.
   flow: "M2 6.5h4v3H2zM10 2.5h4v3h-4zM10 10.5h4v3h-4zM6 8h1.5a1 1 0 0 0 1-1V5a1 1 0 0 1 1-1H10M7.5 8a1 1 0 0 1 1 1v2a1 1 0 0 0 1 1H10",
-  // A fork: a project copied, changed, and merged back.
-  artifacts: "M4.5 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM11.5 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM8 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM4.5 5.5v1a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2v-1M8 8.5v2",
+  // Two speech bubbles: Team's group chats (Artifacts lives inside Team).
+  artifacts: "M2 3h8v5.5H5.5L3 10.5v-2H2zM12 6h2v5.5h-1v2L10.5 11.5H7.5v-1.5",
   bell: "M8 2a3 3 0 0 0-3 3v2c0 1-.5 2-1.5 3h9C11.5 9 11 8 11 7V5a3 3 0 0 0-3-3zM6.5 12a1.5 1.5 0 0 0 3 0",
   // The activity bar's gear, scaled from its 24-unit grid to this 16-unit one.
   gear: "M6.89 3.53L7.11 1.87L8.89 1.87L9.11 3.53A4.6 4.6 0 0 1 10.8 4.35L12.25 3.48L13.35 4.87L12.18 6.08A4.6 4.6 0 0 1 12.6 7.92L14.18 8.5L13.79 10.23L12.11 10.07A4.6 4.6 0 0 1 10.93 11.55L11.46 13.15L9.86 13.91L8.94 12.5A4.6 4.6 0 0 1 7.06 12.5L6.14 13.91L4.54 13.15L5.07 11.55A4.6 4.6 0 0 1 3.89 10.07L2.21 10.23L1.82 8.5L3.4 7.92A4.6 4.6 0 0 1 3.82 6.08L2.65 4.87L3.75 3.48L5.2 4.35A4.6 4.6 0 0 1 6.89 3.53ZM8 5.93a2.07 2.07 0 1 0 0 4.14 2.07 2.07 0 0 0 0-4.14z",
@@ -234,12 +234,12 @@ export function createVibeSidebar(deps: VibeSidebarDeps): VibeSidebar {
     chat: { icon: PATH.chat, title: "The conversation with the assistant" },
     agents: { icon: PATH.agents, title: "Agents: runs working in parallel, the flow that connects them, and their tools" },
     plugins: { icon: PATH.plugins, title: "Plugins: add AI actions, chat commands, add-ons and themes, or build your own" },
-    artifacts: { icon: PATH.artifacts, title: "Artifacts: share a project, remix others, send and review improvements" },
+    artifacts: { icon: PATH.artifacts, title: "Team: chat with your team and the AI, share projects and build together live (Artifacts)" },
   };
   const pageItems = new Map<VibePage, HTMLButtonElement>();
   for (const page of VIBE_PAGES) {
     const item = navItem(page.label, PAGE_DETAIL[page.id].icon, `vibe-page-item vibe-page-${page.id}`, () => {
-      deps.showPage(page.id);
+      goToPage(page.id);
       closeDrawer();
     });
     item.control.title = PAGE_DETAIL[page.id].title;
@@ -247,7 +247,21 @@ export function createVibeSidebar(deps: VibeSidebarDeps): VibeSidebar {
     item.control.setAttribute("aria-controls", `vibe-page-${page.id}`);
     pageItems.set(page.id, item.control);
   }
-  function markPage(current: VibePage): void {
+  /*
+   * Team and Artifacts are one place (1 December 2026): the "artifacts" page id stays, but its
+   * door is labelled Team and opens Team's home; Artifacts is a row inside Team. Chat is your own
+   * conversations, so it leaves Team on the way.
+   */
+  function goToPage(page: VibePage): void {
+    const team = document.body.dataset["workArea"] === "team";
+    if (page === "artifacts") { deps.run("collab.teamArea"); return; }
+    if (page === "chat" && team) deps.run("collab.soloArea");
+    deps.showPage(page);
+  }
+  let shownPage: VibePage = "chat";
+  function markPage(page: VibePage): void {
+    shownPage = page;
+    const current: VibePage = page === "chat" && document.body.dataset["workArea"] === "team" ? "artifacts" : page;
     for (const [id, control] of pageItems) {
       if (id === current) control.setAttribute("aria-current", "page");
       else control.removeAttribute("aria-current");
@@ -256,6 +270,7 @@ export function createVibeSidebar(deps: VibeSidebarDeps): VibeSidebar {
   }
   markPage("chat");
   deps.onPageChange(markPage);
+  window.addEventListener("adcode-work-area", () => markPage(shownPage));
   const pages = document.createElement("div");
   pages.className = "vibe-nav vibe-pages-nav";
   pages.append(...pageItems.values());
@@ -435,10 +450,17 @@ export function createVibeSidebar(deps: VibeSidebarDeps): VibeSidebar {
 
     const panel = document.createElement("div");
     panel.className = "web-sidebar-panel";
-    main.append(brand, head, usage, projectLabel, projectCard, conversations);
+    /*
+     * Chats first (1 December 2026): the list is what this sidebar is for, so it starts right
+     * under New chat and the project, as T3 Code's and Codex's do. Usage, earnings and invites
+     * were three full rows above it, pushing the chats half way down a laptop screen; they keep
+     * their labels, badges and actions as compact rows in the footer, above the links.
+     */
+    projectLabel.hidden = true;
+    main.append(brand, head, projectLabel, projectCard, conversations);
     const panelFooter = document.createElement("div");
     panelFooter.className = "vibe-rail-footer web-sidebar-footer";
-    panelFooter.append(links, promo);
+    panelFooter.append(usage, links, promo);
     panel.append(main, panelFooter);
 
     // Controls that lived in the desktop title bar and status bar move to the rail: the account
@@ -466,7 +488,7 @@ export function createVibeSidebar(deps: VibeSidebarDeps): VibeSidebar {
     const rail = createWebRail({
       home: () => { deps.showPage("chat"); closeDrawer(); },
       // Plugins and Artifacts install into this computer's ADCode folders: desktop pages, not the web's.
-      places: VIBE_PAGES.filter((page) => !web || (page.id !== "plugins" && page.id !== "artifacts")).map((page) => ({ id: page.id, label: page.label, icon: WEB_ICON[page.id], run: () => { deps.showPage(page.id); closeDrawer(); } })),
+      places: VIBE_PAGES.filter((page) => !web || (page.id !== "plugins" && page.id !== "artifacts")).map((page) => ({ id: page.id, label: page.label, icon: WEB_ICON[page.id], run: () => { goToPage(page.id); closeDrawer(); } })),
       panels: [
         accountPanel,
         ...(document.getElementById("open-projects") === null || document.getElementById("open-projects")!.hidden ? [] : [{ id: "projects", control: document.getElementById("open-projects")! }]),
@@ -516,6 +538,7 @@ export function createVibeSidebar(deps: VibeSidebarDeps): VibeSidebar {
     const tabs = createChatTabs({
       historyHost,
       newChat: () => { deps.showPage("chat"); deps.run("ai.newConversation"); },
+      openChat: (id) => { deps.showPage("chat"); void chat.openConversation(id); },
       leading: [tabToggle],
       trailing: [...(deps.updateButton === undefined ? [] : [deps.updateButton]), tabChanges, tabPreview, workspaceControls.element],
     });

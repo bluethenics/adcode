@@ -44,6 +44,8 @@ export const SLASH_COMMANDS: readonly SlashCommand[] = [
   { id: "build", hint: "Build a feature end to end", kind: "prompt", prompt: "Build this end to end: read the code it touches, make the change, add or update tests, and run them: " },
   { id: "init", hint: "Write AGENTS.md: how this project works, for every agent", kind: "prompt", prompt: "Read this project - its README, package files, build and test setup, folder layout and a few representative source files - then write AGENTS.md at the root: how to install, build, run and test it (exact commands), how the code is organised, the conventions it follows, and the gotchas a newcomer would hit. Under 80 lines, specific to this project, no generic advice. If AGENTS.md already exists, improve it and keep what is still true. " },
   { id: "helpers", hint: "Split the work across helpers that run at once", kind: "prompt", prompt: "Split this into independent parts and hand them to helpers with delegate_task, so they run at the same time: explore helpers for research, build helpers for separate files. Then check their work, fix what they missed, and tell me what changed: " },
+  { id: "parallel", hint: "Run several tasks at once, each in its own chat", kind: "action" },
+  { id: "running", hint: "See every agent working now - open, message or stop each", kind: "action" },
   { id: "new", hint: "Start a new conversation", kind: "action" },
   { id: "history", hint: "Open past conversations", kind: "action" },
   { id: "model", hint: "Switch provider or model", kind: "action" },

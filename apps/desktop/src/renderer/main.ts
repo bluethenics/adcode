@@ -75,6 +75,7 @@ import "./styles/welcomeTour.css";
 import "./styles/mascots.css";
 import "./styles/adcodeMascot.css";
 import "./styles/powerPhone.css";
+import "./styles/parallelAgents.css";
 import "./styles/dotDetails.css";
 import "./styles/transitions.css";
 /*
@@ -5112,7 +5113,14 @@ function markUnread(page: "plugins" | "artifacts", count: number): void {
   document.querySelectorAll<HTMLElement>(`.vibe-page-${page}`).forEach((item) => {
     if (count > 0) item.dataset["unread"] = count > 99 ? "99+" : String(count); else delete item.dataset["unread"];
   });
+  // Artifacts is a row in Team's sidebar; the Team door above carries the same count.
+  if (page === "artifacts") { artifactsUnread = count; teamArtifacts?.artifactsUnread(count); }
 }
+let artifactsUnread = 0;
+/** Team's view once it is built (lazily, further down), for Artifacts' row in its sidebar. */
+let teamArtifacts: { artifactsUnread(count: number): void; artifactsShown(on: boolean): void } | null = null;
+/** Set once Team exists (further down): Artifacts opens inside it. */
+let enterTeamForArtifacts: (() => void) | null = null;
 const pluginsPage = createPluginsPage({
   askAssistant: (prompt) => { showChatSurface(); chat.ask(prompt); },
   openTools: () => openTools("servers"),
@@ -5171,7 +5179,7 @@ function openPlugins(tab?: PluginsTab): void {
 }
 function openArtifacts(tab?: ArtifactsTab): void {
   if (tab !== undefined) artifactsPage.showTab(tab);
-  if (!windowIsIde && assistantDock !== undefined) { assistantDock.showPage("artifacts"); return; }
+  if (!windowIsIde && assistantDock !== undefined) { enterTeamForArtifacts?.(); assistantDock.showPage("artifacts"); return; }
   if (artifactsShell !== null) openPrimaryPopup("artifacts", artifactsShell, document.querySelector<HTMLElement>(".project-tools") ?? chatLauncher, "keyboard");
 }
 
@@ -6608,6 +6616,11 @@ function registerCommands(): void {
     assistantDock?.revealHistory();
     requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".vibe-history-host .chat-project-toggle, .chat-project-toggle")?.focus());
   });
+  // The chat switcher: every chat, searched, in one popup (Ctrl+E in the Vibe window).
+  add("chat.switchChat", "Conversations: Switch to Another Chat", () => {
+    if (workAreaSwitch.current() === "team") switchWorkArea("solo");
+    chat.openChatSwitcher();
+  });
   // The welcome tour, on demand. It does not yet open by itself: see welcomeTour.ts.
   add("onboarding.tour", "Show the Welcome Tour", () => openWelcomeTour(true, () => undefined));
   add("ai.importChats", "Import Conversations from Claude Code, Codex and OpenCode", () => openMoveInDialog());
@@ -6644,6 +6657,11 @@ function registerCommands(): void {
   add("ai.newConversation", "New Conversation", () => chat.newConversation());
   add("ai.forkConversation", "AI: Fork This Conversation", () => chat.forkConversation());
   add("ai.showConversations", "AI: Show Working Chats", () => chat.showConversations());
+  // Several agents at once: start a batch, and see every agent working in one place.
+  add("ai.runParallel", "AI: Run in Parallel", () => { showChatSurface(); chat.openRunParallel(); });
+  add("ai.runningNow", "AI: Show Running Now", () => { showChatSurface(); chat.showRunningNow(); });
+  // File claims live on Running now's rows: each working chat lists the files it holds.
+  add("ai.showFileClaims", "AI: Show Files Agents Are Editing", () => { showChatSurface(); chat.showRunningNow(); });
   add("ai.team", "Set Up AI Team", () => chat.openTeamSetup());
   add("ai.schedule", "Schedule an AI Message", () => chat.openScheduleComposer());
   add("ai.compactConversation", "AI: Compact Conversation", () => chat.compactConversation());
@@ -7512,6 +7530,7 @@ if (!windowIsIde) {
     if (page === "agents") agentsHub.shown(); else agentsHub.hidden();
     if (page === "plugins") pluginsPage.shown(); else pluginsPage.hidden();
     if (page === "artifacts") artifactsPage.shown(); else artifactsPage.hidden();
+    teamArtifacts?.artifactsShown(page === "artifacts");
   });
 }
 
@@ -7531,6 +7550,8 @@ function sharedWorkspaceView(): ReturnType<typeof createSharedWorkspacePanel> {
     confirm: (title, body, confirmLabel) => confirmDialog.ask({ title, body, confirmLabel }),
     signIn: () => accountMenu.open(),
     openLocalProjects: () => projectsPanel.open(),
+    // Artifacts (shared projects, live builds, changes sent to you) is part of Team.
+    openArtifacts: () => openArtifacts(),
     // In Vibe a team chat is the real chat: same composer, model, tools and build cards.
     ...(windowIsIde ? {} : {
       openChat: async (projectId: string, sessionId: string) => {
@@ -7546,12 +7567,16 @@ function sharedWorkspaceView(): ReturnType<typeof createSharedWorkspacePanel> {
         scheduleTeamSync();
         return opened.id;
       },
+      // The home's first message, sent by the real chat so the AI answers there as in any turn.
+      send: (text: string) => chat.ask(text),
       onModeChange: (mode: "chat" | "opening" | "empty") => {
         if (mode === "empty") { delete document.body.dataset["teamChat"]; teamChatId = null; }
         else document.body.dataset["teamChat"] = mode === "chat" ? "open" : "opening";
       },
     }),
   });
+  sharedWorkspace.artifactsUnread(artifactsUnread);
+  teamArtifacts = sharedWorkspace;
   return sharedWorkspace;
 }
 /** The team chat open in Vibe, and the timer that brings teammates' messages into it. */
@@ -7610,8 +7635,13 @@ function applyWorkArea(area: WorkArea): void {
     }
   }
   const label = document.querySelector<HTMLElement>(".vibe-conversations-label");
-  if (label !== null) label.textContent = area === "team" ? "Team chats" : "Conversations";
+  if (label !== null) label.textContent = area === "team" ? "Team" : "Conversations";
+  // The rail's Team door lights for Team's chats as well as for Artifacts.
+  window.dispatchEvent(new Event("adcode-work-area"));
 }
+// Artifacts opens with Team's sidebar beside it; entering Team never flashes its home first,
+// because the page switch below happens in the same task.
+enterTeamForArtifacts = () => { if (!isWebSurface() && workAreaSwitch.current() !== "team") switchWorkArea("team"); };
 function switchWorkArea(area: WorkArea): void {
   storeWorkArea(area);
   workAreaSwitch.set(area);

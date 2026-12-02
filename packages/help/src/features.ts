@@ -258,6 +258,21 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
     actions: [command("ai.agentFiles", "New agent file")],
     keywords: ["agent file", "agents folder", ".adcode/agents", ".claude/agents", "claude code subagents", "subagent file", "custom agent", "agent markdown", "agent definition", "reviewer agent", "test writer", "shared agents", "team agents in repo", "agent front matter"],
   },
+  "ai.runParallel": {
+    added: "2026-12-02",
+    actions: [command("ai.runParallel", "Run in parallel")],
+    keywords: ["run in parallel", "parallel", "/parallel", "several agents at once", "multiple agents", "many agents", "run agents in parallel", "parallel agents", "batch", "task list", "one chat per task", "several tasks at once", "to-do list", "split a task", "compare models", "same task several models", "best of n", "fan out", "concurrent agents", "multi-agent", "orchestrate agents"],
+  },
+  "ai.runningNow": {
+    added: "2026-12-02",
+    actions: [command("ai.runningNow", "Show Running now")],
+    keywords: ["running now", "/running", "what are my agents doing", "agents working", "working chats", "all agents", "manage agents", "agent manager", "agent dashboard", "mission control", "stop all", "stop all agents", "message an agent", "steer an agent", "agent status", "which files", "background agents", "parallel agents", "queue", "waiting for a slot"],
+  },
+  "ai.fileClaims": {
+    added: "2026-12-02",
+    actions: [command("ai.showFileClaims", "Show which files agents hold")],
+    keywords: ["file claims", "file lock", "lock file", "same file", "conflict", "overwrite", "agents overwrite each other", "two agents one file", "parallel edits", "edit collision", "claimed file", "held file", "who is editing"],
+  },
   "ai.chatForks": {
     added: "2026-11-03",
     actions: [command("ai.forkConversation", "Fork this conversation")],
@@ -474,12 +489,17 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
   "workbench.soloTeam": {
     added: "2026-11-17",
     actions: [command("collab.teamArea", "Show Team sessions"), command("collab.soloArea", "Back to Solo"), command("collab.connectGitHub", "Connect this project to GitHub")],
-    keywords: ["team", "solo", "team area", "shared sessions", "shared project chats", "team chats", "private chats", "workspace switch", "my chats", "team conversations", "share this project", "team github", "connect project to github", "not on github", "create github repository"],
+    keywords: ["team", "solo", "team area", "shared sessions", "shared project chats", "team chats", "private chats", "workspace switch", "my chats", "team conversations", "share this project", "team github", "connect project to github", "not on github", "create github repository", "new team chat", "team home", "what should we build together", "switch team project", "artifacts in team", "team and artifacts"],
   },
   "ai.sortConversations": {
     added: "2026-11-17",
     actions: [command("chat.sortConversations", "Sort conversations")],
     keywords: ["sort chats", "sort conversations", "sort sessions", "order chats", "pin chat", "pinned", "oldest first", "by name", "alphabetical", "most messages", "organise chats", "organize sessions"],
+  },
+  "ai.switchChats": {
+    added: "2026-12-01",
+    actions: [command("chat.switchChat", "Switch to another chat")],
+    keywords: ["switch chat", "change chat", "next chat", "previous chat", "ctrl+tab", "ctrl+1", "chat tabs", "drag chats", "rearrange chats", "reorder sessions", "move chat", "drag and drop", "your order", "custom order", "quick switcher", "jump to chat", "ctrl+e", "search sessions", "like t3 code", "like opencode"],
   },
   "ai.projectGroups": {
     added: "2026-11-29",

@@ -815,6 +815,21 @@ export const SETTINGS_SCHEMA: readonly Setting[] = [
       { value: "20", label: "20 times", detail: "Default" },
     ],
   },
+  {
+    id: "adcode.ai.parallelChats",
+    group: "ai",
+    kind: "enum",
+    label: "Chats working at once",
+    description: "How many chats - your own, fork chats and Run in parallel tasks - may work at the same time. More finishes a batch sooner but spends faster and reaches a provider's rate limit sooner; a chat beyond the limit waits in line and starts by itself. Review mode always runs one at a time.",
+    default: "4",
+    available: true,
+    options: [
+      { value: "2", label: "2 at once" },
+      { value: "4", label: "4 at once", detail: "Default" },
+      { value: "6", label: "6 at once" },
+      { value: "8", label: "8 at once", detail: "Watch your rate limits" },
+    ],
+  },
   bool(
     "adcode.ai.carryOnStalled",
     "ai",

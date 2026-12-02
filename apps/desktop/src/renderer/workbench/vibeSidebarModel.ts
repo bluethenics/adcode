@@ -84,7 +84,8 @@ export const VIBE_PAGES: readonly { readonly id: VibePage; readonly label: strin
   { id: "chat", label: "Chat" },
   { id: "agents", label: "Agents" },
   { id: "plugins", label: "Plugins" },
-  { id: "artifacts", label: "Artifacts" },
+  // Team, with Artifacts inside it. The id stays: routes, the page host and its styles use it.
+  { id: "artifacts", label: "Team" },
 ];
 
 /** A routed or remembered page name, or Chat when it is not one this build knows. */

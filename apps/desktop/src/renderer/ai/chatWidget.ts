@@ -32,7 +32,7 @@ import {
   type ChatMark,
   type ChatProjectGroup,
 } from "./chatProjectGroups.ts";
-import { CHAT_PINS_KEY, CHAT_SORT_KEY, CHAT_SORT_MODES, parseChatSort, parsePins, splitPinned, togglePin, type ChatSortMode } from "./chatSort.ts";
+import { CHAT_ORDER_KEY, CHAT_PINS_KEY, CHAT_SORT_KEY, CHAT_SORT_MODES, chatAge, moveChat, movePin, nudgeChat, parseChatOrder, parseChatSort, parsePins, splitPinned, togglePin, type ChatSortMode } from "./chatSort.ts";
 import { CONTINUE_PROMPT, describeAiFailure, OUTPUT_LIMIT_AGAIN, resumeAfterModelSwitch, retryAfterFailure, type AiFailure } from "./aiFailure.ts";
 import { createChatQueue, type QueuedMessage } from "./chatQueue.ts";
 import { hiddenTextNotice, stripHiddenText } from "./hiddenText.ts";
@@ -49,6 +49,8 @@ import { createAgentViewCard, createPlanCard, planStepsFrom, type AgentViewCard,
 import { createChatLiveRoom } from "../liveAgents/chatLiveRoom.ts";
 import { createTaskDetailsDialog } from "./taskDetailsDialog.ts";
 import { createTasksPopupDialog } from "./tasksPopupDialog.ts";
+import { createParallelRunDialog } from "./parallelRunDialog.ts";
+import { createRunningNowDialog } from "./runningNowDialog.ts";
 import { SPONSORED_SETTING, SPONSOR_ROTATE_MS, adFloor, createSponsorAsks, createSponsorStrip, gravityCards, type SponsoredExchange } from "./sponsoredReply.ts";
 import { createAdtentionLine } from "./adtentionLine.ts";
 import { exportConversationText } from "./chatExport.ts";
@@ -158,7 +160,7 @@ import { firstBuildPrompt, looksLikeBuildRequest } from "../../shared/firstBuild
 import { BUY_TOKENS_URL } from "../../shared/tagflow.ts";
 import { createLimitPauseCard, parseLimitPause } from "./limitPause.ts";
 import { createLiveSessionDock } from "../collab/liveSessionDock.ts";
-import { AppWindow, Archive, ArrowDown, ArrowRight, CalendarClock, CircleAlert, Folder, Maximize2, MessagesSquare, Mic, Moon, Smartphone, Target, Users, type IconNode } from "lucide";
+import { Activity, AppWindow, Archive, ArrowDown, ArrowRight, CalendarClock, CircleAlert, Folder, Maximize2, MessagesSquare, Mic, Moon, Rows3, Smartphone, Target, Users, type IconNode } from "lucide";
 import {
   addToStash,
   browserStore,
@@ -237,6 +239,12 @@ export interface ChatWidget {
   exportConversation(format?: "markdown" | "json"): void;
   /** Bring chat forward with its conversations listed: which are working, which finished. */
   showConversations(): void;
+  /** Open Run in parallel: several tasks at once, one chat each, with `text` as the tasks. */
+  openRunParallel(text?: string): void;
+  /** Open Running now: every agent working, with Open, Message and Stop for each. */
+  showRunningNow(): void;
+  /** A search-and-pick popup over every chat, this project and others (Ctrl+E in the Vibe window). */
+  openChatSwitcher(): void;
   /** Bring chat forward and search every message of the open conversation (Ctrl+F in the chat). */
   findInConversation(): void;
   close(): void;
@@ -1287,13 +1295,27 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   const historySearch = document.createElement("input");
   historySearch.className = "chat-history-search";
   historySearch.type = "search";
-  historySearch.placeholder = "Search conversations";
+  historySearch.placeholder = "Search chats";
   historySearch.setAttribute("aria-label", "Search conversations");
   // Debounced: every keystroke used to rebuild a row for every saved conversation.
   let historySearchTimer: ReturnType<typeof setTimeout> | undefined;
   historySearch.addEventListener("input", () => {
     clearTimeout(historySearchTimer);
     historySearchTimer = setTimeout(() => { renderHistory(); void refreshOtherProjects(); }, 150);
+  });
+  // The search is also the quickest way to another chat: type part of its name, Enter opens the
+  // first match, Down walks into the list (each row's own button, so Enter opens that one).
+  historySearch.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== "ArrowDown") return;
+    if (event.key === "Enter") {
+      clearTimeout(historySearchTimer);
+      renderHistory();
+    }
+    const first = historyList.querySelector<HTMLButtonElement>(".chat-history-row .chat-history-open");
+    if (first === null) return;
+    event.preventDefault();
+    if (event.key === "Enter") first.click();
+    else first.focus();
   });
 
   const historyList = document.createElement("div");
@@ -1304,6 +1326,8 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   const writeStored = (key: string, value: string): void => { try { localStorage.setItem(key, value); } catch { /* private mode: this session only */ } };
   let sortMode: ChatSortMode = parseChatSort(readStored(CHAT_SORT_KEY));
   let pins: string[] = parsePins(readStored(CHAT_PINS_KEY));
+  /** The order the person dragged their chats into (chatSort.ts, "Your order"). */
+  let chatOrder: string[] = parseChatOrder(readStored(CHAT_ORDER_KEY));
   /** Project groups the person folded in History, by folder key. */
   let collapsedProjects: Set<string> = parseCollapsedProjects(readStored(CHAT_COLLAPSED_PROJECTS_KEY));
   /** The Pinned section folds like a project; no folder path can be this. */
@@ -1317,7 +1341,7 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   let otherProjectsAt = 0;
   const historySort = document.createElement("select");
   historySort.className = "chat-history-sort";
-  historySort.title = "Sort conversations";
+  historySort.title = "Sort conversations - or drag a chat to put them in your own order";
   historySort.setAttribute("aria-label", "Sort conversations");
   for (const mode of CHAT_SORT_MODES) historySort.append(new Option(mode.label, mode.id, false, mode.id === sortMode));
   historySort.addEventListener("change", () => {
@@ -1334,6 +1358,107 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     writeStored(CHAT_PINS_KEY, JSON.stringify(pins));
     renderHistory();
   }
+
+  /*
+   * Drag a chat to a new place (asked for 1 December 2026). A chat moves inside the list it is
+   * drawn in - Pinned, or its folder's group - and the first move switches the sort to "Your
+   * order", so what you see after the drop is what you made. Alt+Up / Alt+Down and the row's
+   * menu do the same from the keyboard.
+   */
+  const movableIn = (scope: Element): HTMLElement[] =>
+    [...scope.querySelectorAll<HTMLElement>(":scope > .chat-history-tree > .chat-history-row[data-movable], :scope > .chat-history-row[data-movable]")];
+  const scopeOf = (row: Element): HTMLElement | null => row.closest<HTMLElement>(".chat-pinned-body, .chat-project-body");
+  function rememberMove(scope: HTMLElement, next: (visible: string[]) => string[]): void {
+    const visible = movableIn(scope).map((one) => one.dataset["sessionId"] ?? "");
+    if (scope.classList.contains("chat-pinned-body")) {
+      pins = next(visible).filter((id) => pins.includes(id));
+      writeStored(CHAT_PINS_KEY, JSON.stringify(pins));
+      renderHistory();
+      return;
+    }
+    chatOrder = next(visible);
+    writeStored(CHAT_ORDER_KEY, JSON.stringify(chatOrder));
+    if (sortMode === "custom") { renderHistory(); return; }
+    // The select's own change handler stores the choice and redraws the list.
+    historySort.value = "custom";
+    historySort.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  function nudgeRow(row: HTMLElement, step: -1 | 1): void {
+    const scope = scopeOf(row);
+    const id = row.dataset["sessionId"];
+    if (scope === null || id === undefined) return;
+    const pinnedScope = scope.classList.contains("chat-pinned-body");
+    rememberMove(scope, (visible) => pinnedScope ? nudgeChat(visible, [], id, step) : nudgeChat(visible, chatOrder, id, step));
+    historyList.querySelector<HTMLElement>(`.chat-history-row[data-session-id="${CSS.escape(id)}"] .chat-history-open`)?.focus();
+  }
+  let draggedRow: HTMLElement | null = null;
+  const clearDropMarks = (): void => { for (const one of historyList.querySelectorAll<HTMLElement>("[data-drop]")) delete one.dataset["drop"]; };
+  const dropTarget = (event: DragEvent): { row: HTMLElement; where: "before" | "after" } | null => {
+    if (draggedRow === null || !(event.target instanceof Element)) return null;
+    // A fork row stands for its parent: dropping on it drops beside the whole branch.
+    const hit = event.target.closest<HTMLElement>(".chat-history-row");
+    const row = hit?.dataset["movable"] === "true" ? hit : hit?.closest(".chat-history-tree")?.querySelector<HTMLElement>(":scope > .chat-history-row[data-movable]") ?? null;
+    if (row === null || row === draggedRow || scopeOf(row) !== scopeOf(draggedRow)) return null;
+    const box = row.getBoundingClientRect();
+    return { row, where: event.clientY < box.top + box.height / 2 ? "before" : "after" };
+  };
+  historyList.addEventListener("dragstart", (event) => {
+    const row = event.target instanceof Element ? event.target.closest<HTMLElement>(".chat-history-row[data-movable]") : null;
+    if (row === null || event.dataTransfer === null) return;
+    draggedRow = row;
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", row.querySelector(".chat-history-open")?.textContent ?? "");
+    document.querySelectorAll(".chat-hover-preview").forEach((preview) => preview.remove());
+    requestAnimationFrame(() => { row.dataset["dragging"] = "true"; historyList.dataset["dragging"] = "true"; });
+  });
+  historyList.addEventListener("dragover", (event) => {
+    const target = dropTarget(event);
+    clearDropMarks();
+    if (target === null) return;
+    event.preventDefault();
+    if (event.dataTransfer !== null) event.dataTransfer.dropEffect = "move";
+    target.row.dataset["drop"] = target.where;
+  });
+  historyList.addEventListener("drop", (event) => {
+    const target = dropTarget(event);
+    const moved = draggedRow?.dataset["sessionId"];
+    const onto = target?.row.dataset["sessionId"];
+    clearDropMarks();
+    if (target === null || moved === undefined || onto === undefined) return;
+    event.preventDefault();
+    const scope = scopeOf(target.row);
+    if (scope === null) return;
+    const pinnedScope = scope.classList.contains("chat-pinned-body");
+    rememberMove(scope, (visible) => pinnedScope ? movePin(visible, moved, onto, target.where) : moveChat(visible, chatOrder, moved, onto, target.where));
+  });
+  historyList.addEventListener("dragend", () => {
+    clearDropMarks();
+    if (draggedRow !== null) delete draggedRow.dataset["dragging"];
+    delete historyList.dataset["dragging"];
+    draggedRow = null;
+  });
+  // Up and Down walk the rows; Up from the first goes back to search.
+  historyList.addEventListener("keydown", (event) => {
+    if ((event.key !== "ArrowDown" && event.key !== "ArrowUp") || event.altKey || !(event.target instanceof HTMLElement) || !event.target.classList.contains("chat-history-open")) return;
+    const all = [...historyList.querySelectorAll<HTMLButtonElement>(".chat-history-open")].filter((one) => one.getClientRects().length > 0);
+    const at = all.indexOf(event.target as HTMLButtonElement);
+    event.preventDefault();
+    if (event.key === "ArrowUp" && at <= 0) { historySearch.focus(); return; }
+    all[Math.min(all.length - 1, at + (event.key === "ArrowDown" ? 1 : -1))]?.focus();
+  });
+  historyList.addEventListener("keydown", (event) => {
+    if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown") || !(event.target instanceof Element)) return;
+    const row = event.target.closest<HTMLElement>(".chat-history-row[data-movable]");
+    if (row === null) return;
+    event.preventDefault();
+    nudgeRow(row, event.key === "ArrowUp" ? -1 : 1);
+  });
+  // The whole row opens its chat, not only the words: a click on its padding, its age or its
+  // status mark used to do nothing, which is a lot of a narrow row.
+  historyList.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element) || event.target.closest("button, a, input")) return;
+    event.target.closest(".chat-history-row")?.querySelector<HTMLButtonElement>(".chat-history-open")?.click();
+  });
 
   const clearAll = document.createElement("button");
   clearAll.type = "button";
@@ -1426,6 +1551,10 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     if (anyEnded) noteFinishedWhileHidden();
     if (anyEnded || anyNew) void refreshHistory();
     else paintWorkingStatus();
+    // A working chat in another folder that the cached list of other folders' chats has not
+    // seen yet (it started after the last look): ask again now, so its row - and spinner - exist.
+    const unseenElsewhere = [...next.keys()].some((id) => !saved.some((one) => one.id === id) && !otherProjects.some((project) => project.chats.some((one) => one.id === id)));
+    if (unseenElsewhere) void refreshOtherProjects(true);
   }
 
   /** A chat left while it worked: the follow-ups typed there go with it, not to the next chat. */
@@ -1574,8 +1703,8 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     options.type = "button";
     options.className = "chat-history-options";
     options.append(createIcon(ICON.more));
-    options.title = `Options for ${session.title}`;
-    options.setAttribute("aria-label", options.title);
+    // Named for screen readers only: a native tooltip here stacked on top of the row's own.
+    options.setAttribute("aria-label", `Options for ${session.title}`);
     options.setAttribute("aria-haspopup", "menu");
     options.setAttribute("aria-expanded", "false");
     options.addEventListener("click", () => {
@@ -1587,6 +1716,10 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
       historyMenu.open(rect.left, rect.bottom + 4, [
         { label: "Open", run: () => void resume(session.id) },
         { label: pinned ? "Unpin" : "Pin to top", run: () => setPinned(session.id) },
+        ...(isFork ? [] : [
+          { label: "Move up", accelerator: "Alt+Up", run: () => nudgeRow(row, -1) },
+          { label: "Move down", accelerator: "Alt+Down", run: () => nudgeRow(row, 1) },
+        ]),
         ...(session.parentId === undefined
           ? [{ label: "Fork this conversation", run: () => void forkChat(session.id) }]
           : [{ label: "Open parent conversation", run: () => void resume(session.parentId as string) }]),
@@ -1643,11 +1776,24 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
       };
       if (pointer) previewTimer = window.setTimeout(show, 350); else show();
     };
-    row.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") showPreview(true); });
+    // The pointer gets the row's own tooltip (its full name) and its age at the right edge; the
+    // summary card is for keyboard focus, where nothing else says when the chat last moved. Both
+    // at once - a card and a tooltip over it - was what hovering a row used to show.
+    row.addEventListener("pointerdown", hidePreview);
     row.addEventListener("pointerleave", hidePreview); row.addEventListener("focusin", () => showPreview(false));
     row.addEventListener("focusout", hidePreview); row.addEventListener("click", hidePreview);
     row.addEventListener("keydown", event => { if (event.key === "Escape") hidePreview(); });
-    row.append(openIt, options);
+    // How long ago it moved, where the menu appears on hover (the way T3 Code and Codex end a row).
+    const age = document.createElement("span");
+    age.className = "chat-history-time";
+    age.textContent = chatAge(session.updatedAt, Date.now());
+    age.setAttribute("aria-hidden", "true");
+    row.append(openIt, age, options);
+    // A chat (not a fork, which travels with its parent) can be dragged to a new place.
+    if (!isFork) {
+      row.draggable = true;
+      row.dataset["movable"] = "true";
+    }
 
     if ((tree.forkCount ?? 0) > 0) {
       const count = tree.forkCount ?? 0;
@@ -1796,7 +1942,7 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
         ...elsewhere.map((project) => ({ root: project.root, chats: project.chats.map((one): HistoryEntry => ({ ...one, root: project.root })) })),
       ],
       currentFolderRoot,
-      { mode: sortMode, activity, recentOrder: elsewhere.flatMap((project) => project.root === null ? [] : [project.root]) },
+      { mode: sortMode, activity, order: chatOrder, recentOrder: elsewhere.flatMap((project) => project.root === null ? [] : [project.root]) },
     );
     const names = distinctGroupNames(groups);
     for (const group of groups) {
@@ -1911,8 +2057,14 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     const status = document.createElement("span");
     status.className = "chat-history-status";
     status.setAttribute("aria-hidden", "true");
-    status.dataset["status"] = "idle";
-    status.title = "Idle";
+    // A chat keeps working after this window moves to another folder (main/chatRuns.ts), and the
+    // run list says so for every folder. Drawn idle here, it lost its spinner - in the list, on
+    // its tab and on its folder's header - the moment you started a chat in the next project.
+    const isWorking = runningChats.has(entry.id);
+    const ending = isWorking ? undefined : finishedUnseen.get(entry.id);
+    const kind = questionWaiting.has(entry.id) ? "attention" : isWorking ? "working" : ending === "finished" ? "finished" : ending !== undefined ? "attention" : "idle";
+    status.dataset["status"] = kind;
+    status.title = kind === "working" ? "Working" : kind === "finished" ? "Finished - not opened yet" : kind === "attention" ? "Needs you - open it to see why" : "Idle";
     const openIt = document.createElement("button");
     openIt.type = "button";
     openIt.className = "chat-history-open";
@@ -1921,7 +2073,15 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     openIt.title = `${entry.title} - opens in ${where}`;
     openIt.setAttribute("aria-label", `${entry.title}, in ${where}. Opens that project`);
     openIt.addEventListener("click", () => openChatInProject(root, entry.id));
-    row.append(status, openIt);
+    const age = document.createElement("span");
+    age.className = "chat-history-time";
+    age.textContent = chatAge(entry.updatedAt, Date.now());
+    age.setAttribute("aria-hidden", "true");
+    row.append(status, openIt, age);
+    if (entry.parentId === undefined) {
+      row.draggable = true;
+      row.dataset["movable"] = "true";
+    }
     return row;
   }
 
@@ -1940,6 +2100,131 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     if (root === null) deps.runCommand?.("workspace.newWindow");
     else deps.runCommand?.("workspace.openRecentAt", root);
   }
+
+  /*
+   * The chat switcher (1 December 2026, OpenCode's "Search sessions"): one box over everything,
+   * every chat in this project and the others, newest first, each with its project and age.
+   * Type to narrow, Up and Down to move, Enter to open, Esc to close. Opening goes through the
+   * list's own row when there is one, so the sidebar's routing (show the chat page, open another
+   * project's window) is the one path a chat is opened by.
+   */
+  let switcherOpen: HTMLDialogElement | null = null;
+  function openChatSwitcher(): void {
+    if (switcherOpen !== null) { switcherOpen.querySelector("input")?.focus(); return; }
+    void refreshOtherProjects();
+    const dialog = document.createElement("dialog");
+    dialog.className = "chat-switcher";
+    dialog.setAttribute("aria-label", "Switch to another chat");
+    const input = document.createElement("input");
+    input.type = "search";
+    input.className = "chat-switcher-input";
+    input.placeholder = "Search chats";
+    input.setAttribute("aria-label", "Search chats");
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-expanded", "true");
+    const list = document.createElement("div");
+    list.className = "chat-switcher-list";
+    list.id = "chat-switcher-list";
+    list.setAttribute("role", "listbox");
+    input.setAttribute("aria-controls", list.id);
+    const hint = document.createElement("p");
+    hint.className = "chat-switcher-hint";
+    hint.textContent = "Enter opens · ↑↓ move · Esc closes";
+    dialog.append(input, list, hint);
+
+    interface Pick { readonly id: string; readonly title: string; readonly where: string; readonly at: number; readonly root: string | null; readonly local: boolean; readonly text: string }
+    const picks = (): Pick[] => {
+      const here = projectLabel(currentFolderRoot);
+      const mine = saved.map((one): Pick => ({ id: one.id, title: one.title, where: here, at: one.updatedAt, root: currentFolderRoot, local: true, text: one.messages.map((message) => message.text).join("\n").toLowerCase() }));
+      const others = otherProjects.flatMap((project) => project.chats.map((one): Pick => ({ id: one.id, title: one.title, where: projectLabel(project.root), at: one.updatedAt, root: project.root, local: false, text: "" })));
+      return [...mine, ...others].sort((a, b) => b.at - a.at);
+    };
+    let shown: Pick[] = [];
+    let at = 0;
+    const paintSelection = (): void => {
+      list.querySelectorAll<HTMLElement>(".chat-switcher-row").forEach((row, index) => {
+        row.setAttribute("aria-selected", String(index === at));
+        if (index === at) { input.setAttribute("aria-activedescendant", row.id); row.scrollIntoView({ block: "nearest" }); }
+      });
+    };
+    const paint = (): void => {
+      const needle = input.value.trim().toLowerCase();
+      shown = picks().filter((one) => needle === "" || one.title.toLowerCase().includes(needle) || one.where.toLowerCase().includes(needle) || one.text.includes(needle)).slice(0, 60);
+      at = Math.min(at, Math.max(0, shown.length - 1));
+      list.replaceChildren();
+      if (shown.length === 0) {
+        const none = document.createElement("p");
+        none.className = "chat-switcher-empty";
+        none.textContent = saved.length === 0 && otherProjects.length === 0 ? "No chats yet. Start one with New chat." : "No chat matches that. Try a word from inside it.";
+        list.append(none);
+        return;
+      }
+      shown.forEach((one, index) => {
+        const row = document.createElement("div");
+        row.className = "chat-switcher-row";
+        row.id = `chat-switcher-${String(index)}`;
+        row.setAttribute("role", "option");
+        if (one.id === activeSessionId) row.dataset["current"] = "true";
+        const mark = document.createElement("span");
+        mark.className = "chat-switcher-mark";
+        mark.setAttribute("aria-hidden", "true");
+        mark.textContent = (one.where.trim()[0] ?? "·").toUpperCase();
+        const title = document.createElement("span");
+        title.className = "chat-switcher-title";
+        title.textContent = one.title;
+        const where = document.createElement("span");
+        where.className = "chat-switcher-where";
+        where.textContent = one.where;
+        const age = document.createElement("span");
+        age.className = "chat-switcher-age";
+        age.textContent = one.id === activeSessionId ? "Open" : chatAge(one.at, Date.now());
+        row.append(mark, title, where, age);
+        row.addEventListener("pointermove", () => { if (at !== index) { at = index; paintSelection(); } });
+        row.addEventListener("click", () => choose(index));
+        list.append(row);
+      });
+      paintSelection();
+    };
+    const choose = (index: number): void => {
+      const one = shown[index];
+      if (one === undefined) return;
+      dialog.close();
+      const button = historyList.querySelector<HTMLButtonElement>(`.chat-history-row[data-session-id="${CSS.escape(one.id)}"] .chat-history-open`);
+      if (button !== null) button.click();
+      else if (one.local) void resume(one.id);
+      else openChatInProject(one.root, one.id);
+    };
+    input.addEventListener("input", () => { at = 0; paint(); });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (shown.length === 0) return;
+        at = (at + (event.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length;
+        paintSelection();
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        choose(at);
+      }
+    });
+    // A click on the dim backdrop (the dialog box itself, outside its content) closes it.
+    dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener("close", () => { dialog.remove(); switcherOpen = null; });
+    const repaint = (): void => { if (switcherOpen === dialog) paint(); };
+    window.setTimeout(repaint, 400);
+    document.body.append(dialog);
+    switcherOpen = dialog;
+    paint();
+    dialog.showModal();
+    input.focus();
+  }
+  // Ctrl+E opens it wherever the Vibe window's frame is worn; the IDE keeps Ctrl+E for itself.
+  document.addEventListener("keydown", (event) => {
+    if (event.key.toLowerCase() !== "e" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+    if (document.documentElement.dataset["frame"] !== "web") return;
+    if (event.target instanceof Element && event.target.closest(".monaco-editor, .xterm")) return;
+    event.preventDefault();
+    openChatSwitcher();
+  });
 
   /** Act on a handoff meant for this window's folder, once. */
   function takeChatHandoff(): void {
@@ -2000,7 +2285,11 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     if (!id.startsWith("team-")) window.dispatchEvent(new Event("adcode-private-chat"));
     const generation = ++resumeGeneration;
     if (docked) api.open();
-    if (id !== activeSessionId) leaveShownChat();
+    if (id !== activeSessionId) {
+      leaveShownChat();
+      // What you were writing stays with the chat you wrote it in; this one shows its own draft.
+      swapDraftTo(id);
+    }
     // A long conversation takes a moment to read. Say so, rather than leave the last chat up -
     // or a lone prompt with no answer under it, which looked as if the work had been lost.
     const loading = window.setTimeout(() => {
@@ -2369,6 +2658,29 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   function openTasksPopup(): void {
     api.open();
     tasksPopup.open();
+  }
+
+  /* Several agents at once: start a batch (Run in parallel) and watch every one (Running now). */
+  const runningNow = createRunningNowDialog(document.body, {
+    ai: window.adcode.ai,
+    board: window.adcode.aiTeam,
+    openChat: (id) => { void api.openConversation(id); },
+    openBoard: () => deps.runCommand?.("agents.open"),
+    openRunParallel: () => openRunParallel(""),
+    openSetting: () => deps.openSettings?.("adcode.ai.parallelChats"),
+    confirm: (title, body, confirmLabel) => askThemed({ title, body, confirmLabel, danger: true }),
+  });
+  const parallelRun = createParallelRunDialog(document.body, {
+    status: () => window.adcode.ai.status(),
+    runParallel: (input) => window.adcode.ai.runParallel(input),
+    send: (text) => api.ask(text),
+    sessionId: () => activeSessionId ?? undefined,
+    openChat: (id) => { void api.openConversation(id); },
+    showRunningNow: () => runningNow.open(),
+  });
+  function openRunParallel(text: string): void {
+    api.open();
+    parallelRun.open(text);
   }
 
   /**
@@ -3275,6 +3587,18 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     }
     savedDraft = input.value;
   }
+  /**
+   * Opening another saved chat (1 December 2026): the box's words are saved as the draft of the
+   * chat they were typed in, and the box shows the opened chat's draft, or nothing. Before this
+   * the words followed you into whichever chat you opened next.
+   */
+  function swapDraftTo(sessionId: string): void {
+    saveDraftNow();
+    draftChat = draftKey(sessionId);
+    input.value = readDraft(browserStore, draftChat) ?? "";
+    autogrowComposer();
+    savedDraft = input.value;
+  }
   input.addEventListener("input", () => {
     if (draftTimer !== null) window.clearTimeout(draftTimer);
     draftTimer = window.setTimeout(saveDraftNow, 400);
@@ -3482,6 +3806,8 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   toolsMenu.append(
     toolShortcut("Goal", Target, "Keep going until it is done: /goal", () => typeCommand("goal")),
     toolShortcut("Side chat", MessagesSquare, "Ask about this chat without adding to it: /btw", () => typeCommand("btw")),
+    toolShortcut("Run in parallel", Rows3, "Start several agents at once, one chat each: /parallel", () => openRunParallel(input.value)),
+    toolShortcut("Running now", Activity, "Every agent working now - open, message or stop each: /running", () => runningNow.open()),
     toolShortcut("Stash prompt", Archive, "Put this prompt aside for later", () => stashPrompt()),
     toolShortcut("Stashed prompts", Archive, "Bring back a prompt you put aside", () => openStash(toolsLabel)),
   );
@@ -3616,6 +3942,8 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
       case "btw": void sideChat(rest); return;
       case "stash": if (rest.length > 0) stashPrompt(rest); else openStash(); return;
       case "usage": void openUsageDialog(); return;
+      case "parallel": openRunParallel(rest.length > 0 ? rest : input.value); return;
+      case "running": runningNow.open(); return;
     }
   }
 
@@ -6520,7 +6848,7 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     const typed = parseSlashCommand(input.value);
     if (typed !== null && typed.command.kind === "action") {
       // These read the words after them; the others leave them in the composer.
-      input.value = ["new", "compact", "goal", "btw", "stash"].includes(typed.command.id) ? "" : typed.rest;
+      input.value = ["new", "compact", "goal", "btw", "stash", "parallel"].includes(typed.command.id) ? "" : typed.rest;
       autogrowComposer();
       composerMenu.hide();
       runSlashAction(typed.command.id, typed.rest);
@@ -7105,6 +7433,15 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
       findInConversation();
     },
 
+    openChatSwitcher(): void {
+      openChatSwitcher();
+    },
+    openRunParallel(text?: string): void {
+      openRunParallel(text ?? input.value);
+    },
+    showRunningNow(): void {
+      runningNow.open();
+    },
     showConversations(): void {
       api.open();
       if (externalHistory) {
@@ -7237,7 +7574,12 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
       if (root !== currentFolderRoot) {
         waitingForIncludedLimit = false;
         includedWaitGeneration += 1;
-        stopTurn();
+        // Another project's chat opened in this window (1 December 2026): the chat that was on
+        // screen keeps working in the background, as switching chats in one project always did.
+        // It used to be stopped here, so opening a chat from the list stopped the one you left.
+        // The new project opens on a fresh chat (New chat's own path, which puts the old one away
+        // without stopping it); a chat picked from the list arrives after, through the handoff.
+        if (activeSessionId !== null) resetButton.click(); else leaveShownChat();
       }
       chatPreview.clear();
       previewCalls.clear();

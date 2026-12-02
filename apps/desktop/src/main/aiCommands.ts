@@ -19,6 +19,7 @@
  * and most "are you sure?" prompts off. Plain Node, no Electron, so it is testable.
  */
 import { spawn, type ChildProcess } from "node:child_process";
+import { resolve as resolvePath, sep } from "node:path";
 import { parseServerUrl, stripAnsi } from "./devCommand.ts";
 
 /** What a foreground run ended with. */
@@ -214,9 +215,13 @@ export interface CommandRunner {
   list(): BackgroundCommandView[];
   /** Stop everything: the folder closed, the conversation was reset, the app is quitting. */
   stopAll(): void;
+  /** Stop the background commands started in this folder or below it: a project nobody works in any more. */
+  stopUnder(root: string): void;
 }
 
 interface Background {
+  /** Where it was started, so leaving a project stops only that project's servers. */
+  readonly cwd: string;
   readonly id: string;
   readonly command: string;
   readonly child: ChildProcess;
@@ -314,6 +319,7 @@ export function createCommandRunner(): CommandRunner {
       const run: Background = {
         id: `cmd-${nextId++}`,
         command,
+        cwd,
         child,
         startedAt: Date.now(),
         buffer: "",
@@ -396,6 +402,15 @@ export function createCommandRunner(): CommandRunner {
 
     stopAll() {
       for (const run of background.values()) if (run.running) killTree(run.child);
+    },
+
+    stopUnder(root) {
+      const inside = (cwd: string): boolean => {
+        const fold = (path: string): string => process.platform === "win32" ? resolvePath(path).toLowerCase() : resolvePath(path);
+        const a = fold(cwd), b = fold(root);
+        return a === b || a.startsWith(b.endsWith(sep) ? b : b + sep);
+      };
+      for (const run of background.values()) if (run.running && inside(run.cwd)) killTree(run.child);
     },
   };
 }

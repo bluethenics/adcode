@@ -287,3 +287,33 @@ describe("a chat's own model", () => {
     }
   });
 });
+
+describe("automatic titles name what the chat is about", () => {
+  const user = (text: string) => ({ role: "user" as const, text, at: 0 });
+  const reply = (text: string) => ({ role: "assistant" as const, text, at: 0 });
+
+  it("waits past a greeting for the first real request", () => {
+    expect(titleFor([user("hi")])).toBe("hi");
+    expect(titleFor([user("hi"), reply("Hello!"), user("fix the login redirect loop")])).toBe("fix the login redirect loop");
+    expect(titleFor([user("Hey there!"), user("thanks"), user("Add dark mode to settings")])).toBe("Add dark mode to settings");
+  });
+
+  it("takes the request out of ADCode's editor wrapper", () => {
+    expect(titleFor([user("Context from the ADCode editor: Open workspace root /proj\n\nNow:\nwhy does the build fail?")])).toBe("why does the build fail?");
+    expect(titleFor([user("Context from the ADCode editor: Open workspace root /proj"), user("rename the cart module")])).toBe("rename the cart module");
+  });
+
+  it("drops polite openers and starts with the request", () => {
+    expect(titleFor([user("can you use fork chats?")])).toBe("Use fork chats?");
+    expect(titleFor([user("Hey, could you please add a pricing table")])).toBe("Add a pricing table");
+    expect(titleFor([user("I want you to write tests for the cart")])).toBe("Write tests for the cart");
+    expect(titleFor([user("please")])).toBe("please");
+  });
+
+  it("re-titles a stored greeting or wrapper title on load, never a name chosen by hand", () => {
+    const stored = { id: "a", title: "hi", renamed: false, createdAt: 0, updatedAt: 0, messages: [user("hi"), user("make the hero warmer")] };
+    expect(validateSession(stored)?.title).toBe("make the hero warmer");
+    expect(validateSession({ ...stored, renamed: true })?.title).toBe("hi");
+    expect(validateSession({ ...stored, title: "Bakery site" })?.title).toBe("Bakery site");
+  });
+});

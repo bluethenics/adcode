@@ -11,11 +11,14 @@
  * This module is the pure part: the tools, the task validation, the fork record and the
  * briefing a fork reads. Running agents, mailboxes and files belong to the shell.
  */
-import type { ChatSession } from "./sessions.ts";
+import type { ChatModelChoice, ChatSession } from "./sessions.ts";
 import type { ToolDefinition } from "./types.ts";
 
-/** How many forks one call may start. The chat runner has four slots in total. */
-export const MAX_CHAT_FORKS = 3;
+/**
+ * How many forks one call may start. Those beyond the free chat slots (AI > Chats working at
+ * once) wait in line and start by themselves as slots free up.
+ */
+export const MAX_CHAT_FORKS = 6;
 /** How many messages one fork family may exchange before it is told to finish. */
 export const MAX_CHAT_FORK_MESSAGES = 40;
 /** What one fork's final report may add to the parent's context. */
@@ -37,6 +40,22 @@ export interface ChatForkTask {
    * self-contained.
    */
   readonly fresh?: boolean;
+  /**
+   * The model this fork runs on instead of its parent's. Set by the person's Run in parallel
+   * ("same task on several models"); the tool does not offer it to the model, which cannot know
+   * which models the person has connected.
+   */
+  readonly model?: ChatModelChoice;
+}
+
+/** A `{ provider, model }` pair; undefined when absent, null when malformed. */
+function modelChoiceOf(raw: unknown): ChatModelChoice | null | undefined {
+  if (raw === undefined) return undefined;
+  const record = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  const provider = typeof record["provider"] === "string" ? record["provider"].trim() : "";
+  const model = typeof record["model"] === "string" ? record["model"].trim() : "";
+  if (!/^[a-z0-9][a-z0-9_.-]{0,63}$/i.test(provider) || model.length === 0 || model.length > 200) return null;
+  return { provider, model };
 }
 
 /** The tasks a fork call asks for, or why they cannot run. */
@@ -52,7 +71,14 @@ export function parseChatForkTasks(input: unknown): readonly ChatForkTask[] | st
     if (title === "" || prompt === "") return `Task ${String(index + 1)} needs a title and a prompt.`;
     const context = fields["context"];
     if (context !== undefined && context !== "fork" && context !== "fresh") return `Task ${String(index + 1)}: context is "fork" or "fresh".`;
-    tasks.push({ title: title.slice(0, 120), prompt: prompt.slice(0, 20_000), ...(context === "fresh" ? { fresh: true } : {}) });
+    const model = modelChoiceOf(fields["model"]);
+    if (model === null) return `Task ${String(index + 1)}: model is { provider, model }.`;
+    tasks.push({
+      title: title.slice(0, 120),
+      prompt: prompt.slice(0, 20_000),
+      ...(context === "fresh" ? { fresh: true } : {}),
+      ...(model === undefined ? {} : { model }),
+    });
   }
   return tasks;
 }
@@ -67,6 +93,8 @@ export interface ForkChatSessionInput {
   readonly fresh?: boolean;
   /** A side chat (/btw): answers questions about the copy, never continues its work. */
   readonly side?: boolean;
+  /** Run on this model instead of the parent's. */
+  readonly model?: ChatModelChoice;
 }
 
 /**
@@ -94,8 +122,11 @@ export function forkChatSession(input: ForkChatSessionInput): ChatSession {
     forkedAt: input.at,
     ...(task.length === 0 ? {} : { forkTask: task.slice(0, 2_000) }),
     ...(input.side === true ? { side: true } : {}),
-    // A fork carries on its parent's work, on its parent's model - not on whatever another chat chose last.
-    ...(input.parent.model === undefined ? {} : { model: { ...input.parent.model } }),
+    // A fork carries on its parent's work, on its parent's model - not on whatever another chat
+    // chose last - unless it was started on a model of its own (Run in parallel, several models).
+    ...(input.model !== undefined
+      ? { model: { ...input.model } }
+      : input.parent.model === undefined ? {} : { model: { ...input.parent.model } }),
   };
 }
 
@@ -187,7 +218,8 @@ export const FORK_CHATS: ToolDefinition = {
     "If you finish your turn before the forks do, their reports come back to you automatically when they are all done.",
     "Use it when the parts can run independently - research several areas, build separate files or features, write tests while another part is built. Give each fork everything it needs in its prompt: it cannot see what happens here after the fork unless you message it.",
     "Fork chats can message you and each other with send_chat_message. Collect their reports with wait_for_chat_forks before you tell the user the work is done.",
-    `Up to ${String(MAX_CHAT_FORKS)} forks per call. Do small or tightly connected work yourself instead.`,
+    "Give each fork its own files: a file another working chat is editing is refused to the others until that chat is done with it.",
+    `Up to ${String(MAX_CHAT_FORKS)} forks per call; any beyond the free chat slots wait in line and start by themselves. Do small or tightly connected work yourself instead.`,
   ].join(" "),
   inputSchema: {
     type: "object",

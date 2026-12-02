@@ -64,7 +64,7 @@ app.whenReady().then(async()=>{
      if(shown(host.querySelector('.team-skeleton'))) frames.skeleton++;
      if(shown(card)&&transcript.children.length===0) frames.cardBeforeDrawn++;
      requestAnimationFrame(frame); })();
-   panel.open();
+   panel.open(snap.id,'s1');
    await wait(200);
    result.skeletonWhileOpening=shown(host.querySelector('.team-skeleton'))&&document.body.dataset.teamChat==='opening';
    window.__frames=frames; return {result};

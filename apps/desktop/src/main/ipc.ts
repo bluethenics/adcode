@@ -125,7 +125,7 @@ import {
   aiSend,
   aiStatus,
   aiModelSettingsChanged,
-  aiStopToolProcesses,
+  aiLeaveProject,
   aiCompact,
   aiContextUsage,
   clearProviderKey,
@@ -138,6 +138,9 @@ import {
   aiForkSession,
   aiRuns,
   aiLiveTurn,
+  aiRunningNow,
+  aiRunParallel,
+  aiTellChat,
   aiSessions,
   aiWorkspaceApply,
   aiWorkspaceChanges,
@@ -243,8 +246,9 @@ import {
   revealEntry,
   trashEntry,
 } from "./fileOps.ts";
+import { parseRunParallelInput } from "./runningNow.ts";
 
-const isString = (value: unknown): value is string => typeof value === "string";
+const isString =(value: unknown): value is string => typeof value === "string";
 /** A conversation id as the main process makes them (`s` + time + random), or nothing. */
 const sessionIdFrom = (value: unknown): string | undefined =>
   isString(value) && /^[A-Za-z0-9_-]{1,64}$/.test(value) ? value : undefined;
@@ -375,11 +379,11 @@ export function registerIpc(
   onWorkspaceRootChanged(() => setLspWorkspace(openWorkspaceRoots()));
   setLspWorkspace(openWorkspaceRoots());
 
-  // A dev server the assistant started belongs to the folder it started in, and so does the
-  // page its browser had open. Opening a second project in a new window leaves the first one's
-  // running: only a project that no window shows any more stops them.
+  // A project no window shows any more: its working chats keep working (opening a chat from
+  // another project must never stop the one you left); its dev servers stop once none of its
+  // chats is working. Opening a second project in a new window leaves the first one untouched.
   onWorkspaceRootChanged((_root, change) => {
-    if (change.previous !== null && !openWorkspaceRoots().includes(change.previous)) aiStopToolProcesses();
+    if (change.previous !== null && !openWorkspaceRoots().includes(change.previous)) aiLeaveProject(change.previous);
   });
   // The same for the preview: each project has its own, and it stops only when no window shows
   // that project any more - never because another window opened something else.
@@ -1329,6 +1333,17 @@ export function registerIpc(
   ipcMain.handle(CHANNELS.aiLiveTurnState, (_event, sessionId: unknown) => {
     const id = sessionIdFrom(sessionId);
     return id === undefined ? [] : aiLiveTurn(id);
+  });
+  ipcMain.handle(CHANNELS.aiRunningNow, () => aiRunningNow());
+  ipcMain.handle(CHANNELS.aiRunParallel, (_event, input: unknown) => {
+    const parsed = parseRunParallelInput(input);
+    if (typeof parsed === "string") throw new Error(parsed);
+    return aiRunParallel(parsed);
+  });
+  ipcMain.handle(CHANNELS.aiTellChat, (_event, sessionId: unknown, text: unknown) => {
+    const id = sessionIdFrom(sessionId);
+    if (id === undefined || !isString(text)) throw new Error("expected a conversation id and text");
+    return aiTellChat(id, text);
   });
 
   ipcMain.handle(CHANNELS.aiCompletion, (_event, input: unknown) =>

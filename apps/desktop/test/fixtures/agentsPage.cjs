@@ -172,7 +172,7 @@ app.whenReady().then(async () => {
       // Edit an agent: pick a new look and Pick tools, and it is saved.
       [...document.querySelectorAll('.agent-card')].find((card) => card.textContent.includes('Tester')).querySelector('[aria-label="Edit Tester"]').click(); await settle();
       const editor = q('dialog.agents-editor');
-      editor.querySelector('.agents-shapes [aria-label="hexagon"]').click();
+      editor.querySelector('.agents-shapes [data-value="hexagon"]').click();
       editor.querySelector('.agents-colors [aria-label="teal"]').click();
       editor.querySelector('input[value="pick"]').click();
       editor.querySelector('input[value="pick"]').dispatchEvent(new Event('change'));

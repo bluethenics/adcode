@@ -116,21 +116,23 @@ const TITLE_LENGTH = 48;
 const ATTACHED_LINE = /\n?\[Attached: ([^\n]*)\]\s*$/;
 
 /**
- * What to call a conversation, from the first thing asked in it.
+ * What to call a conversation, from the first thing asked in it that says something.
  *
  * The first user message is almost always the subject, which is why it is used rather than
  * asking a model to summarise - a title that costs a request and a second of latency is a
  * title nobody asked for.
  */
 export function titleFor(messages: readonly ChatMessage[]): string {
-  const first = messages.find((message) => message.role === "user");
-  if (first === undefined) return "New conversation";
-
-  // A message sent with files is recorded with an `[Attached: ...]` line after it. That is
-  // bookkeeping, not the subject - unless the files were all that was sent.
-  const attached = ATTACHED_LINE.exec(first.text);
-  const own = attached === null ? first.text : first.text.slice(0, attached.index);
-  const flattened = (own.trim().length > 0 ? own : attached?.[1] ?? "").replace(/\s+/g, " ").trim();
+  /*
+   * Renamed by itself until it has a real subject (1 December 2026, "auto rename chats"): a chat
+   * that opened with "hi" was called "hi" forever, and one started from the editor was called
+   * "Context from the ADCode editor: …". Each message is read for its own words - greetings,
+   * ADCode's context wrapper and polite openers ("can you", "please") set aside - and the first
+   * that says something names the chat. Until one does, the first message does. A chat renamed
+   * by hand keeps its name (`withMessage`).
+   */
+  const asked = messages.filter((message) => message.role === "user").map((message) => subjectOf(message.text));
+  const flattened = asked.find((one) => one.subject.length > 0 && !one.greeting)?.subject ?? asked.find((one) => one.subject.length > 0)?.subject ?? "";
   if (flattened.length === 0) return "New conversation";
 
   if (flattened.length <= TITLE_LENGTH) return flattened;
@@ -140,6 +142,42 @@ export function titleFor(messages: readonly ChatMessage[]): string {
   const cut = flattened.slice(0, TITLE_LENGTH);
   const lastSpace = cut.lastIndexOf(" ");
   return `${lastSpace > TITLE_LENGTH / 2 ? cut.slice(0, lastSpace) : cut}…`;
+}
+
+/** A message that only says hello (or thanks, or "test") and so cannot name a chat. */
+const GREETING = /^(?:hi+|hey+|hello+|hiya|yo|sup|hola|howdy|hai|helo|good (?:morning|afternoon|evening|day)|thanks?|thank you|thx|ok(?:ay)?|test(?:ing)?|ping)(?: there| adcode| buck)?[\s!.,?:)😀-🙏]*$/iu;
+/** Polite openers that come before the actual request, removed from the front of a title. */
+const OPENERS = [
+  /^(?:hi+|hey+|hello+|yo)\b[\s,!.]*/i,
+  /^(?:please|pls|plz|kindly)\b[\s,]*/i,
+  /^(?:can|could|would|will) (?:you|u)(?: please| pls)?\s+/i,
+  /^(?:i (?:want|need|would like|'d like)|i'm trying|i am trying)(?: you)? to\s+/i,
+  /^(?:help me|let's|lets)\s+/i,
+];
+
+/** A message's own words for titling: no attachment line, no editor wrapper, no opener. */
+function subjectOf(text: string): { readonly subject: string; readonly greeting: boolean } {
+  // A message sent with files is recorded with an `[Attached: ...]` line after it. That is
+  // bookkeeping, not the subject - unless the files were all that was sent.
+  const attached = ATTACHED_LINE.exec(text);
+  let own = attached === null ? text : text.slice(0, attached.index);
+  // ADCode's own wrapper around what was asked from the editor: the request follows "Now:".
+  if (own.startsWith("Context from the ADCode editor:")) {
+    const at = own.lastIndexOf("\n\nNow:\n");
+    own = at === -1 ? "" : own.slice(at + "\n\nNow:\n".length);
+  }
+  let flattened = (own.trim().length > 0 ? own : attached?.[1] ?? "").replace(/\s+/g, " ").trim();
+  if (GREETING.test(flattened)) return { subject: flattened, greeting: true };
+  const before = flattened;
+  for (let pass = 0; pass < 3; pass += 1) for (const opener of OPENERS) flattened = flattened.replace(opener, "");
+  // An opener taken off the front leaves a lower-case start: the request begins the title now.
+  if (flattened !== before && flattened.length > 0) flattened = flattened[0]!.toUpperCase() + flattened.slice(1);
+  return { subject: flattened.length >= 2 ? flattened : before, greeting: false };
+}
+
+/** An automatic title from before 1 December 2026 that says nothing about the chat. */
+function needsRetitle(title: string): boolean {
+  return GREETING.test(title.trim()) || title.startsWith("Context from the ADCode editor:");
 }
 
 /** Newest first, which is the order a history list is read in. */
@@ -227,7 +265,9 @@ export function validateSession(raw: unknown): ChatSession | null {
 
   return {
     id,
-    title: typeof title === "string" && title.length > 0 ? title : titleFor(messages),
+    // A stored automatic title that names nothing - a greeting, ADCode's editor wrapper - is
+    // worked out again from the messages; a name chosen by hand is never touched.
+    title: typeof title === "string" && title.length > 0 && (record["renamed"] === true || !needsRetitle(title)) ? title : titleFor(messages),
     renamed: record["renamed"] === true,
     createdAt: typeof createdAt === "number" ? createdAt : 0,
     updatedAt: typeof updatedAt === "number" ? updatedAt : 0,

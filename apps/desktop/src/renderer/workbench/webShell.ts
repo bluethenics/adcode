@@ -1,4 +1,6 @@
 import { reconcileTabs, tabMotionAllowed, updateTabStrip } from "./tabMotion.ts";
+import { cycleChat } from "../ai/chatSort.ts";
+import { keepTab, MAX_TABS, placeActiveTab, type TabRecord } from "./chatTabsModel.ts";
 /**
  * The web version's frame around Vibe: an icon rail on the far left and chat tabs along the top.
  *
@@ -158,9 +160,6 @@ export function createWebRail(options: {
 /* ── Chat tabs ─────────────────────────────────────────────────────────── */
 
 const TABS_KEY = "adcode.web.tabs";
-const MAX_TABS = 8;
-
-interface TabRecord { readonly id: string; title: string }
 
 /** The tabs this browser tab has open, oldest first. Per tab, like the browser's own. */
 function loadTabs(): TabRecord[] {
@@ -179,6 +178,8 @@ export function createChatTabs(options: {
   /** Where the chat widget draws its conversation list. */
   readonly historyHost: HTMLElement;
   readonly newChat: () => void;
+  /** Open a chat by id when its row is not drawn (a search hides it, its group is elsewhere). */
+  readonly openChat?: (id: string) => void;
   readonly leading: readonly HTMLElement[];
   readonly trailing: readonly HTMLElement[];
 }): ChatTabs {
@@ -219,7 +220,11 @@ export function createChatTabs(options: {
   let tabs = loadTabs();
   const row = (id: string): HTMLElement | null => options.historyHost.querySelector<HTMLElement>(`.chat-history-row[data-session-id="${CSS.escape(id)}"]`);
   const activeId = (): string | null => options.historyHost.querySelector<HTMLElement>('.chat-history-row[data-active="true"]')?.dataset["sessionId"] ?? null;
-  const open = (id: string): void => { row(id)?.querySelector<HTMLButtonElement>(".chat-history-open")?.click(); };
+  const open = (id: string): void => {
+    const button = row(id)?.querySelector<HTMLButtonElement>(".chat-history-open");
+    if (button !== undefined && button !== null) button.click();
+    else options.openChat?.(id);
+  };
 
   function close(id: string): void {
     const at = tabs.findIndex((tab) => tab.id === id);
@@ -239,9 +244,10 @@ export function createChatTabs(options: {
     const existing = tabNodes.get(record?.id ?? null);
     if (existing) {
       existing.dataset["active"] = String(active);
+      existing.dataset["preview"] = String(record?.preview === true);
       const button = existing.querySelector<HTMLButtonElement>(".web-tab-open")!;
       button.setAttribute("aria-selected", String(active)); button.tabIndex = active ? 0 : -1;
-      const title = record?.title ?? "New chat"; button.title = title;
+      const title = record?.title ?? "New chat"; button.title = record?.preview === true ? `${title} - preview: double-click to keep this tab` : title;
       existing.querySelector(".web-tab-title")!.textContent = title;
       existing.querySelector<HTMLElement>(".web-tab-status")!.dataset["status"] = record === null ? "idle" : row(record.id)?.querySelector<HTMLElement>(".chat-history-status")?.dataset["status"] ?? "idle";
       existing.querySelector(".web-tab-close")?.setAttribute("aria-label", `Close ${title}`);
@@ -262,9 +268,12 @@ export function createChatTabs(options: {
     const title = document.createElement("span");
     title.className = "web-tab-title";
     title.textContent = record?.title ?? "New chat";
-    button.title = title.textContent;
+    item.dataset["preview"] = String(record?.preview === true);
+    button.title = record?.preview === true ? `${title.textContent} - preview: double-click to keep this tab` : title.textContent;
     button.append(status, title);
     if (record !== null) button.addEventListener("click", () => { if (activeId() !== record.id) open(record.id); });
+    // Double-click keeps a preview tab, as in VS Code: the next chat opened gets a tab of its own.
+    if (record !== null) button.addEventListener("dblclick", () => { tabs = keepTab(tabs, record.id); saveTabs(tabs); render(); });
     item.append(button);
     if (record !== null) {
       const shut = document.createElement("button");
@@ -285,14 +294,13 @@ export function createChatTabs(options: {
   let paintedOnce = false;
   function render(): void {
     const active = activeId();
-    // The active chat is always a tab; titles follow renames in the list.
-    if (active !== null && !tabs.some((one) => one.id === active)) {
-      tabs.push({ id: active, title: "" });
-      while (tabs.length > MAX_TABS) {
-        const oldest = tabs.findIndex((one) => one.id !== active);
-        tabs.splice(oldest < 0 ? 0 : oldest, 1);
-      }
+    // The active chat is always a tab - the preview tab, unless it is already open (chatTabsModel.ts).
+    // A chat that is working or has finished a turn was written in, so its tab is kept.
+    for (const record of tabs) {
+      const status = row(record.id)?.querySelector<HTMLElement>(".chat-history-status")?.dataset["status"];
+      if (record.preview === true && (status === "working" || status === "finished" || status === "attention")) tabs = keepTab(tabs, record.id);
     }
+    tabs = placeActiveTab(tabs, active);
     for (const record of tabs) {
       const title = row(record.id)?.querySelector(".chat-history-open")?.textContent?.trim();
       if (title) record.title = title;
@@ -300,7 +308,7 @@ export function createChatTabs(options: {
     }
     saveTabs(tabs);
     // Re-drawn only when something a person can see changed, so focus and hover hold still.
-    const signature = JSON.stringify([active, tabs.map((one) => [one.id, one.title, row(one.id)?.querySelector<HTMLElement>(".chat-history-status")?.dataset["status"]])]);
+    const signature = JSON.stringify([active, tabs.map((one) => [one.id, one.title, one.preview === true, row(one.id)?.querySelector<HTMLElement>(".chat-history-status")?.dataset["status"]])]);
     if (signature === painted) return;
     painted = signature;
     const focusedIndex = [...strip.querySelectorAll(".web-tab-open")].indexOf(document.activeElement as Element);
@@ -326,6 +334,25 @@ export function createChatTabs(options: {
     const next = event.key === "Home" ? 0 : event.key === "End" ? all.length - 1 : (at + (event.key === "ArrowRight" ? 1 : all.length - 1)) % all.length;
     all[next]?.focus();
   });
+
+  /*
+   * Switching chats from the keyboard, the way a browser switches tabs (asked for 1 December
+   * 2026, "changing chat seems difficult"): Ctrl+Tab and Ctrl+Shift+Tab go to the next and
+   * previous open chat, Ctrl+1 to Ctrl+8 to that tab and Ctrl+9 to the last. Only while the
+   * tabs row is on screen, and never from inside an editor or a terminal that wants the keys.
+   */
+  document.addEventListener("keydown", (event) => {
+    // The row is fixed-position, so it has no offsetParent even when shown: ask for its boxes.
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || element.getClientRects().length === 0) return;
+    if (event.target instanceof Element && event.target.closest(".monaco-editor, .xterm")) return;
+    const ids = tabs.map((one) => one.id);
+    let target: string | null = null;
+    if (event.key === "Tab") target = cycleChat(ids, activeId(), event.shiftKey ? -1 : 1);
+    else if (!event.shiftKey && /^[1-9]$/.test(event.key)) target = event.key === "9" ? ids[ids.length - 1] ?? null : ids[Number(event.key) - 1] ?? null;
+    else return;
+    event.preventDefault();
+    if (target !== null && target !== activeId()) open(target);
+  }, true);
 
   let queued = false;
   new MutationObserver(() => {

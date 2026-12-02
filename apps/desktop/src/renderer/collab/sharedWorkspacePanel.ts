@@ -8,13 +8,20 @@
  * chats): everyone's messages carry their name and colour, the AI is a participant you call in
  * (the AI switch beside Send, or start a message with @ai), and Invite sits in the header.
  *
+ * Restyled 1 December 2026 after Codex's new-thread screen, and Artifacts folded in. Team opens
+ * on its home - "What should we build together?" over one composer, with the project named
+ * under it - and the first message starts the chat, named after what it says. A top bar holds
+ * the project as a breadcrumb (it switches projects) and the project's menu on the right. The
+ * sidebar has New team chat, Artifacts (shared projects, live builds and changes sent to you,
+ * which used to be a separate page) and the projects with their chats.
+ *
  * The data is unchanged: the project service holds the projects, their sessions and messages;
  * this polls the open one every few seconds while it is on screen and keeps each session's
  * unsent draft. Signed out, or with no project yet, it says what Team is and offers the one
  * step that unlocks it.
  */
 import { renderChatMessageHtml } from "../ai/chatMarkdown.ts";
-import { ArrowUp, Check, Copy, Ellipsis, ExternalLink, FolderGit2, FolderOpen, Link2, LogOut, MessageSquare, Plus, Sparkles, Users, Archive, RefreshCw, Radio } from "lucide";
+import { ArrowUp, Check, ChevronDown, Copy, Ellipsis, ExternalLink, FolderGit2, FolderOpen, GitFork, Link2, LogOut, Plus, Sparkles, SquarePen, Users, Archive, RefreshCw, Radio } from "lucide";
 import type { ProjectChatMessage, SharedProjectLibrary, SharedProjectSnapshot, TeamGitHubReadiness } from "../../shared/api.ts";
 import { createFloatingPanel } from "../workbench/floatingPanel.ts";
 import { createIcon } from "../workbench/icons.ts";
@@ -62,6 +69,25 @@ export function aiRequest(text: string, switchOn: boolean): { readonly ask: bool
   return { ask: switchOn, text: text.trim() };
 }
 
+/** A new team chat is named after its first message: the first line, cut at a word, @ai dropped. */
+export function chatNameFrom(text: string): string {
+  const line = (text.split(/\r?\n/).find((one) => one.trim()) ?? "").replace(/^\s*@ai\b[\s,:]*/i, "").replace(/\s+/g, " ").trim();
+  if (!line) return "New team chat";
+  if (line.length <= 60) return line;
+  const cut = line.slice(0, 60);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > 30 ? cut.slice(0, space) : cut).replace(/[\s,.;:-]+$/, "")}…`;
+}
+
+/** "Alex", "Alex and Sam", "Alex, Sam and 2 others". */
+export function peopleSentence(names: readonly string[]): string {
+  if (names.length === 0) return "";
+  if (names.length === 1) return names[0]!;
+  if (names.length === 2) return `${names[0]!} and ${names[1]!}`;
+  if (names.length === 3) return `${names[0]!}, ${names[1]!} and ${names[2]!}`;
+  return `${names[0]!}, ${names[1]!} and ${String(names.length - 2)} others`;
+}
+
 function avatar(id: string, name: string, className = "team-avatar"): HTMLElement {
   const node = element("span", initials(name), className);
   node.style.setProperty("--hue", String(personHue(id)));
@@ -82,35 +108,69 @@ export function createSharedWorkspacePanel(deps: {
   openChat?: (projectId: string, sessionId: string) => Promise<string | null>;
   /** The real chat is showing a team chat ("chat"), or the panel's own empty states are ("empty"). */
   onModeChange?: (mode: "chat" | "opening" | "empty") => void;
+  /** Team's Artifacts: shared projects, live builds and changes sent to you. */
+  openArtifacts?: () => void;
+  /** Send the home's first message through the real chat, once the new team chat is open in it. */
+  send?: (text: string) => void;
 }) {
   const inChat = deps.openChat !== undefined;
   let chatId: string | null = null;
-  /* ── Sidebar: the projects, each with its chats ─────────────────────── */
+  /** Team's home (the new-chat screen) or a chat. Team opens on its home. */
+  let mode: "home" | "chat" | "connect" = "home";
+  /* ── Sidebar: New team chat, Artifacts, then the projects with their chats ── */
   const sidebar = element("aside", "", "team-nav-inner shared-library");
   const quota = element("p", "", "team-quota");
-  const share = button("Share project", Plus, "team-nav-button team-nav-button-primary", () => void shareCurrent());
-  share.title = "Make the open GitHub project a team project; everyone you invite chats here with you and the AI";
-  const join = button("Join", Link2, "team-nav-button", () => void joinPrompt());
-  join.title = "Paste an invite someone sent you";
+  function navRow(label: string, icon: Parameters<typeof createIcon>[0], className: string, action: () => void): HTMLButtonElement {
+    const row = button(label, icon, `team-nav-row ${className}`, action);
+    return row;
+  }
+  const newRow = navRow("New team chat", SquarePen, "team-nav-new", () => void goHome(null));
+  newRow.title = "Start a chat everyone in the project can read and write in, with the AI";
+  const artifactsRow = navRow("Artifacts", GitFork, "team-nav-artifacts", () => deps.openArtifacts?.());
+  artifactsRow.title = "Share a project, build one live with friends, copy one, and review changes sent to you";
+  artifactsRow.hidden = deps.openArtifacts === undefined;
+  const artifactsBadge = element("span", "", "team-nav-badge");
+  artifactsBadge.hidden = true;
+  artifactsRow.append(artifactsBadge);
+  const share = iconButton("Share this project", Plus, "team-nav-icon team-nav-share", () => void shareCurrent());
+  share.title = "Share project - make the open GitHub project a team project; everyone you invite chats here with you and the AI";
+  const join = iconButton("Join with an invite", Link2, "team-nav-icon team-nav-join", () => void joinPrompt());
+  join.title = "Join - paste an invite someone sent you";
   const refresh = iconButton("Refresh", RefreshCw, "team-nav-icon", () => void task(async () => { await loadLibrary(); if (snapshot) await poll(); }));
-  const navActions = element("div", "", "team-nav-actions");
-  navActions.append(share, join, refresh);
+  const navActions = element("div", "", "team-nav-actions team-nav-section");
+  navActions.append(element("span", "Projects", "team-nav-label"), share, join, refresh);
   const list = element("div", "", "team-project-list shared-project-list");
   const upgrade = button("More projects with a plan", null, "team-nav-link", () => { window.open(`${BUY_TOKENS_URL}#plans`, "_blank", "noopener"); });
   upgrade.hidden = true;
-  sidebar.append(navActions, quota, list, upgrade);
+  const places = element("div", "", "team-nav-places");
+  places.append(newRow, artifactsRow);
+  sidebar.append(places, navActions, list, quota, upgrade);
 
-  /* ── The chat ───────────────────────────────────────────────────────── */
+  /* ── The top bar: project / chat on the left, people and the project menu on the right ── */
   const main = element("section", "", "team-chat shared-main");
   const header = element("header", "", "chat-header team-chat-header");
-  const titles = element("div", "", "team-chat-titles");
+  const titles = element("div", "", "team-chat-titles team-crumbs");
+  const crumbProject = element("button", "", "team-crumb-project");
+  crumbProject.type = "button";
+  crumbProject.setAttribute("aria-haspopup", "menu");
+  crumbProject.setAttribute("aria-expanded", "false");
+  crumbProject.title = "Switch team project";
+  const crumbName = element("span", "Team", "team-crumb-name");
+  crumbProject.append(createIcon(FolderGit2), crumbName, createIcon(ChevronDown));
+  crumbProject.addEventListener("click", () => toggleProjects());
   const title = element("h2", "Team", "chat-conversation-title team-chat-title");
+  // Read aloud with the title; the avatars and the menu show it on screen.
   const subtitle = element("p", "", "team-chat-subtitle");
-  titles.append(title, subtitle);
+  titles.append(crumbProject, element("span", "/", "team-crumb-sep"), title, subtitle);
+  const projectMenu = element("div", "", "team-menu team-project-menu");
+  projectMenu.setAttribute("role", "menu");
+  projectMenu.hidden = true;
+  titles.append(projectMenu);
   const people = element("div", "", "team-avatars");
   const invite = button("Invite", Users, "team-header-button team-invite", () => void copyInvite());
   invite.title = "Copy the invite link - anyone with it can join this project's chats";
-  const more = iconButton("More", Ellipsis, "team-header-icon", () => toggleMenu());
+  const more = iconButton("Project menu", FolderGit2, "team-header-icon team-header-menu", () => toggleMenu());
+  more.append(createIcon(ChevronDown));
   more.setAttribute("aria-haspopup", "menu");
   more.setAttribute("aria-expanded", "false");
   const menu = element("div", "", "team-menu");
@@ -165,6 +225,41 @@ export function createSharedWorkspacePanel(deps: {
   main.append(header, status, transcript, empty, composer);
   transcript.append(older);
 
+  /* ── Home: what should we build together? ─────────────────────────────
+     One composer, the project under the question, who sees it under the composer. Sending
+     makes the chat, named after the message, and sends the message into it. */
+  const home = element("div", "", "team-home");
+  const homeTitle = element("h1", "What should we build together?", "team-home-title");
+  const homeProject = element("button", "", "team-home-project");
+  homeProject.type = "button";
+  homeProject.title = "Switch team project";
+  homeProject.addEventListener("click", () => toggleProjects());
+  const homeForm = element("form", "", "team-home-composer");
+  const homeInput = element("textarea", "", "team-home-input");
+  homeInput.rows = 2;
+  homeInput.maxLength = 8000;
+  homeInput.placeholder = "Message the team · start with @ai to ask the assistant";
+  homeInput.setAttribute("aria-label", "Start a team chat");
+  const homeAi = button("AI replies", Sparkles, "team-ai-switch team-home-ai", () => setAi(!aiOn, chatId !== null));
+  homeAi.setAttribute("aria-pressed", "false");
+  homeAi.title = "When on, the assistant answers - and everyone in the chat sees its reply";
+  const homeSend = iconButton("Start chat", ArrowUp, "team-home-send", () => void startFromHome());
+  homeSend.type = "submit";
+  homeSend.disabled = true;
+  const homeFooter = element("div", "", "team-home-footer");
+  homeFooter.append(element("span", "Enter to send · Shift+Enter for a new line", "team-home-hint"), homeAi, homeSend);
+  homeForm.append(homeInput, homeFooter);
+  homeForm.addEventListener("submit", (event) => { event.preventDefault(); void startFromHome(); });
+  homeInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); void startFromHome(); }
+  });
+  homeInput.addEventListener("input", () => {
+    homeSend.disabled = !homeInput.value.trim() || snapshot?.archived === true;
+    homeInput.style.height = "auto"; homeInput.style.height = `${String(Math.min(homeInput.scrollHeight, 200))}px`;
+  });
+  const homeNote = element("p", "", "team-home-note");
+  home.append(homeTitle, homeProject, homeForm, homeNote);
+
   /** Above the real chat in Vibe: the chat's title, its people, Invite, AI replies and the menu. */
   const strip = element("div", "", "team-strip");
   if (inChat) {
@@ -199,18 +294,21 @@ export function createSharedWorkspacePanel(deps: {
   }
   function setAi(on: boolean, save = false) {
     if (save && chatId !== null) void window.adcode.team.setAi(chatId, on);
-    aiOn = on; aiSwitch.setAttribute("aria-pressed", String(on)); aiSwitch.classList.toggle("is-on", on); input.placeholder = on ? "Ask the assistant - the whole team sees its answer" : "Message the team · start with @ai to ask the assistant"; }
+    aiOn = on;
+    for (const control of [aiSwitch, homeAi]) { control.setAttribute("aria-pressed", String(on)); control.classList.toggle("is-on", on); }
+    homeInput.placeholder = on ? "Ask the assistant - the whole team sees its answer" : "Message the team · start with @ai to ask the assistant";
+    input.placeholder = on ? "Ask the assistant - the whole team sees its answer" : "Message the team · start with @ai to ask the assistant"; }
 
   /** Opening Team while something else loads: it runs next, never dropped. */
   let queuedOpen: (() => Promise<void>) | null = null;
   async function task(work: () => Promise<void>) {
     if (busy) return; busy = true; generation++; clearTimeout(polling);
-    for (const control of [share, join, refresh]) control.disabled = true;
+    for (const control of [share, join, refresh, newRow]) control.disabled = true;
     try { await work(); } catch (error) {
       const message = error instanceof Error ? error.message : "The team service could not connect.";
       if (/sign in/i.test(message) && library === null) showSignedOut(); else say(message);
     } finally {
-      busy = false; for (const control of [share, join, refresh]) control.disabled = false; schedule();
+      busy = false; for (const control of [share, join, refresh, newRow]) control.disabled = false; schedule();
       if (queuedOpen !== null) { const next = queuedOpen; queuedOpen = null; void task(next); }
     }
   }
@@ -223,30 +321,31 @@ export function createSharedWorkspacePanel(deps: {
    * nothing. Any empty state brings the line back into the panel, above the card.
    */
   function statusInPanel() { if (status.parentElement !== main || status.nextElementSibling !== transcript) main.insertBefore(status, transcript); }
-  function showEmpty(kind: "signed-out" | "no-projects" | "no-chats") {
+  function showEmpty(kind: "signed-out" | "no-projects") {
     clearChat();
     chatId = null;
     deps.onModeChange?.("empty");
     statusInPanel();
-    if (inChat && kind === "no-chats") main.prepend(header);
     empty.hidden = false; transcript.hidden = true; composer.hidden = true; headerActions.hidden = true;
-    header.hidden = kind !== "no-chats";
+    header.hidden = true;
     navActions.hidden = kind === "signed-out";
+    newRow.hidden = kind === "signed-out";
     empty.replaceChildren();
-    const card = element("div", "", "team-empty-card");
-    const icon = element("div", "", "team-empty-icon");
-    icon.append(createIcon(Users));
+    const card = element("div", "", "team-home team-empty-card");
     if (kind === "signed-out") {
       title.textContent = "Team"; subtitle.textContent = "";
-      card.append(icon, element("h3", "Chat with your team and the AI together"), element("p", "Everyone in a shared project sees the same chats and the assistant's answers. Your solo chats stay private.", "team-empty-lead"),
+      card.append(element("h1", "Build with your team and the AI", "team-home-title"),
+        element("p", "Everyone in a shared project sees the same chats and the assistant's answers, and Artifacts shares projects for friends to copy or build with you live. Your solo chats stay private.", "team-empty-lead"),
         button("Sign in to start", null, "team-cta", deps.signIn));
       quota.textContent = "Sign in to see the projects you share.";
-    } else if (kind === "no-projects") {
+    } else {
       title.textContent = "Team"; subtitle.textContent = "No team projects yet";
-      card.append(icon, element("h3", "Start a team chat"), element("p", "Share this project and invite people, or join a project someone shared with you.", "team-empty-lead"));
+      card.append(element("h1", "What should we build together?", "team-home-title"), element("p", "Start a team chat: share this project and invite people, or join one someone shared with you.", "team-home-sub"));
       const options = element("div", "", "team-empty-options");
       const shareOption = element("div", "", "team-option");
-      shareOption.append(element("strong", "Share this project"), element("p", "Turns the open GitHub project into a team project. You get an invite link to send.", "team-option-text"), button("Share this project", Plus, "team-cta", () => void shareCurrent()));
+      const shareText = element("div", "", "team-option-body");
+      shareText.append(element("strong", "Share this project"), element("p", "Turns the open GitHub project into a team project. You get an invite link to send.", "team-option-text"));
+      shareOption.append(shareText, button("Share this project", Plus, "team-cta", () => void shareCurrent()));
       const joinOption = element("div", "", "team-option");
       const joinInput = element("input", "", "team-join-input");
       joinInput.placeholder = "Paste an invite";
@@ -255,17 +354,78 @@ export function createSharedWorkspacePanel(deps: {
       joinInput.addEventListener("keydown", (event) => { if (event.key === "Enter") void joinWith(joinInput.value); });
       const joinRow = element("div", "", "team-join-row");
       joinRow.append(joinInput, joinButton);
-      joinOption.append(element("strong", "Join with an invite"), element("p", "Got an invite from a teammate? Paste it here.", "team-option-text"), joinRow);
+      const joinText = element("div", "", "team-option-body");
+      joinText.append(element("strong", "Join with an invite"), element("p", "Got an invite from a teammate? Paste it here.", "team-option-text"));
+      joinOption.append(joinText, joinRow);
       options.append(shareOption, joinOption);
       card.append(options);
-    } else {
-      const project = snapshot;
-      title.textContent = project?.name ?? "Team"; subtitle.textContent = project === null ? "" : `${project.repository} · ${String(project.memberCount)} of ${String(project.memberLimit)} people`;
-      headerActions.hidden = false;
-      card.append(icon, element("h3", `No chats in ${project?.name ?? "this project"} yet`), element("p", "Start one: everyone in the project can read it, write in it and ask the AI.", "team-empty-lead"),
-        button("Start a team chat", MessageSquare, "team-cta", () => void newChat(project?.id ?? null)));
+      if (deps.openArtifacts !== undefined) {
+        const artifacts = button("Or share a copy, or build live with friends, in Artifacts", GitFork, "team-nav-link team-home-artifacts", () => deps.openArtifacts?.());
+        card.append(artifacts);
+      }
     }
     empty.append(card);
+  }
+
+  /** Team's home for the open project: the question, the composer, and who will see it. */
+  function showHome() {
+    const project = snapshot;
+    if (project === null) return;
+    mode = "home";
+    if (chatId !== null || inChat) deps.onModeChange?.("empty");
+    chatId = null;
+    statusInPanel();
+    if (header.parentElement !== main) main.prepend(header);
+    empty.hidden = false; transcript.hidden = true; composer.hidden = true;
+    header.hidden = false; headerActions.hidden = false; navActions.hidden = false; newRow.hidden = false;
+    if (empty.firstElementChild !== home) empty.replaceChildren(home);
+    aiSwitch.hidden = true;
+    title.textContent = "New team chat";
+    subtitle.textContent = `${project.name} · ${String(project.memberCount)} ${project.memberCount === 1 ? "person" : "people"}`;
+    homeProject.textContent = project.name;
+    const others = project.members.filter((member) => member.uid !== project.selfId).map((member) => member.name);
+    homeNote.replaceChildren(createIcon(Users), element("span", project.archived ? "Archived - its chats are read-only"
+      : others.length === 0 ? "Only you so far - press Invite to bring people in" : `Shared with ${peopleSentence(others)}`));
+    homeInput.disabled = project.archived;
+    homeSend.disabled = project.archived || !homeInput.value.trim();
+    renderLibrary();
+  }
+
+  /** New team chat: the home of a project (the open one, or the first). */
+  async function goHome(projectId: string | null) {
+    reveal();
+    await task(async () => {
+      mode = "home";
+      if (library === null) await loadLibrary();
+      if (library === null || library.projects.length === 0) return;
+      const target = projectId ?? selected ?? library.projects[0]!.id;
+      if (snapshot?.id !== target) await openProject(target); else showHome();
+      homeInput.focus({ preventScroll: true });
+    });
+  }
+
+  /** The home's first message: make the chat, named after it, and send the message into it. */
+  async function startFromHome() {
+    const text = homeInput.value.trim();
+    if (!text || snapshot === null || snapshot.archived || busy) return;
+    const projectId = snapshot.id, ask = aiOn;
+    await task(async () => {
+      const created = await window.adcode.collab.sharedSession(projectId, chatNameFrom(text).slice(0, 100));
+      homeInput.value = ""; homeInput.style.height = ""; homeSend.disabled = true;
+      mode = "chat";
+      apply(created, true);
+      if (inChat) {
+        await openInChat();
+        if (chatId === null) return;
+        // The chat keeps its own AI switch; it starts the way the home's was set.
+        setAi(ask, true);
+        deps.send?.(text);
+      } else {
+        input.value = text;
+        await post();
+        input.focus({ preventScroll: true });
+      }
+    });
   }
 
   /**
@@ -277,6 +437,7 @@ export function createSharedWorkspacePanel(deps: {
    * step, so it always shows the next real one.
    */
   function showConnect(readiness: TeamGitHubReadiness) {
+    mode = "connect";
     clearChat();
     chatId = null;
     deps.onModeChange?.("empty");
@@ -347,7 +508,7 @@ export function createSharedWorkspacePanel(deps: {
     step("Share it with your team", ready ? (connectSignedIn ? "You get an invite link to send. So teammates can open the code too, commit and push it from Source Control." : "Team projects belong to your account: sign in, then press Share this project.") : "Unlocks once the project is connected.", ready ? "current" : "todo", shareNow);
     card.append(steps);
 
-    const back = button(library !== null && library.projects.length > 0 ? "Back to team projects" : "Back", null, "team-nav-link", () => void task(async () => { await loadLibrary(); if (library !== null && library.projects.length > 0) { const target = selected ?? library.projects[0]?.id; if (target) await openProject(target); } }));
+    const back = button(library !== null && library.projects.length > 0 ? "Back to team projects" : "Back", null, "team-nav-link", () => void task(async () => { mode = "home"; await loadLibrary(); if (library !== null && library.projects.length > 0) { const target = selected ?? library.projects[0]?.id; if (target) await openProject(target); } }));
     card.append(back);
     empty.replaceChildren(card);
     (ready ? shareNow : tracked ? address : card.querySelector<HTMLElement>(".team-connect-step[data-status='current'] button"))?.focus({ preventScroll: true });
@@ -392,7 +553,7 @@ export function createSharedWorkspacePanel(deps: {
   }
   function showChat() {
     if (inChat) { if (chatId === null) showOpening(); return; }
-    empty.hidden = true; transcript.hidden = false; headerActions.hidden = false; header.hidden = false; navActions.hidden = false; }
+    empty.hidden = true; transcript.hidden = false; headerActions.hidden = false; header.hidden = false; navActions.hidden = false; aiSwitch.hidden = false; }
 
   /* ── Sidebar ────────────────────────────────────────────────────────── */
   function renderLibrary() {
@@ -414,7 +575,8 @@ export function createSharedWorkspacePanel(deps: {
         if (!projectSnapshots.has(project.id)) void window.adcode.collab.sharedSnapshot(project.id).then((next) => { projectSnapshots.set(project.id, next); renderLibrary(); }).catch((error: unknown) => say(error instanceof Error ? error.message : "Could not load its chats."));
         renderLibrary();
       });
-      const add = iconButton(`New chat in ${project.name}`, Plus, "team-project-add", () => void newChat(project.id));
+      const add = iconButton(`New chat in ${project.name}`, SquarePen, "team-project-add", () => void goHome(project.id));
+      if (mode === "home" && project.id === selected) group.dataset["home"] = "true";
       head.append(toggle, add);
       group.append(head);
       if (expandedProjects.has(project.id)) {
@@ -424,7 +586,7 @@ export function createSharedWorkspacePanel(deps: {
           const row = element("button", "", "team-session shared-history-row");
           row.type = "button";
           row.dataset["session"] = session.id;
-          const current = project.id === selected && session.id === snapshot?.selectedSession;
+          const current = mode === "chat" && project.id === selected && session.id === snapshot?.selectedSession;
           row.setAttribute("aria-current", String(current));
           row.append(element("span", "", "team-session-dot"), element("span", session.title, "team-session-title"));
           if (session.pending) row.append(element("span", "AI…", "team-session-pending"));
@@ -456,7 +618,7 @@ export function createSharedWorkspacePanel(deps: {
     if (request !== generation) return; apply(next, true); schedule();
   }
   async function openSession(projectId: string, sessionId: string) {
-    await task(async () => { const id = ++generation; const next = await window.adcode.collab.sharedSnapshot(projectId, sessionId); if (id !== generation) return; apply(next, true); await openInChat(); });
+    await task(async () => { mode = "chat"; const id = ++generation; const next = await window.adcode.collab.sharedSnapshot(projectId, sessionId); if (id !== generation) return; apply(next, true); await openInChat(); });
   }
   /** Show the selected session in the real chat (Vibe), with the strip above it. */
   async function openInChat() {
@@ -464,20 +626,13 @@ export function createSharedWorkspacePanel(deps: {
     if (header.parentElement !== strip) strip.prepend(header);
     if (status.parentElement !== strip) strip.append(status);
     const opened = await deps.openChat!(snapshot.id, snapshot.selectedSession);
-    if (opened === null) { if (chatId === null) showEmpty("no-chats"); return; }
+    if (opened === null) { if (chatId === null) showHome(); return; }
     chatId = opened;
+    aiSwitch.hidden = false;
     header.hidden = false; headerActions.hidden = false;
     const state = await window.adcode.team.state(opened).catch(() => null);
     setAi(state?.aiReplies ?? true);
     deps.onModeChange?.("chat");
-  }
-  async function newChat(projectId: string | null) {
-    const id = projectId ?? snapshot?.id ?? null;
-    if (id === null) return;
-    const name = await deps.prompt("Name this team chat", "Everyone in the project sees this name.", "New team chat");
-    if (name === null || !name.trim()) return;
-    reveal();
-    await task(async () => { if (snapshot?.id !== id) await openProject(id); apply(await window.adcode.collab.sharedSession(id, name.trim().slice(0, 100)), true); if (inChat) await openInChat(); else input.focus(); });
   }
   /** Share the open project: at once when it is on GitHub, otherwise the steps that get it there. */
   async function shareCurrent() {
@@ -490,7 +645,7 @@ export function createSharedWorkspacePanel(deps: {
     });
   }
   async function createShared() {
-    const created = await window.adcode.collab.sharedCreate(); await loadLibrary(); await openProject(created.id); say("Project shared. Press Invite to copy the link for your team.", "info");
+    const created = await window.adcode.collab.sharedCreate(); mode = "home"; await loadLibrary(); await openProject(created.id); say("Project shared. Press Invite to copy the link for your team.", "info");
   }
   async function joinPrompt() {
     const invite = await deps.prompt("Join a team project", "Paste the invite a teammate sent you.", "");
@@ -499,7 +654,7 @@ export function createSharedWorkspacePanel(deps: {
   async function joinWith(raw: string) {
     const code = raw.trim();
     if (!code) return;
-    await task(async () => { const joined = await window.adcode.collab.sharedJoin(code); await loadLibrary(); await openProject(joined.id); say(`You joined ${joined.name}.`, "info"); });
+    await task(async () => { const joined = await window.adcode.collab.sharedJoin(code); mode = "home"; await loadLibrary(); await openProject(joined.id); say(`You joined ${joined.name}.`, "info"); });
   }
   async function copyInvite() {
     if (!snapshot?.invite) { say("Only the project's owner can invite people."); return; }
@@ -514,8 +669,35 @@ export function createSharedWorkspacePanel(deps: {
     more.setAttribute("aria-expanded", String(open));
     if (open) menu.querySelector<HTMLElement>("button")?.focus();
   }
-  document.addEventListener("pointerdown", (event) => { if (!menu.hidden && !menu.contains(event.target as Node) && !more.contains(event.target as Node)) toggleMenu(false); });
+  document.addEventListener("pointerdown", (event) => {
+    if (!menu.hidden && !menu.contains(event.target as Node) && !more.contains(event.target as Node)) toggleMenu(false);
+    if (!projectMenu.hidden && !projectMenu.contains(event.target as Node) && !crumbProject.contains(event.target as Node) && !homeProject.contains(event.target as Node)) toggleProjects(false);
+  });
   menu.addEventListener("keydown", (event) => { if (event.key === "Escape") { toggleMenu(false); more.focus(); } });
+  projectMenu.addEventListener("keydown", (event) => { if (event.key === "Escape") { toggleProjects(false); crumbProject.focus(); } });
+
+  /** The breadcrumb's menu: every team project, then Share and Join. Picking one opens its home. */
+  function toggleProjects(force?: boolean) {
+    const open = force ?? projectMenu.hidden;
+    if (open) {
+      toggleMenu(false);
+      projectMenu.replaceChildren(element("p", "Team projects", "team-menu-heading"));
+      for (const project of library?.projects ?? []) {
+        const item = button(project.name, FolderOpen, "team-menu-item", () => { toggleProjects(false); void goHome(project.id); });
+        item.setAttribute("role", "menuitemradio");
+        item.setAttribute("aria-checked", String(project.id === selected));
+        if (project.id === selected) item.append(createIcon(Check));
+        projectMenu.append(item);
+      }
+      projectMenu.append(element("hr", "", "team-menu-rule"));
+      const shareItem = button("Share this project", Plus, "team-menu-item", () => { toggleProjects(false); void shareCurrent(); });
+      const joinItem = button("Join with an invite", Link2, "team-menu-item", () => { toggleProjects(false); void joinPrompt(); });
+      for (const item of [shareItem, joinItem]) { item.setAttribute("role", "menuitem"); projectMenu.append(item); }
+    }
+    projectMenu.hidden = !open;
+    crumbProject.setAttribute("aria-expanded", String(open));
+    if (open) projectMenu.querySelector<HTMLElement>("button")?.focus();
+  }
   function menuItem(label: string, icon: Parameters<typeof createIcon>[0], run: () => void, danger = false) {
     const item = button(label, icon, `team-menu-item${danger ? " is-danger" : ""}`, () => { toggleMenu(false); run(); });
     item.setAttribute("role", "menuitem");
@@ -524,6 +706,12 @@ export function createSharedWorkspacePanel(deps: {
   function renderMenu(next: SharedProjectSnapshot) {
     menu.replaceChildren();
     const meName = next.members.find((member) => member.uid === next.selfId)?.name ?? "Teammate";
+    // Which project this is, the way Codex's menu names its machine.
+    const head = element("div", "", "team-menu-project");
+    const names = element("div", "", "team-menu-project-names");
+    names.append(element("strong", next.name), element("span", next.repository, "team-muted"));
+    head.append(createIcon(FolderGit2), names);
+    menu.append(head, element("hr", "", "team-menu-rule"));
     menu.append(element("p", `${String(next.memberCount)} of ${String(next.memberLimit)} people`, "team-menu-heading"));
     for (const member of next.members) {
       const row = element("div", "", "team-menu-person shared-member");
@@ -554,6 +742,7 @@ export function createSharedWorkspacePanel(deps: {
       if (!await deps.confirm("Leave this project?", "You lose access to its chats and live files.", "Leave project")) return;
       await window.adcode.collab.sharedManage(next.id, "remove", next.selfId); projectSnapshots.delete(next.id); expandedProjects.delete(next.id); clearProject(); await loadLibrary();
     }), true));
+    if (deps.openArtifacts !== undefined) menu.append(menuItem("Share a copy or build live", GitFork, () => deps.openArtifacts?.()));
     menu.append(menuItem("Local projects and Git", FolderOpen, deps.openLocalProjects));
   }
 
@@ -651,17 +840,24 @@ export function createSharedWorkspacePanel(deps: {
     const previous = snapshot;
     snapshot = next; selected = next.id; projectSnapshots.set(next.id, next); expandedProjects.add(next.id);
     if (library) library = { ...library, projects: library.projects.map((project) => project.id === next.id ? next : project) };
-    renderLibrary(); say("");
-    if (!next.selectedSession) { showEmpty("no-chats"); renderMenu(next); paintPeople(next); return; }
+    renderLibrary();
+    crumbName.textContent = next.name;
+    invite.hidden = !next.invite;
+    const peopleChanged = !previous || previous.id !== next.id || JSON.stringify(previous.members) !== JSON.stringify(next.members) || previous.invite !== next.invite || previous.liveInvite !== next.liveInvite || previous.archived !== next.archived || previous.selfId !== next.selfId;
+    // The GitHub steps card stays put, with whatever it last said, until the person leaves it.
+    if (mode === "connect") { if (peopleChanged) { renderMenu(next); paintPeople(next); } return; }
+    say("");
+    if (mode === "home" || !next.selectedSession) {
+      if (peopleChanged) { renderMenu(next); paintPeople(next); }
+      showHome();
+      return;
+    }
     showChat();
     if (changed) { messages = []; hasOlder = next.hasOlder; input.value = drafts.get(draftKey() ?? "") ?? ""; nonce = null; }
     mergeMessages(next.messages);
     title.textContent = next.sessions.find((session) => session.id === next.selectedSession)?.title ?? "Team chat";
     subtitle.textContent = `${next.name} · ${String(next.memberCount)} ${next.memberCount === 1 ? "person" : "people"}${next.archived ? " · archived, read-only" : ""}`;
-    if (!previous || previous.id !== next.id || JSON.stringify(previous.members) !== JSON.stringify(next.members) || previous.invite !== next.invite || previous.liveInvite !== next.liveInvite || previous.archived !== next.archived || previous.selfId !== next.selfId) {
-      renderMenu(next); paintPeople(next);
-    }
-    invite.hidden = !next.invite;
+    if (peopleChanged) { renderMenu(next); paintPeople(next); }
     renderMessages(changed);
     // In Vibe the real chat has the composer; this panel only ever shows its skeleton.
     composer.hidden = next.archived || inChat;
@@ -679,8 +875,9 @@ export function createSharedWorkspacePanel(deps: {
   function clearProject() {
     clearChat(); snapshot = null; selected = null;
     menu.replaceChildren(); people.replaceChildren();
-    title.textContent = "Team"; subtitle.textContent = "";
+    title.textContent = "Team"; subtitle.textContent = ""; crumbName.textContent = "Team";
     composer.hidden = true;
+    if (empty.firstElementChild === home) empty.hidden = true;
   }
   async function post() {
     if (posting || !snapshot?.selectedSession || !input.value.trim() || snapshot.archived) return;
@@ -719,17 +916,42 @@ export function createSharedWorkspacePanel(deps: {
       };
       if (busy) queuedOpen = run; else void task(run);
     },
-    close() { active = false; clearTimeout(polling); generation++; toggleMenu(false); if (integrated) integrated.host.hidden = true; else panel.close(); },
-    open(id?: string) {
+    close() { active = false; clearTimeout(polling); generation++; toggleMenu(false); toggleProjects(false); if (integrated) integrated.host.hidden = true; else panel.close(); },
+    /**
+     * Team: its home for the project (`id`, the last one, or the first), or straight into one
+     * chat when `sessionId` names it. In Vibe, entering Team always lands on the home.
+     */
+    open(id?: string, sessionId?: string) {
       reveal();
-      if (inChat && chatId === null) showOpening();
+      if (sessionId !== undefined && inChat && chatId === null) showOpening();
       const run = async () => {
         await loadLibrary();
         if (library === null || library.projects.length === 0) return;
         const target = id ?? selected ?? library.projects[0]?.id;
-        if (target) { await openProject(target); await openInChat(); }
+        if (!target) return;
+        if (sessionId !== undefined) {
+          mode = "chat";
+          const request = ++generation;
+          const next = await window.adcode.collab.sharedSnapshot(target, sessionId);
+          if (request !== generation) return;
+          apply(next, true); await openInChat();
+          return;
+        }
+        if (inChat || mode !== "chat") mode = "home";
+        await openProject(target);
       };
       if (busy) queuedOpen = run; else void task(run);
+    },
+    /** New team chat: the home of the open project. */
+    home() { void goHome(null); },
+    /** Artifacts' unread count, on its row in the sidebar. */
+    artifactsUnread(count: number) {
+      artifactsBadge.textContent = count > 99 ? "99+" : String(count);
+      artifactsBadge.hidden = count <= 0;
+    },
+    /** Whether Artifacts is the page on screen, so its row reads as the current place. */
+    artifactsShown(on: boolean) {
+      if (on) artifactsRow.setAttribute("aria-current", "page"); else artifactsRow.removeAttribute("aria-current");
     },
   };
 }
