@@ -49,7 +49,7 @@ import { createAgentViewCard, createPlanCard, planStepsFrom, type AgentViewCard,
 import { createChatLiveRoom } from "../liveAgents/chatLiveRoom.ts";
 import { createTaskDetailsDialog } from "./taskDetailsDialog.ts";
 import { createTasksPopupDialog } from "./tasksPopupDialog.ts";
-import { createParallelRunBar } from "./parallelRunBar.ts";
+import { createParallelRunDialog } from "./parallelRunDialog.ts";
 import { createRunningNowTray } from "./runningNowTray.ts";
 import { SPONSORED_SETTING, SPONSOR_ROTATE_MS, adFloor, createSponsorAsks, createSponsorStrip, gravityCards, type SponsoredExchange } from "./sponsoredReply.ts";
 import { createAdtentionLine } from "./adtentionLine.ts";
@@ -2664,8 +2664,8 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   }
 
   /*
-   * Several agents at once: start a batch (Run in parallel, a strip in the composer) and watch
-   * every one (Running now, a glass box in the conversation's top-right corner).
+   * Several agents at once: start a batch (Run in parallel, a dialog) and watch every one
+   * (Running now, a glass box in the conversation's top-right corner).
    */
   const runningNow = createRunningNowTray({
     ai: window.adcode.ai,
@@ -2675,6 +2675,14 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     openRunParallel: () => openRunParallel(""),
     openSetting: () => deps.openSettings?.("adcode.ai.parallelChats"),
     confirm: (title, body, confirmLabel) => askThemed({ title, body, confirmLabel, danger: true }),
+  });
+  const parallelRun = createParallelRunDialog(document.body, {
+    status: () => window.adcode.ai.status(),
+    runParallel: (request) => window.adcode.ai.runParallel(request),
+    send: (text) => api.ask(text),
+    sessionId: () => activeSessionId ?? undefined,
+    openChat: (id) => { void api.openConversation(id); },
+    showRunningNow: () => runningNow.open(),
   });
   function openRunParallel(text: string): void {
     api.open();
@@ -3894,25 +3902,7 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   }, () => undefined);
   const composerMain = document.createElement("div");
   composerMain.className = "chat-composer-main";
-  // Run in parallel turns the composer into its control: the strip above the box, Send starts the batch.
-  const parallelRun = createParallelRunBar({
-    input,
-    status: () => window.adcode.ai.status(),
-    runParallel: (request) => window.adcode.ai.runParallel(request),
-    send: (text) => api.ask(text),
-    sessionId: () => activeSessionId ?? undefined,
-    openChat: (id) => { void api.openConversation(id); },
-    showRunningNow: () => runningNow.open(),
-    onActiveChange: (on) => {
-      if (on) composer.dataset["parallel"] = "true"; else delete composer.dataset["parallel"];
-      if (sendButton.dataset["mode"] !== "stop") {
-        sendButton.title = on ? "Start them all (Enter)" : "Send (Enter)";
-        sendButton.setAttribute("aria-label", on ? "Start them all" : "Send message");
-      }
-    },
-    onInputChanged: () => autogrowComposer(),
-  });
-  composerMain.append(goalStrip, queueStrip, parallelRun.element, input, attachmentStrip, composerNotice, toolbar, composerFooter);
+  composerMain.append(goalStrip, queueStrip, input, attachmentStrip, composerNotice, toolbar, composerFooter);
   composer.append(composerMain, liveDock.element, filePicker);
 
   /* ── Typed menus: `/` runs a command, `@` adds a file ─────────────────── */
@@ -6879,11 +6869,6 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     const stopping = sendButton.dataset["mode"] === "stop" && (!fromKey || (input.value.trim().length === 0 && pending.length === 0));
     if (reading.size > 0 && !stopping) {
       complain(`Still reading ${[...reading].join(", ")} - send again in a moment.`);
-      return;
-    }
-    // Run in parallel is on: Send starts the batch from the box (a running turn still stops).
-    if (parallelRun.isActive() && !stopping) {
-      void parallelRun.start();
       return;
     }
 

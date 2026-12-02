@@ -1850,18 +1850,18 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
 
   "ai-run-parallel": {
     steps: [
-      "Open a chat. Type /parallel in the composer, or choose Run in parallel from the composer's + menu, or run AI: Run in Parallel from the command palette (Ctrl+Shift+P). No window opens: a Run in parallel strip appears above the chat box, and the box itself takes the tasks.",
-      "Choose how to run it on the strip. One per line: paste a to-do list (Shift+Enter starts a new line) - \"Add a dark mode toggle\", \"Write tests for the cart\", \"Fix the header on phones\" - and each line becomes its own chat. Bullets and numbers are ignored.",
-      "Or choose AI splits it and describe one big job, such as \"build the settings page with profile, notifications and billing tabs\". The chat divides it into independent parts, each owning its own files, and starts them as fork chats.",
-      "Or choose Several models, type the task once, press Pick models and tick two or more connected models. One chat per model starts, so you can compare their work side by side.",
-      "Leave Include this chat off unless the tasks need the background: each chat then starts with only its own task, which is faster and cheaper.",
-      "Press Send (or Enter). Up to six tasks start at once. If that is more than Chats working at once allows, the rest wait in line and start by themselves as others finish.",
-      "Running now unfolds in the chat's top-right corner and shows every task: what each is doing, the files it is editing, and Message and Stop. The tasks also appear in Conversations under the chat you started from. Press the × on the strip, or Escape in an empty box, to go back to ordinary messages.",
+      "Open a chat. Type /parallel in the composer, or choose Run in parallel from the composer's Tools menu, or run AI: Run in Parallel from the command palette (Ctrl+Shift+P).",
+      "Choose how to run it. One task per line: paste a to-do list - \"Add a dark mode toggle\", \"Write tests for the cart\", \"Fix the header on phones\" - and each line becomes its own chat. Bullets and numbers are ignored.",
+      "Or choose Let the AI split it and describe one big job, such as \"build the settings page with profile, notifications and billing tabs\". The chat divides it into independent parts, each owning its own files, and starts them as fork chats.",
+      "Or choose Same task, several models, type the task once and tick two or more connected models. One chat per model starts, so you can compare their work side by side.",
+      "Leave Give each chat this conversation so far off unless the tasks need the background: each chat then starts with only its own task, which is faster and cheaper.",
+      "Press Start (or Ctrl+Enter). Up to six tasks start at once. If that is more than Chats working at once allows, the rest wait in line and start by themselves as others finish.",
+      "Running now unfolds in the chat's top-right corner and shows every task: what each is doing, the files it is editing, and Message and Stop. The tasks also appear in Conversations under the chat you started from.",
       "Carry on with something else. When every task is done, the chat you started from gets their reports, checks them and tells you where everything stands.",
     ],
     benefits: [
       "A list of five jobs takes about as long as the slowest one, not all five added together.",
-      "The chat box you already use, for the three common kinds of parallel work - a list, one big task, or a model comparison - instead of knowing which of forks, helpers, Team or race mode to reach for.",
+      "One box for the three common kinds of parallel work - a list, one big task, or a model comparison - instead of knowing which of forks, helpers, Team or race mode to reach for.",
       "Every task is a real chat you can open, read, message or stop, not a hidden helper whose work disappears into one reply.",
       "Agents working side by side cannot overwrite each other: a file one chat is editing is held for it until it is done.",
       "Nothing is refused for being too many: tasks past the limit queue and start on their own.",

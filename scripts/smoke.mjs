@@ -6778,45 +6778,36 @@ checks.parallelAgentsDialogs = await (async () => {
     return `THREW: ${error instanceof Error ? error.message : String(error)}`;
   }
   await sleep(500);
-  // Run in parallel is a strip in the composer, not a dialog: the chat box takes the tasks.
   const parallel = await evaluate(
     `(async () => {
-       const bar = [...document.querySelectorAll('.parallel-bar')].find((node) => !node.hidden && node.getClientRects().length > 0);
-       if (!bar) return { opened: false };
-       const composer = bar.closest('.chat-composer');
-       const input = composer.querySelector('.chat-input');
-       const noDialog = document.querySelector('dialog[open]') === null;
-       input.value = '- Add dark mode\\n- Write cart tests\\n- Fix the header';
-       input.dispatchEvent(new Event('input', { bubbles: true }));
-       bar.querySelector('.parallel-bar-mode[data-mode="lines"]').click();
+       const dialog = document.querySelector('.parallel-run-dialog');
+       if (!dialog?.open) return { opened: false };
+       const text = dialog.querySelector('.parallel-run-text');
+       text.value = '- Add dark mode\\n- Write cart tests\\n- Fix the header';
+       text.dispatchEvent(new Event('input', { bubbles: true }));
+       dialog.querySelector('input[value="lines"]').click();
        await new Promise((r) => setTimeout(r, 100));
-       const count = bar.querySelector('.parallel-bar-count')?.textContent ?? '';
-       const modelsHiddenForLines = bar.querySelector('.parallel-bar-models-toggle')?.hidden === true;
-       bar.querySelector('.parallel-bar-mode[data-mode="models"]').click();
+       const count = dialog.querySelector('.parallel-run-count')?.textContent ?? '';
+       const modelsHiddenForLines = dialog.querySelector('.parallel-run-models')?.hidden === true;
+       dialog.querySelector('input[value="models"]').click();
        await new Promise((r) => setTimeout(r, 100));
-       const modelsShownForModels = bar.querySelector('.parallel-bar-models-toggle')?.hidden === false && bar.querySelector('.parallel-bar-models')?.hidden === false;
-       composer.querySelector('.chat-send').click();
-       await new Promise((r) => setTimeout(r, 150));
-       const problem = bar.querySelector('.parallel-bar-problem');
-       const box = bar.getBoundingClientRect();
-       const result = {
+       const modelsShownForModels = dialog.querySelector('.parallel-run-models')?.hidden === false;
+       dialog.querySelector('.result-close').click();
+       await new Promise((r) => setTimeout(r, 100));
+       const problem = dialog.querySelector('.parallel-run-problem');
+       const card = dialog.querySelector('.parallel-run-card').getBoundingClientRect();
+       return {
          opened: true,
-         inTheComposer: noDialog && composer.dataset.parallel === 'true',
-         threeModes: bar.querySelectorAll('.parallel-bar-mode').length === 3,
+         threeModes: dialog.querySelectorAll('.parallel-run-mode').length === 3,
          countsThreeChats: count.includes('3 tasks'),
          modelsHiddenForLines,
          modelsShownForModels,
          asksForTwoModels: problem?.hidden === false && (problem.textContent ?? '').includes('two or more models'),
-         fitsTheWindow: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight,
+         fitsTheWindow: card.left >= 0 && card.right <= innerWidth && card.top >= 0 && card.bottom <= innerHeight,
        };
-       bar.querySelector('.parallel-bar-close').click();
-       await new Promise((r) => setTimeout(r, 100));
-       result.leaves = bar.hidden && composer.dataset.parallel === undefined;
-       input.value = '';
-       input.dispatchEvent(new Event('input', { bubbles: true }));
-       return result;
      })()`,
   );
+  await pressEscape();
   await sleep(250);
   try {
     await choosePaletteCommand("ai.runningNow", "AI: Show Running Now");
