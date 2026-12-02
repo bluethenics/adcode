@@ -35,14 +35,13 @@ for (const [id, title, created, updated, count] of [
   await writeFile(join(chats, `${id}.json`), JSON.stringify({ id, title, renamed: true, createdAt: created, updatedAt: updated, messages }), "utf8");
 }
 
-// A team chat (hidden from Solo) and a solo copy of it, to see named bubbles in the real chat.
+// A chat with named bubbles (what a pre-GitHub team chat looked like; now an ordinary chat).
 const groupMessages = [
   { role: "user", text: "Can we make the pricing header blue?", at: now - 5000, seq: 1, author: { id: "u2", name: "Sam", self: false } },
   { role: "assistant", text: "Done - the header uses the accent blue now.", at: now - 4000, seq: 2, author: { id: "u2", name: "Sam", self: false } },
   { role: "user", text: "Nice. Also add a FAQ section under it.", at: now - 3000, seq: 3, author: { id: "u1", name: "Probe", self: true } },
   { role: "assistant", text: "Added a FAQ with four questions below the header.", at: now - 2000, seq: 4, author: { id: "u1", name: "Probe", self: true } },
 ];
-await writeFile(join(chats, "team-probe.json"), JSON.stringify({ id: "team-probe", title: "Launch page", renamed: true, createdAt: now - 6000, updatedAt: now - 1000, messages: groupMessages, team: { projectId: "a".repeat(64), sessionId: "probe", projectName: "Site", aiReplies: true } }), "utf8");
 await writeFile(join(chats, "s-teamlook.json"), JSON.stringify({ id: "s-teamlook", title: "Team look", renamed: true, createdAt: now - 6000, updatedAt: now - 500, messages: groupMessages }), "utf8");
 
 const backend = await startSmokeBackend();
@@ -100,20 +99,17 @@ results.recentOrder = await evaluate(`[...document.querySelectorAll('.vibe-histo
 results.nameOrder = await evaluate(`(async () => { const s = document.querySelector('.vibe-history-host .chat-history-sort'); s.value = 'name'; s.dispatchEvent(new Event('change')); await new Promise(r => setTimeout(r, 200)); return [...document.querySelectorAll('.vibe-history-host .chat-history-open')].map(b => b.textContent); })()`);
 results.longestOrder = await evaluate(`(async () => { const s = document.querySelector('.vibe-history-host .chat-history-sort'); s.value = 'longest'; s.dispatchEvent(new Event('change')); await new Promise(r => setTimeout(r, 200)); return [...document.querySelectorAll('.vibe-history-host .chat-history-open')].map(b => b.textContent); })()`);
 results.sortShot = await shot("sort");
-results.teamHiddenFromSolo = await evaluate(`![...document.querySelectorAll('.vibe-history-host .chat-history-open')].some(b => b.textContent.includes('Launch page'))`);
 results.sortMenu = await evaluate(`(async () => { document.querySelector('.vibe-history-host .select-menu-trigger').click(); await new Promise(r => setTimeout(r, 300)); const p = document.querySelector('.select-menu-popover:popover-open'); return p ? { options: [...p.querySelectorAll('.select-menu-option')].map(o => o.textContent), selected: p.querySelector('[aria-selected="true"]')?.textContent, search: !p.querySelector('.select-menu-search').hidden } : 'not open'; })()`);
 results.sortMenuShot = await shot("sort-menu");
 results.sortPick = await evaluate(`(async () => { const o = [...document.querySelectorAll('.select-menu-popover:popover-open .select-menu-option')].find(x => x.textContent.includes('Oldest')); o?.click(); await new Promise(r => setTimeout(r, 300)); return { value: document.querySelector('.vibe-history-host .chat-history-sort').value, button: document.querySelector('.vibe-history-host .select-menu-trigger').textContent, closed: !document.querySelector('.select-menu-popover:popover-open') }; })()`);
 results.teamBubbles = await evaluate(`(async () => { const b = [...document.querySelectorAll('.vibe-history-host .chat-history-open')].find(x => x.textContent.includes('Team look')); b?.click(); await new Promise(r => setTimeout(r, 1200)); return [...document.querySelectorAll('.chat-card .chat-bubble')].map(e => ({ cls: e.className.replace('chat-bubble ', ''), author: e.dataset.author, askedBy: e.dataset.askedBy })); })()`);
 results.teamBubblesShot = await shot("team-bubbles");
 
-// Solo / Team switch
-results.workSwitch = await evaluate(`(() => { const s = document.querySelector('.work-area-switch'); return s ? { area: s.dataset.area, options: [...s.querySelectorAll('.work-area-option')].map(o => o.textContent) } : null; })()`);
-results.team = await evaluate(`(async () => { document.querySelector('.work-area-option[data-area="team"]').click(); await new Promise(r => setTimeout(r, 1500)); return { area: document.body.dataset.workArea, label: document.querySelector('.vibe-conversations-label')?.textContent, soloHidden: getComputedStyle(document.querySelector('.vibe-history-host')).display, teamHost: !!document.querySelector('#vibe-page-chat .shared-chat-host:not([hidden])'), nav: document.querySelector('.team-area-nav')?.innerText.slice(0, 200) }; })()`);
+// Team page (Team on GitHub): opened from the rail, it names the repository and offers a way in.
+results.team = await evaluate(`(async () => { document.querySelector('.vibe-page-item[data-page="team"]')?.click(); await new Promise(r => setTimeout(r, 2500)); const page = document.querySelector('.team-page'); return page ? { state: page.dataset.state, subtitle: page.querySelector('.team-subtitle')?.textContent, buttons: [...page.querySelectorAll('button')].map(b => b.textContent.trim()).filter(Boolean).slice(0, 8) } : null; })()`);
 results.teamShot = await shot("team");
-await evaluate(`document.querySelector('.work-area-option[data-area="solo"]').click()`);
+await evaluate(`document.querySelector('.vibe-page-item[data-page="chat"]')?.click()`);
 await sleep(400);
-results.soloBack = await evaluate(`({ area: document.body.dataset.workArea, chatVisible: getComputedStyle(document.querySelector('#vibe-page-chat > .chat-card, #vibe-page-chat > *:not(.shared-chat-host)')).display })`);
 
 // Flow page
 results.navPages = await evaluate(`[...document.querySelectorAll('[data-page]')].filter(x => x.offsetParent !== null).map(b => b.textContent.trim()).filter(Boolean)`);

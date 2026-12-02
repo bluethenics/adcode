@@ -65,6 +65,8 @@ export interface Flags {
   readonly days: number | null;
   /** Open the relevant page in the browser (adcode usage --open). */
   readonly open: boolean;
+  /** A first message for the full-screen app, OpenCode's --prompt. */
+  readonly prompt: string | null;
 }
 
 export interface ContextOptions {
@@ -329,6 +331,7 @@ export function parseFlags(argv: readonly string[]): { flags: Flags; command: st
   let thinking = false;
   let days: number | null = null;
   let open = false;
+  let prompt: string | null = null;
   const rest: string[] = [];
   let command: string | null = null;
   let help = false;
@@ -449,6 +452,9 @@ export function parseFlags(argv: readonly string[]): { flags: Flags; command: st
       case "--open":
         open = true;
         break;
+      case "--prompt":
+        prompt = value();
+        break;
       case "--theme":
         theme = value();
         if (!isThemeName(theme)) invalid(`Unknown theme "${theme}". Run adcode theme list.`);
@@ -482,7 +488,7 @@ export function parseFlags(argv: readonly string[]): { flags: Flags; command: st
   }
 
   return {
-    flags: { json, snapshot, live, all, width, height, noColor, ascii, noMotion, noAds, provider, model, theme, session, continueSession, effort, verbose, refresh, agent, auto, files, format, fork, title, thinking, days, open },
+    flags: { json, snapshot, live, all, width, height, noColor, ascii, noMotion, noAds, provider, model, theme, session, continueSession, effort, verbose, refresh, agent, auto, files, format, fork, title, thinking, days, open, prompt },
     command: version ? "version" : help ? "help" : command,
     rest: help && command !== null && command !== "help" ? [command, ...rest] : rest,
   };

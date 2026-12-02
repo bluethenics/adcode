@@ -45,7 +45,6 @@ import "./styles/chatPreview.css";
 import "./styles/professionalShell.css";
 import "./styles/vibeSidebar.css";
 import "./styles/team.css";
-import "./styles/workArea.css";
 import "./styles/flow.css";
 import "./styles/agentsHub.css";
 import "./styles/selectMenu.css";
@@ -172,8 +171,7 @@ import { WITHDRAW_URL } from "../shared/creditConversion.ts";
 import { createInvitePanel } from "./invite/invitePanel.ts";
 import { createCollabPanel } from "./collab/collabPanel.ts";
 import { createProjectsPanel } from "./collab/projectsPanel.ts";
-import { createSharedWorkspacePanel } from "./collab/sharedWorkspacePanel.ts";
-import { createWorkAreaSwitch, readWorkArea, storeWorkArea, type WorkArea } from "./collab/workArea.ts";
+import { createTeamPage, type TeamPage } from "./team/teamPage.ts";
 import "./styles/projects.css";
 import "./styles/accountJourney.css";
 import { createCollabSession } from "./collab/collabSession.ts";
@@ -5113,14 +5111,7 @@ function markUnread(page: "plugins" | "artifacts", count: number): void {
   document.querySelectorAll<HTMLElement>(`.vibe-page-${page}`).forEach((item) => {
     if (count > 0) item.dataset["unread"] = count > 99 ? "99+" : String(count); else delete item.dataset["unread"];
   });
-  // Artifacts is a row in Team's sidebar; the Team door above carries the same count.
-  if (page === "artifacts") { artifactsUnread = count; teamArtifacts?.artifactsUnread(count); }
 }
-let artifactsUnread = 0;
-/** Team's view once it is built (lazily, further down), for Artifacts' row in its sidebar. */
-let teamArtifacts: { artifactsUnread(count: number): void; artifactsShown(on: boolean): void } | null = null;
-/** Set once Team exists (further down): Artifacts opens inside it. */
-let enterTeamForArtifacts: (() => void) | null = null;
 const pluginsPage = createPluginsPage({
   askAssistant: (prompt) => { showChatSurface(); chat.ask(prompt); },
   openTools: () => openTools("servers"),
@@ -5179,7 +5170,7 @@ function openPlugins(tab?: PluginsTab): void {
 }
 function openArtifacts(tab?: ArtifactsTab): void {
   if (tab !== undefined) artifactsPage.showTab(tab);
-  if (!windowIsIde && assistantDock !== undefined) { enterTeamForArtifacts?.(); assistantDock.showPage("artifacts"); return; }
+  if (!windowIsIde && assistantDock !== undefined) { assistantDock.showPage("artifacts"); return; }
   if (artifactsShell !== null) openPrimaryPopup("artifacts", artifactsShell, document.querySelector<HTMLElement>(".project-tools") ?? chatLauncher, "keyboard");
 }
 
@@ -6600,27 +6591,27 @@ function registerCommands(): void {
   add("ai.askMockup", "Ask the Assistant for a Mockup", () => { showChatSurface(); chat.draft("Sketch a mockup of "); });
   add("tools.sortSkills", "Tools: Sort, Pin and Group Skills", () => openTools("skills"));
   add("collab.liveRoom", "Live Room: Who Is Online and Room Chat", () => { showChatSurface(); chat.toggleLiveRoom(); });
-  add("collab.teamArea", "Team: Show Shared Project Sessions", () => switchWorkArea("team"));
-  add("collab.soloArea", "Solo: Show My Own Conversations", () => switchWorkArea("solo"));
-  add("collab.connectGitHub", "Team: Connect This Project to GitHub", () => { switchWorkArea("team"); sharedWorkspaceView().connectGitHub(); });
+  add("team.open", "Team: Open", () => { openTeam(); });
+  add("team.join", "Team: Join a Teammate's Project", () => { openTeam().join(); });
+  add("team.note", "Team: Leave a Note for the Team", () => { const page = openTeam(); requestAnimationFrame(() => page.focusNote()); });
+  add("team.sync", "Team: Sync - Share My Changes and Get the Team's", () => {
+    openTeam();
+    void window.adcode.team.sync().catch((error: unknown) => notifications.show({ title: "Team", body: error instanceof Error ? error.message : "Sync failed.", autoDismissMs: 8_000 }));
+  });
+  add("collab.connectGitHub", "Team: Connect This Project to GitHub", () => { openTeam(); });
   add("chat.sortConversations", "Conversations: Sort and Pin", () => {
-    if (workAreaSwitch.current() === "team") switchWorkArea("solo");
     showChatSurface();
     assistantDock?.revealHistory();
     requestAnimationFrame(() => document.querySelector<HTMLSelectElement>(".vibe-history-host .chat-history-sort, .chat-history-sort")?.focus());
   });
   // History grouped by project folder: opens the list at this project's group header.
   add("chat.projectGroups", "Conversations: Show Chats by Project", () => {
-    if (workAreaSwitch.current() === "team") switchWorkArea("solo");
     showChatSurface();
     assistantDock?.revealHistory();
     requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".vibe-history-host .chat-project-toggle, .chat-project-toggle")?.focus());
   });
   // The chat switcher: every chat, searched, in one popup (Ctrl+E in the Vibe window).
-  add("chat.switchChat", "Conversations: Switch to Another Chat", () => {
-    if (workAreaSwitch.current() === "team") switchWorkArea("solo");
-    chat.openChatSwitcher();
-  });
+  add("chat.switchChat", "Conversations: Switch to Another Chat", () => chat.openChatSwitcher());
   // The welcome tour, on demand. It does not yet open by itself: see welcomeTour.ts.
   add("onboarding.tour", "Show the Welcome Tour", () => openWelcomeTour(true, () => undefined));
   add("ai.importChats", "Import Conversations from Claude Code, Codex and OpenCode", () => openMoveInDialog());
@@ -7530,133 +7521,46 @@ if (!windowIsIde) {
     if (page === "agents") agentsHub.shown(); else agentsHub.hidden();
     if (page === "plugins") pluginsPage.shown(); else pluginsPage.hidden();
     if (page === "artifacts") artifactsPage.shown(); else artifactsPage.hidden();
-    teamArtifacts?.artifactsShown(page === "artifacts");
+    if (page === "team") teamView().shown(); else teamPage?.hidden();
   });
 }
 
 /*
- * Solo and Team. Team shows only the shared projects this account belongs to - their sessions in
- * the sidebar, the chosen one in the centre - built lazily, so a solo user never polls the
- * project service. In the IDE window, which has no Vibe sidebar, Team opens as a floating panel.
+ * Team on GitHub (team/teamPage.ts): who is working on this project's repository and what each
+ * person's AI is doing. A page in Vibe's centre; a floating panel in the IDE window. Built on
+ * first open, so someone who never opens Team never has it read GitHub for them.
  */
-let sharedWorkspace: ReturnType<typeof createSharedWorkspacePanel> | null = null;
-let teamMounted = false;
-const teamHost = document.createElement("div");
-const teamNav = document.createElement("div");
-teamNav.className = "team-area-nav";
-function sharedWorkspaceView(): ReturnType<typeof createSharedWorkspacePanel> {
-  sharedWorkspace ??= createSharedWorkspacePanel({
-    prompt: (title, body, value) => promptDialog.ask({ title, body, value }),
+let teamPage: TeamPage | null = null;
+let teamFloat: ReturnType<typeof createFloatingPanel> | null = null;
+function teamView(): TeamPage {
+  if (teamPage !== null) return teamPage;
+  const page = createTeamPage({
     confirm: (title, body, confirmLabel) => confirmDialog.ask({ title, body, confirmLabel }),
-    signIn: () => accountMenu.open(),
-    openLocalProjects: () => projectsPanel.open(),
-    // Artifacts (shared projects, live builds, changes sent to you) is part of Team.
-    openArtifacts: () => openArtifacts(),
-    // In Vibe a team chat is the real chat: same composer, model, tools and build cards.
-    ...(windowIsIde ? {} : {
-      openChat: async (projectId: string, sessionId: string) => {
-        const opened = await window.adcode.team.open(projectId, sessionId).catch((error: unknown) => {
-          notifications.show({ title: "Team", body: error instanceof Error ? error.message : "That team chat could not open.", autoDismissMs: 8_000 });
-          return null;
-        });
-        if (opened === null) return null;
-        teamChatId = opened.id;
-        mountTeamStrip();
-        // Wait until the chat has drawn it, so Team never shows half a chat.
-        await chat.openConversation(opened.id);
-        scheduleTeamSync();
-        return opened.id;
-      },
-      // The home's first message, sent by the real chat so the AI answers there as in any turn.
-      send: (text: string) => chat.ask(text),
-      onModeChange: (mode: "chat" | "opening" | "empty") => {
-        if (mode === "empty") { delete document.body.dataset["teamChat"]; teamChatId = null; }
-        else document.body.dataset["teamChat"] = mode === "chat" ? "open" : "opening";
-      },
-    }),
+    openProject: () => projectsPanel.open(),
+    openFolder: (root) => openFolderAt(root),
+    ask: (prompt) => { showChatSurface(); chat.ask(prompt); },
+    run: (command) => commands.run(command),
+    copy: (text) => window.adcode.clipboard.writeText(text),
+    setKeepInStep: async (on) => { await window.adcode.settings.write("adcode.team.keepInStep", on); },
   });
-  sharedWorkspace.artifactsUnread(artifactsUnread);
-  teamArtifacts = sharedWorkspace;
-  return sharedWorkspace;
-}
-/** The team chat open in Vibe, and the timer that brings teammates' messages into it. */
-let teamChatId: string | null = null;
-let teamSyncTimer = 0;
-function mountTeamStrip(): void {
-  const strip = sharedWorkspace?.strip;
-  const host = assistantDock?.pageHost("chat");
-  if (strip === undefined || host === undefined || strip.parentElement === host) return;
-  host.prepend(strip);
-}
-function scheduleTeamSync(): void {
-  window.clearTimeout(teamSyncTimer);
-  teamSyncTimer = window.setTimeout(() => { void syncTeamChat(); }, 3000);
-}
-async function syncTeamChat(): Promise<void> {
-  const id = teamChatId;
-  if (id === null || document.body.dataset["workArea"] !== "team") return;
-  if (!document.hidden && !chat.busy().busy) {
-    const { added } = await window.adcode.team.sync(id).catch(() => ({ added: 0 }));
-    // Redraw only between turns, and only the chat still showing.
-    if (added > 0 && teamChatId === id && !chat.busy().busy) await chat.openConversation(id);
-  }
-  if (teamChatId === id) scheduleTeamSync();
-}
-const workAreaSwitch = createWorkAreaSwitch((area) => applyWorkArea(area));
-function applyWorkArea(area: WorkArea): void {
-  document.body.dataset["workArea"] = area;
-  const conversations = document.querySelector<HTMLElement>(".vibe-conversations");
-  if (area === "team") {
-    window.adcode.usageStats.record("page:team");
-    const view = sharedWorkspaceView();
-    if (!windowIsIde && conversations !== null && assistantDock !== undefined) {
-      if (!teamMounted) {
-        teamMounted = true;
-        assistantDock.pageHost("chat").append(teamHost);
-        conversations.append(teamNav);
-        view.mount(teamHost, teamNav, () => assistantDock?.showPage("chat"));
-      }
-      assistantDock.showPage("chat");
-    }
-    view.open();
+  teamPage = page;
+  if (windowIsIde || assistantDock === undefined) {
+    page.element.dataset["floating"] = "true";
+    teamFloat = createFloatingPanel({
+      id: "team", title: "Team", content: page.element, defaultSize: { width: 560, height: 680 }, anchor: "centre",
+      onVisibilityChange: (open) => { if (open) page.shown(); else page.hidden(); },
+    });
   } else {
-    sharedWorkspace?.close();
-    window.clearTimeout(teamSyncTimer);
-    // Leaving Team with a team chat on screen: back to the person's own chat.
-    if (document.body.dataset["teamChat"] !== undefined) {
-      // The team chat stays out of sight until the person's own chat has replaced it.
-      document.body.dataset["teamChat"] = "leaving";
-      teamChatId = null;
-      const done = () => { if (document.body.dataset["teamChat"] === "leaving") delete document.body.dataset["teamChat"]; };
-      void chatSessions().then(async (list) => {
-        const latest = [...list].filter((one) => one.team === undefined && one.messages.length > 0).sort((a, b) => b.updatedAt - a.updatedAt)[0];
-        if (latest !== undefined) await chat.openConversation(latest.id); else chat.newConversation();
-      }).catch(() => chat.newConversation()).finally(done);
-    }
+    assistantDock.pageHost("team").append(page.element);
   }
-  const label = document.querySelector<HTMLElement>(".vibe-conversations-label");
-  if (label !== null) label.textContent = area === "team" ? "Team" : "Conversations";
-  // The rail's Team door lights for Team's chats as well as for Artifacts.
-  window.dispatchEvent(new Event("adcode-work-area"));
+  return page;
 }
-// Artifacts opens with Team's sidebar beside it; entering Team never flashes its home first,
-// because the page switch below happens in the same task.
-enterTeamForArtifacts = () => { if (!isWebSurface() && workAreaSwitch.current() !== "team") switchWorkArea("team"); };
-function switchWorkArea(area: WorkArea): void {
-  storeWorkArea(area);
-  workAreaSwitch.set(area);
-  applyWorkArea(area);
-}
-// Team (shared projects with other people) is a desktop feature: the web keeps to your own chats.
-if (!windowIsIde && isWebSurface()) {
-  document.body.dataset["workArea"] = "solo";
-} else if (!windowIsIde) {
-  const conversations = document.querySelector<HTMLElement>(".vibe-conversations");
-  conversations?.prepend(workAreaSwitch.element);
-  // Opening a solo chat from anywhere (a notification, the palette) brings the Solo area back.
-  window.addEventListener("adcode-private-chat", () => { if (workAreaSwitch.current() === "team") switchWorkArea("solo"); });
-  if (readWorkArea() === "team") queueMicrotask(() => applyWorkArea("team"));
-  else document.body.dataset["workArea"] = "solo";
+function openTeam(): TeamPage {
+  const page = teamView();
+  window.adcode.usageStats.record("page:team");
+  if (teamFloat !== null) { teamFloat.open(); teamFloat.raise(); }
+  else assistantDock?.showPage("team");
+  return page;
 }
 
 /*

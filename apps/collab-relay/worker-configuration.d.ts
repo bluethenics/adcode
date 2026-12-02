@@ -10,12 +10,13 @@ interface __BaseEnv_CollabRelayEnv {
 	ARTIFACT_VAULTS: DurableObjectNamespace<import("./src/index").ArtifactVault>;
 	ARTIFACT_ROOMS: DurableObjectNamespace<import("./src/index").ArtifactRoom>;
 	PHONE_LINKS: DurableObjectNamespace<import("./src/index").PhoneLink>;
+	TEAM_BELLS: DurableObjectNamespace<import("./src/index").TeamBell>;
 	ENTITLEMENTS: Service /* entrypoint ProjectEntitlements from adcode */;
 }
 declare namespace Cloudflare {
 	interface GlobalProps {
 		mainModule: typeof import("./src/index");
-		durableNamespaces: "CollabRoom" | "ProjectDirectory" | "SharedProject" | "PriorityQueue" | "CommunityHub" | "ArtifactVault" | "ArtifactRoom" | "PhoneLink";
+		durableNamespaces: "CollabRoom" | "ProjectDirectory" | "SharedProject" | "PriorityQueue" | "CommunityHub" | "ArtifactVault" | "ArtifactRoom" | "PhoneLink" | "TeamBell";
 	}
 	interface Env extends __BaseEnv_CollabRelayEnv {}
 }

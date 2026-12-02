@@ -18,6 +18,13 @@ import { createUI } from "./tui/ui.ts";
 import { holdScreen, restoreScreen } from "./tui/screen.ts";
 import { didYouMean } from "./util/suggest.ts";
 import { runCompletion } from "./commands/completion.ts";
+import { existsSync, statSync } from "node:fs";
+import { resolve } from "node:path";
+import { runRun } from "./commands/run.ts";
+import { runFeatures, runSettings } from "./commands/features.ts";
+import { runAuth, runMcp } from "./commands/connect.ts";
+import { runAgent, runDebug, runMemory, runRules, runSkills, runUsage } from "./commands/tools.ts";
+import { BUILTIN_JOBS } from "./agent/builtins.ts";
 
 const APP_COMMANDS = new Set([
   "app",
@@ -34,7 +41,30 @@ const APP_COMMANDS = new Set([
   "help",
   "version",
   "completion",
+  // The agent, OpenCode-style, and every feature of the app from here.
+  "run",
+  "init",
+  "review",
+  "commit",
+  "session",
+  "features",
+  "settings",
+  "auth",
+  "login",
+  "logout",
+  "mcp",
+  "agent",
+  "agents",
+  "skills",
+  "memory",
+  "rules",
+  "usage",
+  "stats",
+  "debug",
 ]);
+
+/** Commands that read only local files: no catalogue refresh before they run. */
+const LOCAL_COMMANDS = new Set(["help", "version", "completion", "features", "settings", "mcp", "agent", "agents", "skills", "memory", "rules", "debug", "session", "sessions", "logout"]);
 
 function errorJson(command: string, message: string): string {
   return `${JSON.stringify({ generatedAt: new Date().toISOString(), command, error: { message } }, null, 2)}\n`;
@@ -100,7 +130,42 @@ async function dispatch(ctx: AppContext, command: string | null, args: readonly 
     case "models":
       return runModels(ctx, args);
     case "sessions":
+    case "session":
       return runSessions(ctx, args);
+    case "run":
+      return runRun(ctx, args);
+    case "init":
+    case "review":
+    case "commit": {
+      const job = BUILTIN_JOBS[command]!;
+      return runRun(ctx, [], { command, prompt: job.prompt(args.join(" ").trim()), shown: job.shown });
+    }
+    case "features":
+      return runFeatures(ctx, args);
+    case "settings":
+      return runSettings(ctx, args);
+    case "auth":
+      return runAuth(ctx, args);
+    case "login":
+      return runAuth(ctx, ["login", ...args]);
+    case "logout":
+      return runAuth(ctx, ["logout", ...args]);
+    case "mcp":
+      return runMcp(ctx, args);
+    case "agent":
+    case "agents":
+      return runAgent(ctx, args);
+    case "skills":
+      return runSkills(ctx, args);
+    case "memory":
+      return runMemory(ctx, args);
+    case "rules":
+      return runRules(ctx, args);
+    case "usage":
+    case "stats":
+      return runUsage(ctx, args);
+    case "debug":
+      return runDebug(ctx, args);
     case "earn":
       return runEarn(ctx);
     case "status":
@@ -129,7 +194,15 @@ async function dispatch(ctx: AppContext, command: string | null, args: readonly 
 
 async function main(argv: readonly string[]): Promise<number> {
   const parsed = parseFlags(argv);
-  const command = parsed.command;
+  let command = parsed.command;
+  // `adcode ../other-project` opens the terminal app there, as `opencode <directory>` does.
+  if (command !== null && !APP_COMMANDS.has(command) && !HELP_COMMANDS.some((entry) => entry.name === command) && /[\\/.]/.test(command)) {
+    const target = resolve(command);
+    if (existsSync(target) && statSync(target).isDirectory()) {
+      process.chdir(target);
+      command = null;
+    }
+  }
   const ctx = await createContext({ flags: parsed.flags });
 
   // The deck, chat and the status screens should start on a model that can actually
@@ -137,7 +210,7 @@ async function main(argv: readonly string[]): Promise<number> {
   // Included AI and Ollama without fetching models.dev unless the person asked for it.
   const home = command === null || command === "deck";
   const known = command === null || APP_COMMANDS.has(command);
-  const offline = command === "help" || command === "version" || command === "completion";
+  const offline = command !== null && LOCAL_COMMANDS.has(command);
   if (known && !offline && !home && !ctx.flags.snapshot) {
     const live = parsed.flags.live || parsed.flags.refresh;
     if (ctx.catalogue.tagflow === null || !ctx.selection.ready || live) {
@@ -148,6 +221,8 @@ async function main(argv: readonly string[]): Promise<number> {
       }
     }
   }
+
+  if (home && ctx.flags.prompt !== null) return runChat(ctx, [], { initialPrompt: ctx.flags.prompt });
 
   if (home && (ctx.flags.model !== null || ctx.flags.provider !== null)) {
     const requested = findRequestedModel(ctx);

@@ -6,16 +6,16 @@
  * Arguments here are always an array, and `shell` is never enabled.
  */
 import { execFile } from "node:child_process";
-import type { GitExec, GitExecResult } from "./types.ts";
+import type { GitExec, GitExecOptions, GitExecResult } from "./types.ts";
 
 /** Generous enough for a clone over a slow link, bounded so a hung git cannot wedge the UI. */
 const TIMEOUT_MS = 120_000;
 const MAX_BUFFER = 32 * 1024 * 1024;
 
 export const nodeGitExec: GitExec = {
-  run(args: readonly string[], options: { cwd: string }): Promise<GitExecResult> {
+  run(args: readonly string[], options: GitExecOptions): Promise<GitExecResult> {
     return new Promise((resolve) => {
-      execFile(
+      const child = execFile(
         "git",
         [...args],
         {
@@ -69,6 +69,8 @@ export const nodeGitExec: GitExec = {
           });
         },
       );
+      // Plumbing such as `hash-object --stdin` and `mktree` reads its object from stdin.
+      if (options.input !== undefined) child.stdin?.end(options.input);
     });
   },
 };

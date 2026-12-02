@@ -105,6 +105,7 @@ import { installApplicationMenu } from "./menu.ts";
 import { clearRecents, forgetRecent, recentFolders, rememberRecent } from "./recents.ts";
 import { chatSummaries, sameWorkspace } from "./aiSessions.ts";
 import { collabFileChanged, disposeCollab, registerCollabIpc } from "./collabIpc.ts";
+import { registerTeamIpc } from "./team/teamIpc.ts";
 import { registerCommunityIpc } from "./community.ts";
 import { registerAppUsage } from "./appUsage.ts";
 import { gitAt, invalidateFileCache } from "./sourceControl.ts";
@@ -115,10 +116,6 @@ import {
   aiCancel,
   aiCancelCompletion,
   aiCancelInlineEdit,
-  aiTeamOpen,
-  aiTeamSync,
-  aiTeamSetAi,
-  aiTeamState,
   aiCompletion,
   aiInlineEdit,
   aiReset,
@@ -1359,10 +1356,7 @@ export function registerIpc(
     aiInlineEdit(parseAiInlineEditInput(input)),
   );
   ipcMain.on(CHANNELS.aiCancelInlineEdit, () => aiCancelInlineEdit());
-  ipcMain.handle(CHANNELS.teamChatOpen, (_event, projectId: unknown, sessionId: unknown) => aiTeamOpen(projectId, sessionId));
-  ipcMain.handle(CHANNELS.teamChatSync, (_event, chatId: unknown) => aiTeamSync(chatId));
-  ipcMain.handle(CHANNELS.teamChatSetAi, (_event, chatId: unknown, on: unknown) => aiTeamSetAi(chatId, on));
-  ipcMain.handle(CHANNELS.teamChatState, (_event, chatId: unknown) => aiTeamState(chatId));
+  registerTeamIpc();
 
   ipcMain.on(CHANNELS.aiCancel, (_event, sessionId: unknown) => aiCancel(sessionIdFrom(sessionId)));
   ipcMain.on(CHANNELS.aiReset, () => aiReset());

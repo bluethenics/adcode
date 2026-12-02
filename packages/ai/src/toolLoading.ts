@@ -29,6 +29,7 @@ export const DEFERRED_TOOL_NAMES: ReadonlySet<string> = new Set([
   "adcode_connectors",
   "adcode_browser",
   "adcode_room",
+  "adcode_team",
   "adcode_chats",
   "delegate_task",
   "fork_chats",

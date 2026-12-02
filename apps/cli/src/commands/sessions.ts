@@ -16,6 +16,8 @@ import { plural, relativeTime, shortDate } from "../util/format.ts";
 import { cliPaths } from "../util/paths.ts";
 import { didYouMean } from "../util/suggest.ts";
 import { runChat } from "./chat.ts";
+import { readFileSync } from "node:fs";
+import { forkSession, importSession, saveSession, readSession } from "../ai/sessions.ts";
 
 function payload(ctx: AppContext): Record<string, unknown> {
   return {
@@ -384,14 +386,14 @@ async function picker(ctx: AppContext): Promise<number> {
 
 export async function runSessions(ctx: AppContext, args: readonly string[]): Promise<number> {
   const action = args[0] ?? null;
-  const actions = ["list", "open", "show", "delete", "rename", "export"];
+  const actions = ["list", "open", "show", "delete", "rename", "export", "fork", "import"];
   if (action !== null && !actions.includes(action)) {
     const near = didYouMean(action, actions, (name) => `adcode sessions ${name}`);
     ctx.stderr.write(
       `${errorPanel(ctx.ui, {
         title: "Not a sessions action",
         message: `"${action}" is not a sessions action.`,
-        hint: `${near === null ? "" : `${near} `}Actions: list, open, show, delete, rename, export.`,
+        hint: `${near === null ? "" : `${near} `}Actions: list, open, show, delete, rename, export, fork, import.`,
       }).join("\n")}\n`,
     );
     return 2;
@@ -409,8 +411,47 @@ export async function runSessions(ctx: AppContext, args: readonly string[]): Pro
     return 0;
   }
 
+  if (action === "import") {
+    // A session from `adcode session export <id> --json` on another machine, or a file of one.
+    const file = args[1];
+    if (file === undefined) {
+      ctx.stderr.write(`${errorPanel(ctx.ui, { title: "A file is needed", message: "session import needs the JSON file to read.", hint: "adcode session export s-abc123 --json > session.json, then adcode session import session.json" }).join("\n")}\n`);
+      return 2;
+    }
+    let raw: unknown;
+    try {
+      const parsed = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+      raw = typeof parsed["session"] === "object" && parsed["session"] !== null ? parsed["session"] : parsed;
+    } catch (error) {
+      ctx.stderr.write(`${errorPanel(ctx.ui, { title: "Could not read it", message: error instanceof Error ? error.message : String(error), hint: "Point at a file written by adcode session export --json." }).join("\n")}\n`);
+      return 1;
+    }
+    const imported = importSession(raw);
+    if (imported === null) {
+      ctx.stderr.write(`${errorPanel(ctx.ui, { title: "Not a session", message: `${file} does not hold an ADCode session.`, hint: "Export one with adcode session export <id> --json." }).join("\n")}\n`);
+      return 1;
+    }
+    saveSession(imported);
+    if (ctx.flags.json) {
+      ctx.stdout.write(`${JSON.stringify({ generatedAt: new Date().toISOString(), command: "sessions", action: "import", session: { id: imported.id, title: imported.title, messages: imported.messages.length } }, null, 2)}\n`);
+      return 0;
+    }
+    printLines([...successPanel(ctx.ui, { title: "Session imported", message: imported.title, details: `adcode --session ${imported.id} continues it.` }), ""], ctx.stdout);
+    return 0;
+  }
+
   const session = resolveId(ctx, args[1]);
   if (typeof session === "number") return session;
+
+  if (action === "fork") {
+    const fork = saveSession(forkSession(session));
+    if (ctx.flags.json) {
+      ctx.stdout.write(`${JSON.stringify({ generatedAt: new Date().toISOString(), command: "sessions", action: "fork", from: session.id, session: { id: fork.id, title: fork.title } }, null, 2)}\n`);
+      return 0;
+    }
+    printLines([...successPanel(ctx.ui, { title: "Session forked", message: fork.title, details: `adcode --session ${fork.id} carries on from here; the original is unchanged.` }), ""], ctx.stdout);
+    return 0;
+  }
 
   if (action === "open") {
     return runChat(ctx, [], { sessionId: session.id });
@@ -456,7 +497,9 @@ export async function runSessions(ctx: AppContext, args: readonly string[]): Pro
     return 1;
   }
   if (ctx.flags.json) {
-    ctx.stdout.write(`${JSON.stringify({ generatedAt: new Date().toISOString(), command: "sessions", action: "export", id: session.id, title: session.title, format: "markdown", content }, null, 2)}\n`);
+    // The whole session - agent history included - so `session import` can bring it back.
+    const full = readSession(session.id);
+    ctx.stdout.write(`${JSON.stringify({ generatedAt: new Date().toISOString(), command: "sessions", action: "export", id: session.id, title: session.title, format: "markdown", content, session: full }, null, 2)}\n`);
     return 0;
   }
   printLines([content, ""], ctx.stdout);

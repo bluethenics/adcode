@@ -78,14 +78,14 @@ function formatCount(value: number): string {
 }
 
 /** The pages Vibe's centre switches between. Everything else opens as a floating panel. */
-export type VibePage = "chat" | "agents" | "plugins" | "artifacts";
+export type VibePage = "chat" | "team" | "agents" | "plugins" | "artifacts";
 
 export const VIBE_PAGES: readonly { readonly id: VibePage; readonly label: string }[] = [
   { id: "chat", label: "Chat" },
+  { id: "team", label: "Team" },
   { id: "agents", label: "Agents" },
   { id: "plugins", label: "Plugins" },
-  // Team, with Artifacts inside it. The id stays: routes, the page host and its styles use it.
-  { id: "artifacts", label: "Team" },
+  { id: "artifacts", label: "Artifacts" },
 ];
 
 /** A routed or remembered page name, or Chat when it is not one this build knows. */

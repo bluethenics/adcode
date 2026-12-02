@@ -25,6 +25,7 @@ export type {
   GitCommitDetail,
   GitCommitFile,
   GitExec,
+  GitExecOptions,
   GitExecResult,
   GitRemote,
   GitResult,

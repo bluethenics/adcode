@@ -4,8 +4,9 @@ import { boundedJson, forgetAccount, projectRoute, ProjectDirectory, SharedProje
 import { communityRoute, CommunityHub, ArtifactVault } from "./community.ts";
 import { ArtifactRoom } from "./artifactRoom.ts";
 import { PhoneLink, PHONE_ORIGINS, phoneLinkRoute } from "./phoneLink.ts";
+import { TeamBell, teamBellRoute } from "./teamBell.ts";
 import { bannedResponse, createAccountGate, type AccountGate } from "../../cloud/src/accountGate.ts";
-export { ProjectDirectory, SharedProject, CommunityHub, ArtifactVault, ArtifactRoom, PhoneLink };
+export { ProjectDirectory, SharedProject, CommunityHub, ArtifactVault, ArtifactRoom, PhoneLink, TeamBell };
 export { PriorityQueue, RequestPriority } from "./priority.ts";
 
 type Env = CollabRelayEnv;
@@ -120,6 +121,10 @@ export default {
     if (url.pathname === "/health") return json({ ok: true });
     if (url.pathname === "/phone/host" || url.pathname === "/phone/phone") {
       return phoneLinkRoute(request, env, (token) => verifyIdToken(token, env.FIREBASE_PROJECT_ID), PHONE_ORIGINS, (uid) => isBanned(env, uid));
+    }
+    // Team on GitHub's doorbell: "a teammate saved, look now", and who is connected.
+    if (url.pathname.startsWith("/team/bell/")) {
+      return teamBellRoute(request, env, (token) => verifyIdToken(token, env.FIREBASE_PROJECT_ID), (uid) => isBanned(env, uid));
     }
     // Account deletion (services/api accountDeletion.ts sends the person's own token). Only ever
     // the token's own account; nothing in the request can name another.

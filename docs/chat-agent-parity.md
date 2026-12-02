@@ -7,7 +7,7 @@ Every feature in the catalogue (`packages/help`), and how the in-app chat reache
 finds features with `adcode_features`, runs their commands and changes their settings with
 `adcode_action`, and has dedicated tools where a feature needs more than a button.
 
-- 199 features: 29 with a dedicated tool, 158 through `adcode_action`, 10 only after the person confirms, 1 refused by design, 1 with nothing to run (explained by `adcode_features`).
+- 195 features: 27 with a dedicated tool, 156 through `adcode_action`, 10 only after the person confirms, 1 refused by design, 1 with nothing to run (explained by `adcode_features`).
 - Every command the window registers belongs to a feature (`featureCommandCoverage.test.ts`), so every command except `ai.fullAccess` and `app.quit` is runnable.
 - Guarded settings (ads, updates, edit approval, Full access, connector approvals, AI file tools, custom endpoint, provider, connections, agent profiles, language servers) and every text setting ask in the app's dialog first. Full access is refused outright.
 - Every change the chat makes through these tools is written to the debug log.
@@ -225,7 +225,7 @@ finds features with `adcode_features`, runs their commands and changes their set
 | Tools page | `workbench.toolsPage` | dedicated tool | `adcode_connectors`: list, add (preset or custom), connect, enable tools, disconnect, remove (confirmed). Also adcode_action: commands `tools.open`, `tools.addServer`, `tools.servers`, `tools.skills` |
 | Agent flow | `workbench.agentFlow` | dedicated tool | `manage_agent_flow`: create, edit, rename, delete, turn on or off for all or chosen chats, share, import. Every change is confirmed. Also adcode_action: commands `agents.flow`, `agents.flowPanels`; after confirming: `adcode.ai.agentFlows` |
 | Mods | `workbench.mods` | dedicated tool | `customize_adcode`: apply or adjust a mod (confirmed), list, on, off, remove (confirmed). Also adcode_action: commands `mods.open` |
-| Solo and Team | `workbench.soloTeam` | adcode_action | adcode_action: commands `collab.teamArea`, `collab.soloArea`, `collab.connectGitHub` |
+| Team: build one project together on GitHub | `workbench.team` | dedicated tool | `adcode_team`: status (who is working on what, notes, finished work) and note; Start, Join and Sync stay one press on the Team page (`team.open`, `team.sync`). Also adcode_action: commands `team.open`, `team.join`, `team.note`, `team.sync`, `collab.connectGitHub`; settings `adcode.team.keepInStep` |
 | Sort and pin conversations | `ai.sortConversations` | adcode_action | adcode_action: commands `chat.sortConversations` |
 | Switch and rearrange chats | `ai.switchChats` | adcode_action | adcode_action: commands `chat.switchChat` |
 | Chats grouped by project | `ai.projectGroups` | adcode_action | adcode_action: commands `chat.projectGroups` |

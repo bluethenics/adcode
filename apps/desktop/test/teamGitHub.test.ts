@@ -55,8 +55,8 @@ describe("Team: connecting a pasted GitHub address", () => {
   });
 });
 
-it("walks the Team card from a plain folder to a shared project, with errors on screen", () => {
+it("walks the Team page from a plain folder to a working team, with what is on screen checked", () => {
   const env = { ...process.env }; delete env["ELECTRON_RUN_AS_NODE"];
-  const run = spawnSync(createRequire(import.meta.url)("electron") as string, [fileURLToPath(new URL("./fixtures/teamConnectGitHub.cjs", import.meta.url))], { env, encoding: "utf8", timeout: 110_000, windowsHide: true });
+  const run = spawnSync(createRequire(import.meta.url)("electron") as string, [fileURLToPath(new URL("./fixtures/teamPage.cjs", import.meta.url))], { env, encoding: "utf8", timeout: 110_000, windowsHide: true });
   expect(run.status, run.stdout + run.stderr || String(run.error)).toBe(0);
 }, 120_000);

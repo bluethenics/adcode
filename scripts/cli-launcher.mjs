@@ -9,7 +9,7 @@ export const DEVELOPER_COMMANDS = {
 };
 const VALUE_FLAGS = new Set([
   "--theme", "--width", "--height", "--provider", "--model", "--session", "--effort",
-  "--agent", "--file", "--format", "--title", "--days", "-m", "-s", "-f",
+  "--agent", "--file", "--format", "--title", "--days", "--prompt", "-m", "-s", "-f",
 ]);
 
 /** Find npm's JavaScript entry point, so Windows paths never need shell quoting. */

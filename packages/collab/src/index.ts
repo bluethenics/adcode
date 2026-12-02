@@ -66,3 +66,4 @@ export {
 } from "./types.ts";
 export * from "./projects.ts";
 export * from "./artifactRoom.ts";
+export * from "./teamOnGitHub.ts";

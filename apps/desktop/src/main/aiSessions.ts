@@ -248,7 +248,7 @@ export async function chatSummaries(workspaces: readonly (string | null)[], quer
     seen.add(key);
     const sessions = await readSessions(workspace).catch((): ChatSession[] => []);
     const chats = sessions
-      .filter((session) => session.team === undefined && session.side !== true && matches(session, needle))
+      .filter((session) => session.side !== true && matches(session, needle))
       .map((session) => ({
         id: session.id,
         title: session.title,

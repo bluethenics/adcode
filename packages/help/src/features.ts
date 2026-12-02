@@ -486,10 +486,16 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
     actions: [command("mods.open", "Ask the chat to customise ADCode")],
     keywords: ["mods", "mod", "customise", "customize", "make it look", "theme by chatting", "change the app", "personalise", "personalize", "custom theme", "custom command", "status bar clock", "by describing", "ai theme", "tweak the ui"],
   },
-  "workbench.soloTeam": {
-    added: "2026-11-17",
-    actions: [command("collab.teamArea", "Show Team sessions"), command("collab.soloArea", "Back to Solo"), command("collab.connectGitHub", "Connect this project to GitHub")],
-    keywords: ["team", "solo", "team area", "shared sessions", "shared project chats", "team chats", "private chats", "workspace switch", "my chats", "team conversations", "share this project", "team github", "connect project to github", "not on github", "create github repository", "new team chat", "team home", "what should we build together", "switch team project", "artifacts in team", "team and artifacts"],
+  "workbench.team": {
+    added: "2026-12-02",
+    actions: [
+      command("team.open", "Open Team"),
+      command("team.join", "Join a teammate's project"),
+      command("team.note", "Leave a note for the team"),
+      command("team.sync", "Sync: share my changes and get the team's"),
+      command("collab.connectGitHub", "Connect this project to GitHub"),
+    ],
+    keywords: ["team", "teammates", "work together", "collaborate", "build together", "multiplayer", "same project", "github team", "share this project", "invite", "invite a friend", "join a team", "join a friend", "join a teammate", "collaborators", "who is working", "what is my teammate doing", "see what others are doing", "agents work together", "two agents same file", "file conflict", "overlap", "notes for the team", "handoff", "sync", "share my changes", "pull teammates changes", "keep in step", "adcode-team branch", "connect project to github", "not on github", "create github repository", "solo", "team chats", "shared project chats"],
   },
   "ai.sortConversations": {
     added: "2026-11-17",
@@ -932,8 +938,8 @@ const DESKTOP_ONLY: ReadonlySet<string> = new Set([
   "adcode.git.gutterDiff", "adcode.git.blame", "adcode.git.fileTimeline", "adcode.git.mergeConflict",
   "adcode.session.autoSave", "adcode.session.localFileHistory", "adcode.session.crashRecovery",
   "adcode.updates.auto", "adcode.appearance.zoom",
-  // Team: shared projects with other people, and AI Teams that work in git worktrees.
-  "workbench.soloTeam", "ai.team",
+  // Team: people working on one GitHub repository (git runs on this computer), and AI Teams that work in git worktrees.
+  "workbench.team", "ai.team",
   "ai.inlineEdit", "adcode.ai.inlineCompletion", "adcode.ai.terminalAgentDetection", "ai.terminalTeam", "adcode.ai.autoContinue", "adcode.ai.mcpServer", "ai.agentRules", "ai.agentFiles",
   // The tool bridge listens on this computer's loopback; the web version has no computer to listen on.
   "ai.toolBridge",
