@@ -2,6 +2,7 @@
  * The chat agent's side of Team on GitHub: the adcode_team tool, and the runner that reports
  * which files the agent writes and stops it once before a teammate's file.
  */
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ToolCallBlock, ToolRunner } from "@adcode/ai";
 import { TEAM_TOOL, withTeam, writtenPaths, type TeamHooks } from "../src/main/team/teamTool.ts";
@@ -37,7 +38,9 @@ describe("writtenPaths", () => {
     expect(writtenPaths({ name: "move_file", input: { from: "a.ts", to: "b.ts" } }, null)).toEqual(["a.ts", "b.ts"]);
     expect(writtenPaths({ name: "delete_file", input: { path: "./old.ts" } }, null)).toEqual(["old.ts"]);
     expect(writtenPaths({ name: "read_file", input: { path: "src/app.ts" } }, null)).toBeNull();
-    expect(writtenPaths({ name: "edit_file", input: { path: "C:\\work\\shop\\src\\app.ts" } }, "C:\\work\\shop")).toEqual(["src/app.ts"]);
+    // An absolute path in this platform's own form (a C:\ root only exists on Windows).
+    const shop = resolve("/work/shop");
+    expect(writtenPaths({ name: "edit_file", input: { path: join(shop, "src", "app.ts") } }, shop)).toEqual(["src/app.ts"]);
   });
 });
 
