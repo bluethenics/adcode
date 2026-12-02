@@ -1850,18 +1850,18 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
 
   "ai-run-parallel": {
     steps: [
-      "Open a chat. Type /parallel in the composer, or choose Run in parallel from the composer's Tools menu, or run AI: Run in Parallel from the command palette (Ctrl+Shift+P).",
-      "Choose how to run it. One task per line: paste a to-do list - \"Add a dark mode toggle\", \"Write tests for the cart\", \"Fix the header on phones\" - and each line becomes its own chat. Bullets and numbers are ignored.",
-      "Or choose Let the AI split it and describe one big job, such as \"build the settings page with profile, notifications and billing tabs\". The chat divides it into independent parts, each owning its own files, and starts them as fork chats.",
-      "Or choose Same task, several models, type the task once and tick two or more connected models. One chat per model starts, so you can compare their work side by side.",
-      "Leave Give each chat this conversation so far off unless the tasks need the background: each chat then starts with only its own task, which is faster and cheaper.",
-      "Press Start (or Ctrl+Enter). Up to six tasks start at once. If that is more than Chats working at once allows, the rest wait in line and start by themselves as others finish.",
-      "Running now opens and shows every task: what each is doing, the files it is editing, and Open, Message and Stop. The tasks also appear in Conversations under the chat you started from.",
+      "Open a chat. Type /parallel in the composer, or choose Run in parallel from the composer's + menu, or run AI: Run in Parallel from the command palette (Ctrl+Shift+P). No window opens: a Run in parallel strip appears above the chat box, and the box itself takes the tasks.",
+      "Choose how to run it on the strip. One per line: paste a to-do list (Shift+Enter starts a new line) - \"Add a dark mode toggle\", \"Write tests for the cart\", \"Fix the header on phones\" - and each line becomes its own chat. Bullets and numbers are ignored.",
+      "Or choose AI splits it and describe one big job, such as \"build the settings page with profile, notifications and billing tabs\". The chat divides it into independent parts, each owning its own files, and starts them as fork chats.",
+      "Or choose Several models, type the task once, press Pick models and tick two or more connected models. One chat per model starts, so you can compare their work side by side.",
+      "Leave Include this chat off unless the tasks need the background: each chat then starts with only its own task, which is faster and cheaper.",
+      "Press Send (or Enter). Up to six tasks start at once. If that is more than Chats working at once allows, the rest wait in line and start by themselves as others finish.",
+      "Running now unfolds in the chat's top-right corner and shows every task: what each is doing, the files it is editing, and Message and Stop. The tasks also appear in Conversations under the chat you started from. Press the × on the strip, or Escape in an empty box, to go back to ordinary messages.",
       "Carry on with something else. When every task is done, the chat you started from gets their reports, checks them and tells you where everything stands.",
     ],
     benefits: [
       "A list of five jobs takes about as long as the slowest one, not all five added together.",
-      "One box for the three common kinds of parallel work - a list, one big task, or a model comparison - instead of knowing which of forks, helpers, Team or race mode to reach for.",
+      "The chat box you already use, for the three common kinds of parallel work - a list, one big task, or a model comparison - instead of knowing which of forks, helpers, Team or race mode to reach for.",
       "Every task is a real chat you can open, read, message or stop, not a hidden helper whose work disappears into one reply.",
       "Agents working side by side cannot overwrite each other: a file one chat is editing is held for it until it is done.",
       "Nothing is refused for being too many: tasks past the limit queue and start on their own.",
@@ -1874,15 +1874,16 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
   "ai-running-now": {
     steps: [
       "Start some work: send messages in two or three chats, or start a batch with Run in parallel.",
-      "Type /running in the composer, choose Running now from the composer's Tools menu, or run AI: Show Running Now. It also opens by itself after Run in parallel starts.",
+      "Look at the chat's top-right corner: while anything is working, a pill says how many - 3 running. Click it to unfold the list (click again, or press Escape, to fold it). Typing /running, choosing Running now from the composer's + menu, or running AI: Show Running Now unfolds it too, and it unfolds by itself after Run in parallel starts.",
       "Read the top line: how many chats are working out of the limit, how many are waiting for a slot, and how many Agents board runs are going.",
       "Read each row: the chat's title, the main chat that started it, its model, how long it has run, and what it is doing right now - Editing src/app.ts, Running npm test, Thinking. The chips underneath are the files it is holding.",
       "Press Message on a row to tell that agent something - \"use the blue theme\", \"skip the tests for now\". A working chat reads it at its next step; an idle one starts working on it.",
-      "Press Open to jump to that chat or board run, or Stop to stop just that one. Stop all stops every agent after asking. Each conversation and the changes it already made stay.",
-      "Want more or fewer at once? Press Chats at once to open the setting: 2, 4 (the default), 6 or 8.",
+      "Click a row's title to jump to that chat or board run, or its square Stop button to stop just that one. Stop all stops every agent after asking. Each conversation and the changes it already made stay.",
+      "Want more or fewer at once? Press the gear at the bottom to open Chats working at once: 2, 4 (the default), 6 or 8.",
     ],
     benefits: [
       "One answer to \"what are my agents doing?\" instead of opening each chat in turn.",
+      "It sits beside the chat instead of over it, so you watch the agents without losing your place.",
       "Steer a working agent without stopping it or switching to its chat.",
       "See which files each agent holds before you start another one on the same area.",
       "Stop one runaway agent, or all of them, from one place.",
@@ -1897,7 +1898,7 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "When a chat edits, rewrites, moves or deletes a file, that file is held for it while it keeps working on it.",
       "If another chat tries to write the same file, its edit is refused before anything changes. It is told which chat holds the file and when the hold ends, and to work on its other files first or message that chat.",
       "The hold ends when the holding chat finishes its turn, or after two minutes without another write to that file. A main chat that starts fork chats hands its files over to them straight away.",
-      "To see which files each chat holds, run AI: Show Files Agents Are Editing: Running now opens, and each row lists its held files under it.",
+      "To see which files each chat holds, run AI: Show Files Agents Are Editing: Running now unfolds in the chat's top-right corner, and each row lists its held files under it.",
     ],
     benefits: [
       "Two agents never silently overwrite each other's work in the same file.",

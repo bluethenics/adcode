@@ -6778,36 +6778,45 @@ checks.parallelAgentsDialogs = await (async () => {
     return `THREW: ${error instanceof Error ? error.message : String(error)}`;
   }
   await sleep(500);
+  // Run in parallel is a strip in the composer, not a dialog: the chat box takes the tasks.
   const parallel = await evaluate(
     `(async () => {
-       const dialog = document.querySelector('.parallel-run-dialog');
-       if (!dialog?.open) return { opened: false };
-       const text = dialog.querySelector('.parallel-run-text');
-       text.value = '- Add dark mode\\n- Write cart tests\\n- Fix the header';
-       text.dispatchEvent(new Event('input', { bubbles: true }));
-       dialog.querySelector('input[value="lines"]').click();
+       const bar = [...document.querySelectorAll('.parallel-bar')].find((node) => !node.hidden && node.getClientRects().length > 0);
+       if (!bar) return { opened: false };
+       const composer = bar.closest('.chat-composer');
+       const input = composer.querySelector('.chat-input');
+       const noDialog = document.querySelector('dialog[open]') === null;
+       input.value = '- Add dark mode\\n- Write cart tests\\n- Fix the header';
+       input.dispatchEvent(new Event('input', { bubbles: true }));
+       bar.querySelector('.parallel-bar-mode[data-mode="lines"]').click();
        await new Promise((r) => setTimeout(r, 100));
-       const count = dialog.querySelector('.parallel-run-count')?.textContent ?? '';
-       const modelsHiddenForLines = dialog.querySelector('.parallel-run-models')?.hidden === true;
-       dialog.querySelector('input[value="models"]').click();
+       const count = bar.querySelector('.parallel-bar-count')?.textContent ?? '';
+       const modelsHiddenForLines = bar.querySelector('.parallel-bar-models-toggle')?.hidden === true;
+       bar.querySelector('.parallel-bar-mode[data-mode="models"]').click();
        await new Promise((r) => setTimeout(r, 100));
-       const modelsShownForModels = dialog.querySelector('.parallel-run-models')?.hidden === false;
-       dialog.querySelector('.result-close').click();
-       await new Promise((r) => setTimeout(r, 100));
-       const problem = dialog.querySelector('.parallel-run-problem');
-       const card = dialog.querySelector('.parallel-run-card').getBoundingClientRect();
-       return {
+       const modelsShownForModels = bar.querySelector('.parallel-bar-models-toggle')?.hidden === false && bar.querySelector('.parallel-bar-models')?.hidden === false;
+       composer.querySelector('.chat-send').click();
+       await new Promise((r) => setTimeout(r, 150));
+       const problem = bar.querySelector('.parallel-bar-problem');
+       const box = bar.getBoundingClientRect();
+       const result = {
          opened: true,
-         threeModes: dialog.querySelectorAll('.parallel-run-mode').length === 3,
+         inTheComposer: noDialog && composer.dataset.parallel === 'true',
+         threeModes: bar.querySelectorAll('.parallel-bar-mode').length === 3,
          countsThreeChats: count.includes('3 tasks'),
          modelsHiddenForLines,
          modelsShownForModels,
          asksForTwoModels: problem?.hidden === false && (problem.textContent ?? '').includes('two or more models'),
-         fitsTheWindow: card.left >= 0 && card.right <= innerWidth && card.top >= 0 && card.bottom <= innerHeight,
+         fitsTheWindow: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight,
        };
+       bar.querySelector('.parallel-bar-close').click();
+       await new Promise((r) => setTimeout(r, 100));
+       result.leaves = bar.hidden && composer.dataset.parallel === undefined;
+       input.value = '';
+       input.dispatchEvent(new Event('input', { bubbles: true }));
+       return result;
      })()`,
   );
-  await pressEscape();
   await sleep(250);
   try {
     await choosePaletteCommand("ai.runningNow", "AI: Show Running Now");
@@ -6815,22 +6824,29 @@ checks.parallelAgentsDialogs = await (async () => {
     return { parallel, runningNow: `THREW: ${error instanceof Error ? error.message : String(error)}` };
   }
   await sleep(700);
+  // Running now is a glass box in the conversation's top-right corner, unfolded on request.
   const runningNow = await evaluate(
     `(() => {
-       const dialog = document.querySelector('.running-now-dialog');
-       const rows = dialog?.querySelectorAll('.running-now-row').length ?? -1;
-       const headline = dialog?.querySelector('.running-now-headline')?.textContent ?? '';
+       const tray = [...document.querySelectorAll('.running-tray')].find((node) => !node.hidden && node.getClientRects().length > 0);
+       if (!tray) return { opened: false };
+       const rows = tray.querySelectorAll('.running-tray-row').length;
+       const headline = tray.querySelector('.running-tray-headline')?.textContent ?? '';
+       const box = tray.getBoundingClientRect();
+       const area = tray.closest('.chat-body')?.getBoundingClientRect();
+       const glass = getComputedStyle(tray.querySelector('.running-tray-panel')).backdropFilter;
        return {
-         opened: dialog?.open === true,
+         opened: tray.dataset.open === 'true' && document.querySelector('dialog[open]') === null,
          headline,
-         saysWhatIsWorking: rows > 0 ? /working/.test(headline) : headline === 'Nothing is working.' && dialog.querySelector('.running-now-empty')?.hidden === false,
-         stopAllOffered: dialog?.querySelector('.running-now-stop-all') !== null,
+         saysWhatIsWorking: rows > 0 ? /working/.test(headline) : headline === 'Nothing is working.' && tray.querySelector('.running-tray-empty')?.hidden === false,
+         stopAllOffered: tray.querySelector('.running-tray-stop-all') !== null,
+         topRight: area !== undefined && Math.abs(area.right - box.right) < 40 && box.top - area.top < 40,
+         glassy: /blur/.test(glass),
        };
      })()`,
   );
   await pressEscape();
   await sleep(250);
-  const closes = await evaluate(`document.querySelector('.running-now-dialog')?.open === false`);
+  const closes = await evaluate(`[...document.querySelectorAll('.running-tray')].every((node) => node.hidden || node.dataset.open === 'false')`);
   return { parallel, runningNow: { ...runningNow, closes: closes === true } };
 })();
 

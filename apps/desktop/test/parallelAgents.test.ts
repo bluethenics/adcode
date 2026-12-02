@@ -15,7 +15,7 @@ describe("Run in parallel: what the person typed", () => {
     expect(taskTitle("one two three four five six seven eight nine")).toBe("one two three four five six seven…");
   });
 
-  it("opens on one task per line for a list, and on Let the AI split it otherwise", () => {
+  it("opens on one task per line for a list, and on AI splits it otherwise", () => {
     expect(suggestedMode("a\nb")).toBe("lines");
     expect(suggestedMode("Build the settings page")).toBe("split");
     expect(suggestedMode("")).toBe("split");

@@ -6,7 +6,7 @@
  * Three ways in, because "several agents at once" means three different things:
  *
  * - **One task per line**: a to-do list, each line its own chat.
- * - **Let the AI split it**: one big task; the chat divides it into independent parts.
+ * - **AI splits it**: one big task; the chat divides it into independent parts.
  * - **Same task, several models**: one prompt, one chat per model, to compare.
  */
 import type { AiParallelTaskView, AiRunParallelInputView, AiStatus } from "../../shared/api.ts";
@@ -48,7 +48,7 @@ export function suggestedMode(text: string): ParallelMode {
   return tasksFromLines(text).length >= 2 ? "lines" : "split";
 }
 
-/** What "Let the AI split it" sends to the chat: the person's words, then how to run them. */
+/** What "AI splits it" sends to the chat: the person's words, then how to run them. */
 export function splitRequest(text: string): string {
   return `${text.trim()}\n\nRun this in parallel: split it into independent parts that each own their own files, start them as fork chats with fork_chats (load it first), and give each part everything it needs in its prompt. Collect their reports, check their work, and tell me where it stands.`;
 }
@@ -88,7 +88,7 @@ export function planParallelRun(input: {
   if (input.mode === "split") return { kind: "send", text: splitRequest(text) };
   if (input.mode === "lines") {
     const tasks = tasksFromLines(text);
-    if (tasks.length < 2) return { kind: "problem", message: "Put each task on its own line - two or more - or choose Let the AI split it." };
+    if (tasks.length < 2) return { kind: "problem", message: "Put each task on its own line - two or more - or choose AI splits it." };
     if (tasks.length > MAX_PARALLEL_TASKS) return { kind: "problem", message: `Up to ${String(MAX_PARALLEL_TASKS)} tasks at once - this has ${String(tasks.length)}. Group some lines, or start the rest after these.` };
     return { kind: "batch", input: { ...base, tasks } };
   }
