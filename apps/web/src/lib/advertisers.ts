@@ -9,8 +9,7 @@
  * buying ad views would overstate what they get.
  */
 import { ECONOMICS, blockMicrosToCpmMicros } from "./site";
-import { meetsPublicStatsThreshold, parsePublicStats, type PublicStats } from "./publicStats";
-import { readApi } from "./apiRead";
+import { meetsPublicStatsThreshold, type PublicStats } from "./publicStats";
 
 /** Whole dollars from micros, with cents only when there are any. */
 export function dollars(micros: bigint): string {
@@ -41,15 +40,6 @@ export function publishable(stats: PublicStats | null): PublicStats | null {
   return stats !== null && meetsPublicStatsThreshold(stats) ? stats : null;
 }
 
-/** Server-side first paint of the live figures; the client refreshes them every minute. */
-export async function readNetworkStats(): Promise<PublicStats | null> {
-  try {
-    const response = await readApi("/v1/stats", 60);
-    return response.ok ? publishable(parsePublicStats(await response.json())) : null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * The developer contexts a campaign can target, as the campaign builder groups them, with

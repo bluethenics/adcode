@@ -51,17 +51,6 @@ export function offerTerms(view: AdvertiserOfferView): string {
   return `Once per advertiser, on a first deposit of ${offerDollars(view.minimumMicros)} or more. Bonus credit buys verified views like the rest, is never refunded or paid out, and is taken back if the deposit is refunded.`;
 }
 
-/** Server-side first paint. The pages that print the offer revalidate every minute. */
-export async function readAdvertiserOffer(): Promise<AdvertiserOfferView | null> {
-  try {
-    const { readApi } = await import("./apiRead");
-    const response = await readApi("/v1/advertiser-offer", 60);
-    return response.ok ? liveOffer(parseAdvertiserOffer(await response.json())) : null;
-  } catch {
-    return null;
-  }
-}
-
 /** The browser's read, shared by every component on the page. */
 let pending: Promise<AdvertiserOfferView | null> | null = null;
 export function fetchAdvertiserOffer(): Promise<AdvertiserOfferView | null> {
