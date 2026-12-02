@@ -68,6 +68,16 @@ export const APPEARANCE_ENTRIES: readonly HelpEntry[] = [
     related: ["adcode.appearance.textSize", "adcode.editing.fontLigatures"],
   },
   {
+    id: "appearance.looks",
+    title: "Saved looks",
+    plain: "Save how ADCode looks under a name - theme, fonts, sizes, the assistant's face and colours you made with the chat - switch between looks, share one as a code, or reset to how ADCode shipped.",
+    why: "Changing the look is easy to start and hard to undo: a theme here, a font there, colours the chat made, and soon nobody remembers how it was. A look keeps the whole set under a name, so trying something new costs nothing - Use puts the old one back - and a look someone else made arrives in one paste.",
+    how: "Open Settings > Appearance; Your looks is at the top. Set things up the way you like, press Save this look, type a name and press Enter (saving under a name you already used updates that look). Each look shows its colours: Use puts it on - every Appearance setting it does not name goes back to its default, and its own colours come back if it had any - and the copy button copies a share code. To use someone's look, press Add a shared look, paste their code (it starts ADLOOK1:) and press Add, then Use. Reset to original asks first, then puts every Appearance setting back to its default and turns colours from mods off; the mods stay installed and your saved looks stay too. The command palette has Appearance: Save This Look and Appearance: Reset to Original. To have the assistant make new colours, ask in the chat - such as make it feel like warm paper - then save the result as a look.",
+    group: "appearance",
+    settingIds: [],
+    related: ["adcode.appearance.theme", "adcode.appearance.fonts", "ai.chatAppearance"],
+  },
+  {
     id: "adcode.appearance.motion",
     title: "Motion",
     plain: "Turns the window's animation down or up: messages rising in, mascots moving, and code typing into live windows.",

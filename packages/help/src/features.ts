@@ -171,6 +171,11 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
     added: "2026-11-30",
     keywords: ["font", "fonts", "change font", "interface font", "ui font", "code font", "editor font family", "terminal font family", "monospace", "fira code", "jetbrains mono", "cascadia code", "custom font", "typeface"],
   },
+  "appearance.looks": {
+    added: "2026-12-02",
+    actions: [command("appearance.saveLook", "Save this look"), command("appearance.resetToOriginal", "Reset to original")],
+    keywords: ["looks", "saved looks", "save theme", "save appearance", "appearance profile", "switch theme", "share theme", "theme code", "import theme", "reset appearance", "reset theme", "back to default look", "original look", "undo theme", "my themes", "presets", "customise look", "customize look"],
+  },
   "adcode.appearance.motion": {
     keywords: ["reduce motion", "animations", "animation", "motion sickness", "still", "accessibility"],
   },

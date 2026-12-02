@@ -81,8 +81,12 @@ export function isInjectedText(value: string): boolean {
     || start.startsWith("[Request interrupted");
 }
 
+/** How ADCode's own CLI prompts begin (`cliPrompt` in @adcode/ai): never a person's words. */
+const ADCODE_WRAPPERS = ["Context from the ADCode editor:", "The conversation so far:"] as const;
+const wrapped = (text: string): boolean => ADCODE_WRAPPERS.some((start) => text.startsWith(start));
+
 function titleOf(explicit: string, messages: readonly ChatMessage[]): string {
-  const base = explicit.trim() !== "" && !explicit.startsWith("Context from the ADCode editor:") ? explicit : messages.find((message) => message.role === "user")?.text ?? "Imported conversation";
+  const base = explicit.trim() !== "" && !wrapped(explicit) ? explicit : messages.find((message) => message.role === "user")?.text ?? "Imported conversation";
   const line = base.replace(/\s+/g, " ").trim();
   return line.length > MAX_TITLE ? `${line.slice(0, MAX_TITLE - 1).trimEnd()}…` : line || "Imported conversation";
 }
@@ -90,10 +94,11 @@ function titleOf(explicit: string, messages: readonly ChatMessage[]): string {
 /**
  * A CLI session ADCode itself drove holds ADCode's wrapper (`cliPrompt` in @adcode/ai) as the
  * user's message: the editor context, maybe a transcript, then `Now:` and what was asked. Imported
- * as-is it became the chat's title ("Context from the ADCode editor: Open workspace root…").
+ * as-is it became the chat's title ("Context from the ADCode editor: Open workspace root…", and
+ * - reported 2 Dec 2026 - "The conversation so far: User: // import the functions…").
  */
 function ownWords(message: ChatMessage): string {
-  if (message.role !== "user" || !message.text.startsWith("Context from the ADCode editor:")) return message.text;
+  if (message.role !== "user" || !wrapped(message.text)) return message.text;
   const asked = message.text.lastIndexOf("\n\nNow:\n");
   return asked === -1 ? "" : message.text.slice(asked + "\n\nNow:\n".length);
 }

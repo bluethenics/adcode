@@ -1,0 +1,390 @@
+/*
+ * Small details, 2 December 2026: the owner asked for switching and clicking in Settings to
+ * feel very good, and for small UI details across the app. Loaded after transitions.css, before
+ * the frame. Same rules as that sheet: only transform-ish properties and colours move, every
+ * motion sits behind both stillness switches, every hover behind a real pointer.
+ */
+
+/* ── Segmented control: one thumb that slides to the choice (settingsView.ts) ─────── */
+
+.segmented {
+  position: relative;
+  isolation: isolate;
+}
+
+.segmented-thumb {
+  position: absolute;
+  z-index: -1;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px - (var(--segment-count, 2) - 1) * 2px) / var(--segment-count, 2));
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 3px rgb(0 0 0 / 0.18), 0 0 0 1px var(--border-hairline);
+  transform: translateX(calc(var(--segment-index, 0) * (100% + 2px)));
+  pointer-events: none;
+}
+
+.segmented-thumb[hidden] {
+  display: none;
+}
+
+/* With a thumb, the picked button is clear: the thumb is its background. */
+.segmented:has(.segmented-thumb:not([hidden])) .segment[aria-checked="true"] {
+  background: transparent;
+  box-shadow: none;
+}
+
+.segment {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Only after a click: a redraw lands the thumb where it belongs without sliding in from 0. */
+  :root:not([data-reduced-motion="true"]) .segmented[data-moved="true"] .segmented-thumb {
+    transition: transform 240ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  :root:not([data-reduced-motion="true"]) .segment {
+    transition: color 160ms ease, scale 120ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  :root:not([data-reduced-motion="true"]) .segment:active:not(:disabled) {
+    scale: 0.97;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .segment:not([aria-checked="true"]):not(:disabled):hover {
+    color: var(--text-primary);
+  }
+}
+
+/* ── Switch: the knob gives under the finger and lands with a hint of weight ─────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion="true"]) .ios-switch-knob {
+    /* A whisper of overshoot: a toggle is a physical thing. */
+    transition: transform 280ms cubic-bezier(0.34, 1.32, 0.64, 1), scale 160ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 160ms ease;
+    transform-origin: left center;
+  }
+  :root:not([data-reduced-motion="true"]) .ios-switch input:checked + .ios-switch-track .ios-switch-knob {
+    transform-origin: right center;
+  }
+  /* Pressed, the knob stretches toward where it is about to go, as iOS's does. */
+  :root:not([data-reduced-motion="true"]) .ios-switch:active input:not(:disabled) + .ios-switch-track .ios-switch-knob {
+    scale: 1.16 1;
+  }
+  :root:not([data-reduced-motion="true"]) .ios-switch-track {
+    transition: background-color 200ms ease, box-shadow 200ms ease;
+  }
+}
+
+.ios-switch-knob {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18), 0 3px 8px rgb(0 0 0 / 0.16);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ios-switch:hover input:not(:checked):not(:disabled) + .ios-switch-track {
+    background: color-mix(in srgb, var(--bg-active) 80%, var(--text-tertiary));
+  }
+  .ios-switch:hover input:checked:not(:disabled) + .ios-switch-track {
+    filter: brightness(1.06);
+  }
+}
+
+/* ── Settings rows: a calm hover, and the Saved badge eases away ───────────────── */
+
+@media (hover: hover) and (pointer: fine) {
+  .settings-row {
+    transition: background-color 140ms ease;
+  }
+  .settings-row:not([data-unavailable="true"]):hover {
+    background: color-mix(in srgb, var(--bg-hover) 60%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion="true"]) .settings-save-state {
+    animation: polish-badge-in 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+@keyframes polish-badge-in {
+  from { opacity: 0; translate: 0 2px; }
+}
+
+/* ── Your looks (looksCard.ts) ───────────────────────────────────────────────── */
+
+.looks-card {
+  display: grid;
+  gap: 12px;
+  margin: 4px 0 16px;
+  padding: 16px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.035);
+}
+
+.looks-card[data-busy="true"] {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.looks-head {
+  display: grid;
+  gap: 4px;
+}
+
+.looks-title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.looks-caption,
+.looks-empty,
+.looks-status {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.looks-empty[hidden],
+.looks-list[hidden],
+.looks-form[hidden] {
+  display: none;
+}
+
+.looks-status:empty {
+  display: none;
+}
+
+.looks-status[data-tone="error"] {
+  color: var(--danger);
+}
+
+.looks-list {
+  display: grid;
+  gap: 6px;
+}
+
+.looks-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  background: var(--bg-app);
+}
+
+.looks-tile[data-current="true"] {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border-hairline));
+}
+
+/* The look's own colours: its background, an accent dot, a line of its text colour. */
+.looks-swatch {
+  position: relative;
+  width: 34px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--look-bg);
+  box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.28);
+  overflow: hidden;
+}
+
+.looks-swatch::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 7px;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--look-text);
+  opacity: 0.85;
+}
+
+.looks-swatch::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--look-accent);
+}
+
+.looks-words {
+  display: grid;
+  min-width: 0;
+}
+
+.looks-name {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.looks-meta {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.looks-tile[data-current="true"] .looks-meta {
+  color: var(--success);
+}
+
+.looks-actions,
+.looks-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.looks-input {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 30px;
+  font-size: var(--text-sm);
+}
+
+.looks-action,
+.looks-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.looks-icon {
+  width: 28px;
+  padding: 0;
+}
+
+.looks-action svg,
+.looks-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.looks-action:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.looks-primary,
+.looks-use:not(:disabled) {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.looks-use:disabled {
+  color: var(--success);
+}
+
+.looks-action[aria-expanded="true"] {
+  background: var(--bg-selected);
+  color: var(--text-primary);
+}
+
+.looks-icon[data-copied="true"] {
+  border-color: color-mix(in srgb, var(--success) 50%, transparent);
+  color: var(--success);
+}
+
+.looks-action:focus-visible,
+.looks-icon:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .looks-action:not(:disabled):not(.looks-primary):not(.looks-use):hover,
+  .looks-icon:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+  .looks-remove:hover {
+    color: var(--danger);
+  }
+  .looks-primary:hover,
+  .looks-use:not(:disabled):hover {
+    filter: brightness(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduced-motion="true"]) :is(.looks-action, .looks-icon) {
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, scale 120ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  :root:not([data-reduced-motion="true"]) :is(.looks-action, .looks-icon):active:not(:disabled) {
+    scale: 0.97;
+  }
+  :root:not([data-reduced-motion="true"]) .looks-form:not([hidden]) {
+    animation: polish-rise 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  :root:not([data-reduced-motion="true"]) .looks-tile {
+    animation: polish-rise 200ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+}
+
+@keyframes polish-rise {
+  from { opacity: 0; translate: 0 4px; }
+}
+
+/* ── Across the app ───────────────────────────────────────────────────────────── */
+
+/* Selected text takes the theme's accent, softly, instead of the system's blue. */
+::selection {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+/* Numbers that change in place - ages, counts, sizes - keep their width. */
+.chat-history-time,
+.settings-nav-count,
+.running-tray-pill-label,
+.chat-usage-chip {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Quiet scrollbars: thin, rounded, and only as strong as the content needs. */
+@media (pointer: fine) {
+  :where(.settings-body, .settings-nav, .chat-history-list, .vibe-history-host, .help-sheet, .running-tray-list) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text-tertiary) 45%, transparent) transparent;
+  }
+}
+
+/* A disabled control says so on hover instead of looking clickable. */
+:where(button, [role="button"]):disabled {
+  cursor: not-allowed;
+}
+
+/* Keyboard focus is always visible and always the same ring. */
+:where(button, [role="button"], [role="radio"], [role="tab"], a):focus-visible {
+  outline: 2px solid var(--focus-ring, var(--accent));
+  outline-offset: 2px;
+}

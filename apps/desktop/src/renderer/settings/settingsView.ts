@@ -30,6 +30,7 @@ import { Braces, ChartColumn, CircleArrowDown, Compass, GitBranch, Megaphone, Ne
 import { createIcon } from "../workbench/icons.ts";
 import { createHelpButton, createHelpPopover } from "../help/helpPopover.ts";
 import { themePicker } from "./themePicker.ts";
+import { createLooksCard, type LooksCard, type LooksDeps } from "./looksCard.ts";
 import { searchSettingsLinks, type SettingsLink } from "./settingsLinks.ts";
 
 export interface SettingsView {
@@ -45,6 +46,10 @@ export interface SettingsView {
    */
   openAt(settingId: string): void;
   isOpen(): boolean;
+  /** Settings > Appearance > Your looks, with the name box open (Appearance: Save This Look). */
+  saveLook(): void;
+  /** Every Appearance setting back to its default and mod colours off, asked first. */
+  resetLook(): Promise<boolean>;
 }
 
 export interface SettingsViewDeps {
@@ -68,6 +73,8 @@ export interface SettingsViewDeps {
   readonly runCommand?: (command: string) => void;
   /** The web version: link rows that need this computer, and Export and Import, are left out. */
   readonly web?: boolean;
+  /** Saved looks at the top of Appearance: mod colours, the clipboard and a confirm dialog. */
+  readonly looks?: Pick<LooksDeps, "community" | "copy" | "confirm">;
 }
 
 /** What the footer says after Export or Import. Null when there is nothing to say (cancelled). */
@@ -203,8 +210,24 @@ function segmented(
   const group = document.createElement("div");
   group.className = "segmented";
   group.setAttribute("role", "radiogroup");
+  /*
+   * One thumb under the options that slides to the one picked (2 Dec 2026), instead of the
+   * old background jumping from button to button: the eye follows the choice. Equal columns,
+   * so its position is just the option's index (settings.css).
+   */
+  const thumb = document.createElement("span");
+  thumb.className = "segmented-thumb";
+  thumb.setAttribute("aria-hidden", "true");
+  group.append(thumb);
+  group.style.setProperty("--segment-count", String(options.length));
+  const place = (index: number): void => {
+    group.style.setProperty("--segment-index", String(Math.max(0, index)));
+    thumb.hidden = index < 0;
+  };
+  place(options.findIndex((option) => option.value === current));
+  const buttons: HTMLButtonElement[] = [];
 
-  for (const option of options) {
+  for (const [index, option] of options.entries()) {
     const button = document.createElement("button");
     button.className = "segment";
     button.type = "button";
@@ -224,7 +247,15 @@ function segmented(
       button.append(detail);
     }
 
-    button.addEventListener("click", () => onChange(option.value));
+    button.addEventListener("click", () => {
+      if (button.ariaChecked === "true") return;
+      // Moves at once under the pointer; the row is redrawn from the saved value afterwards.
+      for (const other of buttons) other.ariaChecked = String(other === button);
+      group.dataset["moved"] = "true";
+      place(index);
+      onChange(option.value);
+    });
+    buttons.push(button);
     group.append(button);
   }
 
@@ -482,10 +513,17 @@ export function createSettingsView(deps: SettingsViewDeps): SettingsView {
     clearTimeout(saveTimers.get(settingId));
     if (state === "saved") saveTimers.set(settingId, setTimeout(() => badge?.remove(), 1600));
   }
-  function save(settingId: string, value: SettingValue, rerender = false): void {
+  function save(settingId: string, value: SettingValue, rerender: boolean | "after-motion" = false): void {
     markSave(settingId, "saving");
+    const asked = Date.now();
     deps.write(settingId, value).then((updated) => {
       values = updated;
+      if (rerender === "after-motion") {
+        // A segmented control's thumb is still sliding: redraw once it has arrived (240 ms).
+        const wait = Math.max(0, 260 - (Date.now() - asked));
+        window.setTimeout(() => { renderBody(); markSave(settingId, "saved"); }, wait);
+        return;
+      }
       if (rerender) renderBody();
       markSave(settingId, "saved");
     }, () => {
@@ -686,12 +724,26 @@ export function createSettingsView(deps: SettingsViewDeps): SettingsView {
       row.classList.add("settings-row-stacked");
       row.append(
         segmented(setting.options, String(current), !setting.available, (next) => {
-          save(setting.id, next, true);
+          save(setting.id, next, "after-motion");
         }),
       );
     }
 
     return row;
+  }
+
+  let looksCard: LooksCard | null = null;
+  function looks(): LooksCard | null {
+    if (deps.looks === undefined || deps.resetMany === undefined) return null;
+    const resetMany = deps.resetMany;
+    looksCard ??= createLooksCard({
+      ...deps.looks,
+      values: () => values,
+      write: (id, value) => deps.write(id, value),
+      resetMany,
+      changed: (next) => { values = next; renderBody(); },
+    });
+    return looksCard;
   }
 
   function renderBody(): void {
@@ -755,7 +807,11 @@ export function createSettingsView(deps: SettingsViewDeps): SettingsView {
         shown += 1;
       }
 
-      section.append(head, caption, list);
+      section.append(head, caption);
+      // Saved looks lead Appearance: the whole section, kept under a name.
+      const card = group.id === "appearance" && !searching ? looks() : null;
+      if (card !== null) { card.refresh(); section.append(card.element); }
+      section.append(list);
 
       // The AI group carries the onboarding §5.2 requires, but only when the user is not
       // filtering - a search for "minimap" should not surface MCP setup.
@@ -833,6 +889,18 @@ export function createSettingsView(deps: SettingsViewDeps): SettingsView {
     },
 
     isOpen: () => open,
+
+    saveLook(): void {
+      query = "";
+      search.value = "";
+      activeGroup = "appearance";
+      renderBody();
+      looks()?.startSave();
+    },
+
+    resetLook(): Promise<boolean> {
+      return looks()?.resetToOriginal() ?? Promise.resolve(false);
+    },
   };
 
   return api;

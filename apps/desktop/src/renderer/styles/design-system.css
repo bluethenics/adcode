@@ -861,4 +861,5 @@ progress.ad-progress::-moz-progress-bar { background: var(--fill-primary); borde
   :root:not([data-reduced-motion="true"]) .ad-tooltip-layer { transition: opacity 120ms ease, translate 160ms cubic-bezier(0.22, 1, 0.36, 1); translate: 0 4px; }
   :root:not([data-reduced-motion="true"]) .ad-tooltip-layer[data-side="above"] { translate: 0 -4px; }
   :root:not([data-reduced-motion="true"]) .ad-tooltip-layer[data-shown="true"] { translate: 0 0; }
+  :root:not([data-reduced-motion="true"]) .ad-tooltip-layer[data-instant] { transition-duration: 0ms; }
 }

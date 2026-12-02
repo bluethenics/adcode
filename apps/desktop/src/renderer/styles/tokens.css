@@ -160,21 +160,22 @@ button {
 }
 
 :root[data-theme="dark"] {
-  --bg-app: #151515;
-  --bg-chrome: rgba(16, 15, 12, 0.78);
-  --bg-elevated: #1c1b19;
-  --bg-editor: #151515;
+  /* Lightened to a cool charcoal on 2 December 2026, matching the Vibe window (webFrame.css). */
+  --bg-app: #1f2024;
+  --bg-chrome: rgba(24, 25, 28, 0.82);
+  --bg-elevated: #27282d;
+  --bg-editor: #1f2024;
   --bg-hover: rgba(255, 255, 255, 0.06);
   --bg-active: rgba(255, 255, 255, 0.12);
   --bg-selected: rgba(236, 233, 226, 0.14);
 
-  --text-primary: #ebe8e1;
-  --text-secondary: #8f8c85;
-  --text-tertiary: #5f5d58;
-  --text-on-accent: #1a1917;
+  --text-primary: #ececee;
+  --text-secondary: #a9abb2;
+  --text-tertiary: #767881;
+  --text-on-accent: #18191c;
 
-  --border-hairline: #2d2b28;
-  --accent: #ece9e2;
+  --border-hairline: #33343a;
+  --accent: #ececee;
   --danger: #e0685c;
   --success: #6fb98f;
   --warning: #d9a03f;
@@ -283,7 +284,7 @@ button {
   }
 
   :root[data-theme="dark"] {
-    --bg-chrome: #100f0c;
+    --bg-chrome: #18191c;
   }
 
   :root[data-theme="midnight"] {

@@ -77,6 +77,8 @@ import "./styles/powerPhone.css";
 import "./styles/parallelAgents.css";
 import "./styles/dotDetails.css";
 import "./styles/transitions.css";
+// Small details: the sliding segmented thumb, the switch, saved looks (2 Dec 2026).
+import "./styles/polish.css";
 /*
  * The frame itself, and it has to be last.
  *
@@ -2880,6 +2882,13 @@ const settingsView = createSettingsView({
   runCommand: (id) => commands.run(id),
   web: isWebSurface(),
   mcpConnection: () => window.adcode.memory.connection(),
+  // Saved looks (Settings > Appearance): mod colours go through the plugin installer.
+  looks: {
+    community: window.adcode.community ?? null,
+    copy: (text) => window.adcode.clipboard.writeText(text),
+    // Built further down; asked only on a click.
+    confirm: (title, body, confirmLabel) => confirmDialog.ask({ title, body, confirmLabel }),
+  },
 });
 
 const settingsShell = createPopupShell({
@@ -6287,6 +6296,9 @@ function registerCommands(): void {
   add("account.delete", "Account: Delete Account…", () => {
     if (isWebSurface()) openWebAccount("delete-account");
     else openAccountDeletion();
+  // Saved looks: keep how ADCode looks under a name, or go back to how it shipped.
+  add("appearance.saveLook", "Appearance: Save This Look", () => { openSettings("keyboard"); settingsView.saveLook(); });
+  add("appearance.resetToOriginal", "Appearance: Reset to Original", () => { openSettings("keyboard"); void settingsView.resetLook(); });
   });
   // Asks the server now. Banned: the banned screen comes up (renderer/accountBan.ts); otherwise say so.
   add("account.checkStanding", "Account: Check Account Standing", () => {

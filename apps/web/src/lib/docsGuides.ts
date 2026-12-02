@@ -2919,6 +2919,24 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "Press Ctrl+Shift+. (the > key) to make the text you read bigger - the same key Word uses.",
       "Press Ctrl+Shift+, (the < key) to make it smaller.",
       "Code in every editor, every terminal and the chat's messages change together; menus and panels stay the same size.",
+  "appearance-looks": {
+    steps: [
+      "Open Settings (the gear, or Ctrl+,) and choose Appearance. Your looks is at the top.",
+      "Set ADCode up the way you like: the theme, fonts, zoom, text size, the assistant's face and reply style - or ask the chat for new colours, such as \"make it feel like warm paper\".",
+      "Press Save this look, type a name such as Late night and press Enter. Saving again under the same name updates that look.",
+      "Try anything else. To go back, press Use on the look: every Appearance setting returns to how the look had it, and its own colours come back.",
+      "To share a look, press its copy button and send the code (it starts ADLOOK1:). Whoever gets it presses Add a shared look, pastes it, presses Add and then Use.",
+      "To start over, press Reset to original. ADCode asks first, then puts every Appearance setting back to its default and turns colours from mods off. Your mods stay installed and your saved looks stay in the list.",
+      "From the command palette (Ctrl+Shift+P): Appearance: Save This Look and Appearance: Reset to Original.",
+    ],
+    benefits: [
+      "Trying a new look costs nothing: the one you had is one press away.",
+      "A whole look travels as one line of text - no theme files, no extensions to install.",
+      "Reset to original undoes every appearance change at once, including colours the chat made, without uninstalling anything.",
+      "Codes from other people are checked: they can change only appearance settings and colours, nothing else.",
+    ],
+    betterThan: "Most editors save a colour theme but not the rest - the font, the zoom, the density, how the assistant looks - so going back means redoing each by hand, and sharing means a theme extension. ADCode keeps the whole look under a name, brings any of them back in one press, shares it as a line of text, and resets everything to how it shipped with one confirmation.",
+  },
       "Choose View > Appearance > Reset Text Size, or Default in Settings > Appearance > Text size, to go back.",
     ],
     benefits: [

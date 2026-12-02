@@ -12,12 +12,17 @@
  * accessible name already says the same). When the pointer leaves, the `title` is put back
  * exactly as it was - so nothing that reads or sets a title has to know this exists.
  *
- * Shown after a short pause, at once when moving between neighbours, and gone on leave,
- * blur, a press, a key, a scroll or Escape. A touch never shows one.
+ * Shown after a pause, at once (and without its entrance) when moving along one toolbar's
+ * buttons, and gone on leave, blur, a press, a key, a scroll or Escape. A touch never shows one.
+ *
+ * The pause was 420 ms, and any tooltip within 600 ms of the last showed at once. Reported
+ * 2 Dec 2026: running the pointer down the chat list popped a name up on every row it crossed.
+ * Now it waits 700 ms, and only buttons that sit together (the same parent - a toolbar, a
+ * row of icons) skip it; rows of a list are not neighbours in that sense.
  */
-const SHOW_AFTER_MS = 420;
-/** Moving from one control to its neighbour inside this window skips the pause. */
-const WARM_MS = 600;
+const SHOW_AFTER_MS = 700;
+/** Moving from one button to its neighbour in the same toolbar inside this window skips the pause. */
+const WARM_MS = 500;
 const GAP = 8;
 
 export interface TipPlacement { readonly left: number; readonly top: number; readonly side: "above" | "below" }
@@ -88,11 +93,13 @@ export function installTooltips(root: Document = document): void {
   let current: HTMLElement | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let lastHidden = 0;
+  /** Where the last tooltip was: only its siblings may skip the pause. */
+  let lastParent: Element | null = null;
 
   function hide(): void {
     if (timer !== null) clearTimeout(timer);
     timer = null;
-    if (!box.hidden) lastHidden = Date.now();
+    if (!box.hidden) { lastHidden = Date.now(); lastParent = current?.parentElement ?? null; }
     box.hidden = true;
     delete box.dataset["shown"];
     if (current !== null) returnTitle(current);
@@ -126,7 +133,10 @@ export function installTooltips(root: Document = document): void {
     const text = immediate ? element.getAttribute("title") ?? element.dataset["adTip"] ?? "" : adoptTitle(element);
     if (text.trim() === "") return;
     current = element;
-    const wait = immediate || Date.now() - lastHidden < WARM_MS ? 0 : SHOW_AFTER_MS;
+    const warm = Date.now() - lastHidden < WARM_MS && lastParent !== null && element.parentElement === lastParent;
+    const wait = immediate || warm ? 0 : SHOW_AFTER_MS;
+    // A neighbour's tooltip replaces the last one in place: no entrance to sit through again.
+    box.toggleAttribute("data-instant", warm);
     timer = setTimeout(() => { timer = null; if (current === element) show(element); }, wait);
   }
 

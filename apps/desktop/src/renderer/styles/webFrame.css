@@ -1366,7 +1366,46 @@
  * panels one step lighter (#161616) with a faint edge, raised controls another step up (#1f1f1f),
  * neutral greys for text, solid grey pills for the open tab and the selected row.
  */
-:root[data-frame="web"]:is([data-theme="dark"], [data-theme="midnight"]) {
+/*
+ * Dark, lightened (2 December 2026): the owner asked for the black to be "light and
+ * professional". The near-black canvas became a cool charcoal - three steps a little apart, so
+ * panels read as panels without borders shouting - with text a touch softer and shadows lighter.
+ * Midnight keeps the true black below for anyone who chose it.
+ */
+:root[data-frame="web"][data-theme="dark"] {
+  --bg-app: #1f2024;
+  --bg-chrome: #18191c;
+  --bg-elevated: #27282d;
+  --bg-editor: #1f2024;
+  --bg-hover: rgb(255 255 255 / 0.05);
+  --bg-active: rgb(255 255 255 / 0.09);
+  --bg-selected: rgb(255 255 255 / 0.075);
+  --text-primary: #ececee;
+  --text-secondary: #a9abb2;
+  --text-tertiary: #767881;
+  --text-on-accent: #18191c;
+  --border-hairline: rgb(255 255 255 / 0.07);
+  --border-subtle: rgb(255 255 255 / 0.1);
+  --border-strong: rgb(255 255 255 / 0.17);
+  --accent: #ececee;
+  --shadow-floating: 0 20px 56px rgb(0 0 0 / 0.42), 0 2px 8px rgb(0 0 0 / 0.28);
+  --web-canvas: #18191c;
+  --web-panel: #1f2024;
+  --web-panel-raised: #27282d;
+  --web-line: rgb(255 255 255 / 0.07);
+  --web-line-strong: rgb(255 255 255 / 0.14);
+  --web-hover: rgb(255 255 255 / 0.05);
+  --web-selected: rgb(255 255 255 / 0.075);
+  --web-sheen: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --frame-plane: #18191c;
+  --frame-sheet: #1f2024;
+  --glass: rgb(38 39 44 / 0.8);
+  --glass-strong: rgb(33 34 38 / 0.93);
+  --glass-edge: rgb(255 255 255 / 0.1);
+  --glass-blur: blur(24px) saturate(160%);
+  color-scheme: dark;
+}
+:root[data-frame="web"][data-theme="midnight"] {
   --bg-app: #161616;
   --bg-chrome: #0a0a0a;
   --bg-elevated: #1f1f1f;

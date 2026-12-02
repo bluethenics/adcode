@@ -7,7 +7,7 @@ Every feature in the catalogue (`packages/help`), and how the in-app chat reache
 finds features with `adcode_features`, runs their commands and changes their settings with
 `adcode_action`, and has dedicated tools where a feature needs more than a button.
 
-- 199 features: 30 with a dedicated tool, 157 through `adcode_action`, 10 only after the person confirms, 1 refused by design, 1 with nothing to run (explained by `adcode_features`).
+- 200 features: 30 with a dedicated tool, 158 through `adcode_action`, 10 only after the person confirms, 1 refused by design, 1 with nothing to run (explained by `adcode_features`).
 - Every command the window registers belongs to a feature (`featureCommandCoverage.test.ts`), so every command except `ai.fullAccess` and `app.quit` is runnable.
 - Guarded settings (ads, updates, edit approval, Full access, connector approvals, AI file tools, custom endpoint, provider, connections, agent profiles, language servers) and every text setting ask in the app's dialog first. Full access is refused outright.
 - Every change the chat makes through these tools is written to the debug log.
@@ -56,6 +56,7 @@ finds features with `adcode_features`, runs their commands and changes their set
 | Zoom | `adcode.appearance.zoom` | adcode_action | adcode_action: commands `view.zoomIn`, `view.zoomOut`, `view.zoomReset`; settings `adcode.appearance.zoom` |
 | Text size | `adcode.appearance.textSize` | adcode_action | adcode_action: commands `view.textBigger`, `view.textSmaller`, `view.textReset`; settings `adcode.appearance.textSize` |
 | Fonts | `adcode.appearance.fonts` | adcode_action | adcode_action: settings `adcode.appearance.uiFont`, `adcode.appearance.codeFont`; after confirming: `adcode.appearance.uiFontCustom`, `adcode.appearance.codeFontCustom` |
+| Saved looks | `appearance.looks` | adcode_action | adcode_action: commands `appearance.saveLook`, `appearance.resetToOriginal` |
 | Motion | `adcode.appearance.motion` | adcode_action | adcode_action: settings `adcode.appearance.motion` |
 | Customise chat | `ai.chatAppearance` | adcode_action | adcode_action: commands `ai.customizeChat`; settings `adcode.appearance.assistantShape`, `adcode.appearance.assistantColor`, `adcode.appearance.agentAvatars`, `adcode.appearance.messageStyle`; after confirming: `adcode.appearance.assistantName` |
 | Bracket pair colorization | `adcode.editing.bracketPairColorization` | adcode_action | adcode_action: settings `adcode.editing.bracketPairColorization` |

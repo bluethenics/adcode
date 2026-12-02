@@ -32,6 +32,18 @@ describe("Claude Code sessions", () => {
     expect(chat.startedAt).toBe(Date.parse("2026-11-01T10:00:00Z"));
   });
 
+  it("names a session ADCode drove after what the person asked, not ADCode's transcript wrapper", () => {
+    // Reported 2 Dec 2026: the chat list showed "The conversation so far: User: // import the functions…".
+    const wrapped = "The conversation so far:\nUser: // import the functions you need\n\nAssistant: Done.\n\nNow:\nAdd a login page";
+    const chat = parseClaudeCodeSession(jsonl(
+      { type: "user", sessionId: "w-1", timestamp: "2026-12-01T10:00:00Z", message: { role: "user", content: wrapped } },
+      { type: "assistant", sessionId: "w-1", timestamp: "2026-12-01T10:00:05Z", message: { role: "assistant", content: [{ type: "text", text: "Added it." }] } },
+      { type: "summary", sessionId: "w-1", summary: "The conversation so far: User: // import" },
+    ), "f")!;
+    expect(chat.title).toBe("Add a login page");
+    expect(chat.messages[0]).toMatchObject({ role: "user", text: "Add a login page" });
+  });
+
   it("is nothing without something the person said", () => {
     expect(parseClaudeCodeSession(jsonl({ type: "assistant", sessionId: "x", message: { content: [{ type: "text", text: "hi" }] } }), "f")).toBeNull();
     expect(parseClaudeCodeSession("not json at all", "f")).toBeNull();
