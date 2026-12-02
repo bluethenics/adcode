@@ -999,6 +999,15 @@ describe("included Tagflow AI", () => {
     expect((await chat("user", { ...body, model: "other-coder" })).status).toBe(200);
     expect(upstream).toHaveBeenCalledTimes(2);
   });
+  it("publishes free models first, then daily-credit ones, then paid, keeping the admin's order within each", async () => {
+    vi.stubEnv("INCLUDED_AI_OPENAI_API_KEY", "openai-private-key");
+    const base = { ...config.models[0]!, provider: "openai" as const, inputPrice: 0.1, outputPrice: 0.5 };
+    const models = [{ ...base, id: "paid", billing: "wallet" as const }, { ...base, id: "daily-a" }, { ...base, id: "free", creditRate: 0 }, { ...base, id: "daily-b" }];
+    await save({ ...config, models, defaultModel: "daily-a" });
+    const published = await (await call("/ai/tagflow/config")).json() as { defaultModel: string; models: { id: string }[] };
+    expect(published.models.map((model) => model.id)).toEqual(["free", "daily-a", "daily-b", "paid"]);
+    expect(published.defaultModel).toBe("daily-a");
+  });
   it("requires the selected default's secret and never accepts arbitrary connections or secret names", async () => {
     vi.stubEnv("INCLUDED_AI_OPENAI_API_KEY", undefined);
     const other = { ...config.models[0]!, id: "other-coder", provider: "openai" as const };
