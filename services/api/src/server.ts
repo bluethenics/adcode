@@ -24,8 +24,8 @@ import { relayImprezia } from "./impreziaProxy.ts";
 import { MANUAL_PAUSE_REASON, UNVERIFIED_CARD_MESSAGE, parseAdSafety, parseHoldRelease, readAdSafety } from "./adSafety.ts";
 import { adminOffer, isBonusOrder, parseAdvertiserOffer, publicOffer, readAdvertiserOffer } from "./advertiserOffer.ts";
 import { sponsoredNetworks } from "./sponsoredNetworks.ts";
-import { GRAVITY_REQUESTS_PER_MINUTE, parseGravityAdInput, requestGravityAds, type GravityDeps } from "./gravityAds.ts";
-import { ADTENTION_REQUESTS_PER_MINUTE, adtentionCardId, parseAdtentionLineInput, requestAdtentionLine, type AdtentionDeps } from "./adtentionAds.ts";
+import { GRAVITY_PRODUCTION, GRAVITY_REQUESTS_PER_MINUTE, parseGravityAdInput, requestGravityAds, type GravityDeps } from "./gravityAds.ts";
+import { ADTENTION_LIVE, ADTENTION_REQUESTS_PER_MINUTE, adtentionCardId, parseAdtentionLineInput, requestAdtentionLine, type AdtentionDeps } from "./adtentionAds.ts";
 import { SPONSORED_CLICKS_PER_MINUTE, parseNetworkClick } from "./networkClicks.ts";
 import { checkClaim, createMemoryAdIntegrityStore, parseConversationId, withoutPausedNetworks } from "./adIntegrity.ts";
 import { creditNetworkImpression, parseNetworkImpression, sponsoredCardRate, withNetworkImpressions } from "./networkImpressions.ts";
@@ -1193,20 +1193,23 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         send(res, 429, { error: "rate-limited" }, cors);
         return;
       }
+      // Staff get Gravity's unbilled test ads, never a billable view (gravityAds.ts).
+      const production = GRAVITY_PRODUCTION && !auth.isAdmin;
       const outcome = await requestGravityAds({
         apiKey: options.gravity?.apiKey ?? (() => undefined),
         ...(options.gravity?.getAds === undefined ? {} : { getAds: options.gravity.getAds }),
+        production,
         hashUid: async (uid) => createHash("sha256").update("gravity-user:" + uid).digest("hex").slice(0, 32),
       }, input, { uid: auth.uid, ip: firstHeader(req.headers["cf-connecting-ip"]), userAgent: firstHeader(req.headers["user-agent"]) });
       // One line per request, its shape only, readable with `wrangler tail`.
-      console.log(`[gravity] ${JSON.stringify({ surface: input.surface, status: outcome.status, ads: outcome.ads.length })}`);
+      console.log(`[gravity] ${JSON.stringify({ surface: input.surface, test: !production, status: outcome.status, ads: outcome.ads.length })}`);
       send(res, 200, { ads: outcome.ads }, { ...cors, "cache-control": "no-store" });
       return;
     }
     /*
      * ADtention's line in the chat's working row (adtentionAds.ts). The app sends only a
-     * category it chose on the person's machine. Signed in only and paced per account. While
-     * not live, ADtention is never called: an administrator gets a test line, others nothing.
+     * category it chose on the person's machine. Signed in only and paced per account. An
+     * administrator always gets the test line and ADtention is never called for them.
      */
     if (path === "/v1/adtention/line" && req.method === "POST") {
       const raw = await jsonBodyOr400();
@@ -1217,7 +1220,9 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         send(res, 429, { error: "rate-limited" }, cors);
         return;
       }
-      const outcome = await requestAdtentionLine(options.adtention ?? { publisherId: () => undefined }, input, { isAdmin: auth.isAdmin });
+      // Staff never get a real, billable line: an administrator gets the test line (adtentionAds.ts).
+      const adtention = options.adtention ?? { publisherId: () => undefined };
+      const outcome = await requestAdtentionLine({ ...adtention, live: (adtention.live ?? ADTENTION_LIVE) && !auth.isAdmin }, input, { isAdmin: auth.isAdmin });
       // A real served line is counted for the admin here, where it was served, never from a report.
       if (outcome.line !== null && !outcome.line.test) {
         await store.networkImpressions?.record({ slotId: adtentionCardId(outcome.line.impressionId), network: "adtention", layout: "working" }, clock.now()).catch(() => false);
@@ -2258,7 +2263,7 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
     if (path === "/v1/admin/ad-networks" || path.startsWith("/v1/admin/ad-networks/")) {
       const raw = req.method === "GET" ? undefined : await jsonBodyOr400();
       if (req.method !== "GET" && raw === undefined) return;
-      const result = await handleAdNetworkAdmin({ store, clock, ids, ...options.adNetworks, adtentionConfigured: () => (options.adtention?.publisherId()?.trim() ?? "") !== "" }, auth.uid, path, req.method ?? "GET", raw);
+      const result = await handleAdNetworkAdmin({ store, clock, ids, ...options.adNetworks, adtentionConfigured: () => (options.adtention?.publisherId()?.trim() ?? "") !== "", gravityConfigured: () => (options.gravity?.apiKey()?.trim() ?? "") !== "" }, auth.uid, path, req.method ?? "GET", raw);
       send(res, result.status, result.body, cors);
       return;
     }

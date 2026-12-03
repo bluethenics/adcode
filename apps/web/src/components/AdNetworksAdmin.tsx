@@ -15,8 +15,10 @@ export interface AdNetworkView extends AdNetworkConfig { keyConfigured: boolean;
 export type ShownByNetwork = Readonly<Record<string, { last1d: number; last7d: number }>> | null;
 /** ADtention as the server reports it (services/api adtentionAds.ts): live or test, the secret set, subjects honoured. */
 export interface AdtentionView { live: boolean; configured: boolean; subjectIsolation: boolean }
+/** Gravity as the server reports it (services/api gravityAds.ts): live or test, the key set. */
+export interface GravityView { live: boolean; configured: boolean }
 /** clicked: each network's card clicks in the last day and week (networkClicks.ts); null before migration 20261129120000. */
-interface NetworksView { networks: AdNetworkView[]; credentialsManageable: boolean; shown?: ShownByNetwork; clicked?: ShownByNetwork; adtention?: AdtentionView }
+interface NetworksView { networks: AdNetworkView[]; credentialsManageable: boolean; shown?: ShownByNetwork; clicked?: ShownByNetwork; adtention?: AdtentionView; gravity?: GravityView }
 interface TestView { sandbox?: boolean; sdk?: { endpoint: string; placementId: string }; zeekend?: { placementId: string; keyMode: "sandbox" | "live"; validKey: boolean }; creative?: ServedCreative | null; advertisements?: { id: string; name: string; headline: string; text: string; description: string }[] }
 const ImpreziaSdkPreview = dynamic(() => import("./ImpreziaSdkPreview"), { ssr: false, loading: () => <p role="status">Loading Imprezia&apos;s SDK…</p> });
 type Request = <T>(path: string, method?: "GET" | "PUT" | "POST", body?: unknown) => Promise<T>;
@@ -551,7 +553,7 @@ export function AdNetworksAdmin() {
       <PartnerGoLive partner={ZEEKEND_PARTNER} network={zeekend} manageable={view.credentialsManageable} request={request} busy={toggling !== null} onToggle={(network) => void toggle(network)} onLive={load} />
       <PartnerGoLive partner={IMPREZIA_PARTNER} network={imprezia} manageable={view.credentialsManageable} request={request} busy={toggling !== null} onToggle={(network) => void toggle(network)} onLive={load} />
     </div>}
-    {view !== null && <SponsorLinesPanel adtention={view.adtention} shown={view.shown} clicked={view.clicked} />}
+    {view !== null && <SponsorLinesPanel adtention={view.adtention} gravity={view.gravity} shown={view.shown} clicked={view.clicked} />}
     {view !== null && <NetworkMixPanel networks={view.networks} shown={view.shown} clicked={view.clicked} request={request} onSaved={(mix) => setView((previous) => previous === null ? previous : { ...previous, networks: previous.networks.map((network) => { const saved = mix.find((one) => one.id === network.id); return saved === undefined ? network : { ...network, mix: { share: saved.share, places: saved.places } }; }) })} />}
     <section className="admin-models-provider"><header className="admin-card-head"><h3>Ad network connections</h3><button type="button" className="btn" disabled={loading} onClick={() => void load()}>{loading ? "Loading…" : "Refresh"}</button></header>
       <p className="row-sub">Connect ad providers with encrypted API keys. Generic JSON APIs can pay users per view or click. Zeekend and Imprezia use their own SDKs for sponsored cards, dividing the slots by the traffic split above and filling each other&apos;s gaps.</p>
@@ -578,14 +580,15 @@ function clickRate(clicks: number | undefined, seen: number | undefined): ReactN
  * working row and Gravity's card under a reply. Both keys are Worker secrets, never pasted here,
  * and both go live only by a change to ADCode's code, so this panel only reports.
  */
-export function SponsorLinesPanel({ adtention, shown, clicked }: { adtention: AdtentionView | undefined; shown: ShownByNetwork | undefined; clicked: ShownByNetwork | undefined }) {
+export function SponsorLinesPanel({ adtention, gravity, shown, clicked }: { adtention: AdtentionView | undefined; gravity?: GravityView | undefined; shown: ShownByNetwork | undefined; clicked: ShownByNetwork | undefined }) {
   const state = adtention === undefined ? "Unknown" : adtention.live ? (adtention.configured ? "Live" : "Live, no publisher id") : "Test mode";
+  const gravityState = gravity === undefined ? "Unknown" : gravity.live ? (gravity.configured ? "Live" : "Live, no key") : "Test mode";
   return <section className="admin-models-provider network-mix" aria-labelledby="sponsor-lines-title">
     <header className="admin-card-head"><h3 id="sponsor-lines-title">ADtention and Gravity</h3></header>
     <div className="network-mix-rows">
       <div className="network-mix-row" data-live={adtention?.live === true}>
         <div className="network-mix-name"><strong>ADtention</strong><span className="ad-network-state" data-state={adtention?.live === true && adtention.configured ? "ready" : "disabled"}>{state}</span></div>
-        <p className="row-sub">One labelled line of text in the chat&apos;s working row while the assistant answers. Only a category chosen on the person&apos;s machine is sent; ADtention never sees the conversation. {adtention?.live === true ? "" : "While in test mode ADtention is never called: administrators see a test line, everyone else nothing. "}Publisher id: {adtention?.configured === true ? "set" : "not set"} (wrangler secret put ADTENTION_PUBLISHER_ID). Lines pay users nothing.</p>
+        <p className="row-sub">One labelled line of text in the chat&apos;s working row while the assistant answers. Only a category chosen on the person&apos;s machine is sent; ADtention never sees the conversation. {adtention?.live === true ? "Administrators always see a test line, so staff never make a billable serve. " : "While in test mode ADtention is never called: administrators see a test line, everyone else nothing. "}Publisher id: {adtention?.configured === true ? "set" : "not set"} (wrangler secret put ADTENTION_PUBLISHER_ID). Lines pay users nothing.</p>
         {adtention !== undefined && !adtention.subjectIsolation && <p className="notice" role="status">ADtention has not yet approved multi-tenant mode, so every ADCode user shares one 15-second window: at most about four lines a minute earn, across everybody. Expect low fill until it does.</p>}
         <dl className="network-mix-shown">
           <div><dt>Lines served, 24 h</dt><dd>{count(shown?.["adtention"]?.last1d)}</dd></div>
@@ -593,9 +596,9 @@ export function SponsorLinesPanel({ adtention, shown, clicked }: { adtention: Ad
           <div><dt>Clicks, 7 days</dt><dd>{clicked === null ? "-" : count(clicked?.["adtention"]?.last7d)}{clickRate(clicked?.["adtention"]?.last7d, shown?.["adtention"]?.last7d)}</dd></div>
         </dl>
       </div>
-      <div className="network-mix-row">
-        <div className="network-mix-name"><strong>Gravity</strong><span className="ad-network-state" data-state="disabled">Test mode</span></div>
-        <p className="row-sub">A card under an AI reply, asked for beside the model call. Gravity&apos;s own SDK counts its views, so only clicks are counted here.</p>
+      <div className="network-mix-row" data-live={gravity?.live === true}>
+        <div className="network-mix-name"><strong>Gravity</strong><span className="ad-network-state" data-state={gravity?.live === true && gravity.configured ? "ready" : "disabled"}>{gravityState}</span></div>
+        <p className="row-sub">A card under an AI reply, asked for beside the model call. Gravity&apos;s own SDK counts its views, so only clicks are counted here. {gravity?.live === true ? "Administrators always get Gravity's unbilled test ads, so staff never make a billable view." : ""}</p>
         <dl className="network-mix-shown">
           <div><dt>Clicks, 24 h</dt><dd>{clicked === null ? "-" : count(clicked?.["gravity"]?.last1d)}</dd></div>
           <div><dt>Clicks, 7 days</dt><dd>{clicked === null ? "-" : count(clicked?.["gravity"]?.last7d)}</dd></div>

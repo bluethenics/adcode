@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Ad } from "@gravity-ai/api";
 import { createMemoryStore } from "../src/memoryStore.ts";
 import { createFetchHandler } from "../src/fetchHandler.ts";
-import { GRAVITY_PLACEMENTS, GRAVITY_PRODUCTION, GRAVITY_REQUESTS_PER_MINUTE, parseGravityAdInput, requestGravityAds, safeGravityAd, type GravityAdsCall } from "../src/gravityAds.ts";
+import { GRAVITY_PLACEMENTS, GRAVITY_PRODUCTION, GRAVITY_REQUESTS_PER_MINUTE, gravityStatus, parseGravityAdInput, requestGravityAds, safeGravityAd, type GravityAdsCall } from "../src/gravityAds.ts";
 import type { TokenVerifier } from "../src/auth.ts";
 
 const NOW = Date.UTC(2026, 10, 29, 12);
@@ -11,8 +11,9 @@ const AD: Ad = { adText: "Ship faster with Acme CI", title: "Acme CI", brandName
 const BODY = { surface: "desktop", sessionId: "conv_0123456789", os: "windows", messages: [{ role: "assistant", content: "Here is the fix." }, { role: "user", content: "How do I set up CI for this repo?" }] };
 
 describe("Gravity ad requests", () => {
-  it("stays in test mode and uses only the registered placements", () => {
-    expect(GRAVITY_PRODUCTION).toBe(false);
+  it("is live and uses only the registered placements", () => {
+    expect(GRAVITY_PRODUCTION).toBe(true);
+    expect(gravityStatus(true)).toEqual({ live: true, configured: true });
     expect(Object.values(GRAVITY_PLACEMENTS)).toEqual(["adcode-desktop-chat-below-answer", "adcode-web-chat-below-answer"]);
     for (const id of Object.values(GRAVITY_PLACEMENTS)) expect(["main", "YOUR_PLACEMENT_ID", "chat-main"]).not.toContain(id);
   });
@@ -34,10 +35,10 @@ describe("Gravity ad requests", () => {
     expect(safeGravityAd({ ...AD, adText: " " })).toBeNull();
   });
 
-  it("asks Gravity with the key, the surface's placement, test mode and Cloudflare's address", async () => {
+  it("asks Gravity with the key, the surface's placement, the mode asked for and Cloudflare's address", async () => {
     let seen: Parameters<GravityAdsCall> | null = null;
     const getAds: GravityAdsCall = async (...args) => { seen = args; return { ads: [AD], status: 200, elapsed: "12", requestBody: null }; };
-    const outcome = await requestGravityAds({ apiKey: () => "gk_test", getAds, hashUid: async () => "hashed-user" }, parseGravityAdInput(BODY)!, { uid: "uid-1", ip: "203.0.113.7", userAgent: "ADCode/2.7.0" });
+    const outcome = await requestGravityAds({ apiKey: () => "gk_test", getAds, hashUid: async () => "hashed-user", production: false }, parseGravityAdInput(BODY)!, { uid: "uid-1", ip: "203.0.113.7", userAgent: "ADCode/2.7.0" });
     expect(outcome).toEqual({ ads: [AD], status: 200 });
     const [req, messages, placements, opts] = seen!;
     expect(placements).toEqual([{ placement: "below_response", placement_id: "adcode-desktop-chat-below-answer" }]);
@@ -87,5 +88,17 @@ describe("POST /v1/gravity/ads", () => {
   it("answers no ad when the key is not set", async () => {
     const api = createFetchHandler({ store: createMemoryStore(), clock: { now: () => NOW }, verifier });
     expect(await (await post(api, BODY)).json()).toEqual({ ads: [] });
+  });
+
+  it("asks for live ads for people and test ads for administrators", async () => {
+    const modes: unknown[] = [];
+    const getAds: GravityAdsCall = async (_req, _messages, _placements, opts) => { modes.push(opts?.production); return { ads: [AD], status: 200, elapsed: "5", requestBody: null }; };
+    const store = createMemoryStore();
+    await store.addAdmin({ email: "admin@example.com", addedAt: NOW, addedBy: "setup" });
+    const emailVerifier: TokenVerifier = { async verify(token) { return { uid: token, claims: { email: `${token}@example.com`, email_verified: true } }; } };
+    const api = createFetchHandler({ store, clock: { now: () => NOW }, verifier: emailVerifier, gravity: { apiKey: () => "k", getAds } });
+    expect((await post(api, BODY, "person")).status).toBe(200);
+    expect((await post(api, BODY, "admin")).status).toBe(200);
+    expect(modes).toEqual([true, false]);
   });
 });

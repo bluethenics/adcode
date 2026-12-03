@@ -12,15 +12,17 @@
  * - **Only registered placements.** One placement per surface where the card can appear, made
  *   in Gravity's dashboard. Any other `placement_id` is refused here, so an example id such as
  *   `main` can never be sent.
- * - **Test mode.** `production` is never set, so Gravity serves unbilled test ads. Going live is
- *   a deliberate change to `GRAVITY_PRODUCTION` below, after Gravity approves ADCode.
+ * - **Live since 3 December 2026.** `GRAVITY_PRODUCTION` is on, after Gravity approved ADCode.
+ *   ADCode's administrators still get Gravity's unbilled test ads (the server passes
+ *   `production: false` for them), so staff using the app never make a billable view: staff
+ *   traffic on its own ads is what got ADCode's Zeekend account suspended (25 Nov 2026).
  * - **The SDK.** Gravity allows ads only through its own SDKs: `@gravity-ai/api` asks for the ad
  *   here and `@gravity-ai/react` draws it on the sponsored page.
  */
 import { gravityAds as sdkGravityAds, type Ad, type GravityAdsOptions, type IncomingAdRequest, type MessageObject, type PlacementObject } from "@gravity-ai/api";
 
-/** Test ads only. Set to true only after Gravity has approved ADCode as a publisher. */
-export const GRAVITY_PRODUCTION = false;
+/** Live ads. Gravity approved ADCode as a publisher; the owner said go live on 3 Dec 2026. */
+export const GRAVITY_PRODUCTION = true;
 
 /**
  * Every surface a Gravity card can appear on, and the placement made for it in Gravity's
@@ -92,6 +94,14 @@ export function safeGravityAd(ad: Ad): Ad | null {
   return copy;
 }
 
+/** What the admin panel shows about Gravity: whether it is live and whether the key is set. */
+export interface GravityStatus {
+  readonly live: boolean;
+  /** `GRAVITY_API_KEY` is set as a Worker secret. */
+  readonly configured: boolean;
+}
+export const gravityStatus = (configured: boolean, live = GRAVITY_PRODUCTION): GravityStatus => ({ live, configured });
+
 export type GravityAdsCall = (req: IncomingAdRequest, messages: MessageObject[], placements: PlacementObject[], opts?: GravityAdsOptions) => ReturnType<typeof sdkGravityAds>;
 
 export interface GravityDeps {
@@ -99,6 +109,8 @@ export interface GravityDeps {
   readonly apiKey: () => string | undefined;
   /** The SDK's call; replaced in tests. */
   readonly getAds?: GravityAdsCall;
+  /** Live ads for this request; false asks for test ads. Defaults to `GRAVITY_PRODUCTION`. */
+  readonly production?: boolean;
   /** A one-way code for the account, so Gravity never sees the real account id. */
   readonly hashUid: (uid: string) => Promise<string>;
 }
@@ -134,7 +146,7 @@ export async function requestGravityAds(deps: GravityDeps, input: GravityAdInput
   const call = deps.getAds ?? sdkGravityAds;
   const result = await call(request, [...input.messages], [{ placement: "below_response", placement_id: placementId }], {
     apiKey,
-    production: GRAVITY_PRODUCTION,
+    production: deps.production ?? GRAVITY_PRODUCTION,
     // The reply usually takes longer than this; a slow ad is simply left out.
     timeoutMs: 4_000,
   }).catch(() => ({ ads: [] as Ad[], status: 0 }));

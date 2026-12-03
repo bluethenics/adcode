@@ -53,8 +53,10 @@ describe("POST /v1/sponsored/clicks", () => {
     const api = createFetchHandler({ store, clock: { now: () => NOW }, verifier, adtention: { publisherId: () => "pub_adcode" } });
     await post(api, { cardId: "card_0123456789", network: "imprezia", layout: "banner" });
     const list = await api(new Request("https://api.example.com/v1/admin/ad-networks", { headers: { authorization: "Bearer admin" } }));
-    const body = await list.json() as { clicked: unknown; adtention: unknown };
+    const body = await list.json() as { clicked: unknown; adtention: unknown; gravity: unknown };
     expect(body.clicked).toEqual({ imprezia: { last1d: 1, last7d: 1 } });
-    expect(body.adtention).toEqual({ live: false, configured: true, subjectIsolation: false });
+    expect(body.adtention).toEqual({ live: true, configured: true, subjectIsolation: false });
+    // No Gravity key in this handler: live, but the panel says the key is missing.
+    expect(body.gravity).toEqual({ live: true, configured: false });
   });
 });

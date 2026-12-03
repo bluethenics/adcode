@@ -11,11 +11,11 @@
  * - **The publisher id stays on the server.** ADtention calls it public, but it is kept a Worker
  *   secret like Gravity's key (`wrangler secret put ADTENTION_PUBLISHER_ID`), and the client is
  *   `serveOnly`, so this code can never create an ADtention account.
- * - **Test mode never calls ADtention.** There is no test key, so every real serve is a live,
- *   billable impression - and staff looking at their own ads is the traffic that got ADCode's
- *   Zeekend account suspended (25 Nov 2026). While `ADTENTION_LIVE` is false an administrator
- *   gets a fixed line marked as a test, with no link, to see how it looks; everyone else gets
- *   nothing. Going live is a deliberate change to the constant after the owner's yes.
+ * - **Administrators never get a real line.** There is no test key, so every real serve is a
+ *   live, billable impression - and staff looking at their own ads is the traffic that got
+ *   ADCode's Zeekend account suspended (25 Nov 2026). An administrator always gets a fixed line
+ *   marked as a test, with no link, and ADtention is not called for them (the server passes
+ *   `live: false`). Live for everyone else since 3 December 2026, on the owner's yes.
  * - **Only a fresh serve is shown.** ADtention counts an impression when it serves a line, so a
  *   line is passed on only when ADtention made a new impression for it (`dedup` false), never a
  *   cached or replayed one that the advertiser's numbers would not show. The SDK's `SponsorSlot`
@@ -26,8 +26,8 @@
  */
 import { AdtentionClient, AdtentionError, isCategory, type Category, type ServeResult } from "@adtention/sdk";
 
-/** Test lines only. Set to true only with the owner's yes, once ADtention has approved ADCode. */
-export const ADTENTION_LIVE = false;
+/** Real lines for everyone but administrators. The owner said go live on 3 Dec 2026. */
+export const ADTENTION_LIVE = true;
 
 /** Where a line can show: the chat's working row, in the desktop app or the web version. */
 export const ADTENTION_SURFACES = ["desktop", "web"] as const;

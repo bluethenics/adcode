@@ -25,9 +25,10 @@ function adtentionServer(reply: (url: URL, body: Record<string, unknown>) => Res
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 describe("ADtention lines", () => {
-  it("stays in test mode", () => {
-    expect(ADTENTION_LIVE).toBe(false);
-    expect(adtentionStatus(true)).toEqual({ live: false, configured: true, subjectIsolation: false });
+  it("is live, and reports so to the admin panel", () => {
+    expect(ADTENTION_LIVE).toBe(true);
+    expect(adtentionStatus(true)).toEqual({ live: true, configured: true, subjectIsolation: false });
+    expect(adtentionStatus(true, false)).toEqual({ live: false, configured: true, subjectIsolation: false });
   });
 
   it("reads only a surface and a category from the app", () => {
@@ -50,7 +51,7 @@ describe("ADtention lines", () => {
 
   it("in test mode never calls ADtention: a test line for admins, nothing for anyone else", async () => {
     const server = adtentionServer(() => json(200, SERVED));
-    const deps = { publisherId: () => "pub_adcode", fetch: server.fetchImpl };
+    const deps = { publisherId: () => "pub_adcode", fetch: server.fetchImpl, live: false };
     expect(await requestAdtentionLine(deps, { surface: "desktop", category: "devops" }, { isAdmin: true })).toEqual({ line: { text: ADTENTION_TEST_TEXT, clickUrl: null, impressionId: "imp_test", test: true }, status: "test" });
     expect(await requestAdtentionLine(deps, { surface: "desktop", category: "devops" }, { isAdmin: false })).toEqual({ line: null, status: "test" });
     expect(server.asked).toEqual([]);
@@ -97,7 +98,7 @@ describe("POST /v1/adtention/line", () => {
   it("in test mode shows the test line to an administrator only, and paces each account", async () => {
     const store = createMemoryStore();
     await store.addAdmin({ email: "admin@example.com", addedAt: NOW, addedBy: "setup" });
-    const api = createFetchHandler({ store, clock: { now: () => NOW }, verifier, adtention: { publisherId: () => "pub_adcode" } });
+    const api = createFetchHandler({ store, clock: { now: () => NOW }, verifier, adtention: { publisherId: () => "pub_adcode", live: false } });
     expect(await (await post(api, { surface: "desktop", category: "web" }, "admin")).json()).toEqual({ line: { text: ADTENTION_TEST_TEXT, clickUrl: null, impressionId: "imp_test", test: true } });
     expect(await (await post(api, { surface: "desktop", category: "web" })).json()).toEqual({ line: null });
     const statuses: number[] = [];
@@ -115,5 +116,18 @@ describe("POST /v1/adtention/line", () => {
     expect(body.line.impressionId).toBe("imp_0123456789ab");
     const summary = await store.networkImpressions!.summary(NOW);
     expect(summary.byNetwork?.["adtention"]).toEqual({ last1d: 1, last7d: 1 });
+  });
+
+  it("live, never serves an administrator a real line", async () => {
+    const store = createMemoryStore();
+    await store.addAdmin({ email: "admin@example.com", addedAt: NOW, addedBy: "setup" });
+    const server = adtentionServer(() => json(200, SERVED));
+    const api = createFetchHandler({ store, clock: { now: () => NOW }, verifier, adtention: { publisherId: () => "pub_adcode", fetch: server.fetchImpl } });
+    expect(await (await post(api, { surface: "desktop", category: "web" }, "admin")).json()).toEqual({ line: { text: ADTENTION_TEST_TEXT, clickUrl: null, impressionId: "imp_test", test: true } });
+    expect(server.asked).toHaveLength(0);
+    expect((await store.networkImpressions!.summary(NOW)).total).toBe(0);
+    // Everyone else gets ADtention's own line.
+    expect(((await (await post(api, { surface: "desktop", category: "web" })).json()) as { line: { test: boolean } }).line.test).toBe(false);
+    expect(server.asked).toHaveLength(1);
   });
 });
