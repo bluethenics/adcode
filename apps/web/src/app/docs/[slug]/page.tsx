@@ -13,6 +13,7 @@ import { renderMarkdown } from "@/lib/markdown";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide";
 import { breadcrumbs, techArticle } from "@/lib/schema";
 import { docDescription, docTitle, pageMetadata } from "@/lib/seo";
+import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -123,6 +124,8 @@ export default async function DocPage({ params }: Props) {
                 )}
               </nav>
             )}
+
+            <AdvertiserCallout topic="docs" />
 
             {related.length > 0 && (
               <aside className="dx-related">

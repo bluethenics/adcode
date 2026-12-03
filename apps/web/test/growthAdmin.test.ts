@@ -25,6 +25,7 @@ describe("Admin > Growth > Loops", () => {
     "advertiser-pitch": [["apps/desktop/src/renderer/invite/invitePanel.ts", "?for=ads"]],
     dashboard: [["apps/web/src/components/InvitePanel.tsx", "?from=dashboard"]],
     portal: [["apps/web/src/components/ReferAdvertiser.tsx", "?for=ads&from=portal"]],
+    "dashboard-ads": [["apps/web/src/components/ReferAdvertiser.tsx", "?for=ads&from=dashboard-ads"], ["apps/web/src/components/DashboardBody.tsx", '<ReferAdvertiser audience="developer" />']],
     "send-to-desktop": [["apps/web/src/components/HeroInstall.tsx", "?utm_source=send-to-desktop"]],
   };
 

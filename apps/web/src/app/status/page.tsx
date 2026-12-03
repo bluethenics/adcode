@@ -1,3 +1,4 @@
+import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
 import type { Metadata } from "next";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { CopyField } from "@/components/CopyField";
@@ -476,6 +477,7 @@ export default async function StatusPage() {
         )}
 
         <Subscribe copy="Model health updates itself; this feed carries the incidents, the moment they are posted." />
+        <AdvertiserCallout topic="status" />
       </div>
     </section>
   );

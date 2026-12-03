@@ -1,6 +1,6 @@
 {
   "name": "@adcode/web",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "private": true,
   "license": "Apache-2.0",
   "repository": {
@@ -24,8 +24,10 @@
   "dependencies": {
     "@adimpress/imprezia-sdk": "^0.5.24",
     "@gravity-ai/react": "1.7.2",
+    "@number-flow/react": "0.6.2",
     "@zeekend/sdk": "0.8.4",
     "lucide": "1.59.0",
+    "motion": "14.14.0",
     "next": "~16.4.5"
   },
   "overrides": {

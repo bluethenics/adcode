@@ -424,3 +424,58 @@
   .ap-sk-tiles { grid-template-columns: repeat(2, 1fr); }
 }
 .ap-move h4 { margin: 0 0 12px; font: 600 17px/1.3 var(--font-display); }
+
+/* The first-deposit match on Billing (app/portal/billing/BillingBody.tsx): shown only while the
+   offer is on and this advertiser has not had it yet. */
+.ap-kpis dd.ap-kpi-note { margin-top: 6px; font: 500 12.5px/1.4 var(--font-body); letter-spacing: 0; color: var(--money); }
+.ap-match { display: grid; gap: 6px; margin: 0 0 20px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--money) 34%, var(--ap-edge)); border-radius: var(--ap-radius); background: color-mix(in srgb, var(--money) 7%, var(--ap-raised)); }
+.ap-match p { margin: 0; }
+.ap-match-title { font-weight: 650; }
+.ap-match-title span { margin-right: 6px; color: var(--money); font-family: var(--ascii-font, ui-monospace, monospace); }
+.ap-match-line { font-size: 14.5px; }
+.ap-match-terms { color: var(--faint); font-size: 12.5px; line-height: 1.5; }
+.ap-banner .adv-match-inline { display: block; margin-top: 8px; color: var(--money); font-weight: 600; }
+.ap-launch-copy .ap-launch-match { margin: 0 0 18px; }
+.ap-launch-copy .adv-match-badge { border-radius: 16px; }
+
+/* ── Reading the advertiser's site (components/advertisers/portal/SiteScan.tsx) ── */
+.site-scan { overflow: hidden; border: 1px solid var(--ap-edge); border-radius: 14px; background: var(--ap-raised); }
+.site-scan[data-status="done"] { border-color: color-mix(in srgb, var(--money) 38%, var(--ap-edge)); background: linear-gradient(180deg, color-mix(in srgb, var(--money) 6%, var(--ap-raised)), var(--ap-raised)); }
+.site-scan-inner { display: grid; gap: 12px; padding: 14px 16px; }
+.site-scan-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.site-scan-head p { flex: 1; min-width: 0; margin: 0; font-size: 14px; color: var(--muted); }
+.site-scan-head strong { color: var(--text); font-weight: 600; }
+.site-scan-spinner { display: inline-block; width: 1ch; color: var(--money); font: 600 15px/1 var(--ascii-font, ui-monospace, monospace); }
+.site-scan-ok, .site-scan-fail { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 999px; }
+.site-scan-ok { background: var(--money); color: var(--bg, #fff); }
+.site-scan-ok svg { width: 13px; height: 13px; stroke-width: 3; }
+.site-scan-fail { color: var(--muted); border: 1px solid var(--ap-edge); }
+.site-scan-fail svg { width: 13px; height: 13px; }
+.site-scan-undo { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 5px 10px; border: 1px solid var(--ap-edge); border-radius: 999px; background: transparent; color: var(--muted); font: 500 12.5px/1 var(--font-body), sans-serif; cursor: pointer; transition: color .15s, border-color .15s; }
+.site-scan-undo:hover { color: var(--text); border-color: color-mix(in srgb, var(--text) 30%, var(--ap-edge)); }
+.site-scan-undo svg { width: 13px; height: 13px; }
+.site-scan-steps { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font: 13px/1.4 var(--ascii-font, ui-monospace, monospace); }
+.site-scan-steps li { display: flex; align-items: center; gap: 10px; color: var(--faint); transition: color .2s; }
+.site-scan-steps li[data-state="done"] { color: var(--muted); }
+.site-scan-steps li[data-state="now"] { color: var(--text); }
+.site-scan-mark { display: inline-grid; place-items: center; width: 16px; color: var(--money); }
+.site-scan-mark svg { width: 13px; height: 13px; stroke-width: 3; }
+.site-scan-ghost { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px dashed var(--ap-edge); border-radius: 12px; }
+.site-scan-ghost-logo { flex: none; width: 36px; height: 36px; border-radius: 9px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.site-scan-ghost-lines { display: grid; flex: 1; gap: 7px; }
+.site-scan-ghost-lines span { height: 9px; border-radius: 6px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.site-scan-ghost-lines span:first-child { width: 38%; }
+.site-scan-ghost-lines span:last-child { width: 72%; }
+.site-scan-sweep { position: absolute; inset: 0 auto 0 0; width: 45%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--money) 18%, transparent), transparent); pointer-events: none; }
+.site-scan-found { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.site-scan-logo { flex: none; width: 44px; height: 44px; border-radius: 10px; object-fit: contain; background: #fff; box-shadow: 0 0 0 1px var(--ap-edge), 0 6px 18px -8px rgba(0,0,0,.35); }
+.site-scan-text { display: grid; gap: 2px; min-width: 0; }
+.site-scan-text strong { font-size: 15px; }
+.site-scan-text span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.site-scan-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.site-scan-chips li { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; background: color-mix(in srgb, var(--money) 12%, transparent); color: var(--money); font-size: 12px; font-weight: 600; }
+.site-scan-chips svg { width: 12px; height: 12px; stroke-width: 3; }
+/* A logo that just arrived, by hand or from the site, settles into place. */
+.logo-drop[data-filled] .logo-drop-preview { animation: logo-settle .5s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes logo-settle { from { opacity: 0; transform: scale(.7) rotate(-6deg); } }
+@media (prefers-reduced-motion: reduce) { .logo-drop[data-filled] .logo-drop-preview { animation: none; } }

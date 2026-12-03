@@ -13,6 +13,8 @@ import { createSupabaseAdvertiserWelcomeStore } from "@adcode/api/adapters/supab
 import { runAdvertiserWelcomeBatch } from "@adcode/api/src/advertiserWelcome.ts";
 import { createSupabasePurchaseReceiptStore } from "@adcode/api/adapters/supabasePurchaseReceiptStore.ts";
 import { runPurchaseReceiptBatch } from "@adcode/api/src/purchaseReceipts.ts";
+import { createSupabaseLifecycleStore } from "@adcode/api/adapters/supabaseLifecycleStore.ts";
+import { runLifecycleBatch, type LifecycleKind } from "@adcode/api/src/lifecycleEmails.ts";
 
 export const mailingStore = createSupabaseMailingStore();
 export const adminConsoleStore = createAdminConsoleStore();
@@ -32,6 +34,7 @@ export const accountEmailProof = createAccountEmailProof({
 export const statusAlertStore = createSupabaseStatusAlertStore();
 const advertiserWelcomeStore = createSupabaseAdvertiserWelcomeStore();
 const purchaseReceiptStore = createSupabasePurchaseReceiptStore();
+export const lifecycleStore = createSupabaseLifecycleStore();
 // The watcher reads the same model counts as /status; its own client, created on first use.
 const statusReadStore = createSupabaseStore();
 const siteOrigin = (): string => process.env["NEXT_PUBLIC_SITE_ORIGIN"] ?? "https://adcode.bluethenics.com";
@@ -82,6 +85,18 @@ export async function sendCampaignTest(campaign: CampaignInput, to: string, disp
   });
 }
 
+/** One lifecycle email with example data, to the administrator who asked (Admin > Money > Emails). */
+export async function sendLifecycleTest(kind: LifecycleKind, to: string): Promise<SendResult> {
+  const settings = await mailingStore.settings();
+  const { apiKey } = keys();
+  if (!apiKey) return { retry: false, code: "configuration-required" };
+  if (!settings.senderVerified) return { retry: false, code: "domain-not-verified" };
+  const mail = await (await import("@/emails/Lifecycle")).renderLifecycleSample(kind, siteOrigin(), settings.postalAddress ?? "ADCode");
+  return resendEmail(fetch, apiKey, "lifecycle-test/" + crypto.randomUUID(), {
+    to: [to], ...mail, subject: "[Test] " + mail.subject, tags: [{ name: "campaign", value: "lifecycle-test" }, { name: "kind", value: kind }],
+  });
+}
+
 /** An administrator's reply to a report: rendered here, sent at once through Resend. */
 export async function sendReportReplyEmail(input: { replyId: string; to: string; reportTitle: string; reportedAt: number; message: string }) {
   const mail = await (await import("@/emails/ReportReply")).renderReportReply({ reportTitle: input.reportTitle, reportedAt: input.reportedAt, message: input.message });
@@ -103,6 +118,11 @@ export async function runScheduledStatus(now = Date.now()) {
     store: purchaseReceiptStore, settings: () => mailingStore.settings(), ...keys(), siteOrigin: siteOrigin(),
     render: async (...args) => (await import("@/emails/PurchaseReceipt")).renderPurchaseReceipt(...args),
   }).catch((error: unknown) => ({ error: error instanceof Error ? error.message : "receipts failed" }));
+  // Lifecycle email (lifecycleEmails.ts): call-backs, payment notices, campaign milestones, plans.
+  const lifecycle = await runLifecycleBatch({
+    store: lifecycleStore, settings: () => mailingStore.settings(), ...keys(), siteOrigin: siteOrigin(),
+    render: async (input) => (await import("@/emails/Lifecycle")).renderLifecycle(input),
+  }).catch((error: unknown) => ({ error: error instanceof Error ? error.message : "lifecycle failed" }));
   const watch = await runStatusWatch({ store: statusReadStore, alerts: statusAlertStore, siteOrigin: siteOrigin(), now })
     .catch((error: unknown) => ({ error: error instanceof Error ? error.message : "watch failed" }));
   const alerts = await runStatusAlertBatch({
@@ -112,7 +132,7 @@ export async function runScheduledStatus(now = Date.now()) {
     siteOrigin: siteOrigin(),
     render: async (...args) => (await import("@/emails/StatusAlert")).renderStatusAlert(...args),
   }).catch((error: unknown) => ({ error: error instanceof Error ? error.message : "send failed" }));
-  return { watch, alerts, advertiserWelcomes, purchaseReceipts };
+  return { watch, alerts, advertiserWelcomes, purchaseReceipts, lifecycle };
 }
 
 /** The one email an unconfirmed address can get, sent at once from noreply@. */

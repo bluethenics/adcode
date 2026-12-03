@@ -1,118 +1,121 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import Link from "@/components/IntentLink";
 import { Icon } from "@/components/Icon";
-import { ArrowUpRight, Moon, Smartphone } from "lucide";
-import { Buck } from "@/components/buck/Buck";
+import { ArrowUpRight, GitBranch, Layers } from "lucide";
 import "./homeNewFeatures.css";
 
 /**
- * The two newest things ADCode does, each shown working rather than described.
+ * What is new in ADCode 2.8, each shown working rather than described.
  *
- * Phone link: a phone plays a short conversation with the computer when it scrolls into view,
- * the same steps the real page shows (your message, the tools it uses, the reply). Sleep when
- * done: press Try it and a ten-second countdown runs down to Buck falling asleep, with Cancel
- * doing what it does in the app. Both settle on their last frame with Reduce motion on.
+ * Run in parallel: the Running now box plays three chats on one project, and the second waits
+ * for a file the first has claimed instead of editing it at the same time. Team on GitHub: a
+ * shared repo's feed, where your agent pauses before a teammate's file and Keep in step pulls
+ * and pushes around the turn. Both start when they scroll into view, replay on request, and
+ * settle on their last frame with Reduce motion on. Example names are invented.
  */
-
-const SCRIPT: readonly { readonly kind: "user" | "tool" | "reply"; readonly text: string; readonly at: number }[] = [
-  { kind: "user", text: "Make the header stay at the top while I scroll", at: 300 },
-  { kind: "tool", text: "Reading header.css", at: 1300 },
-  { kind: "tool", text: "Editing header.css", at: 2100 },
-  { kind: "tool", text: "Running the preview", at: 2900 },
-  { kind: "reply", text: "Done. The header is sticky now, with a soft shadow once the page scrolls.", at: 3800 },
-];
 
 function reducedMotion(): boolean {
   try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
 }
 
-function PhoneDemo() {
-  const box = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(0);
+/** Steps through `count` frames, one every `every` ms, once the box is half on screen. */
+function useTimeline(box: RefObject<HTMLElement | null>, count: number, every: number): { frame: number; replay: () => void; done: boolean } {
+  const [frame, setFrame] = useState(0);
   const [run, setRun] = useState(0);
-
   useEffect(() => {
     const element = box.current;
     if (element === null) return;
-    if (reducedMotion()) { setShown(SCRIPT.length); return; }
+    if (reducedMotion()) { setFrame(count - 1); return; }
     const timers: number[] = [];
     const seen = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       seen.disconnect();
-      setShown(0);
-      SCRIPT.forEach((step, index) => timers.push(window.setTimeout(() => setShown(index + 1), step.at)));
+      setFrame(0);
+      for (let index = 1; index < count; index += 1) timers.push(window.setTimeout(() => setFrame(index), index * every));
     }, { threshold: 0.45 });
     seen.observe(element);
     return () => { seen.disconnect(); for (const timer of timers) window.clearTimeout(timer); };
-  }, [run]);
+  }, [box, count, every, run]);
+  return { frame, replay: () => setRun((value) => value + 1), done: frame === count - 1 };
+}
 
-  const working = shown > 0 && shown < SCRIPT.length;
+type Tone = "work" | "wait" | "done";
+interface Row { readonly step: string; readonly tone: Tone; readonly progress: number }
+
+const CHATS = ["Fix the login redirect", "Test the billing page", "Update the README"] as const;
+/** Each frame is what the three rows say at that moment; `claim` is the file held, if any. */
+const FRAMES: readonly { readonly rows: readonly [Row, Row, Row]; readonly claim: string | null }[] = [
+  { claim: null, rows: [{ step: "Starting", tone: "work", progress: 0 }, { step: "Starting", tone: "work", progress: 0 }, { step: "Starting", tone: "work", progress: 0 }] },
+  { claim: null, rows: [{ step: "Reading login.ts", tone: "work", progress: 1 }, { step: "Reading billing.test.ts", tone: "work", progress: 1 }, { step: "Reading README.md", tone: "work", progress: 1 }] },
+  { claim: "auth.ts", rows: [{ step: "Editing auth.ts", tone: "work", progress: 2 }, { step: "Writing billing.test.ts", tone: "work", progress: 2 }, { step: "Editing README.md", tone: "work", progress: 3 }] },
+  { claim: "auth.ts", rows: [{ step: "Editing auth.ts", tone: "work", progress: 3 }, { step: "Waiting for auth.ts", tone: "wait", progress: 2 }, { step: "Done", tone: "done", progress: 5 }] },
+  { claim: "auth.ts", rows: [{ step: "Running the tests", tone: "work", progress: 4 }, { step: "Waiting for auth.ts", tone: "wait", progress: 2 }, { step: "Done", tone: "done", progress: 5 }] },
+  { claim: null, rows: [{ step: "Done", tone: "done", progress: 5 }, { step: "Editing auth.ts", tone: "work", progress: 3 }, { step: "Done", tone: "done", progress: 5 }] },
+  { claim: null, rows: [{ step: "Done", tone: "done", progress: 5 }, { step: "Running the tests", tone: "work", progress: 4 }, { step: "Done", tone: "done", progress: 5 }] },
+  { claim: null, rows: [{ step: "Done", tone: "done", progress: 5 }, { step: "Done", tone: "done", progress: 5 }, { step: "Done", tone: "done", progress: 5 }] },
+];
+
+function bar(progress: number): string {
+  return "▰".repeat(progress) + "▱".repeat(5 - progress);
+}
+
+function ParallelDemo() {
+  const box = useRef<HTMLDivElement>(null);
+  const { frame, replay, done } = useTimeline(box, FRAMES.length, 900);
+  const now = FRAMES[frame] ?? FRAMES[0]!;
+  const running = now.rows.filter((row) => row.tone !== "done").length;
   return (
-    <div className="nf-phone" ref={box} aria-label="A phone chatting with ADCode on a computer" role="img">
-      <div className="nf-phone-bar">
-        <span><strong>Studio laptop</strong><small>{working ? "Working…" : shown === SCRIPT.length ? "Done" : "Online"}</small></span>
-        <Buck mood={working ? "working" : shown === SCRIPT.length ? "success" : "idle"} size={30} />
+    <div className="nf-panel" ref={box} role="img" aria-label="Three chats running on one project at once, the second waiting for a file the first is editing">
+      <div className="nf-panel-bar">
+        <span><strong>Running now</strong><small>{running === 0 ? "All finished" : `${running} of 3 working`}</small></span>
+        <span className="nf-panel-end">{done && !reducedMotion() && <button type="button" className="nf-replay" onClick={replay}>Play again</button>}<span className="nf-panel-dots" aria-hidden="true"><i /><i /><i /></span></span>
       </div>
-      <ol className="nf-phone-chat">
-        {SCRIPT.slice(0, shown).map((step) => (
-          <li key={step.text} className={`nf-step nf-${step.kind}`}>{step.text}</li>
+      <ul className="nf-runs">
+        {now.rows.map((row, index) => (
+          <li key={CHATS[index]} className="nf-run" data-tone={row.tone}>
+            <span className="nf-run-dot" aria-hidden="true" />
+            <span className="nf-run-name">{CHATS[index]}</span>
+            <span className="nf-run-bar" aria-hidden="true">{bar(row.progress)}</span>
+            <span className="nf-run-step">{row.step}</span>
+          </li>
         ))}
-      </ol>
-      <div className="nf-phone-composer"><span>Message your computer</span><i /></div>
-      {shown === SCRIPT.length && !reducedMotion() && (
-        <button type="button" className="nf-replay" onClick={() => setRun((count) => count + 1)}>Play again</button>
-      )}
+      </ul>
+      <p className="nf-panel-foot" aria-live="polite">
+        {now.claim !== null
+          ? <><span className="nf-claim">claimed</span> {now.claim} by {CHATS[0]}</>
+          : done ? "3 chats finished. No file was edited by two at once." : "Each chat claims a file before it edits it."}
+      </p>
     </div>
   );
 }
 
-function SleepDemo() {
-  const [left, setLeft] = useState<number | null>(null);
-  const [asleep, setAsleep] = useState(false);
-  const timer = useRef<number | null>(null);
+const FEED: readonly { readonly who: string; readonly text: string; readonly tone: "mate" | "you" | "sync" | "wait" }[] = [
+  { who: "Maya's agent", text: "is editing src/billing.ts", tone: "mate" },
+  { who: "Your agent", text: "paused before src/billing.ts until Maya's agent is done", tone: "wait" },
+  { who: "Keep in step", text: "pulled 2 commits from Maya", tone: "sync" },
+  { who: "Your agent", text: "finished src/billing.ts on top of her change", tone: "you" },
+  { who: "Keep in step", text: "pushed 1 commit to main", tone: "sync" },
+];
 
-  useEffect(() => () => { if (timer.current !== null) window.clearInterval(timer.current); }, []);
-
-  const start = (): void => {
-    setAsleep(false);
-    if (reducedMotion()) { setLeft(null); setAsleep(true); return; }
-    setLeft(10);
-    if (timer.current !== null) window.clearInterval(timer.current);
-    timer.current = window.setInterval(() => {
-      setLeft((value) => {
-        if (value === null || value <= 1) {
-          if (timer.current !== null) window.clearInterval(timer.current);
-          timer.current = null;
-          setAsleep(true);
-          return null;
-        }
-        return value - 1;
-      });
-    }, 1000);
-  };
-  const cancel = (): void => {
-    if (timer.current !== null) window.clearInterval(timer.current);
-    timer.current = null;
-    setLeft(null);
-  };
-
-  const ring = 2 * Math.PI * 44;
+function TeamDemo() {
+  const box = useRef<HTMLDivElement>(null);
+  const { frame, replay, done } = useTimeline(box, FEED.length + 1, 1100);
   return (
-    <div className="nf-sleep" data-asleep={asleep ? "true" : undefined}>
-      <div className="nf-dial" aria-hidden="true">
-        <svg viewBox="0 0 100 100"><circle className="nf-track" cx="50" cy="50" r="44" /><circle className="nf-ring" cx="50" cy="50" r="44" strokeDasharray={ring} strokeDashoffset={left === null ? (asleep ? ring : 0) : ring * (1 - left / 10)} /></svg>
-        <Buck mood={asleep ? "sleeping" : left !== null ? "thinking" : "success"} size={64} />
+    <div className="nf-panel" ref={box} role="img" aria-label="A shared GitHub project where your agent waits for a teammate's file and stays in step with their commits">
+      <div className="nf-panel-bar">
+        <span><strong>tracewell/api</strong><small>Team on GitHub</small></span>
+        <span className="nf-panel-end">{done && !reducedMotion() && <button type="button" className="nf-replay" onClick={replay}>Play again</button>}<span className="nf-team" aria-hidden="true"><b>Y</b><b>M</b><b>S</b></span></span>
       </div>
-      <p className="nf-sleep-line" role="status" aria-live="polite">
-        {asleep ? "Asleep. The work is saved and done." : left !== null ? `All chats finished. Sleeping in ${left} s` : "Every chat has finished."}
-      </p>
-      <div className="nf-sleep-actions">
-        {left === null
-          ? <button type="button" className="nf-btn" onClick={start}>{asleep ? "Wake up and try again" : "Try it"}</button>
-          : <button type="button" className="nf-btn nf-btn-primary" onClick={cancel} autoFocus>Cancel</button>}
-      </div>
+      <ol className="nf-feed">
+        {FEED.slice(0, frame).map((item) => (
+          <li key={item.who + item.text} className="nf-feed-item" data-tone={item.tone}>
+            <strong>{item.who}</strong> {item.text}
+          </li>
+        ))}
+      </ol>
+      <p className="nf-panel-foot">Everyone with push access to the repo is on the team.</p>
     </div>
   );
 }
@@ -121,27 +124,31 @@ export function HomeNewFeatures() {
   return (
     <section className="nf marketplace-wrap" aria-labelledby="nf-heading" data-home-reveal>
       <header className="nf-head">
-        <p className="marketplace-eyebrow">New in ADCode</p>
-        <h2 id="nf-heading">Your computer works.<br /><span>You don&apos;t have to watch.</span></h2>
+        <p className="marketplace-eyebrow">New in ADCode 2.8</p>
+        <h2 id="nf-heading">Several agents at once.<br /><span>Your whole team in step.</span></h2>
       </header>
       <div className="nf-grid">
         <article className="nf-card">
-          <PhoneDemo />
+          <ParallelDemo />
           <div className="nf-copy">
-            <h3><Icon node={Smartphone} /> Chat from your phone</h3>
-            <p>Turn on Phone link, scan the code, and keep the assistant on your computer going from anywhere. Your computer does the work with your projects and keys. Your phone sends messages and follows along.</p>
-            <Link className="home-text-link" href="/docs/phone-link">How Phone link works <Icon node={ArrowUpRight} /></Link>
+            <h3><Icon node={Layers} /> Run agents in parallel</h3>
+            <p>Start several chats on one project at once. Running now shows each one live, and file claims stop two agents from editing the same file, so parallel work doesn&apos;t turn into a merge.</p>
+            <Link className="home-text-link" href="/docs/ai-run-parallel">How Run in parallel works <Icon node={ArrowUpRight} /></Link>
           </div>
         </article>
         <article className="nf-card">
-          <SleepDemo />
+          <TeamDemo />
           <div className="nf-copy">
-            <h3><Icon node={Moon} /> Sleep when it&apos;s done</h3>
-            <p>Hand over a long job and walk away. Once every chat has finished, ADCode can put your computer to sleep, lock it or shut it down, after a countdown you can cancel.</p>
-            <Link className="home-text-link" href="/docs/power-when-done">Set it up <Icon node={ArrowUpRight} /></Link>
+            <h3><Icon node={GitBranch} /> Team on GitHub</h3>
+            <p>A project&apos;s GitHub repo is the team. Each person&apos;s agent sees what the others are doing, pauses before a file a teammate&apos;s agent is changing, and Keep in step pulls and pushes around every turn.</p>
+            <Link className="home-text-link" href="/docs/workbench-team">Set up a team <Icon node={ArrowUpRight} /></Link>
           </div>
         </article>
       </div>
+      <p className="nf-also">
+        Also in 2.8: several Claude Code and Codex accounts with one search, Code mode for fewer tokens, plugins with your OK before they run, and deleting your account from anywhere.{" "}
+        <Link className="home-text-link" href="/versions">Everything in 2.8.0 <Icon node={ArrowUpRight} /></Link>
+      </p>
     </section>
   );
 }

@@ -4,6 +4,8 @@ import { WebsiteAnalytics } from "@/components/WebsiteAnalytics";
 import { COMPARE_PREFIX, comparisons, guides, landingPath } from "@/lib/landings";
 import { PARENT, SITE, SOURCE, TEAM } from "@/lib/site";
 import { Buck } from "@/components/buck/Buck";
+import { AdvertiserBand } from "@/components/advertisers/AdvertiserBand";
+import { MotionSwitch } from "@/components/ascii/SiteMotion";
 
 /**
  * The footer, and the only route to the landing pages.
@@ -23,6 +25,7 @@ import { Buck } from "@/components/buck/Buck";
 export function Footer() {
   return (
     <footer className="marketplace-footer">
+      <AdvertiserBand />
       <div className="marketplace-wrap footer-grid">
         <nav aria-label="Product">
           <h2>Product</h2>
@@ -33,7 +36,6 @@ export function Footer() {
           <Link href="/status">Status</Link>
           <a href={SOURCE.repo}>Source code</a>
           <Link href="/contribute">Contribute</Link>
-          <Link href="/advertisers">Advertise</Link>
           <Link href="/providers">Model providers</Link>
           <Link href="/ai-models">AI models</Link>
         </nav>
@@ -57,6 +59,16 @@ export function Footer() {
           ))}
         </nav>
 
+        <nav aria-label="Advertisers">
+          <h2>Advertise</h2>
+          <Link href="/advertisers">Advertise on ADCode</Link>
+          <Link href="/portal/campaigns/new">Start a campaign</Link>
+          <Link href="/advertisers#pricing">Advertising prices</Link>
+          <Link href="/advertisers/media-kit">Media kit</Link>
+          <Link href="/portal">Advertiser workspace</Link>
+          <Link href="/invite">Refer an advertiser</Link>
+        </nav>
+
         <nav aria-label="Company">
           <h2>Company</h2>
           <a href={PARENT.url}>{PARENT.name}</a>
@@ -78,6 +90,7 @@ export function Footer() {
         {/* Here rather than after the footer, where its button floated on the page on its
             own. The consent card it opens is fixed-position, so placement moves nothing else. */}
         <Suspense fallback={null}><WebsiteAnalytics /></Suspense>
+        <MotionSwitch />
         <span className="footer-buck"><Buck mood="sleeping" size={36} hoverMood="wink" reactTo=".footer-buck" />{SITE.tagline}.</span>
       </div>
     </footer>

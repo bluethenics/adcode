@@ -99,6 +99,14 @@ export const GROWTH_LOOPS: readonly GrowthLoop[] = [
     tags: ["send-to-desktop"],
   },
   {
+    id: "dashboard-advertiser",
+    name: "Developers bring advertisers",
+    surface: "website",
+    ask: "The dashboard gives each signed-in developer an advertiser link to send the makers of the tools they use.",
+    reward: ADVERTISER_REWARD,
+    tags: ["dashboard-ads"],
+  },
+  {
     id: "advertisers-invite",
     name: "Advertisers bring advertisers",
     surface: "portal",

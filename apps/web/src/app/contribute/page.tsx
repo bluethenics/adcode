@@ -7,6 +7,7 @@ import { pageMetadata } from "@/lib/seo";
 import { SOURCE } from "@/lib/site";
 import "../advertisers/advertisers.css";
 import "./contribute.css";
+import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
 
 export const metadata: Metadata = pageMetadata({
   path: "/contribute",
@@ -121,6 +122,8 @@ export default function ContributePage() {
           <a className="adv-primary" href={COLLABORATE_URL} target="_blank" rel="noopener noreferrer">Ask to collaborate <Icon node={ArrowRight} /></a>
         </div>
       </section>
+
+      <div className="adv-wrap"><AdvertiserCallout topic="community" /></div>
 
       <section className="contribute-faq adv-wrap" aria-labelledby="contribute-faq-heading">
         <h2 id="contribute-faq-heading">Questions</h2>

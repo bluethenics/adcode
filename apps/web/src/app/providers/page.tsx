@@ -7,6 +7,7 @@ import { pageMetadata } from "@/lib/seo";
 import { ProviderApplicationForm } from "./ProviderApplicationForm";
 import "../advertisers/advertisers.css";
 import "./providers.css";
+import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
 
 export const metadata: Metadata = pageMetadata({
   path: "/providers",
@@ -111,6 +112,8 @@ export default function ProvidersPage() {
         </div>
         <ProviderApplicationForm />
       </section>
+
+      <div className="adv-wrap"><AdvertiserCallout topic="models" /></div>
 
       <section className="adv-faq adv-wrap" aria-labelledby="providers-faq-title">
         <h2 id="providers-faq-title">Questions providers ask</h2>

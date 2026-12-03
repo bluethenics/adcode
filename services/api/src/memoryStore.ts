@@ -34,6 +34,7 @@ import { createMemoryNetworkImpressionStore } from "./networkImpressions.ts";
 import { createMemoryNetworkClickStore } from "./networkClicks.ts";
 import { createMemoryEarningReviewStore } from "./earningReview.ts";
 import { createMemoryAdSafetyStore, createMemoryEarningHoldStore } from "./adSafety.ts";
+import { bonusOrderId, createMemoryAdvertiserOfferStore, isBonusOrder, matchFor } from "./advertiserOffer.ts";
 import type {
   ActivityDay,
   AdminRecord,
@@ -126,6 +127,8 @@ export function createMemoryStore(): Store & { reset(): void } {
   let disputeDebits = new Map<string, bigint>();
   /** What each order still counts for, as the SQL's fold over `advertiser_credit_entries`. */
   let creditOrderNet = new Map<string, bigint>();
+  /** The match a refund or dispute took back, keyed like its ledger entry: kind, then object id. */
+  let bonusDebits = new Map<string, bigint>();
   let posts = new Map<string, PostRecord>();
   let releases = new Map<string, ReleaseRecord>();
   let notices = new Map<string, NoticeRecord>();
@@ -156,6 +159,7 @@ export function createMemoryStore(): Store & { reset(): void } {
   });
 
   const earningReviews = createMemoryEarningReviewStore(() => users.values());
+  const advertiserOffer = createMemoryAdvertiserOfferStore();
 
   return {
     ...tagflow,
@@ -165,6 +169,7 @@ export function createMemoryStore(): Store & { reset(): void } {
     earningReviews,
     adSafety: createMemoryAdSafetyStore(),
     earningHolds: createMemoryEarningHoldStore(),
+    advertiserOffer,
     reset() {
       tagflow.resetTagflow();
       adNetworks.reset();
@@ -194,6 +199,7 @@ export function createMemoryStore(): Store & { reset(): void } {
       providerObjectIds = new Set();
       disputeDebits = new Map();
       creditOrderNet = new Map();
+      bonusDebits = new Map();
       posts = new Map();
       releases = new Map();
       notices = new Map();
@@ -628,6 +634,30 @@ export function createMemoryStore(): Store & { reset(): void } {
           status: "paid",
           providerPaymentId: event.paymentId,
         });
+
+        // The first-deposit match (advertiserOffer.ts), as the SQL grants it: once per
+        // advertiser and per owner, as its own paid order with its own net.
+        const owners = new Set(advertiser.ownerUids);
+        const alreadyMatched = [...creditOrders.values()].some((candidate) => {
+          if (!isBonusOrder(candidate.orderId)) return false;
+          const holder = advertisers.get(candidate.advertiserId);
+          return candidate.advertiserId === advertiser.advertiserId || (holder?.ownerUids ?? []).some((uid) => owners.has(uid));
+        });
+        const match = matchFor(await advertiserOffer.get(), Date.now(), order.amountMicros, alreadyMatched);
+        if (match > 0n) {
+          const credited = advertisers.get(advertiser.advertiserId) ?? advertiser;
+          advertisers.set(advertiser.advertiserId, { ...credited, fundedMicros: credited.fundedMicros + match });
+          creditOrders.set(bonusOrderId(order.orderId), {
+            ...order,
+            orderId: bonusOrderId(order.orderId),
+            amountMicros: match,
+            status: "paid",
+            providerSessionId: null,
+            checkoutUrl: null,
+            providerPaymentId: null,
+          });
+          creditOrderNet.set(bonusOrderId(order.orderId), match);
+        }
         return { applied: true, reason: "applied", advertiserId: advertiser.advertiserId };
       }
 
@@ -652,7 +682,28 @@ export function createMemoryStore(): Store & { reset(): void } {
       // recompute that marked a lost chargeback as `paid`.
       creditOrderNet.set(order.orderId, net + delta);
 
-      const fundedMicros = advertiser.fundedMicros + delta;
+      // Money going back takes the match with it, and a won dispute returns it.
+      const bonusId = bonusOrderId(order.orderId);
+      const bonus = creditOrders.get(bonusId);
+      let bonusDelta = 0n;
+      const disputeKey = event.type === "refund" ? `refund:${event.refundId}` : event.type === "dispute-final" ? "" : `dispute:${event.disputeId}`;
+      if (bonus !== undefined && (event.type === "refund" || event.type === "dispute-opened")) {
+        const bonusNet = creditOrderNet.get(bonusId) ?? 0n;
+        const left = advertiser.fundedMicros + delta;
+        const ceiling = left > 0n ? left : 0n;
+        const taken = bonusNet > 0n ? (bonusNet < ceiling ? bonusNet : ceiling) : 0n;
+        bonusDelta = -taken;
+        creditOrderNet.set(bonusId, bonusNet - taken);
+        bonusDebits.set(disputeKey, taken);
+        creditOrders.set(bonusId, { ...bonus, status: "reversed" });
+      } else if (bonus !== undefined && event.type === "dispute-release") {
+        const back = bonusDebits.get(disputeKey) ?? 0n;
+        bonusDelta = back;
+        creditOrderNet.set(bonusId, (creditOrderNet.get(bonusId) ?? 0n) + back);
+        if (back > 0n) creditOrders.set(bonusId, { ...bonus, status: "paid" });
+      }
+
+      const fundedMicros = advertiser.fundedMicros + delta + bonusDelta;
       const underfunded = fundedMicros < advertiser.reservedMicros;
       advertisers.set(advertiser.advertiserId, {
         ...advertiser,

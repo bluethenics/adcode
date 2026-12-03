@@ -8,6 +8,7 @@ import { BuckGuide } from "@/components/buck/BuckGuide";
 import { JsonLd } from "@/components/JsonLd";
 import { AuthProvider } from "@/components/AuthProvider";
 import { CodeboxCopy } from "@/components/CodeboxCopy";
+import { MOTION_SCRIPT, SiteMotion } from "@/components/ascii/SiteMotion";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { STALE_DEPLOY_SCRIPT } from "@/lib/staleDeploy";
@@ -20,6 +21,8 @@ import "./site-pages.css";
 import "./header-status.css";
 import "./auth.css";
 import "./site-system.css";
+import "./ascii.css";
+import "./advertise.css";
 
 /*
  * Space Grotesk gives headings their character, Manrope keeps body copy easy to read,
@@ -128,13 +131,14 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable} ${mono.variable}`}>
-      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><script dangerouslySetInnerHTML={{ __html: STALE_DEPLOY_SCRIPT }} /></head>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><script dangerouslySetInnerHTML={{ __html: STALE_DEPLOY_SCRIPT }} /><script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} /></head>
       <body>
         <JsonLd data={organisation()} />
         <JsonLd data={webSite()} />
         <JsonLd data={softwareApplication()} />
         <ThemeProvider><AuthProvider>
           <CodeboxCopy />
+          <SiteMotion />
           <Nav />
           <main id="main">{children}</main>
           <Footer />

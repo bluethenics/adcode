@@ -8,6 +8,7 @@ import { ModelPrices } from "../ai-tokens/ModelPrices";
 import { PlanPicker } from "./PlanPicker";
 import { PlanFinder } from "./PlanFinder";
 import { CustomCredits } from "./CustomCredits";
+import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
 
 const WHERE_TO_MANAGE = "Where do I manage my plan, add credits or redeem a code?";
 const pro = PLANS_ON_SALE.find((plan) => plan.id === "pro");
@@ -120,6 +121,9 @@ export function PricingContent({ offer }: { offer: PricingOffer; now?: number })
           <p className="pricing-small">Sponsored cards help fund the editor. Provider availability and model context limits still apply.</p>
         </div>
       </section>
+
+      {/* The free tier is paid for by advertisers; the page that says so is where to ask for more of them. */}
+      <AdvertiserCallout topic="pricing" />
 
       <section className="pricing-faq" aria-labelledby="pricing-questions-heading">
         <h2 id="pricing-questions-heading">Before you choose</h2>

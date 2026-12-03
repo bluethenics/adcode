@@ -1,22 +1,35 @@
 import type { Metadata } from "next";
-import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide";
+import { ArrowRight, ArrowUpRight, FileText } from "lucide";
 import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
 import { SponsoredToastPreview } from "@/components/SponsoredToastPreview";
+import { AsciiBars } from "@/components/ascii/AsciiBars";
+import { AsciiDiff, type DiffLine } from "@/components/ascii/AsciiDiff";
+import { AsciiField } from "@/components/ascii/AsciiField";
+import { AsciiScene } from "@/components/ascii/AsciiScene";
 import { NetworkBand, ReachHeadline } from "@/components/advertisers/NetworkStats";
+import { AdvertiseLink } from "@/components/advertisers/AdvertiseLink";
+import { CampaignCalculator } from "@/components/advertisers/CampaignCalculator";
+import { CardPlayground } from "@/components/advertisers/CardPlayground";
 import { ClearingPrice } from "@/components/advertisers/ClearingPrice";
-import { ADVERTISER_FAQ, FLOOR, TARGETING, budgetExamples, readNetworkStats } from "@/lib/advertisers";
+import { EarlyAdvantage } from "@/components/advertisers/EarlyAdvantage";
+import { MatchOffer } from "@/components/advertisers/MatchOffer";
+import { offerDollars, offerTerms } from "@/lib/advertiserOffer";
+import { readAdvertiserOffer, readNetworkStats } from "@/lib/advertiserReads";
+import { StickyAdvertise } from "@/components/advertisers/StickyAdvertise";
+import { TargetingExplorer } from "@/components/advertisers/TargetingExplorer";
+import { ADVERTISER_FAQ, FLOOR, MARKET, MARKET_CHECKED, budgetExamples } from "@/lib/advertisers";
 import { breadcrumbs, faqPage } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 import { ECONOMICS, TEAM, WEB_VERSION_URL } from "@/lib/site";
-import { showcase } from "@/lib/showcase";
 import "./advertisers.css";
+import { AdvertiserQuote } from "@/components/advertisers/AdvertiserQuote";
 
 export const metadata: Metadata = pageMetadata({
   path: "/advertisers",
-  title: "Advertise to developers on ADCode, from $1 per 500 views",
-  socialTitle: "Advertise on ADCode: reach developers while they build",
-  description: `Put a native sponsored card in front of developers inside a free AI code editor. Pay only for verified views, from ${FLOOR.block} per ${FLOOR.views}. Live in minutes, no contract.`,
+  title: "Advertise to developers inside their code editor, from $1",
+  socialTitle: "Advertise on ADCode: a native card in the editor developers build in",
+  description: `Put a native sponsored card in front of developers inside a free AI code editor. Target their stack and country, pay only for verified views from ${FLOOR.block} per ${FLOOR.views}, and go live in minutes with no minimum and no contract.`,
 });
 
 /** The live figures are read at most once a minute, then refreshed in the browser. */
@@ -32,11 +45,32 @@ const EXAMPLE = {
   body: "Error tracking that opens the failing commit for you. Free for small teams.",
 };
 
+/*
+ * Why advertisers buy, in the order they ask: can I afford to try it, will the right people
+ * see it, will they actually see it, and can I trust what I am billed. Written as a diff
+ * against the usual way of buying developer ads, because that is the comparison a reader is
+ * already making.
+ */
+const WHY: readonly DiffLine[] = [
+  { sign: "-", text: "A $1,000 minimum before you learn whether the message works" },
+  { sign: "+", text: "Start from $1. Test a line for the price of a coffee" },
+  { sign: "-", text: "Banners in a sidebar that eyes have learned to skip" },
+  { sign: "+", text: "One native card inside the editor, the only ad on screen" },
+  { sign: "-", text: "Paying for impressions from hidden tabs and bots" },
+  { sign: "+", text: "Pay only after four seconds on screen in a focused window" },
+  { sign: "-", text: "Targeting a job title somebody typed years ago" },
+  { sign: "+", text: "Targeting the language the developer is writing in" },
+  { sign: "-", text: "Insertion orders, media plans and a sales call" },
+  { sign: "+", text: "Self-serve, live in about five minutes, pause any time" },
+];
+
 const REASONS: readonly { title: string; body: string }[] = [
   { title: "You pay for attention, not fetches", body: "A view bills only after four seconds on screen in a focused editor, and only once its receipt syncs. Hidden windows and expired cards cost nothing." },
   { title: "Second-price auction", body: "Set a maximum. When you win a slot you pay just enough to beat the next bid." },
   { title: "Developers are paid to see you", body: `Half of every verified view is credited to the developer who saw it, ${ECONOMICS.revSharePercent}% on the ledger. Your card is the reason their editor is free.` },
   { title: "Nothing about them to leak", body: "Targeting uses 45 generic tags picked on the device. No source code, file names or personal data reach the ad server." },
+  { title: "A person checks new advertisers", body: "Cards pass automated checks on submit, and a new advertiser's first ads are looked at by a person, so the cards beside yours are real too." },
+  { title: "Budgets the server enforces", body: "A campaign stops the moment its budget is spent. It cannot overspend, and unspent credit stays yours." },
 ];
 
 const PLACEMENTS: readonly { name: string; detail: string; kind: "desktop" | "browser"; bar: string }[] = [
@@ -85,45 +119,89 @@ const LAUNCH: readonly { title: string; body: string }[] = [
 ];
 
 export default async function AdvertisersPage() {
-  const stats = await readNetworkStats();
+  const [stats, offer] = await Promise.all([readNetworkStats(), readAdvertiserOffer()]);
+  // The match is answered only while it runs, so the page never explains an offer it would not honour.
+  const faq = offer === null ? ADVERTISER_FAQ : [
+    ...ADVERTISER_FAQ.slice(0, 2),
+    { q: "How does the first-deposit match work?", a: `Your first deposit of ${offerDollars(offer.minimumMicros)} or more gets ${offerDollars(offer.bonusMicros)} of extra ad credit, added the moment the payment settles. ${offerTerms(offer)}` },
+    ...ADVERTISER_FAQ.slice(2),
+  ];
   const examples = budgetExamples();
 
   return (
     <div className="adv-page">
       <JsonLd data={breadcrumbs([{ name: "Home", path: "/" }, { name: "Advertise", path: "/advertisers" }])} />
-      <JsonLd data={faqPage(ADVERTISER_FAQ)} />
+      <JsonLd data={faqPage(faq)} />
 
-      <section className="adv-hero adv-wrap">
+      <section className="adv-hero adv-wrap" id="adv-hero">
         <div className="adv-hero-copy">
           <p className="adv-eyebrow">Advertise on ADCode</p>
           <ReachHeadline initial={stats} />
           <p className="adv-hero-lede">A native card inside a free AI code editor. Pay only for verified views, from {FLOOR.block} per {FLOOR.views}.</p>
+          <MatchOffer initial={offer} />
           <div className="adv-actions">
-            <a className="adv-primary" href="/portal/campaigns/new">Start a campaign <Icon node={ArrowRight} /></a>
-            <a className="adv-secondary" href="#pricing">See pricing <Icon node={ArrowDown} /></a>
+            <AdvertiseLink placement="advertisers-hero" className="adv-primary" href="/portal/campaigns/new">Start a campaign <Icon node={ArrowRight} /></AdvertiseLink>
+            <a className="adv-secondary" href={TEAM.bookingUrl} target="_blank" rel="noopener noreferrer">Book a call <Icon node={ArrowUpRight} /></a>
           </div>
         </div>
-        <figure className="adv-hero-shot">
-          <div className="adv-hero-stage">
-            <div className="showcase-images adv-hero-frame">
-              {/* eslint-disable-next-line @next/next/no-img-element -- a fixed-size poster from /public */}
-              <img className="showcase-image-light" src={showcase.light.poster} alt="ADCode's editor with a project open" width={showcase.light.width} height={showcase.light.height} fetchPriority="high" />
-              {/* eslint-disable-next-line @next/next/no-img-element -- a fixed-size poster from /public */}
-              <img className="showcase-image-dark" src={showcase.dark.poster} alt="ADCode's editor with a project open" width={showcase.dark.width} height={showcase.dark.height} fetchPriority="high" />
-            </div>
-            <div className="adv-hero-toast">
-              <SponsoredToastPreview brand={EXAMPLE.brand} headline={EXAMPLE.headline} body={EXAMPLE.body} logo={null} />
-            </div>
-          </div>
-          <figcaption>Where your card appears: the corner of the editor, while a developer works. Example brand.</figcaption>
+        <figure className="adv-hero-stage ascii-panel">
+          <AsciiScene
+            scene="stage"
+            label="An animation of the ADCode editor: code is typed, a sponsored card slides into the corner, stays on screen for four seconds, and is counted as one verified view."
+          />
+          <figcaption>Where your card appears, and when it bills. Example brand.</figcaption>
         </figure>
       </section>
 
-      <div className="adv-wrap">
+      <div className="adv-wrap adv-livezone">
+        <EarlyAdvantage />
         <NetworkBand initial={stats} />
       </div>
 
-      <section className="adv-format adv-wrap" aria-labelledby="adv-format-title">
+      <section className="adv-why adv-wrap" id="why" aria-labelledby="adv-why-title" data-reveal>
+        <div className="adv-why-copy">
+          <h2 id="adv-why-title">Developer ads, minus the parts that waste your budget.</h2>
+          <p>Developers ignore banners, block trackers and never answer a cold email. They do look at the editor they work in all day.</p>
+        </div>
+        <AsciiDiff file="developer-ads.diff" lines={WHY} label="How advertising on ADCode differs from the usual way of buying developer ads" />
+      </section>
+
+      <div className="adv-wrap"><AdvertiserQuote /></div>
+
+      <section className="adv-market adv-wrap" aria-labelledby="adv-market-title" data-reveal>
+        <h2 id="adv-market-title">What it costs to find out.</h2>
+        <div className="adv-market-grid">
+          <AsciiBars
+            caption="Smallest campaign you can run"
+            unit="Minimum spend"
+            rows={[
+              { label: "ADCode", value: 1, display: "$1", ours: true },
+              ...MARKET.map((row) => ({ label: row.name, value: row.minimum ?? 0, display: row.minimumText, unknown: row.minimum === null })),
+            ]}
+          />
+          <AsciiBars
+            caption="Published price per 1,000 views"
+            unit="CPM"
+            rows={[
+              { label: "ADCode floor", value: 2, display: `${FLOOR.cpm} CPM`, ours: true },
+              { label: "EthicalAds, all developers", value: 3.1, display: "$3.10 CPM" },
+              { label: "EthicalAds, US, UK, CA, AU", value: 5.25, display: "$5.25 CPM" },
+            ]}
+          />
+        </div>
+        <p className="adv-sources">
+          Other networks&apos; figures are what they publish, checked {MARKET_CHECKED}:{" "}
+          {MARKET.map((row, index) => (
+            <span key={row.name}>
+              <a href={row.source} target="_blank" rel="noopener noreferrer">{row.name}</a>
+              {index < MARKET.length - 1 ? ", " : "."}
+            </span>
+          ))}{" "}
+          EthicalAds is self-serve; daily.dev and Carbon quote through their teams.
+        </p>
+      </section>
+
+      <section className="adv-format adv-wrap" id="format" aria-labelledby="adv-format-title" data-reveal>
         <div className="adv-format-copy">
           <h2 id="adv-format-title">One card. Full attention.</h2>
           <p>There is no feed to scroll past and no banner blindness. Your card is the only sponsored thing on screen, shown in the editor developers keep open all day.</p>
@@ -155,20 +233,57 @@ export default async function AdvertisersPage() {
         </div>
       </section>
 
-      <section className="adv-targeting adv-wrap" aria-labelledby="adv-targeting-title">
-        <h2 id="adv-targeting-title">Target the stack, not a persona.</h2>
-        <p>Pick the contexts your product is for, and the countries you sell in. Your card serves only to developers working in them, or to everyone if you leave them all off.</p>
-        <div className="adv-tag-groups">
-          {TARGETING.map((group) => (
-            <div key={group.group}>
-              <h3>{group.group}</h3>
-              <ul>{group.tags.map((tag) => <li key={tag}>{tag}</li>)}</ul>
-            </div>
-          ))}
-        </div>
+      <section className="adv-try adv-wrap" id="try" aria-labelledby="adv-try-title" data-reveal>
+        <h2 id="adv-try-title">Write your card. See it in the editor.</h2>
+        <p className="adv-section-lede">Type it here and watch it render. Continue, and the builder opens with your card already in it.</p>
+        <CardPlayground />
       </section>
 
-      <section className="adv-console adv-wrap" aria-labelledby="adv-console-title">
+      <section className="adv-targeting adv-wrap" id="targeting" aria-labelledby="adv-targeting-title" data-reveal>
+        <h2 id="adv-targeting-title">Target the stack, not a persona.</h2>
+        <p className="adv-section-lede">Pick the contexts your product is for, and the countries you sell in. Your card serves only to developers working in them, or to everyone if you leave them all off.</p>
+        <TargetingExplorer />
+      </section>
+
+      <section className="adv-pricing adv-wrap" id="pricing" aria-labelledby="adv-pricing-title" data-reveal>
+        <div className="adv-pricing-lead">
+          <h2 id="adv-pricing-title">Priced so you can try it today.</h2>
+          <p className="adv-price"><strong className="money">{FLOOR.block}</strong> per {FLOOR.views} verified views</p>
+          <p>That is a {FLOOR.cpm} CPM, with no minimum spend, no contract and no setup fee. Credits you do not use stay in your balance.</p>
+          <ClearingPrice />
+          <MatchOffer initial={offer} variant="panel" />
+          <table className="adv-budget">
+            <caption>What a budget buys at the floor bid</caption>
+            <thead><tr><th scope="col">Budget</th><th scope="col">Verified views</th></tr></thead>
+            <tbody>
+              {examples.map((row) => (
+                <tr key={row.budget}><th scope="row" className="money">{row.budget}</th><td>{row.views.toLocaleString("en-US")}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <AdvertiseLink placement="advertisers-pricing" className="adv-primary adv-pricing-cta" href="/portal/campaigns/new">Start a campaign <Icon node={ArrowRight} /></AdvertiseLink>
+        </div>
+        <CampaignCalculator />
+      </section>
+
+      <section className="adv-trust adv-wrap" id="trust" aria-labelledby="adv-trust-title" data-reveal>
+        <h2 id="adv-trust-title">Built so every dollar reaches a person.</h2>
+        <div className="adv-trust-scenes">
+          <figure className="ascii-panel">
+            <AsciiScene scene="checks" label="What counts as a billed view: the card is drawn, the editor window is focused, the card stays on screen for four seconds, and the receipt syncs. A hidden window or a missing receipt is never billed." />
+            <figcaption>What a view has to pass before it bills.</figcaption>
+          </figure>
+          <figure className="ascii-panel">
+            <AsciiScene scene="auction" label="An example second-price auction: three bids arrive, the highest wins and pays just over the second bid, never more than its own maximum." />
+            <figcaption>The highest bid wins and pays just over the next one.</figcaption>
+          </figure>
+        </div>
+        <ol className="adv-reasons-list">
+          {REASONS.map((reason) => <li key={reason.title}><h3>{reason.title}</h3><p>{reason.body}</p></li>)}
+        </ol>
+      </section>
+
+      <section className="adv-console adv-wrap" aria-labelledby="adv-console-title" data-reveal>
         <div className="adv-console-copy">
           <h2 id="adv-console-title">Run it from one workspace.</h2>
           <p>Views, clicks and spend for every campaign, day by day. Pause, raise the budget or swap the card whenever you like.</p>
@@ -202,47 +317,37 @@ export default async function AdvertisersPage() {
         </figure>
       </section>
 
-      <section className="adv-pricing adv-wrap" id="pricing" aria-labelledby="adv-pricing-title">
-        <div className="adv-pricing-lead">
-          <h2 id="adv-pricing-title">Priced so you can try it today.</h2>
-          <p className="adv-price"><strong className="money">{FLOOR.block}</strong> per {FLOOR.views} verified views</p>
-          <p>That is a {FLOOR.cpm} CPM, with no minimum spend, no contract and no setup fee. Credits you do not use stay in your balance.</p>
-          <ClearingPrice />
-          <a className="adv-primary adv-pricing-cta" href="/portal/campaigns/new">Start a campaign <Icon node={ArrowRight} /></a>
-        </div>
-        <table className="adv-budget">
-          <caption>What a budget buys at the floor bid</caption>
-          <thead><tr><th scope="col">Budget</th><th scope="col">Verified views</th></tr></thead>
-          <tbody>
-            {examples.map((row) => (
-              <tr key={row.budget}><th scope="row" className="money">{row.budget}</th><td>{row.views.toLocaleString("en-US")}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-
-      <section className="adv-reasons adv-wrap" aria-labelledby="adv-reasons-title">
-        <h2 id="adv-reasons-title">Built so every dollar reaches a person.</h2>
-        <ol>
-          {REASONS.map((reason) => <li key={reason.title}><h3>{reason.title}</h3><p>{reason.body}</p></li>)}
-        </ol>
-      </section>
-
-      <section className="adv-launch adv-wrap" id="start" aria-labelledby="adv-launch-title">
+      <section className="adv-launch adv-wrap" id="start" aria-labelledby="adv-launch-title" data-reveal>
         <h2 id="adv-launch-title">Live in about five minutes.</h2>
         <ol>
-          {LAUNCH.map((step) => <li key={step.title}><h3>{step.title}</h3><p>{step.body}</p></li>)}
+          {LAUNCH.map((step, index) => (
+            <li key={step.title}>
+              <span className="adv-launch-meter" aria-hidden="true">[{"■".repeat(index + 1)}{"·".repeat(LAUNCH.length - index - 1)}]</span>
+              <h3>{step.title}</h3>
+              <p>{step.body}</p>
+            </li>
+          ))}
         </ol>
         <div className="adv-actions adv-launch-cta">
-          <a className="adv-primary" href="/portal/campaigns/new">Start a campaign <Icon node={ArrowRight} /></a>
+          <AdvertiseLink placement="advertisers-steps" className="adv-primary" href="/portal/campaigns/new">Start a campaign <Icon node={ArrowRight} /></AdvertiseLink>
           <p>Build the whole campaign first. You sign in only to launch it.</p>
         </div>
       </section>
 
-      <section className="adv-faq adv-wrap" aria-labelledby="adv-faq-title">
+      <section className="adv-kit adv-wrap" aria-labelledby="adv-kit-title" data-reveal>
+        <div>
+          <h2 id="adv-kit-title">Need a sign-off first?</h2>
+          <p>The media kit puts the live audience, the card, prices, targeting and safety on one page you can forward or save as a PDF.</p>
+        </div>
+        <div className="adv-actions">
+          <a className="adv-secondary" href="/advertisers/media-kit"><Icon node={FileText} /> Open the media kit</a>
+        </div>
+      </section>
+
+      <section className="adv-faq adv-wrap" aria-labelledby="adv-faq-title" data-reveal>
         <h2 id="adv-faq-title">Questions advertisers ask</h2>
         <div>
-          {ADVERTISER_FAQ.map((item) => (
+          {faq.map((item) => (
             <details key={item.q}>
               <summary>{item.q}<span aria-hidden="true">+</span></summary>
               <p>{item.a}</p>
@@ -251,15 +356,20 @@ export default async function AdvertisersPage() {
         </div>
       </section>
 
-      <section className="adv-closing adv-wrap" aria-labelledby="adv-closing-title">
-        <h2 id="adv-closing-title">Planning a larger launch?</h2>
-        <p>Talk through budgets, targeting and timing with the founder. Thirty minutes, no pitch deck required.</p>
-        <div className="adv-actions">
-          <a className="adv-primary" href="/portal/campaigns/new">Start a campaign <Icon node={ArrowRight} /></a>
-          <a className="adv-secondary" href={TEAM.bookingUrl} target="_blank" rel="noopener noreferrer">Book a call <Icon node={ArrowUpRight} /></a>
+      <section className="adv-closing" id="adv-closing" aria-labelledby="adv-closing-title">
+        <AsciiField />
+        <div className="adv-wrap adv-closing-inner">
+          <h2 id="adv-closing-title">Planning a larger launch?</h2>
+          <p>Talk through budgets, targeting and timing with the founder. Thirty minutes, no pitch deck required.</p>
+          <div className="adv-actions">
+            <AdvertiseLink placement="advertisers-closing" className="adv-primary" href="/portal/campaigns/new">Start a campaign <Icon node={ArrowRight} /></AdvertiseLink>
+            <a className="adv-secondary" href={TEAM.bookingUrl} target="_blank" rel="noopener noreferrer">Book a call <Icon node={ArrowUpRight} /></a>
+          </div>
+          <p className="adv-returning">Already advertising? <a href="/portal">Open your advertiser workspace</a></p>
         </div>
-        <p className="adv-returning">Already advertising? <a href="/portal">Open your advertiser workspace</a></p>
       </section>
+
+      <StickyAdvertise after="adv-hero" until="adv-closing" offer={offer} />
     </div>
   );
 }

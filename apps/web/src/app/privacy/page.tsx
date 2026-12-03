@@ -1,3 +1,4 @@
+import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
 import type { Metadata } from "next";
 import { renderMarkdown } from "@/lib/markdown";
 import { JsonLd } from "@/components/JsonLd";
@@ -70,7 +71,7 @@ For a card under an AI reply, Imprezia also receives **your message and the assi
 
 Imprezia may pass what it receives to the advertisers and ad exchanges that bid to fill the card, under its own privacy policy. Its code does not run its advertising-identity sync on ADCode's card page, which has no consent banner, so no advertising ID is set there.
 
-**Gravity** (being tested from 29 November 2026; it receives nothing until our administrators set it up) can fill the same card. When you send a message, our server asks Gravity for a card at the same time as the assistant starts answering, and Gravity receives:
+**Gravity** (turned off on 3 December 2026; while it is off, ADCode never contacts Gravity and it receives nothing) could fill the same card. When you send a message, our server asks Gravity for a card at the same time as the assistant starts answering, and Gravity receives:
 
 - **your message and the assistant's previous reply** (the last two messages of the conversation; a reply can contain code, and that code is included);
 - **an identifier for the conversation and one for your account**, each a one-way code of ADCode's, never the conversation's own id or your account;
@@ -78,7 +79,7 @@ Imprezia may pass what it receives to the advertisers and ad exchanges that bid 
 
 While a Gravity card is on screen, no other sponsored card or notification is. Gravity's own code draws the card on ADCode's card page and counts its views and clicks. Gravity's requests go through our server, which adds ADCode's key and keeps no copy of the message or the reply.
 
-**ADtention** (being tested from 29 November 2026; while it is tested only ADCode's administrators see it, and ADtention itself is never contacted) can show one line of text labelled Sponsored in the row that says the assistant is working. The app picks one category word for it, such as web, devops or data, **on your computer**, from your message and the names of your project's top-level files. Only that word goes to our server, which asks ADtention with ADCode's publisher id; ADtention receives the word, ADCode's publisher id and a one-time number, and **never your message, your files, your account or your IP address**. When you click the line, our server is told that a line was clicked, to count it; the click itself goes through ADtention's link.
+**ADtention** (live from 3 December 2026) can show one line of text labelled Sponsored in the row that says the assistant is working. The app picks one category word for it, such as web, devops or data, **on your computer**, from your message and the names of your project's top-level files. Only that word goes to our server, which asks ADtention with ADCode's publisher id; ADtention receives the word, ADCode's publisher id and a one-time number, and **never your message, your files, your account or your IP address**. When you click the line, our server is told that a line was clicked, to count it; the click itself goes through ADtention's link.
 
 Nothing else from your project is sent: no other files, file paths, or project names. The card is a separate page from adcode.bluethenics.com, shown inside the editor (or the Phone link page) but walled off from it, so no partner or anyone it works with can reach your files or the rest of the editor. The partner's own code loads inside that card to count views and clicks. Imprezia's requests go through our server, which adds ADCode's key and keeps no copy of the message or the reply.
 
@@ -272,6 +273,7 @@ export default function PrivacyPage() {
           </header>
 
           <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(BODY) }} />
+          <AdvertiserCallout topic="legal" />
         </div>
       </section>
     </>

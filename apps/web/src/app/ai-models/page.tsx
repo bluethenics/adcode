@@ -6,6 +6,7 @@ import { pageMetadata } from "@/lib/seo";
 import { ProviderModelsForm } from "./ProviderModelsForm";
 import "../advertisers/advertisers.css";
 import "../providers/providers.css";
+import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
 
 export const metadata: Metadata = pageMetadata({
   path: "/ai-models",
@@ -49,6 +50,8 @@ export default function ProviderModelsPage() {
       <section className="adv-wrap provider-models-section" aria-label="Submit your models">
         <ProviderModelsForm />
       </section>
+
+      <div className="adv-wrap"><AdvertiserCallout topic="models" /></div>
 
       <section className="adv-faq adv-wrap" aria-labelledby="provider-models-faq-title">
         <h2 id="provider-models-faq-title">Before you submit</h2>

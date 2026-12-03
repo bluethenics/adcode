@@ -298,3 +298,6 @@
 .ai-wallet-custom-row > span { color: var(--muted); font-size: 18px; }
 .ai-wallet-custom-row .input { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
 @media (max-width: 620px) { .ai-plans-section .ai-section-heading { flex-direction: column; align-items: start; } }
+
+/* The advertiser panel at the foot of the page (AdvertiserCallout topic="tokens"). */
+.ai-tokens-adv { margin: 8px auto 72px; }

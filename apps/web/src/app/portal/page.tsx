@@ -14,6 +14,7 @@ import { money, moneyProgress } from "@/components/money";
 import { LiveReach } from "@/components/advertisers/portal/LiveReach";
 import { PortalError, PortalSkeleton, usePortal, type PortalWindow } from "@/components/advertisers/portal/PortalShell";
 import { calendar, campaignState, ctr, legacyPortalTarget, seriesTotals } from "@/lib/portalModel";
+import { MatchOffer } from "@/components/advertisers/MatchOffer";
 
 const WINDOWS = [
   { value: "7" as const, label: "7 days" },
@@ -72,6 +73,8 @@ export default function PortalOverview() {
           <div className="ap-launch-copy">
             <h1 id="ap-launch-title">Launch your first campaign</h1>
             <p>Put a sponsored card in front of developers while they code. From $1 per 500 verified views, live in minutes.</p>
+            {/* Nobody here has deposited yet, which is exactly who the first-deposit match is for. */}
+            <MatchOffer className="ap-launch-match" />
             <Link href="/portal/campaigns/new" className="ap-btn ap-btn-primary ap-btn-large">
               Build my campaign <Icon node={ArrowRight} />
             </Link>

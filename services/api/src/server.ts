@@ -22,9 +22,10 @@ import { handleAdNetworkAdmin, servesTestCards, type AdNetworkRuntime } from "./
 import { readAdNetworkArtwork } from "./adNetworkArtwork.ts";
 import { relayImprezia } from "./impreziaProxy.ts";
 import { MANUAL_PAUSE_REASON, UNVERIFIED_CARD_MESSAGE, parseAdSafety, parseHoldRelease, readAdSafety } from "./adSafety.ts";
+import { adminOffer, isBonusOrder, parseAdvertiserOffer, publicOffer, readAdvertiserOffer } from "./advertiserOffer.ts";
 import { sponsoredNetworks } from "./sponsoredNetworks.ts";
-import { GRAVITY_REQUESTS_PER_MINUTE, parseGravityAdInput, requestGravityAds, type GravityDeps } from "./gravityAds.ts";
-import { ADTENTION_REQUESTS_PER_MINUTE, adtentionCardId, parseAdtentionLineInput, requestAdtentionLine, type AdtentionDeps } from "./adtentionAds.ts";
+import { GRAVITY_ENABLED, GRAVITY_PRODUCTION, GRAVITY_REQUESTS_PER_MINUTE, parseGravityAdInput, requestGravityAds, type GravityDeps } from "./gravityAds.ts";
+import { ADTENTION_LIVE, ADTENTION_REQUESTS_PER_MINUTE, adtentionCardId, parseAdtentionLineInput, requestAdtentionLine, type AdtentionDeps } from "./adtentionAds.ts";
 import { SPONSORED_CLICKS_PER_MINUTE, parseNetworkClick } from "./networkClicks.ts";
 import { checkClaim, createMemoryAdIntegrityStore, parseConversationId, withoutPausedNetworks } from "./adIntegrity.ts";
 import { creditNetworkImpression, parseNetworkImpression, sponsoredCardRate, withNetworkImpressions } from "./networkImpressions.ts";
@@ -98,6 +99,7 @@ import {
   type PayoutError,
 } from "./withdrawals.ts";
 import { checkRate, windowStartFor } from "./rateLimit.ts";
+import { parseSiteUrl, readSiteInfo } from "./siteInfo.ts";
 import { corsHeaders } from "./cors.ts";
 import {
   campaignSeries,
@@ -141,6 +143,7 @@ import { growthToWire } from "./growth.ts";
 import { parseModelCatalog, readModelCatalog, saveModelCatalog } from "./modelCatalog.ts";
 import { parseModelOutcomes, readModelHealth, recordModelOutcomes } from "./modelOutcomes.ts";
 import { doneCardDocument, type DoneCardContent } from "./doneCard.ts";
+import { LIFECYCLE_KINDS, isLifecycleKind, type LifecycleAdminStore, type LifecycleKind } from "./lifecycleEmails.ts";
 import {
   STATUS_WINDOW_DAYS,
   handleAddStatusIncidentUpdate,
@@ -186,6 +189,8 @@ const DEFAULT_PAGE_LIMIT = 50;
 const MAX_PAGE_LIMIT = 200;
 /** One address may report at most this many network impressions a minute - a card every two seconds. */
 const SPONSORED_IMPRESSIONS_PER_MINUTE = 30;
+/** Site reads per address per minute: a person fixing a typo a few times, not a crawler. */
+const SITE_INFO_PER_MINUTE = 8;
 
 function send(
   res: ServerResponse,
@@ -310,6 +315,8 @@ export interface ApiOptions {
   /** Models providers submit on /providers/models; approved in the included-AI admin (providerModels.ts). */
   providerModels?: ProviderModelStore;
   mailing?: MailingStore;
+  /** Lifecycle email (lifecycleEmails.ts): the call-back unsubscribe, and Admin > Money > Emails. */
+  lifecycleEmails?: { admin: LifecycleAdminStore; sendTest?: (kind: LifecycleKind, to: string, name: string | null) => Promise<SendResult> };
   mailingWebhookSecret?: () => string | undefined;
   /** Renders and sends an administrator's reply to a report (Resend, in production). */
   reportReplyMailer?: (input: { replyId: string; to: string; reportTitle: string; reportedAt: number; message: string }) => Promise<SendResult>;
@@ -325,13 +332,18 @@ export interface ApiOptions {
   payments?: PaymentProvider;
   webhookSecret?: string;
   siteOrigin?: string;
+  /** The fetch the site reader uses (siteInfo.ts); tests pass a fake web. */
+  siteFetch?: typeof fetch;
   /**
    * The collab relay (apps/collab-relay), whose `POST /account/delete` clears shared projects and
    * published work when an account is deleted (accountDeletion.ts). Absent: that step is skipped.
    */
   relayOrigin?: () => string | undefined;
   /** Gravity sponsored answers (gravityAds.ts). Absent, or no key: every ad request is answered "no ad". */
-  gravity?: Pick<GravityDeps, "apiKey" | "getAds">;
+  gravity?: Pick<GravityDeps, "apiKey" | "getAds"> & {
+    /** Gravity at all; defaults to `GRAVITY_ENABLED`. Off: every request is "no ad" and Gravity is never asked. */
+    readonly enabled?: boolean;
+  };
   /** ADtention sponsor lines (adtentionAds.ts). Absent, or no publisher id: no line, except the test line for admins while not live. */
   adtention?: AdtentionDeps;
 }
@@ -565,6 +577,35 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         ...cors,
         "cache-control": "public, max-age=300, stale-while-revalidate=600",
       });
+      return;
+    }
+
+    // The first-deposit match (advertiserOffer.ts): what the site may promise, read where the webhook reads it.
+    if (path === "/v1/advertiser-offer" && req.method === "GET") {
+      send(res, 200, publicOffer(await readAdvertiserOffer(store.advertiserOffer), clock.now()), {
+        ...cors,
+        "cache-control": "public, max-age=60, stale-while-revalidate=30",
+      });
+      return;
+    }
+
+    /*
+     * What an advertiser's own site says about it (siteInfo.ts): brand, description and logo
+     * for the campaign builder, so a new advertiser does not retype or upload them. Public,
+     * because the builder is used before signing in, and limited per address because it
+     * fetches a page somebody else chose.
+     */
+    if (path === "/v1/site-info" && req.method === "GET") {
+      const target = parseSiteUrl(url.searchParams.get("url"));
+      if (target === null) { send(res, 400, { error: "invalid-url" }, cors); return; }
+      const ip = firstHeader(req.headers["cf-connecting-ip"]) ?? firstHeader(req.headers["x-forwarded-for"])?.split(",")[0]?.trim() ?? "unknown";
+      if ((await store.bumpRequestCount(`site-info-ip:${ip}`, windowStartFor(clock.now(), 60_000))) > SITE_INFO_PER_MINUTE) {
+        send(res, 429, { error: "rate-limited" }, cors);
+        return;
+      }
+      const info = await readSiteInfo(target, options.siteFetch ?? fetch);
+      if (info === null) { send(res, 422, { error: "unreadable" }, { ...cors, "cache-control": "no-store" }); return; }
+      send(res, 200, info, { ...cors, "cache-control": "private, max-age=600" });
       return;
     }
 
@@ -815,6 +856,32 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
     if (path === "/v1/email/unsubscribe") {
       const token = url.searchParams.get("token") ?? "";
       if (!UNSUBSCRIBE_TOKEN.test(token)) { send(res, 400, { error: "invalid-link" }, cors); return; }
+      // An advertiser call-back or weekly report: stops those, never receipts or payment notices.
+      if (url.searchParams.get("topic") === "advertiser") {
+        if (!options.lifecycleEmails) { send(res, 503, { error: "mailing-unavailable" }, cors); return; }
+        const page = {
+          "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer",
+          "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+          "x-robots-tag": "noindex, nofollow",
+        };
+        const stops = { label: "Stops", value: "Advertiser tips, reminders and weekly results" };
+        const keeps = { label: "Still sent", value: "Receipts, payment notices and campaign status" };
+        if (req.method === "GET") {
+          res.writeHead(200, page);
+          res.end(doneCardDocument({ tone: "info", title: "Stop advertiser updates?", rows: [stops, keeps], notes: ["If you didn't follow a link from an ADCode email, close this tab."], action: { kind: "post", label: "Stop these emails", action: "?token=" + token + "&topic=advertiser" } }));
+        } else if (req.method === "POST") {
+          const form = new URLSearchParams(await readBody(req));
+          await options.lifecycleEmails.admin.unsubscribe(token, clock.now());
+          if (form.get("List-Unsubscribe") === "One-Click") {
+            res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer" });
+            res.end("");
+            return;
+          }
+          res.writeHead(200, page);
+          res.end(doneCardDocument({ title: "Advertiser updates are off", rows: [{ label: "Stopped", value: stops.value }, keeps], notes: ["Your campaigns keep running exactly as they are."], action: { kind: "link", label: "Open your portal", href: "/portal" } }));
+        } else { send(res, 405, { error: "method-not-allowed" }, { ...cors, allow: "GET, POST" }); }
+        return;
+      }
       if (!options.mailing) { send(res, 503, { error: "mailing-unavailable" }, cors); return; }
       const htmlHeaders = {
         "content-type": "text/html; charset=utf-8", "cache-control": "no-store",
@@ -1121,6 +1188,8 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
      * and paced per account, so nobody else can spend the key.
      */
     if (path === "/v1/gravity/ads" && req.method === "POST") {
+      // Turned off (gravityAds.ts): "no ad" at once, so the app moves on to the other networks.
+      if (!(options.gravity?.enabled ?? GRAVITY_ENABLED)) { send(res, 200, { ads: [] }, { ...cors, "cache-control": "no-store" }); return; }
       const raw = await jsonBodyOr400();
       if (raw === undefined) return;
       const input = parseGravityAdInput(raw);
@@ -1129,20 +1198,23 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         send(res, 429, { error: "rate-limited" }, cors);
         return;
       }
+      // Staff get Gravity's unbilled test ads, never a billable view (gravityAds.ts).
+      const production = GRAVITY_PRODUCTION && !auth.isAdmin;
       const outcome = await requestGravityAds({
         apiKey: options.gravity?.apiKey ?? (() => undefined),
         ...(options.gravity?.getAds === undefined ? {} : { getAds: options.gravity.getAds }),
+        production,
         hashUid: async (uid) => createHash("sha256").update("gravity-user:" + uid).digest("hex").slice(0, 32),
       }, input, { uid: auth.uid, ip: firstHeader(req.headers["cf-connecting-ip"]), userAgent: firstHeader(req.headers["user-agent"]) });
       // One line per request, its shape only, readable with `wrangler tail`.
-      console.log(`[gravity] ${JSON.stringify({ surface: input.surface, status: outcome.status, ads: outcome.ads.length })}`);
+      console.log(`[gravity] ${JSON.stringify({ surface: input.surface, test: !production, status: outcome.status, ads: outcome.ads.length })}`);
       send(res, 200, { ads: outcome.ads }, { ...cors, "cache-control": "no-store" });
       return;
     }
     /*
      * ADtention's line in the chat's working row (adtentionAds.ts). The app sends only a
-     * category it chose on the person's machine. Signed in only and paced per account. While
-     * not live, ADtention is never called: an administrator gets a test line, others nothing.
+     * category it chose on the person's machine. Signed in only and paced per account. An
+     * administrator always gets the test line and ADtention is never called for them.
      */
     if (path === "/v1/adtention/line" && req.method === "POST") {
       const raw = await jsonBodyOr400();
@@ -1153,7 +1225,9 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         send(res, 429, { error: "rate-limited" }, cors);
         return;
       }
-      const outcome = await requestAdtentionLine(options.adtention ?? { publisherId: () => undefined }, input, { isAdmin: auth.isAdmin });
+      // Staff never get a real, billable line: an administrator gets the test line (adtentionAds.ts).
+      const adtention = options.adtention ?? { publisherId: () => undefined };
+      const outcome = await requestAdtentionLine({ ...adtention, live: (adtention.live ?? ADTENTION_LIVE) && !auth.isAdmin }, input, { isAdmin: auth.isAdmin });
       // A real served line is counted for the admin here, where it was served, never from a report.
       if (outcome.line !== null && !outcome.line.test) {
         await store.networkImpressions?.record({ slotId: adtentionCardId(outcome.line.impressionId), network: "adtention", layout: "working" }, clock.now()).catch(() => false);
@@ -1688,6 +1762,78 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       }, { ...cors, "cache-control": "no-store" });
       return;
     }
+    // Lifecycle email (lifecycleEmails.ts): every kind with its switch and 30-day counts, the
+    // one-time call-back to advertisers from before, and a sample of any kind to the admin.
+    if (path.startsWith("/v1/admin/lifecycle-emails")) {
+      const lifecycle = options.lifecycleEmails;
+      if (lifecycle === undefined) { send(res, 503, { error: "Lifecycle email isn't configured on this server." }, cors); return; }
+      const missing = "Run migration 20261202150000_lifecycle_emails.sql, then try again.";
+      const read = async () => {
+        const [stats, backfill] = await Promise.all([lifecycle.admin.list(clock.now()), lifecycle.admin.backfill(clock.now(), false)]);
+        const byKind = new Map(stats.map((row) => [row.kind, row]));
+        return {
+          kinds: (Object.keys(LIFECYCLE_KINDS) as LifecycleKind[]).map((kind) => ({
+            kind, ...LIFECYCLE_KINDS[kind],
+            enabled: byKind.get(kind)?.enabled ?? LIFECYCLE_KINDS[kind].enabledByDefault,
+            pending: byKind.get(kind)?.pending ?? 0, sent30d: byKind.get(kind)?.sent30d ?? 0,
+            delivered30d: byKind.get(kind)?.delivered30d ?? 0, failed30d: byKind.get(kind)?.failed30d ?? 0,
+            lastSentAt: byKind.get(kind)?.lastSentAt ?? null,
+          })),
+          backfill,
+        };
+      };
+      if (path === "/v1/admin/lifecycle-emails" && req.method === "GET") {
+        try { send(res, 200, await read(), { ...cors, "cache-control": "no-store" }); } catch { send(res, 503, { error: missing }, cors); }
+        return;
+      }
+      if (path === "/v1/admin/lifecycle-emails" && (req.method === "POST" || req.method === "PUT")) {
+        const raw = await jsonBodyOr400();
+        if (raw === undefined) return;
+        const body = raw as Record<string, unknown>;
+        if (!isLifecycleKind(body["kind"]) || typeof body["enabled"] !== "boolean") { send(res, 400, { error: "Send a known kind and enabled: true or false." }, cors); return; }
+        try { await lifecycle.admin.setEnabled(body["kind"], body["enabled"], auth.uid, clock.now()); } catch { send(res, 503, { error: missing }, cors); return; }
+        await store.writeAudit({ adminUid: auth.uid, action: `lifecycle-email-${body["enabled"] ? "on" : "off"}:${body["kind"]}`, subjectUid: "*", at: clock.now() });
+        send(res, 200, await read(), { ...cors, "cache-control": "no-store" });
+        return;
+      }
+      if (path === "/v1/admin/lifecycle-emails/backfill" && req.method === "POST") {
+        let queued: number;
+        try { queued = await lifecycle.admin.backfill(clock.now(), true); } catch { send(res, 503, { error: missing }, cors); return; }
+        await store.writeAudit({ adminUid: auth.uid, action: `lifecycle-email-backfill:${queued}`, subjectUid: "*", at: clock.now() });
+        send(res, 200, { queued, ...(await read()) }, { ...cors, "cache-control": "no-store" });
+        return;
+      }
+      if (path === "/v1/admin/lifecycle-emails/test" && req.method === "POST") {
+        const raw = await jsonBodyOr400();
+        if (raw === undefined) return;
+        const kind = (raw as Record<string, unknown>)["kind"];
+        if (!isLifecycleKind(kind)) { send(res, 400, { error: "Send a known kind." }, cors); return; }
+        if (lifecycle.sendTest === undefined) { send(res, 503, { error: "Email sending isn't configured on this server." }, cors); return; }
+        const me = await store.getUser(auth.uid);
+        if (me?.email === undefined || me.emailVerified !== true) { send(res, 409, { error: "Your account needs a verified email to receive a test." }, cors); return; }
+        const sent = await lifecycle.sendTest(kind, me.email, me.displayName ?? null);
+        if ("providerId" in sent) send(res, 200, { sent: true, to: me.email }, { ...cors, "cache-control": "no-store" });
+        else send(res, 502, { error: `The test didn't send (${sent.code}).` }, cors);
+        return;
+      }
+      send(res, 404, { error: "not-found" }, cors);
+      return;
+    }
+    // The first-deposit match switch (advertiserOffer.ts).
+    if (path === "/v1/admin/advertiser-offer" && req.method === "GET") {
+      send(res, 200, { offer: adminOffer(await readAdvertiserOffer(store.advertiserOffer), clock.now()) }, { ...cors, "cache-control": "no-store" });
+      return;
+    }
+    if (path === "/v1/admin/advertiser-offer" && (req.method === "PUT" || req.method === "POST")) {
+      const raw = await jsonBodyOr400();
+      if (raw === undefined) return;
+      const next = parseAdvertiserOffer(raw, clock.now());
+      if (next === null) { send(res, 400, { error: "malformed offer: whole dollars, a bonus no larger than the minimum, and an end within a year" }, cors); return; }
+      if (store.advertiserOffer === undefined) { send(res, 503, { error: "the advertiser offer is not available on this server" }, cors); return; }
+      try { await store.advertiserOffer.put(next, auth.uid, clock.now()); } catch { send(res, 503, { error: "Run migration 20261202120000_first_deposit_match.sql, then save again." }, cors); return; }
+      send(res, 200, { offer: adminOffer(await readAdvertiserOffer(store.advertiserOffer), clock.now()) }, { ...cors, "cache-control": "no-store" });
+      return;
+    }
     if (path === "/v1/admin/ad-safety" && (req.method === "PUT" || req.method === "POST")) {
       const raw = await jsonBodyOr400();
       if (raw === undefined) return;
@@ -2122,7 +2268,7 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
     if (path === "/v1/admin/ad-networks" || path.startsWith("/v1/admin/ad-networks/")) {
       const raw = req.method === "GET" ? undefined : await jsonBodyOr400();
       if (req.method !== "GET" && raw === undefined) return;
-      const result = await handleAdNetworkAdmin({ store, clock, ids, ...options.adNetworks, adtentionConfigured: () => (options.adtention?.publisherId()?.trim() ?? "") !== "" }, auth.uid, path, req.method ?? "GET", raw);
+      const result = await handleAdNetworkAdmin({ store, clock, ids, ...options.adNetworks, adtentionConfigured: () => (options.adtention?.publisherId()?.trim() ?? "") !== "", gravityConfigured: () => (options.gravity?.apiKey()?.trim() ?? "") !== "" }, auth.uid, path, req.method ?? "GET", raw);
       send(res, result.status, result.body, cors);
       return;
     }
@@ -2409,6 +2555,23 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       settle(
         await listCreatives(advertiserDeps, auth.uid, decodeURIComponent(campaignCreatives[1] ?? "")),
       );
+      return;
+    }
+
+    /*
+     * The match as this advertiser stands with it: the public offer, and whether a deposit of
+     * theirs has already been matched. Read from their own orders, so the billing page can
+     * say "your first $50 is matched" only to somebody it still applies to.
+     */
+    if (path === "/v1/portal/offer" && req.method === "GET") {
+      const offer = publicOffer(await readAdvertiserOffer(store.advertiserOffer), clock.now());
+      const advertiser = await store.advertiserForOwner(auth.uid);
+      const matched = advertiser === null ? [] : (await store.listCreditOrders(advertiser.advertiserId)).filter((order) => isBonusOrder(order.orderId) && order.status === "paid");
+      send(res, 200, {
+        ...offer,
+        matched: matched.length > 0,
+        matchedMicros: matched.reduce((total, order) => total + order.amountMicros, 0n).toString(),
+      }, { ...cors, "cache-control": "no-store" });
       return;
     }
 

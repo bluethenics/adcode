@@ -10,12 +10,15 @@ import { isZeekendKey, zeekendKeyMode, type ZeekendKeyMode } from "./sponsoredNe
 import type { AdNetworkConfig } from "./adNetworkConfig.ts";
 import type { Clock, IdGen, Store } from "./store.ts";
 import { adtentionStatus } from "./adtentionAds.ts";
+import { gravityStatus } from "./gravityAds.ts";
 const isImpreziaChat = (config: AdNetworkConfig): boolean => config.provider === "imprezia" && config.imprezia?.kind === "chat";
 export interface AdNetworkRuntime { fetchImpl?: typeof fetch; encryptionKeys?: () => readonly string[]; assetOrigin?: string }
 export interface AdNetworkDeps extends AdNetworkRuntime {
   store: Store; clock: Clock; ids: IdGen;
   /** Whether the ADtention publisher id is set as a Worker secret (adtentionAds.ts), for the admin panel. */
   adtentionConfigured?: () => boolean;
+  /** Whether the Gravity key is set as a Worker secret (gravityAds.ts), for the admin panel. */
+  gravityConfigured?: () => boolean;
 }
 const keysFor = (deps: AdNetworkRuntime): readonly string[] => (deps.encryptionKeys ?? adNetworkEncryptionKeys)();
 /** The saved Imprezia or Zeekend key's environment, read on the server; undefined when there is none or it cannot be read. */
@@ -121,7 +124,7 @@ export async function handleAdNetworkAdmin(deps: AdNetworkDeps, adminUid: string
       const summary = await deps.store.networkImpressions?.summary(deps.clock.now()).catch(() => null) ?? null;
       // And their clicks (networkClicks.ts): null before migration 20261129121000.
       const clicked = await deps.store.networkClicks?.summary(deps.clock.now()).catch(() => null) ?? null;
-      return response(200, { networks, credentialsManageable: keysFor(deps).length > 0, shown: summary?.byNetwork ?? null, clicked, adtention: adtentionStatus(deps.adtentionConfigured?.() ?? false) });
+      return response(200, { networks, credentialsManageable: keysFor(deps).length > 0, shown: summary?.byNetwork ?? null, clicked, adtention: adtentionStatus(deps.adtentionConfigured?.() ?? false), gravity: gravityStatus(deps.gravityConfigured?.() ?? false) });
     }
     if (method === "PUT") {
       const config = parseAdNetworkConfig(raw);

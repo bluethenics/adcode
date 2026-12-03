@@ -72,6 +72,10 @@ export default defineConfig({
     // runs it. Keeping it out of the default run is what lets CI stay credential-free.
     exclude: ["**/node_modules/**", "**/__fixtures__/**", "**/test/emulator/**"],
     environment: "node",
+    // The website's React libraries live in apps/web/node_modules beside that folder's own
+    // React. Left external, Node would load them with that second React and every hook in a
+    // rendered page would fail; inlined, the React alias above applies to them too.
+    server: { deps: { inline: ["@number-flow/react", "number-flow", "motion", "framer-motion"] } },
     // The pure modules exist to be testable in milliseconds (§2). If the suite ever
     // needs longer than this per test, something has acquired I/O it should not have.
     testTimeout: 10_000,

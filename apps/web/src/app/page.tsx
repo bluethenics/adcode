@@ -22,7 +22,13 @@ import { JsonLd } from "@/components/JsonLd";
 import { FAQ, faqPage } from "@/lib/schema";
 import { comparisons, landingPath } from "@/lib/landings";
 import { pageMetadata } from "@/lib/seo";
+import { AsciiField } from "@/components/ascii/AsciiField";
+import { AsciiScene } from "@/components/ascii/AsciiScene";
+import { AdvertiseLink } from "@/components/advertisers/AdvertiseLink";
+import { EarlyAdvantage } from "@/components/advertisers/EarlyAdvantage";
+import { MatchOffer } from "@/components/advertisers/MatchOffer";
 import { SITE, SOURCE, WEB_VERSION_URL } from "@/lib/site";
+import { AdvertiserQuote } from "@/components/advertisers/AdvertiserQuote";
 
 export const metadata: Metadata = pageMetadata({
   path: "/",
@@ -63,6 +69,9 @@ export default function Home() {
           <h2 id="share-heading">Your attention.<br /><span>Your share.</span></h2>
           <p>An occasional sponsored card keeps ADCode free. You receive half of eligible ad revenue, with a clear record of every credit.</p>
           <Link className="home-text-link" href="/earn-while-you-code">How earnings work <Icon node={ArrowUpRight} /></Link>
+          <figure className="ascii-panel home-share-flow">
+            <AsciiScene scene="flow" label="A coin travels from an advertiser, through ADCode, to the developer who saw the card: half of every verified view is credited to the developer." />
+          </figure>
         </div>
         <div className="home-share-panel">
           <Buck mood="idle" size={64} interactive greet="earning" hoverMood="earning" reactTo=".home-share-panel" label="Buck, with the coin you earn. Tap him." className="home-share-buck" />
@@ -81,6 +90,7 @@ export default function Home() {
       <AboutUs />
       <HomeFaq />
       <section className="closing-cta marketplace-wrap" data-home-reveal>
+        <AsciiField />
         <Buck mood="greeting" size={96} interactive greet="dancing" hoverMood="proud" reactTo=".closing-cta" label="Buck, cheering you on. Tap him." />
         <p className="marketplace-eyebrow">Your next chapter</p>
         <h2>Make something<br /><span>you&apos;ve been imagining.</span></h2>
@@ -90,15 +100,37 @@ export default function Home() {
       <section className="marketplace-bid" id="advertise">
         <div className="marketplace-wrap">
           <div className="home-advertiser-intro" data-home-reveal>
-            <header><p className="marketplace-eyebrow">Advertise on ADCode</p><h2>Good tools meet<br />the right people.</h2><p>Reach developers as they build. Start from <strong>$1 per 500 verified impressions.</strong></p></header>
-            <Link className="home-link-button" href="/advertisers">Start advertising <Icon node={ArrowUpRight} /></Link>
+            <header>
+              <p className="marketplace-eyebrow">Advertise on ADCode</p>
+              <h2>Good tools meet<br />the right people.</h2>
+              <p>Reach developers as they build. Start from <strong>$1 per 500 verified impressions.</strong></p>
+              <MatchOffer />
+              {/* What brings a company to buy, in the order it asks: can I afford to try, will the right people see it, will they really see it, how fast. */}
+              <ul className="home-adv-points">
+                <li>No minimum spend and no contract</li>
+                <li>Target the languages, tools and countries you sell to</li>
+                <li>Billed only after four seconds on screen in a focused editor</li>
+                <li>Self-serve, live in about five minutes</li>
+              </ul>
+              <AdvertiserQuote variant="compact" className="home-adv-quote" />
+              <div className="home-adv-actions">
+                <Link className="home-link-button home-link-button-strong" href="/advertisers">Start advertising <Icon node={ArrowUpRight} /></Link>
+                <AdvertiseLink placement="home-media-kit" className="home-text-link" href="/advertisers/media-kit">Read the media kit <Icon node={ArrowUpRight} /></AdvertiseLink>
+              </div>
+            </header>
+            <figure className="ascii-panel home-adv-stage">
+              <AsciiScene scene="stage" label="An animation of the ADCode editor: code is typed, a sponsored card slides into the corner, stays on screen for four seconds, and is counted as one verified view." />
+              <figcaption>Where your card appears, and when it bills. Example brand.</figcaption>
+            </figure>
           </div>
+          <EarlyAdvantage />
           {/* Open from the start: the bid builder answers "what would it cost me", which is the question that brings an advertiser this far. */}
           <details className="home-campaign-details" open>
             <summary><span><strong>Create your first campaign</strong><span>Set your bid and preview your ad.</span></span><span className="home-details-toggle" aria-hidden="true">+</span></summary>
             <LandingBidBuilder />
             <section className="marketplace-principles" aria-label="How ADCode advertising works"><div className="marketplace-wrap"><p><span>01</span><strong>Verified attention</strong><small>Only a real, eligible view can bill.</small></p><p><span>02</span><strong>Second-price auction</strong><small>Win at your maximum; often pay less.</small></p><p><span>03</span><strong>Checked on submit</strong><small>Automated checks run before a card can serve.</small></p></div></section>
           </details>
+          <p className="home-adv-refer">Not your budget? <Link href="/invite">Introduce a company that sells to developers</Link> and earn 5% of what it spends for a year.</p>
         </div>
       </section>
       <section className="home-resources marketplace-wrap" aria-labelledby="resources-heading">

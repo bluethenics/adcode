@@ -13,6 +13,7 @@ import { renderMarkdown } from "@/lib/markdown";
 import { PAYG_SUMMARY } from "@/lib/pricing";
 import { Icon } from "@/components/Icon";
 import { ArrowUpRight } from "lucide";
+import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
 
 /** Kept rendered, and re-rendered at most once a minute so admin-panel publishing shows up. */
 export const revalidate = 60;
@@ -213,6 +214,8 @@ export default async function VersionsPage() {
             ))}
           </dl>
         </section>
+
+        <AdvertiserCallout topic="download" />
 
         <section className="release-history">
           <div className="release-history-head"><span className="glass-kicker">Release history</span><a href={`https://github.com/${GITHUB_REPO}/releases`} rel="noreferrer">View source releases <Icon node={ArrowUpRight} /></a></div>

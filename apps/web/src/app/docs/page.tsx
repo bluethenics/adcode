@@ -10,6 +10,7 @@ import { breadcrumbs } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 import { Icon } from "@/components/Icon";
 import { ArrowDown, ArrowRight } from "lucide";
+import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
 
 export const metadata: Metadata = pageMetadata({
   path: "/docs",
@@ -144,6 +145,8 @@ export default async function DocsIndex({ searchParams }: Props) {
               })),
             ]}
           />
+
+          <AdvertiserCallout topic="docs" />
         </main>
       </div>
     </>

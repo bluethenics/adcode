@@ -94,7 +94,16 @@ export function portalPreviewResponse(preview: PortalPreview, path: string): { o
   const cards = /^\/portal\/campaigns\/([^/]+)\/creatives$/.exec(bare);
   if (cards !== null) return { ok: true, value: creatives(cards[1] ?? "") };
   if (bare === "/referrals") return { ok: false, error: "server-error" };
+  // The first-deposit match: the live preview has had it, a new advertiser still can.
+  if (bare === "/portal/offer") return { ok: true, value: { ...PREVIEW_OFFER, matched: preview === "live", matchedMicros: preview === "live" ? PREVIEW_OFFER.bonusMicros : "0" } };
   return null;
+}
+
+const PREVIEW_OFFER = { live: true, minimumMicros: "50000000", bonusMicros: "50000000", endsAt: null };
+
+/** The first-deposit match for the preview, shaped like `/v1/advertiser-offer`; null outside it. */
+export function previewAdvertiserOffer(): typeof PREVIEW_OFFER | null {
+  return portalPreview() === null ? null : PREVIEW_OFFER;
 }
 
 /** Network figures for the preview, shaped like `/v1/stats`; null outside the preview. */
