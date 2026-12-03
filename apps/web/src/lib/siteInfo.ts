@@ -44,9 +44,15 @@ export async function fetchSiteInfo(url: string, signal?: AbortSignal): Promise<
   }
 }
 
+/** Where a long sentence can stop and still read as a whole thought. */
+const CLAUSE = /,\s|;\s|\s[-–—]\s|\s(?=(?:where|that|which|who|so|while|because|and|with)\s)/gi;
+/** Words a cut line must not end on: "a platform where" reads as broken. */
+const DANGLING = /\s+(?:where|that|which|who|so|and|or|but|the|a|an|of|to|for|with|in|on|by|from|at|as|your|our|its|their|is|are|we|you)$/i;
+
 /**
- * A first message for the card from the site's own description: its first sentence, cut at
- * a word to fit. A starting point the advertiser edits, never a final line.
+ * A first message for the card from the site's own description: its first sentence, and
+ * when that runs long, the last clause that fits, or else a word cut that doesn't end on
+ * "where" or "the". A starting point the advertiser edits, never a final line.
  */
 export function suggestHeadline(description: string | null, max = 80): string | null {
   if (description === null) return null;
@@ -54,7 +60,15 @@ export function suggestHeadline(description: string | null, max = 80): string | 
   const line = first.replace(/[.!]+$/, "");
   if (line.length < 3) return null;
   if (line.length <= max) return line;
+  let clause = -1;
+  for (const match of line.matchAll(CLAUSE)) {
+    if (match.index > max) break;
+    if (match.index >= max * 0.5) clause = match.index;
+  }
+  if (clause > 0) return line.slice(0, clause).replace(/[\s,;:–—-]+$/, "");
   const cut = line.slice(0, max);
   const space = cut.lastIndexOf(" ");
-  return (space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:-]+$/, "");
+  let words = (space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:–—-]+$/, "");
+  while (DANGLING.test(words)) words = words.replace(DANGLING, "").replace(/[\s,;:–—-]+$/, "");
+  return words;
 }

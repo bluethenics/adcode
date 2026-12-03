@@ -1,3 +1,4 @@
+import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
 import type { Metadata } from "next";
 import { renderMarkdown } from "@/lib/markdown";
 import { JsonLd } from "@/components/JsonLd";
@@ -272,6 +273,7 @@ export default function PrivacyPage() {
           </header>
 
           <div className="prose" dangerouslySetInnerHTML={{ __html: renderMarkdown(BODY) }} />
+          <AdvertiserCallout topic="legal" />
         </div>
       </section>
     </>

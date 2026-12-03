@@ -13,7 +13,7 @@ const COPY = {
   compare: {
     kicker: "Selling to developers?",
     title: "The people reading comparisons pick tools for a living.",
-    body: "Put your product in a native card inside ADCode, beside the code they are writing. Paid per verified view from $1 per 500, no minimum and no contract.",
+    body: "Put your product in a native card inside ADCode, beside the code they are writing. Paid per verified view, from $1 per 500 views, with no minimum and no contract.",
   },
   guide: {
     kicker: "For companies that sell to developers",
@@ -23,7 +23,7 @@ const COPY = {
   docs: {
     kicker: "Building a developer tool?",
     title: "Your card can sit beside the code people write here.",
-    body: "Target the languages and frameworks your product serves. A view bills only after four seconds on screen in a focused editor, from $1 per 500.",
+    body: "Target the languages and frameworks your product serves. A view bills only after four seconds on screen in a focused editor, from $1 per 500 views.",
   },
   pricing: {
     kicker: "Why the editor costs nothing",
@@ -38,7 +38,7 @@ const COPY = {
   models: {
     kicker: "Sell an API, a model or a dev tool?",
     title: "Reach the developers choosing between them.",
-    body: "People who read model pages are deciding what to build with. Target by language, tool and country, and pay only for verified views from $1 per 500.",
+    body: "People who read model pages are deciding what to build with. Target by language, tool and country, and pay from $1 per 500 verified views.",
   },
   support: {
     kicker: "Questions about advertising?",
@@ -48,7 +48,22 @@ const COPY = {
   community: {
     kicker: "Your company can support this too",
     title: "Advertising is what keeps ADCode free and its developers paid.",
-    body: "A card in the editor reaches people who write code every day, pays them half of every verified view, and costs you from $1 per 500.",
+    body: "A card in the editor reaches people who write code every day, pays them half of every verified view, and costs you from $1 per 500 views.",
+  },
+  tokens: {
+    kicker: "Sell to developers who build with AI?",
+    title: "The people buying AI tokens are shipping with it right now.",
+    body: "Put your API, tool or service in a native card inside the editor they are using. Paid per verified view, from $1 per 500 views, and you can stop whenever you like.",
+  },
+  status: {
+    kicker: "Be one of the tools they depend on",
+    title: "Developers check this page because their work runs on their tools.",
+    body: "A card in ADCode reaches them while they code, targeted by language, tool and country, from $1 per 500 verified views.",
+  },
+  legal: {
+    kicker: "Advertising on ADCode",
+    title: "Simple terms for advertisers, too.",
+    body: "Pay only for verified views, keep unused credit in your balance, and stop whenever you like. Start with any budget from $1.",
   },
 } as const;
 

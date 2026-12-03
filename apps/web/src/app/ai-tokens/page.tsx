@@ -3,6 +3,7 @@ import { pageMetadata } from "@/lib/seo";
 import AiTokens from "./AiTokens";
 import "./ai-tokens.css";
 import { AiTokensHeading } from "./AiTokensHeading";
+import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
 
 export const metadata: Metadata = pageMetadata({
   path: "/ai-tokens",
@@ -16,6 +17,7 @@ export default function Page() {
     <main className="ai-tokens">
       <AiTokensHeading />
       <AiTokens />
+      <div className="wrap ai-tokens-adv"><AdvertiserCallout topic="tokens" /></div>
     </main>
   );
 }
