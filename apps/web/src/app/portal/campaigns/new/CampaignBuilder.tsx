@@ -5,7 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Globe, Layers, MapPin, Pencil, Plus, Users, X } from "lucide";
 import { useAuth } from "@/components/AuthProvider";
 import { Icon } from "@/components/Icon";
-import { LogoDrop } from "@/components/LogoDrop";
+import { LogoDrop, imageToSquarePng } from "@/components/LogoDrop";
+import { SiteScan, useSiteScan, type FilledField } from "@/components/advertisers/portal/SiteScan";
+import { suggestHeadline, type SiteInfo } from "@/lib/siteInfo";
 import { SignInCard } from "@/components/SignInCard";
 import { SponsoredToastPreview } from "@/components/SponsoredToastPreview";
 import { TagPicker } from "@/components/TagPicker";
@@ -164,6 +166,66 @@ export function CampaignBuilder() {
     setShownError(null);
     setDraft((current) => ({ ...current, ...patch }));
   }, []);
+
+  /*
+   * The advertiser's site fills what it can: the brand (unless they typed their own), the
+   * logo (unless they added one) and a first message (unless they wrote one). What was
+   * filled is remembered, so Undo takes back exactly that and nothing typed since.
+   */
+  const draftNow = useRef(draft);
+  draftNow.current = draft;
+  const filledBySite = useRef<{ brand?: [before: string, after: string]; logo?: string; headline?: string }>({});
+  const fillFromSite = useCallback(async (info: SiteInfo): Promise<FilledField[]> => {
+    const current = draftNow.current;
+    const filled: FilledField[] = [];
+    const record: typeof filledBySite.current = {};
+    const guessed = titleFromDomain(domainOf(current.url));
+    if (info.brand !== null && (current.brand.trim() === "" || current.brand === guessed)) {
+      const brand = info.brand.slice(0, LIMITS.brand);
+      if (brand !== current.brand) { record.brand = [current.brand, brand]; filled.push("brand"); }
+    }
+    if (info.logo !== null && current.logo === null) {
+      try {
+        record.logo = await imageToSquarePng(info.logo.dataUrl);
+        filled.push("logo");
+      } catch {
+        // A logo the browser will not draw: the drop zone is right below.
+      }
+    }
+    const headline = suggestHeadline(info.description, LIMITS.headline);
+    if (headline !== null && (current.ads[0]?.headline.trim() ?? "x") === "") {
+      record.headline = headline;
+      filled.push("message");
+    }
+    filledBySite.current = record;
+    if (filled.length > 0) {
+      setShownError(null);
+      setDraft((latest) => {
+        const next = { ...latest };
+        if (record.brand !== undefined) next.brand = record.brand[1];
+        if (record.logo !== undefined && latest.logo === null) next.logo = record.logo;
+        const lead = latest.ads[0];
+        if (record.headline !== undefined && lead !== undefined && lead.headline.trim() === "") next.ads = [{ ...lead, headline: record.headline }, ...latest.ads.slice(1)];
+        return next;
+      });
+    }
+    return filled;
+  }, []);
+  const site = useSiteScan(fillFromSite);
+  const { dismiss: dismissSite } = site;
+  const undoSite = useCallback(() => {
+    const record = filledBySite.current;
+    setDraft((latest) => {
+      const next = { ...latest };
+      if (record.brand !== undefined && latest.brand === record.brand[1]) next.brand = record.brand[0];
+      if (record.logo !== undefined && latest.logo === record.logo) next.logo = null;
+      const lead = latest.ads[0];
+      if (record.headline !== undefined && lead !== undefined && lead.headline === record.headline) next.ads = [{ ...lead, headline: "" }, ...latest.ads.slice(1)];
+      return next;
+    });
+    filledBySite.current = {};
+    dismissSite();
+  }, [dismissSite]);
 
   const go = useCallback((step: Step) => {
     setShownError(null);
@@ -383,9 +445,12 @@ export function CampaignBuilder() {
                   const url = draft.url.trim();
                   const fixed = url.length > 0 && !/^[a-z]+:\/\//i.test(url) ? `https://${url}` : url;
                   update({ url: fixed, brand: draft.brand.trim() === "" && isHttpsUrl(fixed) ? titleFromDomain(domainOf(fixed)) : draft.brand });
+                  if (isHttpsUrl(fixed)) void site.scan(fixed);
                 }}
+                onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
               />
-              <span className="field-hint">Where people go when they click your card. It has to be https.</span>
+              <span className="field-hint">Where people go when they click your card. We read your name, logo and a first line from the page; change anything.</span>
+              <SiteScan state={site.state} onUndo={undoSite} />
             </div>
 
             <div className="field">

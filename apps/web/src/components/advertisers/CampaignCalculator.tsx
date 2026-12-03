@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { bar } from "@/components/ascii/grid";
 import { seedCampaignDraft } from "@/lib/campaignDraft";
 import { ECONOMICS } from "@/lib/site";
+import NumberFlow from "@number-flow/react";
 import { AdvertiseLink } from "./AdvertiseLink";
 import { useAdvertiserOffer } from "./MatchOffer";
 import { bonusViews, offerDollars } from "@/lib/advertiserOffer";
@@ -15,7 +16,6 @@ const FLOOR_BLOCK = Number(ECONOMICS.floorBlockMicros) / 1_000_000;
 const PER_BLOCK = Number(ECONOMICS.impressionsPerBlock);
 
 const whole = (value: number) => Math.round(value).toLocaleString("en-US");
-const money = (value: number) => (value >= 100 ? `$${whole(value)}` : `$${value.toFixed(2)}`);
 
 function parse(value: string, max: number): number | null {
   const number = Number(value.replace(",", "."));
@@ -87,15 +87,15 @@ export function CampaignCalculator() {
         <dl>
           <div className="adv-calc-views">
             <dt>Verified views at the floor bid</dt>
-            <dd>{whole(result.views)}</dd>
+            <dd><Count value={result.views} /></dd>
             {matched > 0 && offer !== null && <dd className="adv-calc-match">including {whole(matched)} from the {offerDollars(offer.bonusMicros)} first-deposit match</dd>}
             <dd className="adv-calc-bar" aria-hidden="true">{bar((stop + 1) * (24 / STOPS.length), 24)}</dd>
           </div>
-          <div><dt>Clicks</dt><dd>{result.clicks === null ? "-" : whole(result.clicks)}</dd></div>
-          <div><dt>Cost per click</dt><dd>{result.perClick === null ? "-" : money(result.perClick)}</dd></div>
-          <div><dt>Sign-ups</dt><dd>{result.signups === null ? "-" : whole(result.signups)}</dd></div>
-          <div><dt>Cost per sign-up</dt><dd>{result.perSignup === null ? "-" : money(result.perSignup)}</dd></div>
-          {result.back !== null && <div className="adv-calc-back"><dt>Worth to you</dt><dd className="money">{money(result.back)}</dd></div>}
+          <div><dt>Clicks</dt><dd>{result.clicks === null ? "-" : <Count value={result.clicks} />}</dd></div>
+          <div><dt>Cost per click</dt><dd>{result.perClick === null ? "-" : <Dollars value={result.perClick} />}</dd></div>
+          <div><dt>Sign-ups</dt><dd>{result.signups === null ? "-" : <Count value={result.signups} />}</dd></div>
+          <div><dt>Cost per sign-up</dt><dd>{result.perSignup === null ? "-" : <Dollars value={result.perSignup} />}</dd></div>
+          {result.back !== null && <div className="adv-calc-back"><dt>Worth to you</dt><dd className="money"><Dollars value={result.back} /></dd></div>}
         </dl>
         <p className="adv-calc-note">
           Views are what the budget buys at the $1 floor bid per 500. A higher maximum wins
@@ -107,5 +107,24 @@ export function CampaignCalculator() {
         </AdvertiseLink>
       </div>
     </div>
+  );
+}
+
+/*
+ * Figures that roll to their new value as the budget moves, rather than jumping: the eye
+ * follows a number that counts, and the change is the point of the slider. NumberFlow
+ * renders the plain number on the server and honours reduced motion by itself.
+ */
+function Count({ value }: { value: number }) {
+  return <NumberFlow value={Math.round(value)} locales="en-US" format={{ maximumFractionDigits: 0 }} />;
+}
+
+function Dollars({ value }: { value: number }) {
+  return (
+    <NumberFlow
+      value={value >= 100 ? Math.round(value) : Math.round(value * 100) / 100}
+      locales="en-US"
+      format={value >= 100 ? { style: "currency", currency: "USD", maximumFractionDigits: 0 } : { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }}
+    />
   );
 }

@@ -23,6 +23,7 @@ import { breadcrumbs, faqPage } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 import { ECONOMICS, TEAM, WEB_VERSION_URL } from "@/lib/site";
 import "./advertisers.css";
+import { AdvertiserQuote } from "@/components/advertisers/AdvertiserQuote";
 
 export const metadata: Metadata = pageMetadata({
   path: "/advertisers",
@@ -164,6 +165,8 @@ export default async function AdvertisersPage() {
         </div>
         <AsciiDiff file="developer-ads.diff" lines={WHY} label="How advertising on ADCode differs from the usual way of buying developer ads" />
       </section>
+
+      <div className="adv-wrap"><AdvertiserQuote /></div>
 
       <section className="adv-market adv-wrap" aria-labelledby="adv-market-title" data-reveal>
         <h2 id="adv-market-title">What it costs to find out.</h2>

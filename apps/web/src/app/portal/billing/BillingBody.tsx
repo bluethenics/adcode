@@ -12,6 +12,7 @@ import { money, dollarsToMicros } from "@/components/money";
 import { campaignState } from "@/lib/portalModel";
 import { offerDollars, offerTerms, parseAdvertiserOffer, type AdvertiserOfferView } from "@/lib/advertiserOffer";
 import { offerHeadline } from "@/components/advertisers/MatchOffer";
+import NumberFlow from "@number-flow/react";
 
 /** The match as this advertiser stands with it (GET /v1/portal/offer). */
 type PortalOffer = AdvertiserOfferView & { matched: boolean; matchedMicros: string };
@@ -130,7 +131,7 @@ export function BillingBody() {
               <p className="ap-match-title"><span aria-hidden="true">[+{offerDollars(offer.bonusMicros)}]</span> Your first deposit is matched. {offerHeadline(offer)}.</p>
               <p className="ap-match-line">
                 {qualifies && total !== null
-                  ? <>This payment adds <strong className="money">{offerDollars(total.toString())}</strong> of credit: {offerDollars(String(micros))} you pay and {offerDollars(offer.bonusMicros)} from us.</>
+                  ? <>This payment adds <strong className="money"><NumberFlow value={Number(total) / 1_000_000} locales="en-US" format={{ style: "currency", currency: "USD", maximumFractionDigits: 2, minimumFractionDigits: Number(total) % 1_000_000 === 0 ? 0 : 2 }} /></strong> of credit: {offerDollars(String(micros))} you pay and {offerDollars(offer.bonusMicros)} from us.</>
                   : <>Make this deposit {offerDollars(offer.minimumMicros)} or more to get the {offerDollars(offer.bonusMicros)}.</>}
               </p>
               <p className="ap-match-terms">{offerTerms(offer)}</p>

@@ -30,7 +30,7 @@ import { createAdminInsightsStore } from "@adcode/api/adapters/adminInsightsStor
 import { createProviderApplicationStore } from "@adcode/api/adapters/providerApplicationStore.ts";
 import { createProviderModelStore } from "@adcode/api/adapters/providerModelStore.ts";
 import { createFirebaseIdentity } from "@adcode/api/src/accountIdentity.ts";
-import { accountEmailProof, adminConsoleStore, mailingStore, sendCampaignTest, sendReportReplyEmail, sendStatusConfirmationEmail, statusAlertStore } from "./mailing";
+import { accountEmailProof, adminConsoleStore, lifecycleStore, mailingStore, sendCampaignTest, sendLifecycleTest, sendReportReplyEmail, sendStatusConfirmationEmail, statusAlertStore } from "./mailing";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { accountRequestPriority } from "./priorityQueue";
 
@@ -53,6 +53,7 @@ export const handleApiRequest = createFetchHandler({
   providerModels: createProviderModelStore(),
   mailing: mailingStore,
   adminConsole: { console: adminConsoleStore, sendTest: sendCampaignTest },
+  lifecycleEmails: { admin: lifecycleStore, sendTest: (kind, to) => sendLifecycleTest(kind, to) },
   mailingWebhookSecret: () => process.env["RESEND_WEBHOOK_SECRET"],
   // Gravity's server key (`wrangler secret put GRAVITY_API_KEY`). Never sent to any client.
   gravity: { apiKey: () => process.env["GRAVITY_API_KEY"] },

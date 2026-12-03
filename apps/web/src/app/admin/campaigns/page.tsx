@@ -11,6 +11,8 @@ import {
   type CampaignAudience, type CampaignDetail, type CampaignDraft, type CampaignView,
 } from "@/lib/adminConsoleClient";
 import { ago } from "../_sections/People";
+import { LifecycleEmails } from "../_sections/LifecycleEmails";
+import "@/components/adminSafety.css";
 
 /**
  * Email campaigns: write one message, cap it, and let it drip out.
@@ -65,7 +67,7 @@ function CampaignsBody() {
       {creating ? <Editor key="new" onSaved={(id) => go(`?id=${id}`)} />
         : editing !== null ? <Editor key={editing} id={editing} onSaved={(id) => go(`?id=${id}`)} />
           : viewing !== null ? <Detail id={viewing} onEdit={() => go(`?edit=${viewing}`)} />
-            : <List onNew={() => go("?new=1")} />}
+            : <><LifecycleEmails /><List onNew={() => go("?new=1")} /></>}
     </AdminShell>
   );
 }

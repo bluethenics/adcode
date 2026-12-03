@@ -205,3 +205,38 @@ header.marketplace-nav .glass-portal-rail a.header-advertise[aria-current="page"
 .invite-ads-flow { margin: 0; padding: 18px; overflow-x: auto; border: 1px solid var(--hairline); border-radius: 14px; background: color-mix(in srgb, var(--card) 60%, transparent); color: var(--faint); font: 12.5px/1.5 var(--ascii-font); white-space: pre; }
 .invite-ads-hot { color: var(--text); }
 .invite-ads-money { color: var(--money); font-weight: 600; }
+
+/* ── The advertiser quote (components/advertisers/AdvertiserQuote.tsx) ────
+   Words brighten one after another as the quote scrolls in, at reading pace. */
+.adv-quote { margin: 0; }
+.adv-quote blockquote { margin: 0; }
+.adv-quote p { margin: 0; }
+.adv-quote-lead { color: var(--money); }
+.adv-quote figcaption { margin-top: 14px; color: var(--muted); font: 500 13px/1.4 var(--ascii-font); letter-spacing: 0; }
+.adv-quote figcaption span { color: var(--money); }
+:root[data-reveal-ready] .adv-quote:not([data-revealed]) .adv-quote-word { opacity: .14; }
+:root[data-reveal-ready] .adv-quote .adv-quote-word { transition: opacity .5s ease-out; transition-delay: calc(240ms + var(--w, 0) * 70ms); }
+:root[data-motion="off"] .adv-quote .adv-quote-word { opacity: 1 !important; transition: none; }
+@media (prefers-reduced-motion: reduce) { .adv-quote .adv-quote-word { opacity: 1 !important; transition: none !important; } }
+
+.adv-quote-feature {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 28px; align-items: start;
+  margin-block: clamp(40px, 7vw, 88px); padding: clamp(26px, 4vw, 48px);
+  border-block: 1px solid var(--hairline);
+}
+.adv-quote-feature blockquote, .adv-quote-feature figcaption { grid-column: 2; }
+.adv-quote-feature p { max-width: 30ch; font-family: var(--font-display), sans-serif; font-size: clamp(26px, 3.6vw, 44px); font-weight: 500; letter-spacing: -.035em; line-height: 1.14; color: var(--text); text-wrap: balance; }
+.adv-quote-mark { grid-row: 1 / span 2; margin: 6px 0 0; color: var(--money); font: 700 clamp(9px, 1.1vw, 13px)/1.05 var(--ascii-font); letter-spacing: 0; }
+@media (max-width: 640px) {
+  .adv-quote-feature { grid-template-columns: minmax(0, 1fr); padding-inline: 0; }
+  .adv-quote-feature blockquote, .adv-quote-feature figcaption { grid-column: 1; }
+  .adv-quote-mark { grid-row: auto; }
+}
+
+.adv-quote-compact { padding: 2px 0 2px 16px; border-left: 2px solid color-mix(in srgb, var(--money) 60%, transparent); }
+.adv-quote-compact p { max-width: 52ch; color: var(--text); font-size: 16px; line-height: 1.55; font-weight: 500; }
+.adv-quote-compact figcaption { margin-top: 6px; font-size: 12px; }
+@media print { .adv-quote .adv-quote-word { opacity: 1 !important; } }
+.adv-band .adv-band-quote { margin-top: 18px; }
+.home-adv-quote { margin-top: 22px; }
+.mk-quote { margin-top: 22px; }

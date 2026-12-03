@@ -99,6 +99,7 @@ import {
   type PayoutError,
 } from "./withdrawals.ts";
 import { checkRate, windowStartFor } from "./rateLimit.ts";
+import { parseSiteUrl, readSiteInfo } from "./siteInfo.ts";
 import { corsHeaders } from "./cors.ts";
 import {
   campaignSeries,
@@ -142,6 +143,7 @@ import { growthToWire } from "./growth.ts";
 import { parseModelCatalog, readModelCatalog, saveModelCatalog } from "./modelCatalog.ts";
 import { parseModelOutcomes, readModelHealth, recordModelOutcomes } from "./modelOutcomes.ts";
 import { doneCardDocument, type DoneCardContent } from "./doneCard.ts";
+import { LIFECYCLE_KINDS, isLifecycleKind, type LifecycleAdminStore, type LifecycleKind } from "./lifecycleEmails.ts";
 import {
   STATUS_WINDOW_DAYS,
   handleAddStatusIncidentUpdate,
@@ -187,6 +189,8 @@ const DEFAULT_PAGE_LIMIT = 50;
 const MAX_PAGE_LIMIT = 200;
 /** One address may report at most this many network impressions a minute - a card every two seconds. */
 const SPONSORED_IMPRESSIONS_PER_MINUTE = 30;
+/** Site reads per address per minute: a person fixing a typo a few times, not a crawler. */
+const SITE_INFO_PER_MINUTE = 8;
 
 function send(
   res: ServerResponse,
@@ -311,6 +315,8 @@ export interface ApiOptions {
   /** Models providers submit on /providers/models; approved in the included-AI admin (providerModels.ts). */
   providerModels?: ProviderModelStore;
   mailing?: MailingStore;
+  /** Lifecycle email (lifecycleEmails.ts): the call-back unsubscribe, and Admin > Money > Emails. */
+  lifecycleEmails?: { admin: LifecycleAdminStore; sendTest?: (kind: LifecycleKind, to: string, name: string | null) => Promise<SendResult> };
   mailingWebhookSecret?: () => string | undefined;
   /** Renders and sends an administrator's reply to a report (Resend, in production). */
   reportReplyMailer?: (input: { replyId: string; to: string; reportTitle: string; reportedAt: number; message: string }) => Promise<SendResult>;
@@ -326,6 +332,8 @@ export interface ApiOptions {
   payments?: PaymentProvider;
   webhookSecret?: string;
   siteOrigin?: string;
+  /** The fetch the site reader uses (siteInfo.ts); tests pass a fake web. */
+  siteFetch?: typeof fetch;
   /**
    * The collab relay (apps/collab-relay), whose `POST /account/delete` clears shared projects and
    * published work when an account is deleted (accountDeletion.ts). Absent: that step is skipped.
@@ -578,6 +586,26 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       return;
     }
 
+    /*
+     * What an advertiser's own site says about it (siteInfo.ts): brand, description and logo
+     * for the campaign builder, so a new advertiser does not retype or upload them. Public,
+     * because the builder is used before signing in, and limited per address because it
+     * fetches a page somebody else chose.
+     */
+    if (path === "/v1/site-info" && req.method === "GET") {
+      const target = parseSiteUrl(url.searchParams.get("url"));
+      if (target === null) { send(res, 400, { error: "invalid-url" }, cors); return; }
+      const ip = firstHeader(req.headers["cf-connecting-ip"]) ?? firstHeader(req.headers["x-forwarded-for"])?.split(",")[0]?.trim() ?? "unknown";
+      if ((await store.bumpRequestCount(`site-info-ip:${ip}`, windowStartFor(clock.now(), 60_000))) > SITE_INFO_PER_MINUTE) {
+        send(res, 429, { error: "rate-limited" }, cors);
+        return;
+      }
+      const info = await readSiteInfo(target, options.siteFetch ?? fetch);
+      if (info === null) { send(res, 422, { error: "unreadable" }, { ...cors, "cache-control": "no-store" }); return; }
+      send(res, 200, info, { ...cors, "cache-control": "private, max-age=600" });
+      return;
+    }
+
     if (path === "/v1/demand" && req.method === "GET") {
       const demand = await readDemand(store, clock.now());
       send(res, 200, demand, {
@@ -825,6 +853,32 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
     if (path === "/v1/email/unsubscribe") {
       const token = url.searchParams.get("token") ?? "";
       if (!UNSUBSCRIBE_TOKEN.test(token)) { send(res, 400, { error: "invalid-link" }, cors); return; }
+      // An advertiser call-back or weekly report: stops those, never receipts or payment notices.
+      if (url.searchParams.get("topic") === "advertiser") {
+        if (!options.lifecycleEmails) { send(res, 503, { error: "mailing-unavailable" }, cors); return; }
+        const page = {
+          "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer",
+          "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+          "x-robots-tag": "noindex, nofollow",
+        };
+        const stops = { label: "Stops", value: "Advertiser tips, reminders and weekly results" };
+        const keeps = { label: "Still sent", value: "Receipts, payment notices and campaign status" };
+        if (req.method === "GET") {
+          res.writeHead(200, page);
+          res.end(doneCardDocument({ tone: "info", title: "Stop advertiser updates?", rows: [stops, keeps], notes: ["If you didn't follow a link from an ADCode email, close this tab."], action: { kind: "post", label: "Stop these emails", action: "?token=" + token + "&topic=advertiser" } }));
+        } else if (req.method === "POST") {
+          const form = new URLSearchParams(await readBody(req));
+          await options.lifecycleEmails.admin.unsubscribe(token, clock.now());
+          if (form.get("List-Unsubscribe") === "One-Click") {
+            res.writeHead(200, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer" });
+            res.end("");
+            return;
+          }
+          res.writeHead(200, page);
+          res.end(doneCardDocument({ title: "Advertiser updates are off", rows: [{ label: "Stopped", value: stops.value }, keeps], notes: ["Your campaigns keep running exactly as they are."], action: { kind: "link", label: "Open your portal", href: "/portal" } }));
+        } else { send(res, 405, { error: "method-not-allowed" }, { ...cors, allow: "GET, POST" }); }
+        return;
+      }
       if (!options.mailing) { send(res, 503, { error: "mailing-unavailable" }, cors); return; }
       const htmlHeaders = {
         "content-type": "text/html; charset=utf-8", "cache-control": "no-store",
@@ -1696,6 +1750,63 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         settings, alerts, breakers, holds,
         networks: networks.map((network) => ({ id: network.id, name: network.name, provider: network.provider, enabled: network.enabled })),
       }, { ...cors, "cache-control": "no-store" });
+      return;
+    }
+    // Lifecycle email (lifecycleEmails.ts): every kind with its switch and 30-day counts, the
+    // one-time call-back to advertisers from before, and a sample of any kind to the admin.
+    if (path.startsWith("/v1/admin/lifecycle-emails")) {
+      const lifecycle = options.lifecycleEmails;
+      if (lifecycle === undefined) { send(res, 503, { error: "Lifecycle email isn't configured on this server." }, cors); return; }
+      const missing = "Run migration 20261202150000_lifecycle_emails.sql, then try again.";
+      const read = async () => {
+        const [stats, backfill] = await Promise.all([lifecycle.admin.list(clock.now()), lifecycle.admin.backfill(clock.now(), false)]);
+        const byKind = new Map(stats.map((row) => [row.kind, row]));
+        return {
+          kinds: (Object.keys(LIFECYCLE_KINDS) as LifecycleKind[]).map((kind) => ({
+            kind, ...LIFECYCLE_KINDS[kind],
+            enabled: byKind.get(kind)?.enabled ?? LIFECYCLE_KINDS[kind].enabledByDefault,
+            pending: byKind.get(kind)?.pending ?? 0, sent30d: byKind.get(kind)?.sent30d ?? 0,
+            delivered30d: byKind.get(kind)?.delivered30d ?? 0, failed30d: byKind.get(kind)?.failed30d ?? 0,
+            lastSentAt: byKind.get(kind)?.lastSentAt ?? null,
+          })),
+          backfill,
+        };
+      };
+      if (path === "/v1/admin/lifecycle-emails" && req.method === "GET") {
+        try { send(res, 200, await read(), { ...cors, "cache-control": "no-store" }); } catch { send(res, 503, { error: missing }, cors); }
+        return;
+      }
+      if (path === "/v1/admin/lifecycle-emails" && (req.method === "POST" || req.method === "PUT")) {
+        const raw = await jsonBodyOr400();
+        if (raw === undefined) return;
+        const body = raw as Record<string, unknown>;
+        if (!isLifecycleKind(body["kind"]) || typeof body["enabled"] !== "boolean") { send(res, 400, { error: "Send a known kind and enabled: true or false." }, cors); return; }
+        try { await lifecycle.admin.setEnabled(body["kind"], body["enabled"], auth.uid, clock.now()); } catch { send(res, 503, { error: missing }, cors); return; }
+        await store.writeAudit({ adminUid: auth.uid, action: `lifecycle-email-${body["enabled"] ? "on" : "off"}:${body["kind"]}`, subjectUid: "*", at: clock.now() });
+        send(res, 200, await read(), { ...cors, "cache-control": "no-store" });
+        return;
+      }
+      if (path === "/v1/admin/lifecycle-emails/backfill" && req.method === "POST") {
+        let queued: number;
+        try { queued = await lifecycle.admin.backfill(clock.now(), true); } catch { send(res, 503, { error: missing }, cors); return; }
+        await store.writeAudit({ adminUid: auth.uid, action: `lifecycle-email-backfill:${queued}`, subjectUid: "*", at: clock.now() });
+        send(res, 200, { queued, ...(await read()) }, { ...cors, "cache-control": "no-store" });
+        return;
+      }
+      if (path === "/v1/admin/lifecycle-emails/test" && req.method === "POST") {
+        const raw = await jsonBodyOr400();
+        if (raw === undefined) return;
+        const kind = (raw as Record<string, unknown>)["kind"];
+        if (!isLifecycleKind(kind)) { send(res, 400, { error: "Send a known kind." }, cors); return; }
+        if (lifecycle.sendTest === undefined) { send(res, 503, { error: "Email sending isn't configured on this server." }, cors); return; }
+        const me = await store.getUser(auth.uid);
+        if (me?.email === undefined || me.emailVerified !== true) { send(res, 409, { error: "Your account needs a verified email to receive a test." }, cors); return; }
+        const sent = await lifecycle.sendTest(kind, me.email, me.displayName ?? null);
+        if ("providerId" in sent) send(res, 200, { sent: true, to: me.email }, { ...cors, "cache-control": "no-store" });
+        else send(res, 502, { error: `The test didn't send (${sent.code}).` }, cors);
+        return;
+      }
+      send(res, 404, { error: "not-found" }, cors);
       return;
     }
     // The first-deposit match switch (advertiserOffer.ts).

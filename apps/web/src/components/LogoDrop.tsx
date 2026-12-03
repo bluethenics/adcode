@@ -59,6 +59,30 @@ async function toSquarePng(file: File): Promise<string> {
   }
 }
 
+/**
+ * The same square PNG from an image the browser already has as a URL: a logo the site
+ * reader found (`lib/siteInfo.ts`), which may be an ICO or an SVG. An `<img>` decodes both,
+ * and an SVG drawn this way runs no script, so what reaches the API is only ever a PNG.
+ */
+export async function imageToSquarePng(src: string): Promise<string> {
+  const image = new Image();
+  image.decoding = "async";
+  image.src = src;
+  await image.decode();
+  // An SVG without a size decodes at 0x0 in some browsers; draw it at the square instead.
+  const width = image.naturalWidth || SIZE;
+  const height = image.naturalHeight || SIZE;
+  const canvas = document.createElement("canvas");
+  canvas.width = SIZE;
+  canvas.height = SIZE;
+  const context = canvas.getContext("2d");
+  if (context === null) throw new Error("no 2d context");
+  const scale = Math.min(SIZE / width, SIZE / height);
+  context.imageSmoothingQuality = "high";
+  context.drawImage(image, (SIZE - width * scale) / 2, (SIZE - height * scale) / 2, width * scale, height * scale);
+  return canvas.toDataURL("image/png");
+}
+
 export function LogoDrop({ label, hint, value, onChange }: LogoDropProps) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);

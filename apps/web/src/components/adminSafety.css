@@ -33,3 +33,54 @@
 .adm-offer-money input { width: 100%; }
 .adm-offer-warn { margin: 0; color: var(--danger); font-size: 13px; }
 @media (max-width: 720px) { .adm-offer-fields { grid-template-columns: minmax(0, 1fr); } }
+
+/* ── Admin > Email campaigns: automatic emails (_sections/LifecycleEmails.tsx) ── */
+.adm-life { display: grid; gap: 18px; margin-bottom: 18px; }
+.adm-life-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.adm-life-head h2 { margin: 0 0 6px; }
+.adm-life-head p { margin: 0; max-width: 68ch; }
+.adm-life-sum { display: flex; gap: 10px; margin: 0; flex: none; }
+.adm-life-sum div { padding: 10px 14px; border: 1px solid var(--hairline); border-radius: 10px; min-width: 96px; }
+.adm-life-sum dt { color: var(--muted); font-size: 12px; }
+.adm-life-sum dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.adm-life-backfill { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--money) 40%, var(--hairline)); border-radius: 10px; background: color-mix(in srgb, var(--money) 7%, transparent); }
+.adm-life-backfill p { margin: 0; font-size: 14px; }
+.adm-life-group h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.adm-life-list { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden; }
+.adm-life-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 16px; padding: 12px 14px; border-top: 1px solid var(--hairline); transition: background-color .15s; }
+.adm-life-list li:first-child { border-top: 0; }
+.adm-life-list li:hover { background: color-mix(in srgb, var(--text) 3%, transparent); }
+.adm-life-list li[data-off] .adm-life-what, .adm-life-list li[data-off] .adm-life-counts { opacity: .55; }
+.adm-life-switch { position: relative; display: inline-flex; width: 34px; height: 20px; cursor: pointer; }
+.adm-life-switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.adm-life-switch::before { content: ""; position: absolute; inset: 0; border-radius: 999px; background: color-mix(in srgb, var(--text) 18%, transparent); transition: background-color .2s; }
+.adm-life-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .2s cubic-bezier(.3,.7,.4,1); }
+.adm-life-switch:has(input:checked)::before { background: var(--money); }
+.adm-life-switch:has(input:checked)::after { transform: translateX(14px); }
+.adm-life-switch:has(input:focus-visible)::before { outline: 2px solid var(--money); outline-offset: 2px; }
+.adm-life-what { min-width: 0; }
+.adm-life-what strong { font-size: 14px; }
+.adm-life-what p { margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.adm-life-tag { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--hairline); color: var(--muted); font-size: 11px; font-weight: 600; vertical-align: 1px; }
+.adm-life-tag[data-category="updates"] { color: var(--money); border-color: color-mix(in srgb, var(--money) 40%, transparent); }
+.adm-life-counts { display: flex; gap: 14px; margin: 0; }
+.adm-life-counts dt { color: var(--muted); font-size: 11px; }
+.adm-life-counts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.adm-life-counts [data-tone="bad"] dd { color: var(--danger); }
+.adm-life-actions { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.adm-life-actions .muted { font-size: 12px; white-space: nowrap; }
+.adm-life-preview { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px; background: rgba(0,0,0,.55); backdrop-filter: blur(4px); animation: adm-life-fade .18s ease-out; }
+.adm-life-sheet { display: grid; grid-template-rows: auto 1fr; width: min(720px, 100%); height: min(860px, 100%); border-radius: 14px; overflow: hidden; background: var(--surface); border: 1px solid var(--hairline); box-shadow: 0 24px 60px -20px rgba(0,0,0,.6); animation: adm-life-rise .24s cubic-bezier(.2,.8,.2,1); }
+.adm-life-sheet header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 16px; border-bottom: 1px solid var(--hairline); }
+.adm-life-sheet header div { display: grid; gap: 2px; min-width: 0; }
+.adm-life-sheet header .muted { font-size: 12px; }
+.adm-life-sheet iframe { width: 100%; height: 100%; border: 0; background: #f1efea; }
+@keyframes adm-life-fade { from { opacity: 0; } }
+@keyframes adm-life-rise { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+@media (prefers-reduced-motion: reduce) { .adm-life-preview, .adm-life-sheet { animation: none; } }
+@media (max-width: 900px) {
+  .adm-life-head { flex-direction: column; }
+  .adm-life-list li { grid-template-columns: auto minmax(0, 1fr); }
+  .adm-life-counts, .adm-life-actions { grid-column: 2; justify-content: flex-start; }
+  .adm-life-backfill { flex-direction: column; align-items: flex-start; }
+}

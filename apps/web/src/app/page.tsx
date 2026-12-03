@@ -28,6 +28,7 @@ import { AdvertiseLink } from "@/components/advertisers/AdvertiseLink";
 import { EarlyAdvantage } from "@/components/advertisers/EarlyAdvantage";
 import { MatchOffer } from "@/components/advertisers/MatchOffer";
 import { SITE, SOURCE, WEB_VERSION_URL } from "@/lib/site";
+import { AdvertiserQuote } from "@/components/advertisers/AdvertiserQuote";
 
 export const metadata: Metadata = pageMetadata({
   path: "/",
@@ -111,6 +112,7 @@ export default function Home() {
                 <li>Billed only after four seconds on screen in a focused editor</li>
                 <li>Self-serve, live in about five minutes</li>
               </ul>
+              <AdvertiserQuote variant="compact" className="home-adv-quote" />
               <div className="home-adv-actions">
                 <Link className="home-link-button home-link-button-strong" href="/advertisers">Start advertising <Icon node={ArrowUpRight} /></Link>
                 <AdvertiseLink placement="home-media-kit" className="home-text-link" href="/advertisers/media-kit">Read the media kit <Icon node={ArrowUpRight} /></AdvertiseLink>

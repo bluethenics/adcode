@@ -7,6 +7,7 @@
  * at its 120-character limit, six-figure counts, every model state at once, an address with no
  * break opportunities. `empty` is a brand-new deployment.
  */
+import { LIFECYCLE_KINDS } from "@adcode/api/src/lifecycleKinds.ts";
 import { adminPreviewData, type AdminPreviewData } from "./adminPreview";
 
 /** The subset of api.ts's ApiResult this answers with, declared here so the two files do not import each other. */
@@ -355,6 +356,15 @@ const FIXTURES: Record<string, (data: AdminPreviewData) => unknown> = {
   "/admin/tagflow/usage": () => ({ rows: [] }),
   "/admin/tagflow/reports": modelReports,
   "/admin/ad-networks": adNetworks,
+  "/admin/lifecycle-emails": () => ({
+    backfill: 38,
+    kinds: (Object.keys(LIFECYCLE_KINDS) as (keyof typeof LIFECYCLE_KINDS)[]).map((kind, index) => ({
+      kind, ...LIFECYCLE_KINDS[kind], enabled: LIFECYCLE_KINDS[kind].enabledByDefault,
+      pending: index % 5 === 0 ? 2 : 0, sent30d: [41, 22, 9, 14, 6, 3, 57, 2][index] ?? (index % 3) * 4,
+      delivered30d: Math.max(0, ([41, 22, 9, 14, 6, 3, 57, 2][index] ?? (index % 3) * 4) - 1), failed30d: index === 8 ? 1 : 0,
+      lastSentAt: index % 4 === 3 ? null : now() - (index + 1) * 3 * HOUR,
+    })),
+  }),
   "/admin/advertiser-offer": () => ({ offer: { enabled: true, live: true, minimumDollars: 50, bonusDollars: 50, endsAt: null, updatedAt: now() - 3 * DAY, updatedBy: "boss@example.com" } }),
   ...MORE_FIXTURES,
   ...GROWTH_FIXTURES,

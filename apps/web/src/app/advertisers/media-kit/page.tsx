@@ -10,6 +10,7 @@ import { AdvertiseLink } from "@/components/advertisers/AdvertiseLink";
 import { NetworkBand } from "@/components/advertisers/NetworkStats";
 import { PrintButton } from "@/components/advertisers/PrintButton";
 import { MatchOffer } from "@/components/advertisers/MatchOffer";
+import { AdvertiserQuote } from "@/components/advertisers/AdvertiserQuote";
 import { readAdvertiserOffer, readNetworkStats } from "@/lib/advertiserReads";
 import { FLOOR, TARGET_GROUPS, budgetExamples } from "@/lib/advertisers";
 import { breadcrumbs } from "@/lib/schema";
@@ -100,6 +101,7 @@ export default async function MediaKitPage() {
           ))}
         </dl>
         <MatchOffer initial={offer} variant="panel" className="mk-match" />
+        <AdvertiserQuote variant="compact" className="mk-quote" />
       </section>
 
       <section className="mk-section adv-wrap" aria-labelledby="mk-audience-title">

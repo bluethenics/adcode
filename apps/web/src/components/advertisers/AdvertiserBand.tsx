@@ -9,6 +9,7 @@ import { AsciiScene } from "@/components/ascii/AsciiScene";
 import { Rolling, useNetworkStats } from "@/components/advertisers/NetworkStats";
 import { AdvertiseLink } from "@/components/advertisers/AdvertiseLink";
 import { MatchOffer } from "./MatchOffer";
+import { AdvertiserQuote } from "./AdvertiserQuote";
 
 /*
  * Pages that already are the advertiser offer, or are an app rather than a page to read.
@@ -45,6 +46,7 @@ export function AdvertiserBand() {
             )}
           </h2>
           <p>A native card in ADCode, paid per verified view from $1. No minimum spend, no contract, live in about five minutes.</p>
+          <AdvertiserQuote variant="compact" className="adv-band-quote" />
           <MatchOffer />
           <div className="adv-band-actions">
             <AdvertiseLink placement="footer-band" className="adv-primary" href="/portal/campaigns/new">Start a campaign <Icon node={ArrowRight} /></AdvertiseLink>
