@@ -7,7 +7,9 @@
  * at its 120-character limit, six-figure counts, every model state at once, an address with no
  * break opportunities. `empty` is a brand-new deployment.
  */
-import { LIFECYCLE_KINDS } from "@adcode/api/src/lifecycleKinds.ts";
+// Relative, not the @adcode/api alias: the desktop type-checks lib/api.ts, which imports this
+// file, and the desktop config has no @adcode/api path.
+import { LIFECYCLE_KINDS } from "../../../../services/api/src/lifecycleKinds.ts";
 import { adminPreviewData, type AdminPreviewData } from "./adminPreview";
 
 /** The subset of api.ts's ApiResult this answers with, declared here so the two files do not import each other. */
