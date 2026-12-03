@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Ad } from "@gravity-ai/api";
 import { createMemoryStore } from "../src/memoryStore.ts";
 import { createFetchHandler } from "../src/fetchHandler.ts";
-import { GRAVITY_PLACEMENTS, GRAVITY_PRODUCTION, GRAVITY_REQUESTS_PER_MINUTE, gravityStatus, parseGravityAdInput, requestGravityAds, safeGravityAd, type GravityAdsCall } from "../src/gravityAds.ts";
+import { GRAVITY_ENABLED, GRAVITY_PLACEMENTS, GRAVITY_PRODUCTION, GRAVITY_REQUESTS_PER_MINUTE, gravityStatus, parseGravityAdInput, requestGravityAds, safeGravityAd, type GravityAdsCall } from "../src/gravityAds.ts";
 import type { TokenVerifier } from "../src/auth.ts";
 
 const NOW = Date.UTC(2026, 10, 29, 12);
@@ -11,9 +11,10 @@ const AD: Ad = { adText: "Ship faster with Acme CI", title: "Acme CI", brandName
 const BODY = { surface: "desktop", sessionId: "conv_0123456789", os: "windows", messages: [{ role: "assistant", content: "Here is the fix." }, { role: "user", content: "How do I set up CI for this repo?" }] };
 
 describe("Gravity ad requests", () => {
-  it("is live and uses only the registered placements", () => {
+  it("is off, would be live when on, and uses only the registered placements", () => {
+    expect(GRAVITY_ENABLED).toBe(false);
     expect(GRAVITY_PRODUCTION).toBe(true);
-    expect(gravityStatus(true)).toEqual({ live: true, configured: true });
+    expect(gravityStatus(true)).toEqual({ on: false, live: true, configured: true });
     expect(Object.values(GRAVITY_PLACEMENTS)).toEqual(["adcode-desktop-chat-below-answer", "adcode-web-chat-below-answer"]);
     for (const id of Object.values(GRAVITY_PLACEMENTS)) expect(["main", "YOUR_PLACEMENT_ID", "chat-main"]).not.toContain(id);
   });
@@ -74,7 +75,7 @@ describe("POST /v1/gravity/ads", () => {
   it("returns Gravity's ad, and paces each account", async () => {
     let ip: unknown = null;
     const getAds: GravityAdsCall = async (req) => { ip = req.headers?.["x-real-ip"]; return { ads: [AD], status: 200, elapsed: "5", requestBody: null }; };
-    const api = createFetchHandler({ store: createMemoryStore(), clock: { now: () => NOW }, verifier, gravity: { apiKey: () => "k", getAds } });
+    const api = createFetchHandler({ store: createMemoryStore(), clock: { now: () => NOW }, verifier, gravity: { apiKey: () => "k", getAds, enabled: true } });
     const first = await post(api, BODY);
     expect(first.status).toBe(200);
     expect(await first.json()).toEqual({ ads: [AD] });
@@ -96,9 +97,21 @@ describe("POST /v1/gravity/ads", () => {
     const store = createMemoryStore();
     await store.addAdmin({ email: "admin@example.com", addedAt: NOW, addedBy: "setup" });
     const emailVerifier: TokenVerifier = { async verify(token) { return { uid: token, claims: { email: `${token}@example.com`, email_verified: true } }; } };
-    const api = createFetchHandler({ store, clock: { now: () => NOW }, verifier: emailVerifier, gravity: { apiKey: () => "k", getAds } });
+    const api = createFetchHandler({ store, clock: { now: () => NOW }, verifier: emailVerifier, gravity: { apiKey: () => "k", getAds, enabled: true } });
     expect((await post(api, BODY, "person")).status).toBe(200);
     expect((await post(api, BODY, "admin")).status).toBe(200);
     expect(modes).toEqual([true, false]);
+  });
+
+  it("turned off, answers no ad at once and never asks Gravity", async () => {
+    let called = false;
+    const getAds: GravityAdsCall = async () => { called = true; return { ads: [AD], status: 200, elapsed: "5", requestBody: null }; };
+    const api = createFetchHandler({ store: createMemoryStore(), clock: { now: () => NOW }, verifier, gravity: { apiKey: () => "k", getAds } });
+    const response = await post(api, BODY);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ads: [] });
+    expect(called).toBe(false);
+    // Still signed in only.
+    expect((await post(api, BODY, null)).status).toBe(401);
   });
 });

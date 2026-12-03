@@ -16,7 +16,7 @@ export type ShownByNetwork = Readonly<Record<string, { last1d: number; last7d: n
 /** ADtention as the server reports it (services/api adtentionAds.ts): live or test, the secret set, subjects honoured. */
 export interface AdtentionView { live: boolean; configured: boolean; subjectIsolation: boolean }
 /** Gravity as the server reports it (services/api gravityAds.ts): live or test, the key set. */
-export interface GravityView { live: boolean; configured: boolean }
+export interface GravityView { on?: boolean; live: boolean; configured: boolean }
 /** clicked: each network's card clicks in the last day and week (networkClicks.ts); null before migration 20261129120000. */
 interface NetworksView { networks: AdNetworkView[]; credentialsManageable: boolean; shown?: ShownByNetwork; clicked?: ShownByNetwork; adtention?: AdtentionView; gravity?: GravityView }
 interface TestView { sandbox?: boolean; sdk?: { endpoint: string; placementId: string }; zeekend?: { placementId: string; keyMode: "sandbox" | "live"; validKey: boolean }; creative?: ServedCreative | null; advertisements?: { id: string; name: string; headline: string; text: string; description: string }[] }
@@ -582,7 +582,8 @@ function clickRate(clicks: number | undefined, seen: number | undefined): ReactN
  */
 export function SponsorLinesPanel({ adtention, gravity, shown, clicked }: { adtention: AdtentionView | undefined; gravity?: GravityView | undefined; shown: ShownByNetwork | undefined; clicked: ShownByNetwork | undefined }) {
   const state = adtention === undefined ? "Unknown" : adtention.live ? (adtention.configured ? "Live" : "Live, no publisher id") : "Test mode";
-  const gravityState = gravity === undefined ? "Unknown" : gravity.live ? (gravity.configured ? "Live" : "Live, no key") : "Test mode";
+  const gravityOn = gravity !== undefined && gravity.on !== false;
+  const gravityState = gravity === undefined ? "Unknown" : !gravityOn ? "Off" : gravity.live ? (gravity.configured ? "Live" : "Live, no key") : "Test mode";
   return <section className="admin-models-provider network-mix" aria-labelledby="sponsor-lines-title">
     <header className="admin-card-head"><h3 id="sponsor-lines-title">ADtention and Gravity</h3></header>
     <div className="network-mix-rows">
@@ -596,9 +597,9 @@ export function SponsorLinesPanel({ adtention, gravity, shown, clicked }: { adte
           <div><dt>Clicks, 7 days</dt><dd>{clicked === null ? "-" : count(clicked?.["adtention"]?.last7d)}{clickRate(clicked?.["adtention"]?.last7d, shown?.["adtention"]?.last7d)}</dd></div>
         </dl>
       </div>
-      <div className="network-mix-row" data-live={gravity?.live === true}>
-        <div className="network-mix-name"><strong>Gravity</strong><span className="ad-network-state" data-state={gravity?.live === true && gravity.configured ? "ready" : "disabled"}>{gravityState}</span></div>
-        <p className="row-sub">A card under an AI reply, asked for beside the model call. Gravity&apos;s own SDK counts its views, so only clicks are counted here. {gravity?.live === true ? "Administrators always get Gravity's unbilled test ads, so staff never make a billable view." : ""}</p>
+      <div className="network-mix-row" data-live={gravityOn && gravity?.live === true}>
+        <div className="network-mix-name"><strong>Gravity</strong><span className="ad-network-state" data-state={gravityOn && gravity?.live === true && gravity.configured ? "ready" : "disabled"}>{gravityState}</span></div>
+        <p className="row-sub">A card under an AI reply, asked for beside the model call. Gravity&apos;s own SDK counts its views, so only clicks are counted here. {!gravityOn && gravity !== undefined ? "Turned off: ADCode never asks Gravity, and the card goes to the other networks and ADCode's own advertisers." : gravity?.live === true ? "Administrators always get Gravity's unbilled test ads, so staff never make a billable view." : ""}</p>
         <dl className="network-mix-shown">
           <div><dt>Clicks, 24 h</dt><dd>{clicked === null ? "-" : count(clicked?.["gravity"]?.last1d)}</dd></div>
           <div><dt>Clicks, 7 days</dt><dd>{clicked === null ? "-" : count(clicked?.["gravity"]?.last7d)}</dd></div>

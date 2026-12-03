@@ -56,7 +56,7 @@ describe("POST /v1/sponsored/clicks", () => {
     const body = await list.json() as { clicked: unknown; adtention: unknown; gravity: unknown };
     expect(body.clicked).toEqual({ imprezia: { last1d: 1, last7d: 1 } });
     expect(body.adtention).toEqual({ live: true, configured: true, subjectIsolation: false });
-    // No Gravity key in this handler: live, but the panel says the key is missing.
-    expect(body.gravity).toEqual({ live: true, configured: false });
+    // Gravity is turned off, and this handler has no key for it either.
+    expect(body.gravity).toEqual({ on: false, live: true, configured: false });
   });
 });

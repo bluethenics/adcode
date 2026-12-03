@@ -24,7 +24,7 @@ import { relayImprezia } from "./impreziaProxy.ts";
 import { MANUAL_PAUSE_REASON, UNVERIFIED_CARD_MESSAGE, parseAdSafety, parseHoldRelease, readAdSafety } from "./adSafety.ts";
 import { adminOffer, isBonusOrder, parseAdvertiserOffer, publicOffer, readAdvertiserOffer } from "./advertiserOffer.ts";
 import { sponsoredNetworks } from "./sponsoredNetworks.ts";
-import { GRAVITY_PRODUCTION, GRAVITY_REQUESTS_PER_MINUTE, parseGravityAdInput, requestGravityAds, type GravityDeps } from "./gravityAds.ts";
+import { GRAVITY_ENABLED, GRAVITY_PRODUCTION, GRAVITY_REQUESTS_PER_MINUTE, parseGravityAdInput, requestGravityAds, type GravityDeps } from "./gravityAds.ts";
 import { ADTENTION_LIVE, ADTENTION_REQUESTS_PER_MINUTE, adtentionCardId, parseAdtentionLineInput, requestAdtentionLine, type AdtentionDeps } from "./adtentionAds.ts";
 import { SPONSORED_CLICKS_PER_MINUTE, parseNetworkClick } from "./networkClicks.ts";
 import { checkClaim, createMemoryAdIntegrityStore, parseConversationId, withoutPausedNetworks } from "./adIntegrity.ts";
@@ -340,7 +340,10 @@ export interface ApiOptions {
    */
   relayOrigin?: () => string | undefined;
   /** Gravity sponsored answers (gravityAds.ts). Absent, or no key: every ad request is answered "no ad". */
-  gravity?: Pick<GravityDeps, "apiKey" | "getAds">;
+  gravity?: Pick<GravityDeps, "apiKey" | "getAds"> & {
+    /** Gravity at all; defaults to `GRAVITY_ENABLED`. Off: every request is "no ad" and Gravity is never asked. */
+    readonly enabled?: boolean;
+  };
   /** ADtention sponsor lines (adtentionAds.ts). Absent, or no publisher id: no line, except the test line for admins while not live. */
   adtention?: AdtentionDeps;
 }
@@ -1185,6 +1188,8 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
      * and paced per account, so nobody else can spend the key.
      */
     if (path === "/v1/gravity/ads" && req.method === "POST") {
+      // Turned off (gravityAds.ts): "no ad" at once, so the app moves on to the other networks.
+      if (!(options.gravity?.enabled ?? GRAVITY_ENABLED)) { send(res, 200, { ads: [] }, { ...cors, "cache-control": "no-store" }); return; }
       const raw = await jsonBodyOr400();
       if (raw === undefined) return;
       const input = parseGravityAdInput(raw);

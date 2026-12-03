@@ -71,7 +71,7 @@ For a card under an AI reply, Imprezia also receives **your message and the assi
 
 Imprezia may pass what it receives to the advertisers and ad exchanges that bid to fill the card, under its own privacy policy. Its code does not run its advertising-identity sync on ADCode's card page, which has no consent banner, so no advertising ID is set there.
 
-**Gravity** (live from 3 December 2026) can fill the same card. When you send a message, our server asks Gravity for a card at the same time as the assistant starts answering, and Gravity receives:
+**Gravity** (turned off on 3 December 2026; while it is off, ADCode never contacts Gravity and it receives nothing) could fill the same card. When you send a message, our server asks Gravity for a card at the same time as the assistant starts answering, and Gravity receives:
 
 - **your message and the assistant's previous reply** (the last two messages of the conversation; a reply can contain code, and that code is included);
 - **an identifier for the conversation and one for your account**, each a one-way code of ADCode's, never the conversation's own id or your account;
