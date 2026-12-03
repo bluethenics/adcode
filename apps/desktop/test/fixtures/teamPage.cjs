@@ -12,7 +12,9 @@ app.whenReady().then(async()=>{
  const win=new BrowserWindow({show:false,width:1140,height:900,webPreferences:{backgroundThrottling:false}});
  const out=resolve(__dirname,'../../../../output');
  mkdirSync(out,{recursive:true});
- const shot=async name=>{ await new Promise(r=>setTimeout(r,500)); win.webContents.invalidate(); await new Promise(r=>setTimeout(r,200)); writeFileSync(join(out,name),(await win.webContents.capturePage()).toPNG()); };
+ // Screenshots are evidence, not checks: a GPU-less display (Linux CI under xvfb) can fail
+ // capturePage with UnknownVizError, which must not fail the on-screen checks themselves.
+ const shot=async name=>{ await new Promise(r=>setTimeout(r,500)); win.webContents.invalidate(); await new Promise(r=>setTimeout(r,200)); try { writeFileSync(join(out,name),(await win.webContents.capturePage()).toPNG()); } catch(error){ console.log(`screenshot ${name} skipped: ${error?.message||error}`); } };
  try {
   await win.loadURL('about:blank');
   const renderer=resolve(__dirname,'../../src/renderer');
