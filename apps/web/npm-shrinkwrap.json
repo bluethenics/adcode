@@ -1,12 +1,12 @@
 {
   "name": "@adcode/web",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "@adcode/web",
-      "version": "2.7.0",
+      "version": "2.8.0",
       "license": "Apache-2.0",
       "dependencies": {
         "@adimpress/imprezia-sdk": "^0.5.24",
