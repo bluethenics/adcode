@@ -217,6 +217,10 @@ jobs:
       - name: Build and package
         shell: bash
         env:
+          # The renderer bundle (Monaco, pdf.js, every panel) outgrew Node's default heap on
+          # the macOS runner: 2.8.0's build died "JavaScript heap out of memory" there while
+          # Linux, with more memory, passed. 6 GB fits every runner's RAM.
+          NODE_OPTIONS: --max-old-space-size=6144
           ADCODE_GOOGLE_CLIENT_SECRET: ${{ secrets.ADCODE_GOOGLE_CLIENT_SECRET }}
           # An absent secret interpolates to an empty string, and GitHub still puts the
           # variable in the environment. electron-builder does NOT read that as "not
