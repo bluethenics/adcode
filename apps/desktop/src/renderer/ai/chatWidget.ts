@@ -102,6 +102,7 @@ import { runChatWidgetIntent } from "./chatWidgetIntents.ts";
 import { createIcon, ICON, type IconSource } from "../workbench/icons.ts";
 import { WEB_ICON } from "../workbench/webIcons.ts";
 import { createContextMenu, attachContextMenuDismissal } from "../workbench/contextMenu.ts";
+import { createWorkspaceChips, type WorkspaceChips } from "./workspaceChips.ts";
 import { formatMessageTime } from "./messageTime.ts";
 import { contextMeterModel, createContextMeter } from "./contextMeter.ts";
 import { openModelFeedback } from "./modelFeedback.ts";
@@ -186,7 +187,7 @@ import {
   resumeGoal,
   type GoalState,
 } from "./goalMode.ts";
-import { openPhoneLinkDialog, phoneChipText } from "../phone/phoneLinkDialog.ts";
+import { openPhoneLinkDialog, phoneMenuHint } from "../phone/phoneLinkDialog.ts";
 import { openPowerDialog, powerChipText } from "../power/powerUi.ts";
 import { enhanceSelect } from "../workbench/selectMenu.ts";
 
@@ -245,6 +246,8 @@ export interface ChatWidget {
   showRunningNow(): void;
   /** A search-and-pick popup over every chat, this project and others (Ctrl+E in the Vibe window). */
   openChatSwitcher(): void;
+  /** Bring chat forward and open the folder menu under the message box: recent folders, and the branch. */
+  openFolderMenu(): void;
   /** Bring chat forward and search every message of the open conversation (Ctrl+F in the chat). */
   findInConversation(): void;
   close(): void;
@@ -1007,107 +1010,14 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   });
   connectBanner.append(connectBannerText, connectBannerButton, connectBannerDismiss);
 
-  /* Per-folder scope: chats and tasks belong to the open folder, never merged. */
+  /*
+   * Per-folder scope: chats and tasks belong to the open folder, never merged. The folder and
+   * its branch show under the message box (workspaceChips.ts), where they also switch.
+   */
   let currentFolderRoot: string | null = deps.currentFolder?.() ?? null;
-  const folderBanner = document.createElement("div");
-  folderBanner.className = "chat-folder-banner";
-  folderBanner.setAttribute("aria-label", "Current project folder");
-  const folderName = document.createElement("button");
-  folderName.type = "button";
-  folderName.className = "chat-folder-name";
-  folderName.title = "Change the project folder";
-  const folderMeta = document.createElement("span");
-  folderMeta.className = "chat-folder-meta";
-  folderMeta.setAttribute("role", "status");
-  const folderTasksButton = document.createElement("button");
-  folderTasksButton.type = "button";
-  folderTasksButton.className = "ghost-button";
-  folderTasksButton.textContent = "Tasks";
-  folderTasksButton.title = "Show tasks for this folder";
-  const folderSwitchButton = document.createElement("button");
-  folderSwitchButton.type = "button";
-  folderSwitchButton.className = "ghost-button";
-  folderSwitchButton.textContent = "Switch…";
-  folderSwitchButton.title = "Open another folder or see all tasks";
-  folderBanner.append(folderName, folderMeta, folderTasksButton, folderSwitchButton);
-
-  const folderDialog = document.createElement("dialog");
-  folderDialog.className = "result-dialog folder-dialog";
-  const folderCard = document.createElement("div");
-  folderCard.className = "result-card";
-  const folderDialogTitle = document.createElement("h2");
-  folderDialogTitle.className = "result-title";
-  folderDialogTitle.textContent = "Project folder";
-  const folderDialogBody = document.createElement("p");
-  folderDialogBody.className = "result-summary";
-  const folderDialogButtons = document.createElement("div");
-  folderDialogButtons.className = "confirm-buttons";
-  const folderOpen = document.createElement("button");
-  folderOpen.type = "button";
-  folderOpen.className = "result-close";
-  folderOpen.textContent = "Open folder…";
-  const folderViewTasks = document.createElement("button");
-  folderViewTasks.type = "button";
-  folderViewTasks.className = "confirm-cancel";
-  folderViewTasks.textContent = "View tasks";
-  const folderNewChat = document.createElement("button");
-  folderNewChat.type = "button";
-  folderNewChat.className = "confirm-cancel";
-  folderNewChat.textContent = "New conversation";
-  const folderClose = document.createElement("button");
-  folderClose.type = "button";
-  folderClose.className = "confirm-cancel";
-  folderClose.textContent = "Close";
-  folderDialogButtons.append(folderOpen, folderViewTasks, folderNewChat, folderClose);
-  folderCard.append(folderDialogTitle, folderDialogBody, folderDialogButtons);
-  folderDialog.append(folderCard);
-  document.body.append(folderDialog);
-  const closeFolderDialog = (): void => {
-    if (folderDialog.open) folderDialog.close();
-  };
-  folderOpen.addEventListener("click", () => {
-    closeFolderDialog();
-    deps.switchFolder?.();
-  });
-  folderViewTasks.addEventListener("click", () => {
-    closeFolderDialog();
-    openTasksPopup();
-  });
-  folderNewChat.addEventListener("click", () => {
-    closeFolderDialog();
-    resetButton.click();
-  });
-  folderClose.addEventListener("click", closeFolderDialog);
-  folderDialog.addEventListener("click", (event) => {
-    if (event.target === folderDialog) closeFolderDialog();
-  });
-  const openFolderDialog = (): void => {
-    const name = currentFolderRoot?.split(/[\\/]/).pop() || "No folder";
-    folderDialogBody.textContent = currentFolderRoot === null
-      ? "No folder is open. Chats and tasks stay with the folder where they were created."
-      : `${name} — ${currentFolderRoot}. Chats and tasks shown here belong only to this folder.`;
-    if (!folderDialog.open) folderDialog.showModal();
-    folderClose.focus();
-  };
-  folderName.addEventListener("click", openFolderDialog);
-  folderSwitchButton.addEventListener("click", openFolderDialog);
-  folderTasksButton.addEventListener("click", () => openTasksPopup());
-
-  async function paintFolderBanner(): Promise<void> {
-    const short = currentFolderRoot?.split(/[\\/]/).pop() || "No folder";
-    folderName.replaceChildren(createIcon(Folder), document.createTextNode(short));
-    folderName.title = currentFolderRoot ?? "No folder is open — click to open one";
-    try {
-      const [tasks, sessions] = await Promise.all([
-        window.adcode.aiWorkspace.list().catch(() => []),
-        chatSessions().catch(() => []),
-      ]);
-      folderMeta.textContent = currentFolderRoot === null
-        ? "open a folder to scope chats and tasks"
-        : `${tasks.length} task${tasks.length === 1 ? "" : "s"} · ${sessions.length} chat${sessions.length === 1 ? "" : "s"} · this folder only`;
-    } catch {
-      folderMeta.textContent = currentFolderRoot === null ? "" : "tasks and chats are per-folder";
-    }
+  let workspaceChips: WorkspaceChips | null = null;
+  function paintFolderBanner(): void {
+    workspaceChips?.refresh();
   }
 
   /* ── Transcript ───────────────────────────────────────────────────────── */
@@ -1245,6 +1155,19 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   let pendingUnread = 0;
   let scrollButton: HTMLButtonElement | null = null;
   let scrollButtonLabel: HTMLElement | null = null;
+  // Scrolling happens at most once a frame: see scrollToEnd.
+  let scrollPlan: { force: boolean; landing: boolean } | null = null;
+  let scrollFrame: number | null = null;
+  let scrollButtonFrame: number | null = null;
+
+  /** The Jump to latest pill, re-measured once on the next frame however often it is asked. */
+  function scheduleScrollButton(): void {
+    if (scrollButtonFrame !== null || scrollFrame !== null) return;
+    scrollButtonFrame = requestAnimationFrame(() => {
+      scrollButtonFrame = null;
+      updateScrollButton();
+    });
+  }
 
   function isNearBottom(): boolean {
     try {
@@ -1628,7 +1551,7 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
       : current.title;
     renderLineage(current);
     renderHistory();
-    void paintFolderBanner();
+    paintFolderBanner();
     void refreshOtherProjects();
     takeChatHandoff();
   }
@@ -2303,12 +2226,14 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
       line.textContent = "Opening this conversation…";
       transcript.replaceChildren(line);
     }, 250);
+    // Both reads at once: the edits of a chat do not wait for its messages to arrive first.
+    const checkpointsRead = window.adcode.ai.checkpoints(id).catch(() => []);
     const session = await window.adcode.chat.resume(id);
     if (session === null || generation !== resumeGeneration) {
       window.clearTimeout(loading);
       return;
     }
-    const recorded = await window.adcode.ai.checkpoints(session.id).catch(() => []);
+    const recorded = session.id === id ? await checkpointsRead : await window.adcode.ai.checkpoints(session.id).catch(() => []);
     window.clearTimeout(loading);
     if (generation !== resumeGeneration) return;
     const edits: AiCheckpointView[] = Array.isArray(recorded) ? [...recorded] : [];
@@ -2621,7 +2546,7 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
           if (activeWorkspaceTask?.id === task.id) paintWorkspaceTask(null);
           taskStatus(`Deleted "${task.prompt}".`);
           void refreshWorkspaceTask();
-          void paintFolderBanner();
+          paintFolderBanner();
         } else {
           taskStatus("That task is already gone.");
           void refreshWorkspaceTask();
@@ -3458,11 +3383,11 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   const paintPhone = (state: PhoneLinkStateView | null | undefined): void => {
     if (!state) return;
     phoneButton.hidden = state.status === "unsupported";
-    toolRow(phoneButton, Smartphone, "Phone link", phoneChipText(state) ?? "Chat from your phone");
+    toolRow(phoneButton, Smartphone, "Phone link", phoneMenuHint(state));
     phoneButton.classList.toggle("composer-tools-item-armed", state.enabled);
   };
   toolsMenu.append(phoneButton);
-  paintPhone({ enabled: false, status: isWebSurface() ? "unsupported" : "off", detail: "", phones: [], pageUrl: "", pairUrl: "", deviceName: "" });
+  paintPhone({ fullControl: false, enabled: false, status: isWebSurface() ? "unsupported" : "off", detail: "", phones: [], pageUrl: "", pairUrl: "", deviceName: "" });
   void window.adcode.phone?.state().then(paintPhone, () => undefined);
   window.adcode.phone?.onChanged(paintPhone);
   paintPower({ supported: !isWebSurface(), platform: "", action: "nothing", repeat: "once", graceSeconds: 60, actions: [], countdown: null, lastOutcome: null });
@@ -3470,6 +3395,61 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   void window.adcode.power?.state().then(paintIfState, () => undefined);
   window.adcode.power?.onChanged(paintIfState);
   composerTools.append(toolsLabel, toolsMenu);
+  /*
+   * Fit the menu in what can actually show it. It opens upward at its full height, so with the
+   * box near the top - a short window, or the composer high in a new chat - the first rows went
+   * under the title bar, clipped by the chat card (reported 2026-12-04). The visible area is
+   * the window cut down by every ancestor that clips (the card, the scrolling transcript area).
+   * Open toward the side with more of it; when one column is still too tall, lay the rows out
+   * in two or three columns - wider, not scrolling, so every tool stays in sight (the owner's
+   * call, 2026-12-04). Only a window too small even for that scrolls, as a last resort.
+   */
+  const visibleBox = (from: Element): { top: number; bottom: number; left: number; right: number } => {
+    let top = 0;
+    let bottom = window.innerHeight;
+    let left = 0;
+    let right = window.innerWidth;
+    for (let node = from.parentElement; node !== null; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.overflowY === "visible" && style.overflowX === "visible") continue;
+      const rect = node.getBoundingClientRect();
+      top = Math.max(top, rect.top);
+      bottom = Math.min(bottom, rect.bottom);
+      left = Math.max(left, rect.left);
+      right = Math.min(right, rect.right);
+    }
+    return { top, bottom, left, right };
+  };
+  const fitToolsMenu = (): void => {
+    toolsMenu.classList.remove("composer-tools-menu-below");
+    toolsMenu.style.maxHeight = "";
+    toolsMenu.style.removeProperty("--tools-columns");
+    toolsMenu.style.removeProperty("--tools-rows");
+    toolsMenu.dataset["columns"] = "1";
+    const bounds = visibleBox(composerTools);
+    const anchor = toolsLabel.getBoundingClientRect();
+    const gap = 8;
+    const above = anchor.top - bounds.top - gap;
+    const below = bounds.bottom - anchor.bottom - gap;
+    const oneColumnWidth = toolsMenu.getBoundingClientRect().width;
+    const across = bounds.right - toolsMenu.getBoundingClientRect().left - gap;
+    let columns = 1;
+    // More columns while the tallest side is still too short and the next width still fits.
+    while (toolsMenu.scrollHeight > Math.max(above, below) && columns < 3 && oneColumnWidth * (columns + 1) <= across) {
+      columns += 1;
+      toolsMenu.dataset["columns"] = String(columns);
+      toolsMenu.style.setProperty("--tools-columns", String(columns));
+      // Down each column first, so the order reads as it did in one column.
+      const shown = [...toolsMenu.children].filter((item) => !(item as HTMLElement).hidden).length;
+      toolsMenu.style.setProperty("--tools-rows", String(Math.ceil(shown / columns)));
+    }
+    const wanted = toolsMenu.scrollHeight;
+    const openBelow = wanted > above && below > above;
+    toolsMenu.classList.toggle("composer-tools-menu-below", openBelow);
+    const room = Math.floor(openBelow ? below : above);
+    if (wanted > room) toolsMenu.style.maxHeight = `${Math.max(room, 120).toString()}px`;
+  };
+  composerTools.addEventListener("toggle", () => { if (composerTools.open) fitToolsMenu(); });
   toolsMenu.addEventListener("click", () => { composerTools.open = false; });
   document.addEventListener("pointerdown", event => {
     if (event.target instanceof Node && !composerTools.contains(event.target)) composerTools.open = false;
@@ -3856,7 +3836,18 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   });
   const composerHints = document.createElement("div");
   composerHints.className = "composer-hints";
-  composerHints.append(fullAccessShield, composerHelp, disclaimer);
+  workspaceChips = createWorkspaceChips({
+    currentFolder: () => currentFolderRoot,
+    openFolderAt: async (root) => { await deps.openFolderAt?.(root); },
+    pickFolder: () => deps.switchFolder?.(),
+    openTasks: () => openTasksPopup(),
+    // Any working chat, not just this one: a background chat may be editing this folder, and a
+    // run does not say which folder it is in. The phone's folder switch has the same rule.
+    busy: () => card.dataset["working"] === "true" || runningChats.size > 0,
+    ...(deps.promptText === undefined ? {} : { promptText: deps.promptText }),
+    notify: (message) => complain(message, 4000),
+  });
+  composerHints.append(workspaceChips.element, fullAccessShield, composerHelp, disclaimer);
   // How full the model's context is, and the way to make room on purpose.
   const meterMenu = createContextMenu(document.body);
   attachContextMenuDismissal(meterMenu, () => contextMeter.element.focus());
@@ -4369,7 +4360,8 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
       pendingUnread = 0;
       stickToBottom = true;
     }
-    updateScrollButton();
+    // Once a frame, not once per change: this runs after every row added to the transcript.
+    scheduleScrollButton();
   };
   new MutationObserver(refreshWelcome).observe(transcript, { childList: true });
   // Floating "go to bottom" pill, anchored to the conversation above the
@@ -4396,7 +4388,7 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     input.focus({ preventScroll: true });
   });
   transcript.addEventListener("scroll", () => updateScrollButton(), { passive: true });
-  conversation.append(memory, connectBanner, folderBanner, welcome, transcript, scrollButton, runningNow.element, sponsorStrip.element, composer, quickActions);
+  conversation.append(memory, connectBanner, welcome, transcript, scrollButton, runningNow.element, sponsorStrip.element, composer, quickActions);
   // The card lines up with the composer under it, in every layout: the strip takes the
   // composer's own left and right insets, so the ad reads as part of the chat, not a slab.
   if (typeof ResizeObserver === "function") {
@@ -4510,8 +4502,9 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
     // Each word in its own colour, popping in as it arrives (ai.css .chat-working-text[data-tone]).
     workingText.dataset["tone"] = String(workingTone(workingPhase, seconds, workingSeed));
     workingText.classList.remove("is-new");
-    void workingText.offsetWidth;
-    workingText.classList.add("is-new");
+    // Restarted on the next frame rather than by reading offsetWidth, which laid out the whole
+    // transcript every time the word changed.
+    requestAnimationFrame(() => workingText.classList.add("is-new"));
   }
   function setWorkingPhase(phase: WorkingPhase): void {
     if (workingPhase !== phase) { workingPhase = phase; workingPhaseSince = Date.now(); }
@@ -4652,17 +4645,43 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
 
   /* ── Rendering ────────────────────────────────────────────────────────── */
 
+  /*
+   * Scrolling happens at most once a frame (2026-12-04). Reading the scroll position or setting
+   * it makes the browser lay out the whole transcript first, and this ran for every event: a chat
+   * opened partway through a long agent turn replays hundreds of events, each appending a row and
+   * then forcing a full layout of thousands of messages. Measured with scripts/probe-chat-switch.mjs
+   * on a 3,000-message chat and a turn of ~100 steps: 18-37 s with the window frozen, all of it in
+   * the layout these forced. Now a burst of events asks for one scroll, made on the next frame,
+   * after every row of the burst is in.
+   */
+
   function scrollToEnd(force = false): void {
     if (!working.hidden && transcript.lastElementChild !== working) transcript.append(working);
     // A chat being opened always ends at its newest message, however far up the last one was read.
     const landing = restoring || (landingFor !== null && landingFor === resumeGeneration);
     if (!force && !landing && !stickToBottom) {
       pendingUnread += 1;
-      updateScrollButton();
+      scheduleScrollButton();
       return;
     }
     pendingUnread = 0;
     stickToBottom = true;
+    scrollPlan = { force: (scrollPlan?.force ?? false) || force, landing: (scrollPlan?.landing ?? false) || landing };
+    if (scrollFrame === null) scrollFrame = requestAnimationFrame(flushScroll);
+  }
+
+  function flushScroll(): void {
+    scrollFrame = null;
+    const plan = scrollPlan;
+    scrollPlan = null;
+    if (plan === null) return;
+    if (scrollButtonFrame !== null) { cancelAnimationFrame(scrollButtonFrame); scrollButtonFrame = null; }
+    // Scrolled up since it was asked for: stay put, and say there is more below.
+    if (!plan.force && !plan.landing && !stickToBottom) {
+      updateScrollButton();
+      return;
+    }
+    const landing = plan.landing;
     // Opening a chat jumps; a reply being written and Jump to latest glide (ai.css).
     if (landing) {
       // The transcript is display:none while the chat counts as empty, and that is settled by
@@ -5318,7 +5337,7 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
           window.setTimeout(() => { if (!resend(CONTINUE_PROMPT)) save.disabled = false; }, 400);
         }, primary);
       } else if (kind === "open-folder") {
-        action("Open a folder", () => openFolderDialog(), primary);
+        action("Open a folder", () => deps.switchFolder?.(), primary);
       } else if (kind === "usage") {
         action("View AI usage", () => void openUsageDialog(), primary);
       } else if (kind === "buy-model-credits") {
@@ -6334,10 +6353,10 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
 
   window.adcode.aiWorkspace.onChanged((task) => {
     paintWorkspaceTask(task);
-    void paintFolderBanner();
+    paintFolderBanner();
   });
   void refreshWorkspaceTask();
-  void paintFolderBanner();
+  paintFolderBanner();
 
   /* ── Events from the agent ────────────────────────────────────────────── */
 
@@ -7389,7 +7408,7 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
       refreshContextMeter();
       statusTimer = window.setInterval(() => { if (!document.hidden) void refreshModelStatus(); }, 5_000);
       void refreshWorkspaceTask();
-      void paintFolderBanner();
+      paintFolderBanner();
       void refreshTeam();
       if (!automationPanel.hidden) void refreshAutomations();
 
@@ -7441,6 +7460,10 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
 
     openChatSwitcher(): void {
       openChatSwitcher();
+    },
+    openFolderMenu(): void {
+      api.open();
+      requestAnimationFrame(() => workspaceChips?.openFolderMenu());
     },
     openRunParallel(text?: string): void {
       openRunParallel(text ?? input.value);

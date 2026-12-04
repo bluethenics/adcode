@@ -40,6 +40,17 @@ export function phoneChipText(state: PhoneLinkStateView): string | null {
   return `Phone link: ${STATUS_WORDS[state.status].toLowerCase()}`;
 }
 
+/**
+ * The Tools menu row's second line. The row already says "Phone link", so this is the state
+ * alone - "Phone link: ready" under "Phone link" read as a bug (reported 2026-12-04).
+ */
+export function phoneMenuHint(state: PhoneLinkStateView): string {
+  if (!state.enabled) return "Chat from your phone";
+  if (state.status === "online" && state.phones.length > 0) return state.phones.length === 1 ? "On - 1 phone connected" : `On - ${state.phones.length.toString()} phones connected`;
+  if (state.status === "online") return "On - open ADCode Remote on your phone";
+  return `On - ${STATUS_WORDS[state.status].toLowerCase()}`;
+}
+
 export async function openPhoneLinkDialog(): Promise<void> {
   let state = await window.adcode.phone.state();
   return new Promise((resolve) => {
@@ -76,7 +87,7 @@ export async function openPhoneLinkDialog(): Promise<void> {
     for (const text of [
       "Scan the code with your phone's camera, or open the link below. It opens this computer.",
       "Sign in with the same account you use here.",
-      "Chat, answer the assistant's questions, rename or delete chats. Add the page to your home screen to use it like an app.",
+      "Chat, answer questions, switch folders, see how this computer is doing and what each chat changed. Add the page to your home screen to use it like an app.",
     ]) steps.append(el("li", "", text));
     const link = el("div", "phone-link-row");
     const url = el("code", "phone-url", state.pageUrl.replace(/^https:\/\//, ""));
@@ -93,12 +104,32 @@ export async function openPhoneLinkDialog(): Promise<void> {
 
     const phonesTitle = el("h3", "phone-subtitle", "Connected phones");
     const phones = el("ul", "phone-list");
+    /*
+     * Full control (2026-12-04): the screen and a terminal from the phone. Its own switch, off
+     * by default, and only here on the computer - a phone can never turn it on for itself.
+     */
+    const control = el("div", "phone-control");
+    const controlToggle = el("label", "ad-switch phone-toggle");
+    const controlInput = document.createElement("input");
+    controlInput.type = "checkbox";
+    controlInput.setAttribute("role", "switch");
+    controlToggle.append(controlInput, document.createTextNode(" Full control from my phone"));
+    const controlNote = el("p", "phone-note phone-control-note", "Lets your phone see this screen and run commands in a terminal here, in the open project. You get a notice each time a command runs, and turning this off stops anything still running.");
+    control.append(controlToggle, controlNote);
+    controlInput.addEventListener("change", () => {
+      controlInput.disabled = true;
+      void window.adcode.phone.setFullControl(controlInput.checked).then((next) => {
+        state = next;
+        paint();
+      }).finally(() => { controlInput.disabled = false; });
+    });
+
     const caveat = el("p", "phone-note", "Your computer has to be on, awake and online - it is the one doing the work. Pair it with When the assistant finishes to let it sleep once your phone's task is done; it can't be woken from the phone.");
     const actions = el("div", "power-actions");
     const done = button("Done", "ad-btn ad-btn-primary", () => finish());
     actions.append(done);
 
-    card.append(lead, head, scan, phonesTitle, phones, caveat, actions);
+    card.append(lead, head, scan, phonesTitle, phones, control, caveat, actions);
 
     const paint = (): void => {
       input.checked = state.enabled;
@@ -110,6 +141,9 @@ export async function openPhoneLinkDialog(): Promise<void> {
       scan.hidden = !state.enabled;
       phonesTitle.hidden = !state.enabled;
       phones.hidden = !state.enabled;
+      control.hidden = !state.enabled;
+      controlInput.checked = state.fullControl;
+      control.dataset["on"] = String(state.fullControl);
       phones.replaceChildren();
       if (state.phones.length === 0) phones.append(el("li", "phone-empty", "No phone yet."));
       for (const phone of state.phones) {

@@ -3,11 +3,36 @@
  *
  * Stands in for the relay and the desktop at once, speaking the real protocol, so every screen
  * - computers, chats, a streamed reply, tool steps, a question to answer (send a message with
- *   "ask" in it), rename and delete, the sleep countdown - can be seen and
+ *   "ask" in it), rename and delete, the sleep countdown, the Computer tab (signal, status,
+ *   screen, terminal; `?demo&control=0` shows it locked), files changed and the folder
+ *   switcher - can be seen and
  * smoke-tested without an account or a running desktop. Production builds never include it:
  * `main.ts` reaches it only behind `__ADCODE_WEB_DEV__`.
  */
-import { parsePhoneRequest, type HostMessage, type PhoneChatSummary, type PhoneModels, type PhonePowerState, type PhoneQuestion } from "../shared/phoneProtocol.ts";
+import { parsePhoneRequest, type HostMessage, type PhoneChatSummary, type PhoneFolders, type PhoneModels, type PhonePowerState, type PhoneQuestion } from "../shared/phoneProtocol.ts";
+
+const CONTROL = new URLSearchParams(location.search).get("control") !== "0";
+/** A pretend network: 60-140 ms each way, now and then a slow one. */
+const lag = (): number => 30 + Math.random() * 40 + (Math.random() < 0.08 ? 120 : 0);
+
+/** A made-up desktop, drawn here: no picture is fetched from anywhere. */
+function fakeScreen(): string {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1280; canvas.height = 800;
+  const g = canvas.getContext("2d")!;
+  const sky = g.createLinearGradient(0, 0, 1280, 800);
+  sky.addColorStop(0, "#1d2a24"); sky.addColorStop(1, "#14120f");
+  g.fillStyle = sky; g.fillRect(0, 0, 1280, 800);
+  g.fillStyle = "#0e0e0d"; g.fillRect(90, 70, 1100, 640);
+  g.fillStyle = "#1a1917"; g.fillRect(90, 70, 1100, 36); g.fillRect(90, 106, 220, 604);
+  g.fillStyle = "#6fb98f"; g.fillRect(110, 140, 150, 10);
+  g.fillStyle = "#3a3733"; for (let i = 0; i < 12; i += 1) g.fillRect(110, 170 + i * 28, 120 + (i * 37) % 70, 8);
+  const colors = ["#c792ea", "#82aaff", "#ebe8e1", "#e0b25c", "#6fb98f"];
+  for (let i = 0; i < 18; i += 1) { g.fillStyle = colors[i % colors.length]!; g.fillRect(340 + (i % 3) * 24, 140 + i * 28, 160 + ((i * 53) % 420), 9); }
+  g.fillStyle = "#ebe8e1"; g.font = "600 15px sans-serif";
+  g.fillText(`ADCode · ${new Date().toLocaleTimeString()}`, 110, 94);
+  return canvas.toDataURL("image/jpeg", 0.7);
+}
 
 type Listener = (event: { data?: string; code?: number }) => void;
 
@@ -33,6 +58,16 @@ export class DemoSocket {
     { id: "s3", title: "Landing page for the bakery", updatedAt: Date.now() - 26 * 3_600_000, running: false },
   ];
 
+  private folders: PhoneFolders = {
+    current: { name: "bakery-site", path: "/Users/sam/code/bakery-site", branch: "feature/dark-mode" },
+    recent: [
+      { name: "portfolio", path: "/Users/sam/code/portfolio" },
+      { name: "adcode-plugins", path: "/Users/sam/code/adcode-plugins" },
+      { name: "notes-app", path: "/Users/sam/projects/notes-app" },
+    ],
+    busy: false,
+  };
+
   constructor() {
     window.setTimeout(() => {
       this.readyState = 1;
@@ -51,6 +86,7 @@ export class DemoSocket {
 
   send(raw: string): void {
     const frame = JSON.parse(raw) as { type: string; data?: string };
+    if (frame.type === "ping") { window.setTimeout(() => this.frame({ type: "pong" }), lag()); return; }
     if (frame.type !== "to" || frame.data === undefined) return;
     const request = parsePhoneRequest(frame.data);
     if (request === null) return;
@@ -59,7 +95,7 @@ export class DemoSocket {
         this.reply({
           t: "hello",
           // No sponsored cards in the demo: it must never ask an ad partner about made-up words.
-          device: { name: "Studio MacBook", platform: "darwin", project: "bakery-site", model: "claude-sonnet-5-5", sponsored: false, answers: true, manage: true },
+          device: { name: "Studio MacBook", platform: "darwin", project: this.folders.current?.name ?? null, model: "claude-sonnet-5-5", sponsored: false, answers: true, manage: true, remote: true, control: CONTROL, folders: true },
           chats: this.chats,
           power: this.power,
           questions: this.question === null ? [] : [this.question.view],
@@ -134,6 +170,56 @@ export class DemoSocket {
         this.reply({ t: "done", what: "rename", sessionId: request.sessionId }, 160);
         this.reply({ t: "chats", chats: this.chats }, 200);
         return;
+      case "ping":
+        this.reply({ t: "pong", n: request.n }, lag() * 2);
+        return;
+      case "status": {
+        const running = this.chats.filter((chat) => chat.running).length;
+        this.reply({ t: "status", status: {
+          name: "Studio MacBook", platform: "darwin", cpu: Math.round(18 + Math.random() * 30 + running * 25), cores: 10,
+          memoryUsed: 11.4 * 1024 ** 3 + Math.random() * 1024 ** 3, memoryTotal: 16 * 1024 ** 3, uptime: 3 * 86_400 + 4 * 3_600, appUptime: 2 * 3_600 + 12 * 60,
+          project: this.folders.current?.name ?? null, model: "Claude Sonnet 5.5", running, control: CONTROL, at: Date.now(),
+        } }, lag() * 2);
+        return;
+      }
+      case "changes":
+        this.reply({ t: "changes", sessionId: request.sessionId, files: [
+          { path: "src/pages/Settings.tsx", created: false, deleted: false, added: 24, removed: 3, preview: ["-import { Row } from \"./Row\";", "+import { Row } from \"./Row\";", "+import { ThemeToggle } from \"../theme/ThemeToggle\";", "+  const [theme, setTheme] = useTheme();", "+  <ThemeToggle value={theme} onChange={setTheme} />"] },
+          { path: "src/theme/ThemeToggle.tsx", created: true, deleted: false, added: 41, removed: 0, preview: ["+export function ThemeToggle({ value, onChange }: Props) {", "+  return <SegmentedControl options={THEMES} value={value} onChange={onChange} />;", "+}"] },
+          { path: "src/theme/useTheme.ts", created: true, deleted: false, added: 18, removed: 0, preview: ["+export function useTheme() {", "+  const saved = localStorage.getItem(\"theme\");"] },
+        ] }, 400);
+        return;
+      case "screen":
+        if (!CONTROL) { this.reply({ t: "screen", image: null, width: 0, height: 0, at: Date.now(), message: "Full control is off on your computer." }); return; }
+        this.reply({ t: "screen", image: fakeScreen(), width: 1280, height: 800, at: Date.now() }, 350 + lag());
+        return;
+      case "run": {
+        if (!CONTROL) { this.reply({ t: "run-end", id: request.id, code: null, note: "Full control is off on your computer." }); return; }
+        const lines = /git status/.test(request.command)
+          ? ["On branch feature/dark-mode", "Changes not staged for commit:", "  modified:   src/pages/Settings.tsx", "Untracked files:", "  src/theme/"]
+          : /test/.test(request.command)
+            ? ["> bakery-site@1.0.0 test", "> vitest run", "", " \u001b[32m✓\u001b[39m src/theme/useTheme.test.ts (4 tests) 12ms", " \u001b[32m✓\u001b[39m src/pages/Settings.test.tsx (6 tests) 48ms", "", " Test Files  2 passed (2)", "      Tests  10 passed (10)"]
+            : [`${request.command.split(" ")[0]}: done`];
+        this.reply({ t: "run-out", id: request.id, chunk: `$ ${request.command}\n` }, 120);
+        lines.forEach((line, index) => this.reply({ t: "run-out", id: request.id, chunk: `${line}\n` }, 300 + index * 180));
+        this.reply({ t: "run-end", id: request.id, code: 0 }, 400 + lines.length * 180);
+        return;
+      }
+      case "run-stop":
+        this.reply({ t: "run-end", id: request.id, code: null, note: "Stopped." }, 120);
+        return;
+      case "folders":
+        this.reply({ t: "folders", folders: { ...this.folders, busy: this.chats.some((chat) => chat.running) } }, lag() * 2);
+        return;
+      case "open-folder": {
+        const next = this.folders.recent.find((one) => one.path === request.path);
+        if (next === undefined || this.folders.current === null) { this.reply({ t: "error", message: "That folder isn't in this computer's recent folders any more." }); return; }
+        this.folders = { current: { ...next, branch: "main" }, recent: [{ name: this.folders.current.name, path: this.folders.current.path }, ...this.folders.recent.filter((one) => one !== next)], busy: false };
+        this.chats = [{ id: `f${Date.now()}`, title: `Tidy up ${next.name}`, updatedAt: Date.now() - 86_400_000, running: false }];
+        this.reply({ t: "chats", chats: this.chats }, 500);
+        this.reply({ t: "folders", folders: this.folders }, 520);
+        return;
+      }
       case "delete":
         this.chats = this.chats.filter((chat) => chat.id !== request.sessionId);
         this.reply({ t: "done", what: "delete", sessionId: request.sessionId }, 160);

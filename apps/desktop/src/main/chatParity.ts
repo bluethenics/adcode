@@ -49,6 +49,7 @@ export const DEDICATED_ROUTES: Readonly<Record<string, string>> = {
 /** What stays with the person on purpose, or is not built yet. Read before closing a gap. */
 export const KNOWN_GAPS: readonly { readonly what: string; readonly why: string }[] = [
   { what: "Full access mode", why: "By design. The setting and its warning card are refused, so the assistant can never remove its own guard rails." },
+  { what: "Full control from my phone", why: "By design. Only the person at the computer switches it, so a chat driven from a phone cannot hand that phone the screen and a terminal." },
   { what: "Withdrawing earnings", why: "By design. Payouts happen on the website; the chat can open the page (`ads.withdrawEarnings`) and nothing more." },
   { what: "Buying credits or changing plan", why: "By design. The chat opens the pages (`ai.buyTokens`, `ai.upgradePlan`); paying is the person's." },
   { what: "Signing in, API keys, connector sign-ins", why: "By design. Credentials are typed by the person (`account.open`, `ai.connect`)." },
@@ -117,7 +118,7 @@ export function parityMarkdown(): string {
     "",
     `- ${String(rows.length)} features: ${String(count("dedicated tool"))} with a dedicated tool, ${String(count("adcode_action"))} through \`adcode_action\`, ${String(count("adcode_action, asks first"))} only after the person confirms, ${String(count("refused"))} refused by design, ${String(count("explained only"))} with nothing to run (explained by \`adcode_features\`).`,
     "- Every command the window registers belongs to a feature (`featureCommandCoverage.test.ts`), so every command except `ai.fullAccess` and `app.quit` is runnable.",
-    "- Guarded settings (ads, updates, edit approval, Full access, connector approvals, AI file tools, custom endpoint, provider, connections, agent profiles, language servers) and every text setting ask in the app's dialog first. Full access is refused outright.",
+    "- Guarded settings (ads, updates, edit approval, Full access, connector approvals, AI file tools, custom endpoint, provider, connections, agent profiles, language servers) and every text setting ask in the app's dialog first. Full access and Full control from my phone are refused outright.",
     "- Every change the chat makes through these tools is written to the debug log.",
     "",
     "## Actions that take an argument or give an answer",

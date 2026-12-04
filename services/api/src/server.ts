@@ -1472,7 +1472,10 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         // Zeekend's cards count as ads shown too; a store without the table answers without them.
         store.networkImpressions?.summary(now).catch(() => null) ?? Promise.resolve(null),
       ]);
-      send(res, 200, { ...growthToWire(withNetworkImpressions(stats, network)), asOf: now, dayComparison: { asOf: now - 86400000,
+      // Postgres counts these in the background (20261204130000): "As of" is when it did, and
+      // the stored baseline is a day before that.
+      const countedAt = stats.countedAt ?? now;
+      send(res, 200, { ...growthToWire(withNetworkImpressions(stats, network)), asOf: countedAt, dayComparison: { asOf: countedAt - 86400000,
         // Yesterday's figure counts Zeekend's cards as of then, so the day-on-day change compares like with like.
         previous: previous === null ? null : { ...previous, adsShown: previous.adsShown + (network === null ? 0 : Math.max(0, network.total - network.last1d)), creditedMicros: previous.creditedMicros.toString(), paidOutMicros: previous.paidOutMicros?.toString() ?? null },
       } }, { ...cors, "cache-control": "no-store" });

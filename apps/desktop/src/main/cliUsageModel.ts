@@ -40,6 +40,8 @@ import {
 
 export interface CliUsageRecord {
   readonly provider: CliUsageProvider;
+  /** The account whose folder it was read from (`claude:default`); missing means the default. */
+  readonly account?: string;
   readonly at: number;
   readonly model: string;
   readonly sessionId: string;
@@ -483,6 +485,8 @@ export interface SummarizeCliUsageInput {
   readonly days: number;
   readonly now: number;
   readonly price: (model: string) => CliPrice | null;
+  /** Account key to the name the person gave it. */
+  readonly accountLabels?: ReadonlyMap<string, string>;
 }
 
 function startOfDay(at: number): number {
@@ -501,6 +505,7 @@ export function summarizeCliUsage(input: SummarizeCliUsageInput): CliUsageView {
   const providers = new Map<CliUsageProvider, { requests: number; tokens: number; costMicros: number; sessions: Set<string> }>();
   const daily = new Map<string, { tokens: number; costMicros: number; requests: number }>();
   const sessions = new Set<string>();
+  const accountRows = new Map<string, { provider: CliUsageProvider; requests: number; tokens: number; costMicros: number; sessions: Set<string>; lastAt: number | null }>();
   const totals = { requests: 0, input: 0, cacheRead: 0, cacheWrite: 0, output: 0, reasoning: 0, tokens: 0, costMicros: 0, cacheSavedMicros: 0, unpricedRequests: 0 };
 
   for (const entry of inRange) {
@@ -539,6 +544,15 @@ export function summarizeCliUsage(input: SummarizeCliUsageInput): CliUsageView {
     provider.costMicros += cost ?? 0;
     if (entry.sessionId.length > 0) provider.sessions.add(entry.sessionId);
     providers.set(entry.provider, provider);
+
+    const accountKey = entry.account ?? `${entry.provider === "codex" ? "codex" : "claude"}:default`;
+    const accountRow = accountRows.get(accountKey) ?? { provider: entry.provider, requests: 0, tokens: 0, costMicros: 0, sessions: new Set<string>(), lastAt: null };
+    accountRow.requests += 1;
+    accountRow.tokens += tokens;
+    accountRow.costMicros += cost ?? 0;
+    if (entry.sessionId.length > 0) accountRow.sessions.add(entry.sessionId);
+    accountRow.lastAt = Math.max(accountRow.lastAt ?? 0, entry.at);
+    accountRows.set(accountKey, accountRow);
 
     const day = dayKey(entry.at);
     const bucket = daily.get(day) ?? { tokens: 0, costMicros: 0, requests: 0 };
@@ -589,5 +603,15 @@ export function summarizeCliUsage(input: SummarizeCliUsageInput): CliUsageView {
     limits,
     sources: input.sources,
     sessions: sessions.size,
+    accounts: [...accountRows].map(([account, row]) => ({
+      account,
+      label: input.accountLabels?.get(account) ?? (account.endsWith(":default") ? "Default" : account.slice(account.indexOf(":") + 1)),
+      provider: row.provider,
+      requests: row.requests,
+      tokens: row.tokens,
+      costMicros: row.costMicros,
+      sessions: row.sessions.size,
+      lastAt: row.lastAt,
+    })).sort((a, b) => b.costMicros - a.costMicros || b.tokens - a.tokens),
   };
 }

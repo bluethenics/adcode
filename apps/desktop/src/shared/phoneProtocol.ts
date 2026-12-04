@@ -1,12 +1,20 @@
 /**
  * Phone link: what a phone and the person's own computer say to each other.
  *
- * The computer is the host. The phone page (`src/phone/`) is a remote for its chat: it lists
- * the conversations, opens one, sends a message, stops a turn, answers the assistant's questions,
- * renames and deletes chats, picks one of the models the computer offers, and arms "sleep when done". It
- * never sees a file, a terminal or a setting beyond that - the relay in between forwards these
- * messages and nothing else, and the computer checks every request it is sent, because the
- * relay and the network are not trusted with more than "this came from the same account".
+ * The computer is the host. The phone page (`src/phone/`) is a remote for it: it lists the
+ * conversations, opens one, sends a message, stops a turn, answers the assistant's questions,
+ * renames and deletes chats, picks one of the models the computer offers, and arms "sleep when
+ * done". It also sees how the computer is doing (`status`), what a chat changed (`changes`)
+ * and how good the connection is (`ping`).
+ *
+ * Full control (2026-12-04, the person's choice: "full, behind a switch") adds a picture of the
+ * computer's screen (`screen`) and commands run in a terminal there (`run`). Both are refused
+ * unless the person switched on "Full control from my phone" on the computer itself; the
+ * computer says so in every hello (`device.control`) and announces each command it runs.
+ *
+ * The relay in between forwards these messages and nothing else, and the computer checks every
+ * request it is sent, because the relay and the network are not trusted with more than "this
+ * came from the same account".
  *
  * Kept small and pure: no DOM, no Node, no Electron. The desktop's main process and the phone
  * page both import it, and `test/phoneProtocol.test.ts` checks both directions.
@@ -50,7 +58,23 @@ export type PhoneRequest =
   /** Give a chat a new name. */
   | { readonly t: "rename"; readonly sessionId: string; readonly title: string }
   /** Delete a chat from this computer. Refused while it works or is open on the computer. */
-  | { readonly t: "delete"; readonly sessionId: string };
+  | { readonly t: "delete"; readonly sessionId: string }
+  /** Round trip through the relay and the computer, for the signal meter. `n` comes back in `pong`. */
+  | { readonly t: "ping"; readonly n: number }
+  /** How the computer is doing: load, memory, uptime, what is open and running. */
+  | { readonly t: "status" }
+  /** The files a chat's turns changed, with a short look at each change. */
+  | { readonly t: "changes"; readonly sessionId: string }
+  /** A picture of the computer's screen. Full control only. */
+  | { readonly t: "screen" }
+  /** Run a command in a terminal on the computer, in the open project. Full control only. */
+  | { readonly t: "run"; readonly id: string; readonly command: string }
+  /** Stop a command this phone started. */
+  | { readonly t: "run-stop"; readonly id: string }
+  /** The open folder, its git branch, and the folders opened before. */
+  | { readonly t: "folders" }
+  /** Open one of the folders `folders` listed. Refused while a chat works. */
+  | { readonly t: "open-folder"; readonly path: string };
 
 /** What the phone chose for one question: option ids, its own words, or both. */
 export interface PhoneAnswer {
@@ -65,6 +89,8 @@ const MODEL_PART = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const NONCE = /^[A-Za-z0-9_-]{1,40}$/;
 /** A question's id (a UUID) and the ids of its questions and options, as the model wrote them. */
 const QUESTION_ID = /^[A-Za-z0-9_-]{1,64}$/;
+/** As long as a command typed on a phone may be. */
+export const MAX_PHONE_COMMAND = 2_000;
 const PART_ID = /^[^\u0000-\u001f]{1,80}$/;
 /** As long as an answer typed on the computer may be (main/aiTools.ts cuts it there too). */
 export const MAX_PHONE_ANSWER = 2_000;
@@ -146,10 +172,41 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
       if (trimmed.length === 0 || trimmed.length > MAX_CHAT_TITLE) return null;
       return { t: "rename", sessionId, title: trimmed };
     }
-    case "delete": {
+    case "delete":
+    case "changes": {
       const sessionId = r["sessionId"];
       if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId)) return null;
-      return { t: "delete", sessionId };
+      return { t: r["t"], sessionId };
+    }
+    case "ping": {
+      const n = r["n"];
+      if (typeof n !== "number" || !Number.isSafeInteger(n) || n < 0) return null;
+      return { t: "ping", n };
+    }
+    case "status":
+    case "screen":
+    case "folders":
+      return { t: r["t"] };
+    case "open-folder": {
+      const path = r["path"];
+      // The computer opens only a folder it listed itself; this only keeps the shape sane.
+      if (typeof path !== "string" || path.length === 0 || path.length > MAX_FOLDER_PATH || /[\u0000-\u001f\u007f]/.test(path)) return null;
+      return { t: "open-folder", path };
+    }
+    case "run": {
+      const id = r["id"];
+      const command = r["command"];
+      if (typeof id !== "string" || !NONCE.test(id)) return null;
+      // One line or several, but no control characters a terminal would act on.
+      if (typeof command !== "string" || /[\u0000-\u0008\u000b-\u001f\u007f]/.test(command)) return null;
+      const trimmed = command.trim();
+      if (trimmed.length === 0 || trimmed.length > MAX_PHONE_COMMAND) return null;
+      return { t: "run", id, command: trimmed };
+    }
+    case "run-stop": {
+      const id = r["id"];
+      if (typeof id !== "string" || !NONCE.test(id)) return null;
+      return { t: "run-stop", id };
     }
     default:
       return null;
@@ -194,6 +251,122 @@ export interface PhoneDevice {
   readonly answers?: boolean;
   /** The phone may rename and delete chats. Absent from older computers. */
   readonly manage?: boolean;
+  /** The computer answers `ping`, `status` and `changes`. Absent from older computers. */
+  readonly remote?: boolean;
+  /** "Full control from my phone" is on: `screen` and `run` are allowed. */
+  readonly control?: boolean;
+  /** The computer answers `folders` and `open-folder`. Absent from older computers. */
+  readonly folders?: boolean;
+}
+
+/** How the computer is doing, for the phone's Computer tab. */
+export interface PhoneComputerStatus {
+  readonly name: string;
+  readonly platform: string;
+  /** Share of all cores busy since the last reading, 0-100; null on the first. */
+  readonly cpu: number | null;
+  readonly cores: number;
+  readonly memoryUsed: number;
+  readonly memoryTotal: number;
+  /** Seconds the computer has been up, and ADCode. */
+  readonly uptime: number;
+  readonly appUptime: number;
+  readonly project: string | null;
+  readonly model: string | null;
+  /** Chats working right now. */
+  readonly running: number;
+  readonly control: boolean;
+  readonly at: number;
+}
+
+/** A folder the phone can switch to: the open one, or one opened before. */
+export interface PhoneFolder {
+  readonly name: string;
+  readonly path: string;
+}
+
+/** What `folders` answers: where the computer works now, on which branch, and where else it can. */
+export interface PhoneFolders {
+  readonly current: (PhoneFolder & { readonly branch: string | null }) | null;
+  readonly recent: readonly PhoneFolder[];
+  /** A chat is working: switching waits until it is done. */
+  readonly busy: boolean;
+}
+
+export const MAX_FOLDER_PATH = 1024;
+export const MAX_PHONE_FOLDERS = 12;
+
+/** One file a chat changed, as the phone lists it. */
+export interface PhoneChangedFile {
+  readonly path: string;
+  readonly created: boolean;
+  readonly deleted: boolean;
+  readonly added: number;
+  readonly removed: number;
+  /** The first changed lines, "+" and "-" prefixed; cut to keep a message small. */
+  readonly preview: readonly string[];
+}
+
+export const MAX_CHANGED_FILES = 120;
+const MAX_PREVIEW_LINES = 40;
+
+/**
+ * Every file a chat's turns changed, newest change last, with a short diff per file. Undone
+ * turns are left out. Only paths, counts and the changed lines themselves - never a whole file.
+ */
+export function phoneChangedFiles(checkpoints: readonly {
+  readonly undone?: boolean;
+  readonly createdAt: number;
+  readonly files: readonly { readonly path: string; readonly created: boolean; readonly deleted?: boolean; readonly added?: number; readonly removed?: number; readonly hunks?: readonly { readonly original: readonly string[]; readonly replacement: readonly string[] }[] }[];
+}[]): PhoneChangedFile[] {
+  const byPath = new Map<string, { path: string; created: boolean; deleted: boolean; added: number; removed: number; preview: string[] }>();
+  for (const checkpoint of [...checkpoints].filter((one) => one.undone !== true).sort((a, b) => a.createdAt - b.createdAt)) {
+    for (const file of checkpoint.files) {
+      const entry = byPath.get(file.path) ?? { path: file.path, created: file.created, deleted: false, added: 0, removed: 0, preview: [] };
+      entry.deleted = file.deleted === true;
+      entry.added += file.added ?? 0;
+      entry.removed += file.removed ?? 0;
+      for (const hunk of file.hunks ?? []) {
+        for (const line of hunk.original) if (entry.preview.length < MAX_PREVIEW_LINES) entry.preview.push(`-${line.slice(0, 200)}`);
+        for (const line of hunk.replacement) if (entry.preview.length < MAX_PREVIEW_LINES) entry.preview.push(`+${line.slice(0, 200)}`);
+      }
+      byPath.delete(file.path);
+      byPath.set(file.path, entry);
+    }
+  }
+  return [...byPath.values()].reverse().slice(0, MAX_CHANGED_FILES);
+}
+
+/** What the signal meter shows. */
+export interface PhoneSignal {
+  /** 0 (no answer) to 4 bars. */
+  readonly bars: 0 | 1 | 2 | 3 | 4;
+  readonly label: "Excellent" | "Good" | "Fair" | "Weak" | "No signal" | "Measuring";
+  /** Median round trip (ms) of the recent pings, or null before the first answer. */
+  readonly rtt: number | null;
+  /** How much the round trip wobbles (ms): the average step between neighbouring samples. */
+  readonly jitter: number | null;
+}
+
+/**
+ * The signal from the last round trips (oldest first) and how many pings in a row went
+ * unanswered. Round trip sets the bars; a wobbly line or a missed answer costs one.
+ */
+export function phoneSignal(samples: readonly number[], missed: number): PhoneSignal {
+  if (missed >= 2) return { bars: 0, label: "No signal", rtt: null, jitter: null };
+  const recent = samples.slice(-8).filter((value) => Number.isFinite(value) && value >= 0);
+  if (recent.length === 0) return { bars: 0, label: "Measuring", rtt: null, jitter: null };
+  const sorted = [...recent].sort((a, b) => a - b);
+  const rtt = Math.round(sorted[Math.floor(sorted.length / 2)]!);
+  let steps = 0;
+  for (let index = 1; index < recent.length; index += 1) steps += Math.abs(recent[index]! - recent[index - 1]!);
+  const jitter = recent.length > 1 ? Math.round(steps / (recent.length - 1)) : 0;
+  let bars: number = rtt < 150 ? 4 : rtt < 300 ? 3 : rtt < 600 ? 2 : 1;
+  if (jitter > Math.max(80, rtt * 0.5)) bars -= 1;
+  if (missed === 1) bars -= 1;
+  const clamped = Math.max(1, Math.min(4, bars)) as 1 | 2 | 3 | 4;
+  const label = clamped === 4 ? "Excellent" : clamped === 3 ? "Good" : clamped === 2 ? "Fair" : "Weak";
+  return { bars: clamped, label, rtt, jitter };
 }
 
 /** A question the assistant is waiting on, as the phone draws it. */
@@ -343,7 +516,16 @@ export type HostMessage =
   | { readonly t: "sent"; readonly nonce: string; readonly sessionId: string }
   | { readonly t: "power"; readonly power: PhonePowerState }
   | { readonly t: "models"; readonly models: PhoneModels }
-  | { readonly t: "error"; readonly message: string; readonly nonce?: string };
+  | { readonly t: "error"; readonly message: string; readonly nonce?: string }
+  | { readonly t: "pong"; readonly n: number }
+  | { readonly t: "status"; readonly status: PhoneComputerStatus }
+  | { readonly t: "changes"; readonly sessionId: string; readonly files: readonly PhoneChangedFile[] }
+  /** A JPEG of the screen as a data URL, or why there is none. */
+  | { readonly t: "screen"; readonly image: string | null; readonly width: number; readonly height: number; readonly at: number; readonly message?: string }
+  /** Output of a command, in order, as it arrives. */
+  | { readonly t: "run-out"; readonly id: string; readonly chunk: string }
+  | { readonly t: "run-end"; readonly id: string; readonly code: number | null; readonly note?: string }
+  | { readonly t: "folders"; readonly folders: PhoneFolders };
 
 /** The last `MAX_SENT_MESSAGES` messages, each cut to a size a phone can draw. */
 export function phoneMessages(messages: readonly { readonly role: string; readonly text: string; readonly at: number }[]): PhoneMessage[] {
@@ -549,4 +731,16 @@ export function phoneSponsoredExchange(timeline: PhoneTimeline | null, sponsored
   if (request === "" || response === "") return null;
   const turn = items.slice(0, asked + 1).filter((item) => item.kind === "user").length;
   return { request, response, turn };
+}
+
+/**
+ * Whether a folder the phone picked may be opened: only one of this computer's recent folders
+ * (the phone never names an arbitrary path), and never while a chat works (a project pulled
+ * out from under a running turn). Returns the recent folder's own path, or why not.
+ */
+export function phoneFolderPick(path: string, recents: readonly { readonly path: string }[], chatsWorking: number): { readonly ok: true; readonly path: string } | { readonly ok: false; readonly message: string } {
+  if (chatsWorking > 0) return { ok: false, message: "A chat is working. Switch folders once it is done, or stop it first." };
+  const same = (a: string, b: string): boolean => a.replace(/[\\/]+$/, "").toLowerCase() === b.replace(/[\\/]+$/, "").toLowerCase();
+  const known = recents.find((folder) => same(folder.path, path));
+  return known === undefined ? { ok: false, message: "That folder isn't in this computer's recent folders any more." } : { ok: true, path: known.path };
 }

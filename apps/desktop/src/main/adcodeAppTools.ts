@@ -228,9 +228,17 @@ const GUARDED = new Set(["adcode.ai.editPolicy", "adcode.ai.fullAccess", "adcode
 /** Whether adcode_action can run this command. */
 export const chatCanRunCommand = (command: string): boolean => RUNNABLE.has(command);
 
+/**
+ * Settings only the person changes, never the assistant. Full access removes the assistant's
+ * own guard rails. Full control from my phone lets a phone see the screen and run commands:
+ * a chat driven from that phone could otherwise grant it to itself, and the switch is meant to
+ * be turned on by someone sitting at this computer.
+ */
+const REFUSED_SETTINGS: ReadonlySet<string> = new Set(["adcode.ai.fullAccess", "adcode.phone.fullControl"]);
+
 /** How adcode_action treats a setting: changed at once, changed after the person confirms, or never. */
 export function chatSettingRoute(id: string): "direct" | "asks" | "refused" | "unavailable" {
-  if (id === "adcode.ai.fullAccess") return "refused";
+  if (REFUSED_SETTINGS.has(id)) return "refused";
   const setting = getSetting(id);
   if (setting === undefined || !setting.available) return "unavailable";
   return setting.kind === "text" || GUARDED.has(id) || GUARDED_PREFIXES.some((prefix) => id.startsWith(prefix)) ? "asks" : "direct";
@@ -407,6 +415,9 @@ export function createAdcodeAppTools(deps: AdcodeAppDeps): ToolRunner {
      */
     if (id === "adcode.ai.fullAccess") {
       return result("Full access is a decision only the person can make. Ask them to turn it on from the chat's approval menu or Settings, where they can read exactly what it covers. Never claim it is on unless its current value says true.", true);
+    }
+    if (id === "adcode.phone.fullControl") {
+      return result("Full control from my phone is switched only by the person, at this computer: open Phone link (Tools in the chat box) and use its Full control switch. Never claim it is on unless its current value says true.", true);
     }
     const setting = getSetting(id);
     if (setting === undefined || !setting.available) return result(`${id} is not a setting ADCode has. Find the right one with adcode_features.`, true);

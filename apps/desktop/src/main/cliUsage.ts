@@ -62,6 +62,16 @@ interface Root {
   readonly provider: CliUsageProvider;
   readonly dir: string;
   readonly location: string;
+  /** `claude:default`, `codex:codex-1a2b3c4d`: whose history this folder is. */
+  readonly account: string;
+}
+
+/** An added Claude Code or Codex account's folder (main/cliAccounts.ts `cliAccountHomes`). */
+export interface CliUsageAccountHome {
+  readonly cli: "claude" | "codex";
+  readonly id: string;
+  readonly label: string;
+  readonly home: string;
 }
 
 interface ScanResult {
@@ -92,18 +102,30 @@ function tilde(path: string, home: string): string {
 }
 
 /** Where each CLI keeps its history, honouring the same environment variables the CLIs do. */
-export function cliUsageRoots(env: NodeJS.ProcessEnv = process.env, home = homedir()): Root[] {
+export function cliUsageRoots(env: NodeJS.ProcessEnv = process.env, home = homedir(), accounts: readonly CliUsageAccountHome[] = []): Root[] {
   const roots: Root[] = [];
   const claudeHomes = (env["CLAUDE_CONFIG_DIR"] ?? "").split(",").map((part) => part.trim()).filter((part) => part.length > 0);
   const claude = claudeHomes.length > 0 ? claudeHomes : [join(home, ".claude"), join(home, ".config", "claude")];
   for (const base of claude) {
     const dir = join(base, "projects");
-    roots.push({ provider: "claude-code", dir, location: tilde(dir, home) });
+    roots.push({ provider: "claude-code", dir, location: tilde(dir, home), account: "claude:default" });
   }
   const codexHome = env["CODEX_HOME"]?.trim() || join(home, ".codex");
   for (const sub of ["sessions", "archived_sessions"]) {
     const dir = join(codexHome, sub);
-    roots.push({ provider: "codex", dir, location: tilde(dir, home) });
+    roots.push({ provider: "codex", dir, location: tilde(dir, home), account: "codex:default" });
+  }
+  // Each added account keeps its own history in its own folder.
+  const known = new Set(roots.map((root) => root.dir.toLowerCase()));
+  for (const account of accounts) {
+    if (account.id === "default") continue;
+    const subs = account.cli === "claude" ? ["projects"] : ["sessions", "archived_sessions"];
+    for (const sub of subs) {
+      const dir = join(account.home, sub);
+      if (known.has(dir.toLowerCase())) continue;
+      known.add(dir.toLowerCase());
+      roots.push({ provider: account.cli === "claude" ? "claude-code" : "codex", dir, location: tilde(dir, home), account: `${account.cli}:${account.id}` });
+    }
   }
   return roots;
 }
@@ -250,13 +272,15 @@ async function readFile(path: string, provider: CliUsageProvider, size: number, 
   }
 }
 
+let accountHomes: readonly CliUsageAccountHome[] = [];
+
 async function scan(now: number): Promise<ScanResult> {
   const since = now - KEEP_DAYS * 86_400_000;
   const seen = new Set<string>();
   const sources: CliUsageSource[] = [];
   const records: CliUsageRecord[] = [];
   const limits: CliLimitObservation[] = [];
-  for (const root of cliUsageRoots()) {
+  for (const root of cliUsageRoots(process.env, homedir(), accountHomes)) {
     const listed = await listFiles(root.dir, since);
     let failed = listed.failed;
     // Oldest first, so the first copy of a request (Claude resumes copy history forward) is the original.
@@ -268,7 +292,12 @@ async function scan(now: number): Promise<ScanResult> {
       if (previous === undefined || previous.size !== file.size || previous.mtimeMs !== file.mtimeMs) {
         state = await readFile(file.path, root.provider, file.size, file.mtimeMs, previous);
         if (state === null) { failed += 1; state = previous; }
-        else files.set(file.path, state);
+        else {
+          // Tagged once, when read: whose folder this request came from.
+          const tag = (entry: CliUsageRecord): CliUsageRecord => ({ ...entry, account: root.account });
+          state = { ...state, records: state.records.map(tag), tail: state.tail.map(tag) };
+          files.set(file.path, state);
+        }
       }
       if (state === undefined || state === null) continue;
       for (const entry of state.records) records.push(entry);
@@ -287,14 +316,21 @@ function clampDays(days: unknown): number {
 }
 
 /** The view for the last `days` days. `refresh` rescans even when the last scan is recent. */
-export async function readCliUsage(days: unknown, refresh?: unknown): Promise<CliUsageView> {
+export async function readCliUsage(days: unknown, refresh?: unknown, accounts?: readonly CliUsageAccountHome[]): Promise<CliUsageView> {
   const now = Date.now();
   let reading = lastScan;
+  if (accounts !== undefined) {
+    const before = accountHomes.map((one) => `${one.cli}:${one.id}:${one.home}`).join("|");
+    accountHomes = accounts;
+    // An account added or removed since the last scan changes what there is to read.
+    if (before !== accounts.map((one) => `${one.cli}:${one.id}:${one.home}`).join("|")) reading = null;
+  }
   if (reading === null || refresh === true || now - reading.at > FRESH_MS) {
     scanning ??= scan(now).finally(() => { scanning = null; });
     reading = await scanning;
     lastScan = reading;
   }
   priceOf ??= cliPriceLookup(BUNDLED_CATALOGUE);
-  return summarizeCliUsage({ records: reading.records, limits: reading.limits, sources: reading.sources, days: clampDays(days), now, price: priceOf });
+  const accountLabels = new Map(accountHomes.map((one) => [`${one.cli}:${one.id}`, one.label] as const));
+  return summarizeCliUsage({ records: reading.records, limits: reading.limits, sources: reading.sources, days: clampDays(days), now, price: priceOf, accountLabels });
 }

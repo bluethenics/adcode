@@ -328,6 +328,11 @@ export interface GrowthStats {
   /** The last six calendar weeks of new developers, oldest first, this week last. */
   cohorts: GrowthCohort[];
   funnel: GrowthFunnel;
+  /**
+   * When the figures were counted, if not just now: Postgres counts them in the background
+   * every 10 minutes (migration 20261204130000) and answers from the stored row.
+   */
+  countedAt?: number;
 }
 
 export type GrowthDayBaseline = Pick<GrowthStats, "developers" | "active1d" | "active7d" | "active30d" | "returning7d" | "adsShown" | "creditedMicros"> & { paidOutMicros: bigint | null };

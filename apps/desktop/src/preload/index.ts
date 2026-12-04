@@ -179,6 +179,7 @@ const api: AdcodeApi = {
     startOllama: () => ipcRenderer.invoke(CHANNELS.aiStartOllama),
     refreshCliAgents: () => ipcRenderer.invoke(CHANNELS.aiRefreshCliAgents),
     cliAccounts: () => ipcRenderer.invoke(CHANNELS.aiCliAccounts),
+    cliLimits: (refresh?: boolean) => ipcRenderer.invoke(CHANNELS.aiCliLimits, refresh === true),
     addCliAccount: (cli: string, label: string) => ipcRenderer.invoke(CHANNELS.aiAddCliAccount, cli, label),
     useCliAccount: (cli: string, id: string) => ipcRenderer.invoke(CHANNELS.aiUseCliAccount, cli, id),
     renameCliAccount: (id: string, label: string) => ipcRenderer.invoke(CHANNELS.aiRenameCliAccount, id, label),
@@ -461,6 +462,7 @@ const api: AdcodeApi = {
   phone: {
     state: () => ipcRenderer.invoke(CHANNELS.phoneState),
     setEnabled: (enabled) => ipcRenderer.invoke(CHANNELS.phoneSetEnabled, enabled),
+    setFullControl: (enabled) => ipcRenderer.invoke(CHANNELS.phoneSetFullControl, enabled),
     disconnect: (phoneId) => ipcRenderer.invoke(CHANNELS.phoneDisconnect, phoneId),
     onChanged: (listener) => subscribe(CHANNELS.phoneChanged, listener),
   },

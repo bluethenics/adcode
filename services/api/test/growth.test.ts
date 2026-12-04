@@ -306,4 +306,18 @@ describe("the admin growth route", () => {
     const body = await (await read("owner")).json();
     expect(body).toMatchObject({ dayComparison: { asOf: NOW - DAY, previous: { active1d: 4, creditedMicros: "9007199254740993", paidOutMicros: "1000000" } } });
   });
+  it("dates figures Postgres counted in the background by when it counted them", async () => {
+    const store = createMemoryStore();
+    const counted = NOW - 7 * 60_000;
+    const live = store.growthStats.bind(store);
+    store.growthStats = async (now) => ({ ...(await live(now)), countedAt: counted });
+    await store.addAdmin({ email: "owner@site.test", addedBy: "setup", addedAt: 0 });
+    const handler = createFetchHandler({
+      store,
+      clock: { now: () => NOW },
+      verifier: { async verify(token) { return token === "owner" ? { uid: "owner", claims: { email: "owner@site.test", email_verified: true } } : null; } },
+    });
+    const body = await (await handler(new Request("https://site.test/v1/admin/growth", { headers: { authorization: "Bearer owner" } }))).json();
+    expect(body).toMatchObject({ asOf: counted, dayComparison: { asOf: counted - DAY } });
+  });
 });

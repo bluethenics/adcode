@@ -173,6 +173,7 @@ export const BRIDGE = [
   { path: "ai.startOllama", kind: "invoke", channel: CHANNELS.aiStartOllama },
   { path: "ai.refreshCliAgents", kind: "invoke", channel: CHANNELS.aiRefreshCliAgents },
   { path: "ai.cliAccounts", kind: "invoke", channel: CHANNELS.aiCliAccounts },
+  { path: "ai.cliLimits", kind: "invoke", channel: CHANNELS.aiCliLimits },
   { path: "ai.addCliAccount", kind: "invoke", channel: CHANNELS.aiAddCliAccount },
   { path: "ai.useCliAccount", kind: "invoke", channel: CHANNELS.aiUseCliAccount },
   { path: "ai.renameCliAccount", kind: "invoke", channel: CHANNELS.aiRenameCliAccount },
@@ -427,6 +428,7 @@ export const BRIDGE = [
   { path: "power.onSaveFiles", kind: "subscribe", channel: CHANNELS.powerSaveFiles },
   { path: "phone.state", kind: "invoke", channel: CHANNELS.phoneState },
   { path: "phone.setEnabled", kind: "invoke", channel: CHANNELS.phoneSetEnabled },
+  { path: "phone.setFullControl", kind: "invoke", channel: CHANNELS.phoneSetFullControl },
   { path: "phone.disconnect", kind: "invoke", channel: CHANNELS.phoneDisconnect },
   { path: "phone.onChanged", kind: "subscribe", channel: CHANNELS.phoneChanged },
 

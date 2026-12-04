@@ -148,3 +148,8 @@
 @media (prefers-reduced-motion: reduce) {
   :is(.phone-scan, .phone-row, .power-countdown, .power-countdown-card, .power-choice) { animation: none; transition: none; }
 }
+
+/* Full control: its own switch under the phones, amber while on so it is never forgotten. */
+.phone-control { display: grid; gap: 6px; margin-top: 4px; padding: 12px 14px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+.phone-control[data-on="true"] { border-color: color-mix(in srgb, var(--warning) 45%, transparent); background: color-mix(in srgb, var(--warning) 7%, transparent); }
+.phone-control-note { margin: 0; }

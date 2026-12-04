@@ -20,7 +20,8 @@ import { BrowserWindow, app, clipboard, dialog, ipcMain, shell } from "electron"
 import { isInsideWorkspace } from "./pathSafety.ts";
 import { clearAiUsage, readAiUsage } from "./aiUsage.ts";
 import { readCliUsage } from "./cliUsage.ts";
-import { addCliAccount, cliAccountTerminalEnv, cliAccountsView, removeCliAccount, renameCliAccount, useCliAccount } from "./cliAccounts.ts";
+import { readCliLimits } from "./cliLimits.ts";
+import { addCliAccount, cliAccountHomes, cliAccountTerminalEnv, cliAccountsView, removeCliAccount, renameCliAccount, useCliAccount } from "./cliAccounts.ts";
 import { forgetCliModels } from "./cliAgents.ts";
 import { readTagflowAllowance, submitTagflowFeedback, tagflowAudience } from "./tagflowAi.ts";
 import {
@@ -559,7 +560,7 @@ export function registerIpc(
   ipcMain.handle(CHANNELS.aiModelFeedback, (_event, input: unknown) => submitTagflowFeedback(input));
   ipcMain.handle(CHANNELS.aiAudience, (_event, input: unknown) => tagflowAudience(input));
   ipcMain.handle(CHANNELS.aiUsageClear, () => clearAiUsage());
-  ipcMain.handle(CHANNELS.aiCliUsageRead, (_event, days: unknown, refresh: unknown) => readCliUsage(days, refresh));
+  ipcMain.handle(CHANNELS.aiCliUsageRead, (_event, days: unknown, refresh: unknown) => readCliUsage(days, refresh, cliAccountHomes()));
 
   ipcMain.handle(CHANNELS.windowOpenIde, (_event, file: unknown, view: unknown) => {
     const root = currentWorkspace()?.root ?? null;
@@ -815,6 +816,7 @@ export function registerIpc(
   // Claude Code and Codex accounts. A change says so, so every model picker shows the new account's models.
   const accountsChanged = <T,>(view: T): T => { forgetCliModels(); broadcast(CHANNELS.aiProvidersChanged, null); return view; };
   ipcMain.handle(CHANNELS.aiCliAccounts, () => cliAccountsView());
+  ipcMain.handle(CHANNELS.aiCliLimits, (_event, refresh: unknown) => readCliLimits(refresh === true));
   ipcMain.handle(CHANNELS.aiAddCliAccount, async (_event, cli: unknown, label: unknown) => accountsChanged(await addCliAccount(cli, label)));
   ipcMain.handle(CHANNELS.aiUseCliAccount, async (_event, cli: unknown, id: unknown) => accountsChanged(await useCliAccount(cli, id)));
   ipcMain.handle(CHANNELS.aiRenameCliAccount, async (_event, id: unknown, label: unknown) => accountsChanged(await renameCliAccount(id, label)));

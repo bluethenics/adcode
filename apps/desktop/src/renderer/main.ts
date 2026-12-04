@@ -5381,6 +5381,7 @@ function createConnectContent(requestOpen: () => void, requestClose: () => void)
       use: (cli, id) => window.adcode.ai.useCliAccount(cli, id),
       rename: (id, label) => window.adcode.ai.renameCliAccount(id, label),
       remove: (id) => window.adcode.ai.removeCliAccount(id),
+      limits: (refresh) => window.adcode.ai.cliLimits(refresh),
       signIn: (account, command) => { void signInToCliAccount(account.id, command); },
     },
   });
@@ -6645,6 +6646,8 @@ function registerCommands(): void {
   });
   // The chat switcher: every chat, searched, in one popup (Ctrl+E in the Vibe window).
   add("chat.switchChat", "Conversations: Switch to Another Chat", () => chat.openChatSwitcher());
+  // The folder and branch under the message box, from the palette too.
+  add("chat.switchFolder", "Chat: Switch Folder or Branch", () => chat.openFolderMenu());
   // The welcome tour, on demand. It does not yet open by itself: see welcomeTour.ts.
   add("onboarding.tour", "Show the Welcome Tour", () => openWelcomeTour(true, () => undefined));
   add("ai.importChats", "Import Conversations from Claude Code, Codex and OpenCode", () => openMoveInDialog());

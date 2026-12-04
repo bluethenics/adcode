@@ -203,7 +203,7 @@ export function createAdminInsightsHandler(options: AdminInsightsOptions): (requ
       if (dataset === "growth") {
         const now = clock.now();
         const [stats, network] = await Promise.all([store.growthStats(now), store.networkImpressions?.summary(now).catch(() => null) ?? Promise.resolve(null)]);
-        const growth = { ...growthToWire(withNetworkImpressions(stats, network)), asOf: now };
+        const growth = { ...growthToWire(withNetworkImpressions(stats, network)), asOf: stats.countedAt ?? now };
         return file(["growth", utcDay(now)], () => toCsv([
           ["section", "date_utc", "metric", "value"],
           ...growth.daily.flatMap((day) => [["daily", day.day, "active", day.active], ["daily", day.day, "new", day.joined], ["daily", day.day, "ads_shown", day.adsShown], ...(day.returning === null ? [] : [["daily", day.day, "came_back", day.returning]])]),

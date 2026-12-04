@@ -142,6 +142,7 @@ import type { UsageRange } from "./aiUsage.ts";
 import type { AnalysedUsageView } from "./usageInsights.ts";
 import type { TagflowAllowanceView } from "./tagflow.ts";
 import type { TeamApi, TeamGitHubReadiness } from "./team.ts";
+import type { CliAccountLimits } from "./cliLimits.ts";
 
 export type { ActivityDelta };
 
@@ -286,6 +287,8 @@ export interface PhoneLinkPhoneView {
 
 export interface PhoneLinkStateView {
   readonly enabled: boolean;
+  /** "Full control from my phone": the phone may see the screen and run commands here. */
+  readonly fullControl: boolean;
   readonly status: "off" | "connecting" | "online" | "offline" | "signed-out" | "unsupported";
   /** A sentence for the status line: why it is offline, or what to do next. */
   readonly detail: string;
@@ -860,6 +863,7 @@ export const CHANNELS = {
   aiStartOllama: "ai:start-ollama",
   aiRefreshCliAgents: "ai:refresh-cli-agents",
   aiCliAccounts: "ai:cli-accounts",
+  aiCliLimits: "ai:cli-limits",
   aiAddCliAccount: "ai:add-cli-account",
   aiUseCliAccount: "ai:use-cli-account",
   aiRenameCliAccount: "ai:rename-cli-account",
@@ -1120,6 +1124,7 @@ export const CHANNELS = {
   powerSaveFiles: "power:save-files",
   phoneState: "phone:state",
   phoneSetEnabled: "phone:set-enabled",
+  phoneSetFullControl: "phone:set-full-control",
   phoneDisconnect: "phone:disconnect",
   phoneChanged: "phone:changed",
   onboardingState: "onboarding:state",
@@ -2582,6 +2587,8 @@ export interface AdcodeApi {
     refreshCliAgents(): Promise<AiStatus>;
     /** Every Claude Code and Codex account, each read fresh from the CLI's own files. */
     cliAccounts(): Promise<CliAccountsView>;
+    /** What is left of each account's plan, asked of Anthropic and OpenAI with that account's own sign-in (main/cliLimits.ts). */
+    cliLimits(refresh?: boolean): Promise<readonly CliAccountLimits[]>;
     /** A new, empty account folder for that CLI; sign in to it in a terminal next. Returns the new account's id. */
     addCliAccount(cli: "claude" | "codex", label: string): Promise<{ readonly id: string; readonly view: CliAccountsView }>;
     /** Run that CLI as this account from the next message on. */
@@ -3089,6 +3096,8 @@ export interface AdcodeApi {
   readonly phone: {
     state(): Promise<PhoneLinkStateView>;
     setEnabled(enabled: boolean): Promise<PhoneLinkStateView>;
+    /** Let connected phones see the screen and run commands here, or stop them. */
+    setFullControl(enabled: boolean): Promise<PhoneLinkStateView>;
     /** Sends one phone away; it can connect again while Phone link is on. */
     disconnect(phoneId: string): Promise<PhoneLinkStateView>;
     onChanged(listener: (state: PhoneLinkStateView) => void): () => void;

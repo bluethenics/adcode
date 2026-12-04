@@ -7,9 +7,9 @@ Every feature in the catalogue (`packages/help`), and how the in-app chat reache
 finds features with `adcode_features`, runs their commands and changes their settings with
 `adcode_action`, and has dedicated tools where a feature needs more than a button.
 
-- 201 features: 30 with a dedicated tool, 159 through `adcode_action`, 10 only after the person confirms, 1 refused by design, 1 with nothing to run (explained by `adcode_features`).
+- 203 features: 30 with a dedicated tool, 160 through `adcode_action`, 10 only after the person confirms, 2 refused by design, 1 with nothing to run (explained by `adcode_features`).
 - Every command the window registers belongs to a feature (`featureCommandCoverage.test.ts`), so every command except `ai.fullAccess` and `app.quit` is runnable.
-- Guarded settings (ads, updates, edit approval, Full access, connector approvals, AI file tools, custom endpoint, provider, connections, agent profiles, language servers) and every text setting ask in the app's dialog first. Full access is refused outright.
+- Guarded settings (ads, updates, edit approval, Full access, connector approvals, AI file tools, custom endpoint, provider, connections, agent profiles, language servers) and every text setting ask in the app's dialog first. Full access and Full control from my phone are refused outright.
 - Every change the chat makes through these tools is written to the debug log.
 
 ## Actions that take an argument or give an answer
@@ -28,6 +28,7 @@ finds features with `adcode_features`, runs their commands and changes their set
 | Gap | Why |
 | --- | --- |
 | Full access mode | By design. The setting and its warning card are refused, so the assistant can never remove its own guard rails. |
+| Full control from my phone | By design. Only the person at the computer switches it, so a chat driven from a phone cannot hand that phone the screen and a terminal. |
 | Withdrawing earnings | By design. Payouts happen on the website; the chat can open the page (`ads.withdrawEarnings`) and nothing more. |
 | Buying credits or changing plan | By design. The chat opens the pages (`ai.buyTokens`, `ai.upgradePlan`); paying is the person's. |
 | Signing in, API keys, connector sign-ins | By design. Credentials are typed by the person (`account.open`, `ai.connect`). |
@@ -119,6 +120,8 @@ finds features with `adcode_features`, runs their commands and changes their set
 | Tell me what changed | `updates.whatsNew` | adcode_action | adcode_action: commands `help.whatsNew`; after confirming: `adcode.updates.announce` |
 | When the assistant finishes: sleep or shut down | `adcode.power.whenDone` | adcode_action | adcode_action: commands `power.whenDone`, `power.cancel`; settings `adcode.power.whenDone`, `adcode.power.whenDoneRepeat`, `adcode.power.graceSeconds` |
 | Phone link: chat from your phone | `adcode.phone.link` | adcode_action | adcode_action: commands `phone.link`; settings `adcode.phone.link` |
+| Full control from my phone | `adcode.phone.fullControl` | refused | adcode_action: refused: `adcode.phone.fullControl` |
+| Folder and branch under the chat | `ai.chatFolder` | adcode_action | adcode_action: commands `chat.switchFolder` |
 | Play a sound when the assistant finishes | `adcode.ai.doneSound` | adcode_action | adcode_action: settings `adcode.ai.doneSound` |
 | Notify me when a chat finishes in the background | `adcode.ai.finishedNotice` | adcode_action | adcode_action: settings `adcode.ai.finishedNotice` |
 | Carry on when a reply stops mid-promise | `adcode.ai.carryOnStalled` | adcode_action | adcode_action: settings `adcode.ai.carryOnStalled` |

@@ -188,3 +188,14 @@ export async function removeCliAccount(id: unknown): Promise<CliAccountsView> {
   }
   return cliAccountsView();
 }
+
+/** Every account's folder, the default ones included: where its history and sign-in live. */
+export function cliAccountHomes(): { readonly cli: CliAccountAgent; readonly id: string; readonly label: string; readonly home: string }[] {
+  const file = load();
+  const homes: { cli: CliAccountAgent; id: string; label: string; home: string }[] = [];
+  for (const cli of CLI_ACCOUNT_AGENTS) {
+    homes.push({ cli, id: DEFAULT_CLI_ACCOUNT, label: "Default", home: defaultHome(cli) });
+    for (const account of file.accounts.filter((item) => item.cli === cli)) homes.push({ cli, id: account.id, label: account.label, home: account.home });
+  }
+  return homes;
+}

@@ -12,18 +12,27 @@
  * network, the phone says the computer is offline - nothing can reach it any other way.
  *
  * From the phone: chat, Stop, answer the assistant's questions, rename and delete chats (never
- * one that works or is open here), switch the model and arm "sleep when done". Nothing else.
+ * one that works or is open here), switch the model, arm "sleep when done", see how this
+ * computer is doing and what each chat changed. With "Full control from my phone" switched on
+ * here (off by default), also a picture of the screen and commands run in the open project -
+ * each command announced on this computer as it starts.
+ *
+ * Speed over a long distance (2026-12-04): a streamed reply used to cross the relay as one
+ * frame per piece - often over a hundred a second, past the relay's limit, which then closed
+ * the connection. Text now leaves in one frame per 60 ms per chat. Every request is answered
+ * with a `pong` too, so the phone measures the whole round trip and shows its signal.
  *
  * Every request is checked here (`parsePhoneRequest`); the relay is trusted only to say the
  * phone is signed in to this account. A phone that connects is announced in the window, which
  * can send it away.
  */
 import WebSocket from "ws";
+import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { hostname } from "node:os";
+import { cpus, freemem, homedir, hostname, totalmem, uptime } from "node:os";
 import { dirname, join } from "node:path";
-import { app, BrowserWindow, ipcMain } from "electron";
+import { app, BrowserWindow, desktopCapturer, ipcMain, Notification, screen as displays } from "electron";
 import { CHANNELS, type PhoneLinkPhoneView, type PhoneLinkStateView } from "../shared/api.ts";
 import {
   MAX_CHATS,
@@ -35,13 +44,22 @@ import {
   isOfferedModel,
   latestPhoneExchange,
   phoneQuestionFor,
+  phoneChangedFiles,
+  MAX_PHONE_FOLDERS,
+  phoneFolderPick,
   type HostMessage,
+  type PhoneFolders,
+  type PhoneComputerStatus,
+  type PhoneEvent,
   type PhoneChatSummary,
   type PhoneDevice,
   type PhonePowerState,
   type PhoneRequest,
 } from "../shared/phoneProtocol.ts";
-import { aiAnnounceSessionList, aiCancel, aiChatOnScreen, aiDeleteSession, aiLiveTurn, aiPhoneSummary, aiRenameSession, aiRuns, aiSendFromPhone, aiSessions, aiStatus, aiUseModelFromPhone, onChatEvent } from "./ai.ts";
+import { currentGroup, currentWorkspace, groupOfWindow, openWorkspaceAt } from "./workspace.ts";
+import { recentFolders, rememberRecent } from "./recents.ts";
+import { gitForWorkspace } from "./sourceControl.ts";
+import { aiAnnounceSessionList, aiCancel, aiChatOnScreen, aiSessionCheckpoints, aiDeleteSession, aiLiveTurn, aiPhoneSummary, aiRenameSession, aiRuns, aiSendFromPhone, aiSessions, aiStatus, aiUseModelFromPhone, onChatEvent } from "./ai.ts";
 import { answerQuestion, onQuestionChanged, pendingQuestions } from "./aiQuestion.ts";
 import { onPowerChanged, powerState, setPowerPreference, cancel as cancelPower } from "./powerAfterTasks.ts";
 import { projectServiceOrigin, projectToken } from "./sharedProjects.ts";
@@ -49,6 +67,7 @@ import { currentSettings, onSettingsChanged, writeSetting } from "./settings.ts"
 import { recordDebug } from "./debugLog.ts";
 
 export const PHONE_LINK_SETTING = "adcode.phone.link";
+export const PHONE_CONTROL_SETTING = "adcode.phone.fullControl";
 export const PHONE_PAGE_URL = process.env["ADCODE_PHONE_PAGE"] ?? "https://web.bluethenics.com/phone/";
 
 const RETRY_MS = [2_000, 5_000, 15_000, 30_000, 60_000];
@@ -67,10 +86,11 @@ let stopPower: (() => void) | null = null;
 let stopQuestions: (() => void) | null = null;
 
 const enabled = (): boolean => currentSettings()[PHONE_LINK_SETTING] === true;
+const fullControl = (): boolean => currentSettings()[PHONE_CONTROL_SETTING] === true;
 const deviceName = (): string => hostname().replace(/\.local$/, "").slice(0, 60) || "My computer";
 
 export function phoneLinkState(): PhoneLinkStateView {
-  return { enabled: enabled(), status: enabled() ? status : "off", detail: enabled() ? detail : "", phones, pageUrl: PHONE_PAGE_URL, pairUrl: phonePairUrl(PHONE_PAGE_URL, deviceId), deviceName: deviceName() };
+  return { fullControl: fullControl(), enabled: enabled(), status: enabled() ? status : "off", detail: enabled() ? detail : "", phones, pageUrl: PHONE_PAGE_URL, pairUrl: phonePairUrl(PHONE_PAGE_URL, deviceId), deviceName: deviceName() };
 }
 
 function announce(): void {
@@ -138,7 +158,7 @@ const sponsoredOnPhone = (values: Readonly<Record<string, unknown>> = currentSet
 
 function deviceSummary(): PhoneDevice {
   const summary = aiPhoneSummary();
-  return { name: deviceName(), platform: process.platform, project: summary.project, model: summary.model, sponsored: sponsoredOnPhone(), answers: true, manage: true };
+  return { name: deviceName(), platform: process.platform, project: summary.project, model: summary.model, sponsored: sponsoredOnPhone(), answers: true, manage: true, remote: true, control: fullControl(), folders: true };
 }
 
 /**
@@ -248,7 +268,254 @@ async function answer(phone: string, request: PhoneRequest): Promise<void> {
       sendTo(null, { t: "chats", chats: await chatList() });
       return;
     }
+    case "ping":
+      // Answered first and at once: the phone times the round trip from this.
+      sendTo(phone, { t: "pong", n: request.n });
+      return;
+    case "status":
+      sendTo(phone, { t: "status", status: computerStatus() });
+      return;
+    case "changes": {
+      const checkpoints = await aiSessionCheckpoints(request.sessionId).catch(() => []);
+      sendTo(phone, { t: "changes", sessionId: request.sessionId, files: phoneChangedFiles(checkpoints) });
+      return;
+    }
+    case "screen":
+      if (!fullControl()) { sendTo(phone, { t: "screen", image: null, width: 0, height: 0, at: Date.now(), message: CONTROL_OFF }); return; }
+      sendTo(phone, await screenPicture());
+      return;
+    case "run":
+      if (!fullControl()) { sendTo(phone, { t: "run-end", id: request.id, code: null, note: CONTROL_OFF }); return; }
+      runFromPhone(phone, request.id, request.command);
+      return;
+    case "run-stop":
+      stopRun(phone, request.id);
+      return;
+    case "folders":
+      sendTo(phone, { t: "folders", folders: await phoneFolders() });
+      return;
+    case "open-folder":
+      await openFolderFromPhone(phone, request.path);
+      return;
   }
+}
+
+/* ── The folder the computer works in ────────────────────────────────────── */
+
+const samePath = (a: string, b: string): boolean => a.replace(/[\\/]+$/, "").toLowerCase() === b.replace(/[\\/]+$/, "").toLowerCase();
+
+/** Where the computer works, on which branch, and the folders it opened before. */
+async function phoneFolders(): Promise<PhoneFolders> {
+  const open = currentWorkspace();
+  const branch = open === null ? null : await gitForWorkspace()?.status().then((status) => status.branch ?? null, () => null) ?? null;
+  const recent = (await recentFolders().catch(() => []))
+    .filter((folder) => open === null || !samePath(folder.path, open.root))
+    .slice(0, MAX_PHONE_FOLDERS)
+    .map((folder) => ({ name: folder.name, path: folder.path }));
+  return { current: open === null ? null : { name: open.name, path: open.root, branch }, recent, busy: aiRuns().length > 0 };
+}
+
+/**
+ * Opens a folder the phone picked, in the window used last, exactly as Recent does on the
+ * computer. Only a folder `phoneFolders` listed can be opened, and never while a chat works:
+ * the phone cannot point the computer at an arbitrary path, or pull a project out from under
+ * a running turn.
+ */
+async function openFolderFromPhone(phone: string | null, path: string): Promise<void> {
+  const pick = phoneFolderPick(path, await recentFolders().catch(() => []), aiRuns().length);
+  if (!pick.ok) { sendTo(phone, { t: "error", message: pick.message }); return; }
+  const group = currentGroup();
+  const opened = openWorkspaceAt(pick.path);
+  if (opened === null) { sendTo(phone, { t: "error", message: "That folder is no longer there." }); return; }
+  await rememberRecent(opened.root).catch(() => undefined);
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (!window.isDestroyed() && groupOfWindow(window.webContents.id) === group) window.webContents.send(CHANNELS.workspaceChanged, opened);
+  }
+  recordDebug("info", "phone", "A phone switched the open folder");
+  // Every phone hears the new folder, its chats and its branch.
+  sendTo(null, await helloMessage());
+  sendTo(null, { t: "chats", chats: await chatList() });
+  sendTo(null, { t: "folders", folders: await phoneFolders() });
+}
+
+const CONTROL_OFF = "Full control is off on your computer. Turn on Full control from my phone in Phone link there.";
+
+/* ── How this computer is doing ──────────────────────────────────────────── */
+
+let lastCpu: { idle: number; total: number } | null = null;
+
+function cpuTimes(): { idle: number; total: number } {
+  let idle = 0;
+  let total = 0;
+  for (const core of cpus()) {
+    const times = core.times;
+    idle += times.idle;
+    total += times.user + times.nice + times.sys + times.irq + times.idle;
+  }
+  return { idle, total };
+}
+
+function computerStatus(): PhoneComputerStatus {
+  const now = cpuTimes();
+  const before = lastCpu;
+  lastCpu = now;
+  const busy = before === null || now.total <= before.total ? null : Math.round(100 * (1 - (now.idle - before.idle) / (now.total - before.total)));
+  const summary = aiPhoneSummary();
+  return {
+    name: deviceName(),
+    platform: process.platform,
+    cpu: busy === null ? null : Math.max(0, Math.min(100, busy)),
+    cores: cpus().length,
+    memoryUsed: totalmem() - freemem(),
+    memoryTotal: totalmem(),
+    uptime: Math.round(uptime()),
+    appUptime: Math.round(process.uptime()),
+    project: summary.project,
+    model: summary.model,
+    running: aiRuns().length,
+    control: fullControl(),
+    at: Date.now(),
+  };
+}
+
+/* ── Full control: the screen ────────────────────────────────────────────── */
+
+/** The relay forwards frames up to 512 KB; a picture stays well under it. */
+const MAX_PICTURE_CHARS = 420_000;
+
+async function screenPicture(): Promise<HostMessage> {
+  const at = Date.now();
+  try {
+    const primary = displays.getPrimaryDisplay();
+    const scale = Math.min(1, 1280 / Math.max(1, primary.size.width));
+    const width = Math.round(primary.size.width * scale);
+    const height = Math.round(primary.size.height * scale);
+    const sources = await desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width, height } });
+    const source = sources.find((one) => one.display_id === String(primary.id)) ?? sources[0];
+    if (source === undefined || source.thumbnail.isEmpty()) {
+      return { t: "screen", image: null, width: 0, height: 0, at, message: process.platform === "darwin" ? "macOS has not allowed ADCode to record the screen. Allow it in System Settings, Privacy & Security, Screen Recording." : "The screen could not be captured." };
+    }
+    let picture = source.thumbnail;
+    let image = "";
+    for (const quality of [62, 48, 34]) {
+      image = `data:image/jpeg;base64,${picture.toJPEG(quality).toString("base64")}`;
+      if (image.length <= MAX_PICTURE_CHARS) break;
+    }
+    if (image.length > MAX_PICTURE_CHARS) {
+      picture = source.thumbnail.resize({ width: Math.round(width * 0.6) });
+      image = `data:image/jpeg;base64,${picture.toJPEG(40).toString("base64")}`;
+    }
+    // Still too big for the relay: a frame over its limit would close this computer's link for
+    // every phone, so say so instead of sending it.
+    if (image.length > MAX_PICTURE_CHARS) {
+      return { t: "screen", image: null, width: 0, height: 0, at, message: "The screen is too detailed to send right now. Try again in a moment." };
+    }
+    const size = picture.getSize();
+    recordDebug("info", "phone", "A phone looked at the screen");
+    return { t: "screen", image, width: size.width, height: size.height, at };
+  } catch (error) {
+    return { t: "screen", image: null, width: 0, height: 0, at, message: error instanceof Error ? error.message : "The screen could not be captured." };
+  }
+}
+
+/* ── Full control: commands ──────────────────────────────────────────────── */
+
+const MAX_RUNS = 3;
+const MAX_RUN_OUTPUT = 400_000;
+const RUN_TIMEOUT_MS = 20 * 60_000;
+const runs = new Map<string, { phone: string; child: ChildProcess; sent: number; buffer: string; flush: ReturnType<typeof setTimeout> | null; timeout: ReturnType<typeof setTimeout> }>();
+
+function killTree(child: ChildProcess): void {
+  if (child.pid === undefined || child.exitCode !== null) return;
+  if (process.platform === "win32") {
+    try { spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" }); } catch { child.kill(); }
+  } else {
+    try { process.kill(-child.pid, "SIGTERM"); } catch { child.kill("SIGTERM"); }
+  }
+}
+
+function runFromPhone(phone: string, id: string, command: string): void {
+  const key = `${phone}:${id}`;
+  if (runs.has(key)) return;
+  if ([...runs.values()].filter((run) => run.phone === phone).length >= MAX_RUNS) {
+    sendTo(phone, { t: "run-end", id, code: null, note: `${String(MAX_RUNS)} commands are already running. Stop one first.` });
+    return;
+  }
+  const cwd = currentWorkspace()?.root ?? homedir();
+  // Said on this computer, every time: somebody at the desk sees what a phone is doing.
+  recordDebug("info", "phone", `A phone ran: ${command.slice(0, 200)}`);
+  try {
+    if (Notification.isSupported()) new Notification({ title: "Your phone ran a command", body: `${command.slice(0, 120)}\nin ${cwd}`, silent: true }).show();
+  } catch { /* Notifications off: the debug log still has it. */ }
+  let child: ChildProcess;
+  try {
+    child = spawn(command, { cwd, shell: true, windowsHide: true, detached: process.platform !== "win32", env: { ...process.env, ADCODE_FROM_PHONE: "1" }, stdio: ["ignore", "pipe", "pipe"] });
+  } catch (error) {
+    sendTo(phone, { t: "run-end", id, code: null, note: error instanceof Error ? error.message : String(error) });
+    return;
+  }
+  const run = { phone, child, sent: 0, buffer: "", flush: null as ReturnType<typeof setTimeout> | null, timeout: setTimeout(() => { killTree(child); }, RUN_TIMEOUT_MS) };
+  runs.set(key, run);
+  sendTo(phone, { t: "run-out", id, chunk: `$ ${command}\n` });
+  const flush = (): void => {
+    run.flush = null;
+    if (run.buffer === "") return;
+    sendTo(phone, { t: "run-out", id, chunk: run.buffer });
+    run.buffer = "";
+  };
+  const take = (data: Buffer): void => {
+    if (run.sent >= MAX_RUN_OUTPUT) return;
+    let text = data.toString("utf8");
+    if (run.sent + text.length > MAX_RUN_OUTPUT) text = `${text.slice(0, MAX_RUN_OUTPUT - run.sent)}\n… output cut here; the command keeps running.\n`;
+    run.sent += text.length;
+    run.buffer += text;
+    // Output goes out in batches, like a reply: a frame per 100 ms, not per line.
+    run.flush ??= setTimeout(flush, 100);
+  };
+  child.stdout?.on("data", take);
+  child.stderr?.on("data", take);
+  child.on("error", (error) => { run.buffer += `\n${error.message}\n`; });
+  child.on("close", (code) => {
+    clearTimeout(run.timeout);
+    if (run.flush !== null) clearTimeout(run.flush);
+    flush();
+    runs.delete(key);
+    sendTo(phone, { t: "run-end", id, code });
+  });
+}
+
+function stopRun(phone: string, id: string): void {
+  const run = runs.get(`${phone}:${id}`);
+  if (run !== undefined) killTree(run.child);
+}
+
+function stopAllRuns(): void {
+  for (const run of runs.values()) killTree(run.child);
+}
+
+/* ── Sending a reply in batches ──────────────────────────────────────────── */
+
+const TEXT_BATCH_MS = 60;
+const pendingText = new Map<string, { text: string; timer: ReturnType<typeof setTimeout> }>();
+
+function flushText(sessionId: string): void {
+  const pending = pendingText.get(sessionId);
+  if (pending === undefined) return;
+  clearTimeout(pending.timer);
+  pendingText.delete(sessionId);
+  sendTo(null, { t: "event", sessionId, event: { k: "text", text: pending.text } });
+}
+
+/** Text joins the pending batch for its chat; anything else sends that batch first, keeping order. */
+function forward(sessionId: string, event: PhoneEvent): void {
+  if (event.k === "text") {
+    const pending = pendingText.get(sessionId);
+    if (pending !== undefined) { pending.text += event.text; return; }
+    pendingText.set(sessionId, { text: event.text, timer: setTimeout(() => flushText(sessionId), TEXT_BATCH_MS) });
+    return;
+  }
+  flushText(sessionId);
+  sendTo(null, { t: "event", sessionId, event });
 }
 
 /** Tell every phone which model is in use now: the desktop or another phone changed it. */
@@ -266,6 +533,8 @@ function clearTimers(): void {
 
 function disconnect(): void {
   clearTimers();
+  stopAllRuns();
+  for (const sessionId of [...pendingText.keys()]) { clearTimeout(pendingText.get(sessionId)!.timer); pendingText.delete(sessionId); }
   const old = socket;
   socket = null;
   phones = [];
@@ -344,7 +613,7 @@ function sync(): void {
         const sessionId = event["sessionId"];
         if (typeof sessionId !== "string") return;
         const phoneEvent = phoneEventFor(event);
-        if (phoneEvent !== null) sendTo(null, { t: "event", sessionId, event: phoneEvent });
+        if (phoneEvent !== null) forward(sessionId, phoneEvent);
         if (phoneEvent?.k === "ended") void chatList().then((chats) => sendTo(null, { t: "chats", chats }));
       });
       stopPower = onPowerChanged(() => sendTo(null, { t: "power", power: powerSummary() }));
@@ -377,6 +646,10 @@ export function startPhoneLink(): void {
     sync();
     return phoneLinkState();
   });
+  ipcMain.handle(CHANNELS.phoneSetFullControl, async (_event, on: unknown) => {
+    await writeSetting(PHONE_CONTROL_SETTING, on === true);
+    return phoneLinkState();
+  });
   ipcMain.handle(CHANNELS.phoneDisconnect, (_event, phoneId: unknown) => {
     if (typeof phoneId === "string" && socket !== null && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "kick", phone: phoneId }));
     return phoneLinkState();
@@ -384,7 +657,16 @@ export function startPhoneLink(): void {
   let was = enabled();
   let modelWas = `${String(currentSettings()["adcode.ai.provider"] ?? "")}/${String(currentSettings()["adcode.ai.model"] ?? "")}`;
   let sponsoredWas = sponsoredOnPhone();
+  let controlWas = fullControl();
   onSettingsChanged((values) => {
+    // Full control on or off: every phone hears at once, and commands stop when it goes off.
+    const controlNow = values[PHONE_CONTROL_SETTING] === true;
+    if (controlNow !== controlWas) {
+      controlWas = controlNow;
+      if (!controlNow) stopAllRuns();
+      void helloMessage().then((hello) => sendTo(null, hello)).catch(() => undefined);
+      announce();
+    }
     const modelNow = `${String(values["adcode.ai.provider"] ?? "")}/${String(values["adcode.ai.model"] ?? "")}`;
     if (modelNow !== modelWas) { modelWas = modelNow; void announceModels().catch(() => undefined); }
     // Switching sponsored cards off here takes them off every connected phone at once.
@@ -404,8 +686,9 @@ export function startPhoneLink(): void {
 
 /** The web version's sandbox: there is no computer of the person's here to link to. */
 export function registerPhoneLinkUnsupported(): void {
-  const state = (): PhoneLinkStateView => ({ enabled: false, status: "unsupported", detail: "Phone link connects your phone to ADCode on your own computer. Turn it on in the desktop app.", phones: [], pageUrl: PHONE_PAGE_URL, pairUrl: PHONE_PAGE_URL, deviceName: "" });
+  const state = (): PhoneLinkStateView => ({ fullControl: false, enabled: false, status: "unsupported", detail: "Phone link connects your phone to ADCode on your own computer. Turn it on in the desktop app.", phones: [], pageUrl: PHONE_PAGE_URL, pairUrl: PHONE_PAGE_URL, deviceName: "" });
   ipcMain.handle(CHANNELS.phoneState, state);
   ipcMain.handle(CHANNELS.phoneSetEnabled, state);
+  ipcMain.handle(CHANNELS.phoneSetFullControl, state);
   ipcMain.handle(CHANNELS.phoneDisconnect, state);
 }

@@ -17,11 +17,56 @@ import {
   type CliUsageView,
 } from "../../shared/cliUsage.ts";
 import { button, el } from "../dialogs/formDialog.ts";
+import type { CliAccountView } from "../../shared/api.ts";
+import { cliAccountKey, limitsHeadline, type CliAccountLimits } from "../../shared/cliLimits.ts";
+import { limitsBlock } from "./connectAccounts.ts";
 
 export interface CliUsageViewOptions {
   readonly refreshing: boolean;
   readonly onRefresh: () => void;
   readonly now?: number;
+  /** What is left of each account's plan, asked of its provider (main/cliLimits.ts). */
+  readonly liveLimits?: readonly CliAccountLimits[];
+  /** Every account, for names and emails beside its figures. */
+  readonly accounts?: readonly CliAccountView[];
+}
+
+/**
+ * Every Claude Code and Codex account: what is left of its plan right now, from the provider,
+ * and what it used in the range, from its own history folder.
+ */
+function accountsSection(view: CliUsageView, options: CliUsageViewOptions, now: number): HTMLElement | null {
+  const accounts = (options.accounts ?? []).filter((account) => account.signedIn);
+  const used = new Map((view.accounts ?? []).map((row) => [row.account, row] as const));
+  const live = new Map((options.liveLimits ?? []).map((one) => [one.account, one] as const));
+  if (accounts.length === 0 && used.size === 0) return null;
+  const section = el("section", "cli-usage-accounts");
+  section.setAttribute("aria-label", "Accounts");
+  section.append(el("h4", "cli-usage-heading", "Your accounts"));
+  const keys = new Set<string>([...accounts.map((account) => cliAccountKey(account.cli, account.id)), ...used.keys()]);
+  const grid = el("div", "cli-usage-account-grid");
+  for (const key of keys) {
+    const account = accounts.find((one) => cliAccountKey(one.cli, one.id) === key);
+    const row = used.get(key);
+    const card = el("article", "cli-usage-account");
+    const cli = key.startsWith("codex:") ? "Codex" : "Claude Code";
+    const title = el("div", "cli-usage-account-title");
+    title.append(el("strong", "", account?.label ?? row?.label ?? key), el("span", "", [cli, account?.plan === null || account?.plan === undefined ? null : `${account.plan} plan`].filter(Boolean).join(" · ")));
+    if (account?.active === true) title.append(el("span", "cli-usage-account-badge", "In use"));
+    card.append(title);
+    if (account?.email !== null && account?.email !== undefined) card.append(el("p", "cli-usage-account-who", account.email));
+    const limits = live.get(key);
+    if (options.liveLimits !== undefined) card.append(limitsBlock(limits, options.refreshing, now));
+    card.append(el("p", "cli-usage-account-used", row === undefined
+      ? "No use in this range."
+      : `Used in this range: ${formatCliCost(row.costMicros)} at API prices · ${formatCliTokens(row.tokens)} tokens · ${row.requests.toLocaleString()} requests`));
+    const headline = limitsHeadline(limits, now);
+    if (headline !== null) card.title = headline;
+    grid.append(card);
+  }
+  section.append(grid);
+  if (options.liveLimits !== undefined) section.append(el("p", "usage-note", "Limits come from Anthropic and OpenAI, asked with each account's own sign-in, as Claude Code's /usage and Codex's /status do. Nothing else is sent."));
+  return section;
 }
 
 function stat(label: string, value: string, detail: string): HTMLElement {
@@ -172,6 +217,8 @@ export function renderCliUsage(view: CliUsageView, options: CliUsageViewOptions)
   refresh.title = "Read the CLIs' history again";
   head.append(titles, refresh);
   panel.append(head);
+  const accounts = accountsSection(view, options, now);
+  if (accounts !== null) panel.append(accounts);
 
   const limits = limitsSection(view, now);
   if (view.totals.requests === 0) {

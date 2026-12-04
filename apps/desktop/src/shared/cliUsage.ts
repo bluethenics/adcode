@@ -99,6 +99,20 @@ export interface CliUsageSource {
   readonly failed: number;
 }
 
+/** One Claude Code or Codex account's share of the range (each account is its own folder). */
+export interface CliUsageAccountRow {
+  /** `<cli>:<account id>`, as shared/cliLimits.ts `cliAccountKey` writes it. */
+  readonly account: string;
+  readonly label: string;
+  readonly provider: CliUsageProvider;
+  readonly requests: number;
+  readonly tokens: number;
+  readonly costMicros: number;
+  readonly sessions: number;
+  /** The newest request in the range (ms), or null. */
+  readonly lastAt: number | null;
+}
+
 export interface CliUsageView {
   readonly days: number;
   readonly scannedAt: number;
@@ -110,6 +124,8 @@ export interface CliUsageView {
   readonly limits: readonly CliUsageLimits[];
   readonly sources: readonly CliUsageSource[];
   readonly sessions: number;
+  /** Per account, busiest first. Absent from a view made before accounts were counted apart. */
+  readonly accounts?: readonly CliUsageAccountRow[];
 }
 
 /** Share of prompt input served from cache, 0-1; null with no input at all. */

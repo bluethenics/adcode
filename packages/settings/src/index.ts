@@ -898,6 +898,14 @@ export const SETTINGS_SCHEMA: readonly Setting[] = [
     false,
     true,
   ),
+  bool(
+    "adcode.phone.fullControl",
+    "ai",
+    "Full control from my phone",
+    "With Phone link on, also let your phone see this computer's screen and run commands in a terminal here, in the open project. Anyone signed in to your ADCode account could do the same, so it is off until you turn it on, and every command a phone runs is announced on this computer.",
+    false,
+    true,
+  ),
   {
     id: "adcode.ai.taskTokenBudget",
     group: "ai",
@@ -1166,6 +1174,7 @@ export const LOCAL_ONLY_SETTINGS: ReadonlySet<SettingId> = new Set([
   "adcode.ai.fullAccess",
   "adcode.ai.connections",
   "adcode.phone.link",
+  "adcode.phone.fullControl",
   "adcode.power.whenDone",
 ]);
 

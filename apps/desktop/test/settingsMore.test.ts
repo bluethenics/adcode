@@ -93,9 +93,10 @@ describe("store: reset a section, apply an import", () => {
     expect(reread["adcode.appearance.theme"]).toBe("light");
   });
 
-  it("applies valid values and never turns full access on", async () => {
+  it("applies valid values and never turns full access or the phone's full control on", async () => {
     const store = createSettingsStore(dir);
-    const next = await store.apply({ "adcode.editing.wordWrap": true, "adcode.editing.tabSize": "9", "adcode.ai.fullAccess": true });
+    const next = await store.apply({ "adcode.editing.wordWrap": true, "adcode.editing.tabSize": "9", "adcode.ai.fullAccess": true, "adcode.phone.fullControl": true });
+    expect(next["adcode.phone.fullControl"]).not.toBe(true);
     expect(next["adcode.editing.wordWrap"]).toBe(true);
     expect(next["adcode.editing.tabSize"]).toBe("4");
     expect(next["adcode.ai.fullAccess"]).toBe(false);

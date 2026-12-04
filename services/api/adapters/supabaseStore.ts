@@ -460,8 +460,12 @@ export function createSupabaseStore(options: SupabaseStoreOptions = {}): Store {
       );
       // `paidOutMicros` and the first-day journey arrive with migration 20261006180000; until
       // it is applied the older function answers without them.
+      // Counted in the background since 20261204130000; `cachedAt` says when.
+      const { cachedAt, ...counted } = raw as typeof raw & { cachedAt?: number | string };
+      const countedAt = Number(cachedAt);
       return {
-        ...raw,
+        ...counted,
+        ...(cachedAt !== undefined && Number.isSafeInteger(countedAt) && countedAt > 0 ? { countedAt } : {}),
         creditedMicros: toMicros(raw.creditedMicros),
         paidOutMicros: toMicros(raw.paidOutMicros ?? "0"),
         funnel: { ...raw.funnel, journey: raw.funnel?.journey ?? [] },

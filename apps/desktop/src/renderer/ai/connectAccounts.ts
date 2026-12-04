@@ -6,8 +6,12 @@
  * (main/cliAccounts.ts) and each account says which files and when they last changed. Where a
  * CLI did not record something - Claude Code's plan on macOS, where it sits in the keychain -
  * the panel says it was not recorded rather than guessing.
+ *
+ * What is left of each plan comes from the provider itself (main/cliLimits.ts): the account's
+ * own sign-in asks Anthropic or OpenAI, as the CLI's own /usage does. Shown as bars per window.
  */
 import type { CliAccountView, CliAccountsView } from "../../shared/api.ts";
+import { cliAccountKey, resetsIn, type CliAccountLimits } from "../../shared/cliLimits.ts";
 
 export interface CliAccountsDeps {
   readonly list: () => Promise<CliAccountsView>;
@@ -17,6 +21,66 @@ export interface CliAccountsDeps {
   readonly remove: (id: string) => Promise<CliAccountsView>;
   /** A terminal tab running as this account, with the CLI's sign-in started in it. */
   readonly signIn: (account: CliAccountView, command: string) => void;
+  /** Every account's plan limits, from its provider. Absent where there is no computer (web). */
+  readonly limits?: (refresh?: boolean) => Promise<readonly CliAccountLimits[]>;
+}
+
+/**
+ * One account's limits: a bar per window ("5-hour", "Weekly"), how much is left and when it
+ * resets, or the one line that says why there are none.
+ */
+export function limitsBlock(limits: CliAccountLimits | undefined, loading: boolean, now = Date.now()): HTMLElement {
+  const block = document.createElement("div");
+  block.className = "connect-account-limits";
+  const line = (text: string, tone?: string): HTMLElement => {
+    const node = document.createElement("p");
+    node.className = "connect-account-limit-note";
+    if (tone !== undefined) node.dataset["tone"] = tone;
+    node.textContent = text;
+    return node;
+  };
+  if (limits === undefined) {
+    block.append(line(loading ? "Asking for this plan's limits…" : "Limits not read yet."));
+    block.dataset["state"] = "loading";
+    return block;
+  }
+  block.dataset["state"] = limits.status;
+  if (limits.status !== "ok") {
+    block.append(line(limits.message, limits.status === "error" || limits.status === "expired" ? "warn" : undefined));
+    return block;
+  }
+  for (const bar of limits.bars) {
+    const row = document.createElement("div");
+    row.className = "connect-limit";
+    const used = Math.max(0, Math.min(100, bar.usedPercent));
+    row.dataset["level"] = used >= 90 ? "high" : used >= 70 ? "mid" : "low";
+    const head = document.createElement("div");
+    head.className = "connect-limit-head";
+    const name = document.createElement("span");
+    name.textContent = bar.label;
+    const left = document.createElement("strong");
+    left.textContent = `${String(Math.round(100 - used))}% left`;
+    head.append(name, left);
+    const track = document.createElement("div");
+    track.className = "connect-limit-track";
+    track.setAttribute("role", "meter");
+    track.setAttribute("aria-label", `${bar.label} limit used`);
+    track.setAttribute("aria-valuemin", "0");
+    track.setAttribute("aria-valuemax", "100");
+    track.setAttribute("aria-valuenow", String(Math.round(used)));
+    const fill = document.createElement("span");
+    fill.style.width = `${String(used)}%`;
+    track.append(fill);
+    const reset = resetsIn(bar.resetsAt, now);
+    const foot = document.createElement("span");
+    foot.className = "connect-limit-foot";
+    foot.textContent = `${String(Math.round(used))}% used${reset === null ? "" : ` · resets in ${reset}`}`;
+    row.append(head, track, foot);
+    block.append(row);
+  }
+  if (limits.extra !== null) block.append(line(limits.extra));
+  if (limits.limited) block.append(line("At the limit now: this account answers again after the reset.", "warn"));
+  return block;
 }
 
 export const ACCOUNT_CLIS = [
@@ -84,6 +148,21 @@ export function createAccountsPanel(deps: CliAccountsDeps, hooks: { readonly cha
   let renaming: string | null = null;
   let confirmTimer: ReturnType<typeof setTimeout> | undefined;
   const notes = new Map<string, string>();
+  const limits = new Map<string, CliAccountLimits>();
+  let limitsLoading = false;
+  let limitsAt = 0;
+
+  async function readLimits(refresh = false): Promise<void> {
+    if (deps.limits === undefined || limitsLoading) return;
+    limitsLoading = true;
+    render();
+    try {
+      for (const one of await deps.limits(refresh)) limits.set(one.account, one);
+      limitsAt = Date.now();
+    } catch { /* Each account says why on its own row next time. */ }
+    limitsLoading = false;
+    render();
+  }
 
   const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] => {
     const node = document.createElement(tag);
@@ -156,6 +235,7 @@ export function createAccountsPanel(deps: CliAccountsDeps, hooks: { readonly cha
     const facts = accountFacts(account);
     if (facts.length > 0) copy.append(make("p", "connect-account-facts", facts.join(" · ")));
     main.append(mark, copy);
+    if (deps.limits !== undefined && account.signedIn) copy.append(limitsBlock(limits.get(cliAccountKey(account.cli, account.id)), limitsLoading));
 
     const actions = make("div", "connect-account-actions");
     if (!account.active) {
@@ -271,11 +351,12 @@ export function createAccountsPanel(deps: CliAccountsDeps, hooks: { readonly cha
   }
 
   function render(): void {
-    const intro = make("p", "connect-free-intro", "Sign in to more than one Claude Code or Codex account and choose which one answers. Each account is its own folder, and ADCode runs the CLI with that folder - it never reads, copies or sends a password or token.");
+    const intro = make("p", "connect-free-intro", "Sign in to more than one Claude Code or Codex account and choose which one answers. Each account is its own folder, and ADCode runs the CLI with that folder. To show what is left of each plan, ADCode asks Anthropic or OpenAI with that account's own sign-in - the same request as the CLI's own /usage - and sends it nowhere else.");
     const bar = make("div", "connect-cli-bar");
     const said = make("p", "connect-cli-summary", !loaded ? "Reading accounts…" : `Read from each CLI's own files ${readAt === 0 ? "" : shortDate(readAt)}`.trim());
     said.setAttribute("role", "status");
-    bar.append(said, button("Read again", "ad-btn", (self) => { self.disabled = true; void api.refresh(); }));
+    bar.append(said, button("Read again", "ad-btn", (self) => { self.disabled = true; void api.refresh(); void readLimits(true); }));
+    if (deps.limits !== undefined && limitsAt > 0) said.textContent += ` · limits checked ${shortDate(limitsAt)}`;
     const children: HTMLElement[] = [intro, bar];
     if (error !== "") {
       const alert = make("p", "connect-result", error);
@@ -293,6 +374,7 @@ export function createAccountsPanel(deps: CliAccountsDeps, hooks: { readonly cha
       await apply(deps.list());
       loaded = true;
       render();
+      void readLimits();
     },
     accounts: () => accounts,
     setInstalled(next) {

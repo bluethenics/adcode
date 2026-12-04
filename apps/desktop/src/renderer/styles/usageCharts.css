@@ -373,3 +373,15 @@
 .cli-usage-provider { color: var(--text-tertiary); }
 .cli-usage-sources summary { cursor: pointer; color: var(--text-secondary); font-size: var(--text-xs); }
 .cli-usage-source-list { margin: 6px 0; padding-left: 18px; color: var(--text-secondary); font-size: var(--text-xs); overflow-wrap: anywhere; }
+
+/* Usage → Coding CLIs → Your accounts: each account's live plan limits and its use in the range. */
+.cli-usage-accounts { display: grid; gap: var(--space-2); }
+.cli-usage-account-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.cli-usage-account { display: grid; align-content: start; gap: 6px; padding: 12px 14px; border: 1px solid var(--border-hairline); border-radius: var(--radius-lg); background: var(--bg-app); background-image: var(--surface-sheen); }
+.cli-usage-account-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; }
+.cli-usage-account-title strong { font-size: var(--text-sm); font-weight: 600; }
+.cli-usage-account-title span { color: var(--text-tertiary); font-size: var(--text-xs); }
+.cli-usage-account-title .cli-usage-account-badge { padding: 1px 7px; border-radius: 999px; color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); font-size: 10.5px; font-weight: 600; }
+.cli-usage-account-who { margin: 0; color: var(--text-secondary); font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cli-usage-account-used { margin: 2px 0 0; color: var(--text-tertiary); font-size: 11px; line-height: 1.5; }
+.cli-usage-account .connect-account-limits { margin-top: 2px; max-width: none; }

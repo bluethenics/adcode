@@ -450,6 +450,21 @@
 .connect-account-source > p:last-child { font-family: var(--font-ui); font-size: 11px; }
 .connect-account-source > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
 
+/* What is left of each plan (connectAccounts.ts limitsBlock): one hairline meter per window. */
+.connect-account-limits { display: grid; gap: 8px; margin-top: 8px; max-width: 420px; }
+.connect-limit { display: grid; gap: 4px; }
+.connect-limit-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: var(--text-xs); color: var(--text-secondary); }
+.connect-limit-head strong { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.connect-limit-track { position: relative; height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--text-primary) 8%, transparent); overflow: hidden; }
+.connect-limit-track > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--success); transition: width 420ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.connect-limit[data-level="mid"] .connect-limit-track > span { background: var(--warning); }
+.connect-limit[data-level="high"] .connect-limit-track > span { background: var(--danger); }
+.connect-limit-foot { color: var(--text-tertiary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.connect-account-limit-note { margin: 0; color: var(--text-tertiary); font-size: 11px; line-height: 1.5; }
+.connect-account-limit-note[data-tone="warn"] { color: var(--warning); }
+.connect-account-limits[data-state="loading"] .connect-account-limit-note { opacity: 0.7; }
+@media (prefers-reduced-motion: reduce) { .connect-limit-track > span { transition: none; } }
+
 /* The account a Claude Code or Codex card runs as, with a quick switch when there are more. */
 .connect-cli-account { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border: 1px solid var(--border-hairline); border-radius: var(--radius-md); background: var(--bg-app); min-width: 0; }
 .connect-cli-account-label { color: var(--text-tertiary); font-size: var(--text-xs); }

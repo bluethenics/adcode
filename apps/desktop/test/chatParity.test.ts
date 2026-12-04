@@ -30,6 +30,8 @@ describe("chat parity audit", () => {
   it("keeps the guard rails: Full access refused, money and edit policy ask first", () => {
     expect(chatCanRunCommand("ai.fullAccess")).toBe(false);
     expect(chatSettingRoute("adcode.ai.fullAccess")).toBe("refused");
+    // A chat driven from the phone must not hand the phone the screen and a terminal.
+    expect(chatSettingRoute("adcode.phone.fullControl")).toBe("refused");
     for (const id of ["adcode.ai.editPolicy", "adcode.ai.provider", "adcode.ai.connections", "adcode.ads.enabled", "adcode.updates.auto", "adcode.ai.agentFlows", "adcode.ai.agentProfiles"]) {
       expect(chatSettingRoute(id), id).toBe("asks");
     }

@@ -200,7 +200,7 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
   "ai.cliUsage": {
     added: "2026-11-24",
     actions: [command("ai.showCliUsage", "Show Claude Code and Codex usage")],
-    keywords: ["claude code usage", "codex usage", "cli usage", "coding agent usage", "subscription usage", "codex limits", "rate limits", "5-hour limit", "weekly limit", "plan limit", "api equivalent cost", "how much did claude cost", "tokens per model", "cache savings", "ccusage", "/usage"],
+    keywords: ["claude code usage", "codex usage", "cli usage", "coding agent usage", "subscription usage", "codex limits", "rate limits", "5-hour limit", "weekly limit", "plan limit", "api equivalent cost", "how much did claude cost", "tokens per model", "cache savings", "ccusage", "/usage", "usage left", "how much is left", "claude limits", "claude 5-hour limit", "claude weekly limit", "codex usage left", "remaining usage", "reset time"],
   },
   "ai.goal": {
     added: "2026-11-24",
@@ -541,7 +541,16 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
   "adcode.phone.link": {
     added: "2026-11-13",
     actions: [command("phone.link", "Connect my phone")],
-    keywords: ["phone link", "remote chat", "chat from phone", "mobile", "mobile app", "iphone", "android", "remote control", "control from phone", "away from desk", "pwa", "home screen", "install on phone", "qr code", "continue on phone", "answer from phone", "phone notifications", "phone alerts", "rename chat on phone", "delete chat from phone", "copy reply on phone"],
+    keywords: ["phone link", "remote chat", "chat from phone", "mobile", "mobile app", "iphone", "android", "remote control", "control from phone", "away from desk", "pwa", "home screen", "install on phone", "qr code", "continue on phone", "answer from phone", "phone notifications", "phone alerts", "rename chat on phone", "delete chat from phone", "copy reply on phone", "connection strength", "signal", "signal bars", "latency", "ping", "slow remote", "remote far away", "computer status from phone", "cpu from phone", "files changed on phone", "switch folder from phone"],
+  },
+  "adcode.phone.fullControl": {
+    added: "2026-12-04",
+    keywords: ["full control", "phone full control", "see my screen from phone", "screen from phone", "remote screen", "remote terminal", "run command from phone", "terminal on phone", "remote desktop", "control computer from phone", "phone terminal", "live screen"],
+  },
+  "ai.chatFolder": {
+    added: "2026-12-04",
+    actions: [command("chat.switchFolder", "Switch folder or branch")],
+    keywords: ["which folder", "current folder", "project folder", "switch folder", "change folder", "recent folders", "open folder", "git branch", "current branch", "switch branch", "change branch", "checkout", "new branch", "working directory", "cwd", "which project"],
   },
   "adcode.ai.doneSound": {
     keywords: ["sound", "chime", "notification sound", "sound effect", "task finished sound", "done sound", "beep", "alert when done", "audio", "ding"],

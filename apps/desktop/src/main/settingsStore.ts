@@ -176,8 +176,8 @@ export function createSettingsStore(directory: string, io: {
         const next = { ...current };
         for (const [id, value] of Object.entries(values)) {
           const setting = getSetting(id);
-          // Full access is never turned on by a file, whatever wrote it.
-          if (setting === undefined || id === "adcode.ai.fullAccess" || !isValidSettingValue(setting, value)) continue;
+          // Full access and the phone's full control are never turned on by a file, whatever wrote it.
+          if (setting === undefined || id === "adcode.ai.fullAccess" || id === "adcode.phone.fullControl" || !isValidSettingValue(setting, value)) continue;
           next[id] = value;
         }
         await persist(next, current);

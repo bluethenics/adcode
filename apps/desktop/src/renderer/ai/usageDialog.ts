@@ -413,10 +413,20 @@ export function openUsageDialog(options: UsageDialogOptions = {}): Promise<void>
       if (cliPanel.childElementCount === 0) cliPanel.replaceChildren(el("p", "usage-note", "Reading Claude Code and Codex history…"));
       else cliPanel.querySelector<HTMLButtonElement>(".cli-usage-refresh")?.setAttribute("disabled", "");
       try {
-        const reading = await window.adcode.aiUsage.cli(RANGE_DAYS[range], force);
+        // History, live plan limits and the accounts' names together; limits never block the rest.
+        const [reading, liveLimits, accounts] = await Promise.all([
+          window.adcode.aiUsage.cli(RANGE_DAYS[range], force),
+          window.adcode.ai.cliLimits?.(force).catch(() => undefined) ?? Promise.resolve(undefined),
+          window.adcode.ai.cliAccounts?.().then((list) => list.accounts).catch(() => undefined) ?? Promise.resolve(undefined),
+        ]);
         if (mine !== cliRequest) return;
         cliReading = false;
-        cliPanel.replaceChildren(renderCliUsage(reading, { refreshing: cliReading, onRefresh: () => void refreshCli(true) }));
+        cliPanel.replaceChildren(renderCliUsage(reading, {
+          refreshing: cliReading,
+          onRefresh: () => void refreshCli(true),
+          ...(liveLimits === undefined ? {} : { liveLimits }),
+          ...(accounts === undefined ? {} : { accounts }),
+        }));
       } catch {
         if (mine !== cliRequest) return;
         cliReading = false;

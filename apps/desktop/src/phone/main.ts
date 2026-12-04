@@ -24,19 +24,25 @@ import {
   describeUserAgent,
   filterPhoneChats,
   pairedComputerFrom,
+  parsePhoneRequest,
+  phoneSignal,
   phoneSponsoredExchange,
   timelineFromChat,
   withUserMessage,
   type HostMessage,
   type PhoneAnswer,
+  type PhoneChangedFile,
   type PhoneChatSummary,
+  type PhoneComputerStatus,
   type PhoneDevice,
   type PhoneEvent,
+  type PhoneFolders,
   type PhoneLatestExchange,
   type PhoneModels,
   type PhonePowerState,
   type PhoneQuestion,
   type PhoneRequest,
+  type PhoneSignal,
   type PhoneTimeline,
   type PhoneTimelineItem,
   type PowerActionName,
@@ -88,6 +94,14 @@ const ICONS = {
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
   ask: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.2v.1"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  terminal: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9l3 3-3 3M12.5 15H17"/>',
+  screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M10 8.5v4l3.5-2z"/>',
+  files: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9.5 13.5h5M12 11v5"/>',
+  pulse: '<path d="M3 12h4l2.5-6 5 12 2.5-6H21"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  branch: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 3-11.5 7"/>',
 } as const;
 
 function icon(name: keyof typeof ICONS): SVGSVGElement {
@@ -142,6 +156,10 @@ async function copyText(text: string): Promise<boolean> {
 
 interface HostInfo { readonly id: string; readonly name: string; readonly platform: string; readonly since: number }
 type View = "loading" | "signin" | "computers" | "chats" | "chat";
+/** The computer's home is one view (`chats`) with two tabs, so everything keyed on the view keeps working. */
+type HomeTab = "chats" | "computer";
+interface ScreenShot { readonly image: string | null; readonly width: number; readonly height: number; readonly at: number; readonly message?: string }
+interface RunView { readonly id: string; readonly command: string; output: string; code: number | null; note: string; running: boolean; readonly startedAt: number }
 
 /*
  * Scanned from a computer's Phone link QR code: that computer is the one to open, so the
@@ -180,6 +198,16 @@ const state: {
   /** The computer's newest finished exchange, for the sponsored card on connect. */
   latest: PhoneLatestExchange | null;
   query: string;
+  /** Which tab of the computer's home is up: its chats, or the computer itself. */
+  tab: HomeTab;
+  /** How the computer is doing, from its last `status` answer. */
+  status: PhoneComputerStatus | null;
+  /** The last picture of the computer's screen. Full control only. */
+  screen: ScreenShot | null;
+  /** Commands this phone ran on the computer, oldest first. Full control only. */
+  runs: RunView[];
+  /** The folder the computer works in, its branch, and the others it can switch to. */
+  folders: PhoneFolders | null;
 } = {
   user: null,
   link: "idle",
@@ -200,6 +228,11 @@ const state: {
   doing: new Map(),
   latest: null,
   query: "",
+  tab: remember.get("tab") === "computer" ? "computer" : "chats",
+  status: null,
+  screen: null,
+  runs: [],
+  folders: null,
 };
 
 /** The computer sends its questions here, so the phone answers them itself. */
@@ -304,12 +337,131 @@ function alertsButton(): HTMLElement | null {
 let socket: WebSocket | null = null;
 let retry: number | null = null;
 let attempts = 0;
-let heartbeat: number | null = null;
 let helloSentTo: string | null = null;
+
+/*
+ * Two clocks keep the link honest (2026-12-04):
+ *
+ *  - The relay's own ping, every 10 s on screen (25 s in the background), proves the socket is
+ *    alive. A phone that walks out of Wi-Fi keeps a socket that says "open" and delivers
+ *    nothing; no pong within 8 s closes it and connects again at once, instead of hanging.
+ *  - An end-to-end ping to the computer every 3 s on screen feeds the signal meter: phone to
+ *    relay to computer and back, the delay a person actually feels. A missed one means the
+ *    computer is slow or asleep, never that the socket is dead, so it never reconnects.
+ *
+ * Both stop while the page is hidden (except the slow keep-alive), and stay well inside the
+ * relay's 240 frames a minute for a phone.
+ */
+const RELAY_PING_MS = 10_000;
+const RELAY_PING_HIDDEN_MS = 25_000;
+const RELAY_PONG_WAIT_MS = 8_000;
+const HOST_PING_MS = 3_000;
+const MAX_SAMPLES = 30;
+
+const link = {
+  relayAt: null as number | null,
+  relayTimer: null as number | null,
+  relayWatch: null as number | null,
+  relaySamples: [] as number[],
+  hostTimer: null as number | null,
+  hostWaiting: new Map<number, number>(),
+  hostSamples: [] as number[],
+  hostMissed: 0,
+  n: 0,
+};
+
+const visible = (): boolean => document.visibilityState === "visible";
+const keep = (list: number[], value: number): void => { list.push(Math.round(value)); if (list.length > MAX_SAMPLES) list.shift(); };
+
+function relayPing(): void {
+  const ws = socket;
+  if (ws === null || ws.readyState !== WebSocket.OPEN) return;
+  if (link.relayAt === null) {
+    link.relayAt = performance.now();
+    try { ws.send(JSON.stringify({ type: "ping" })); } catch { /* The close handler takes it from here. */ }
+  }
+  if (link.relayWatch !== null) window.clearTimeout(link.relayWatch);
+  const sentAt = link.relayAt;
+  link.relayWatch = window.setTimeout(() => {
+    link.relayWatch = null;
+    // Asleep in the background, a phone answers nothing; only judge the socket on screen.
+    if (socket === ws && link.relayAt === sentAt && visible()) reconnectNow();
+  }, RELAY_PONG_WAIT_MS);
+}
+
+function scheduleRelayPing(): void {
+  if (link.relayTimer !== null) window.clearTimeout(link.relayTimer);
+  link.relayTimer = window.setTimeout(() => { link.relayTimer = null; relayPing(); scheduleRelayPing(); }, visible() ? RELAY_PING_MS : RELAY_PING_HIDDEN_MS);
+}
+
+function onRelayPong(): void {
+  if (link.relayAt !== null) keep(link.relaySamples, performance.now() - link.relayAt);
+  link.relayAt = null;
+  if (link.relayWatch !== null) { window.clearTimeout(link.relayWatch); link.relayWatch = null; }
+  paintSignal();
+}
+
+/** The computer answers `ping` (newer ADCode) and is online. */
+const hostMeasurable = (): boolean => state.device?.remote === true && state.hosts.some((host) => host.id === state.hostId);
+
+function hostPing(): void {
+  if (!visible() || !hostMeasurable() || (state.view !== "chats" && state.view !== "chat")) return;
+  const now = performance.now();
+  for (const [n, at] of link.hostWaiting) if (now - at > HOST_PING_MS * 2) { link.hostWaiting.delete(n); link.hostMissed += 1; }
+  const n = ++link.n;
+  if (send({ t: "ping", n })) link.hostWaiting.set(n, now);
+  paintSignal();
+}
+
+function startHostPings(): void {
+  if (link.hostTimer !== null) return;
+  hostPing();
+  link.hostTimer = window.setInterval(hostPing, HOST_PING_MS);
+}
+
+function stopHostPings(): void {
+  if (link.hostTimer !== null) window.clearInterval(link.hostTimer);
+  link.hostTimer = null;
+  link.hostWaiting.clear();
+}
+
+function onHostPong(n: number): void {
+  const at = link.hostWaiting.get(n);
+  if (at === undefined) return;
+  link.hostWaiting.delete(n);
+  link.hostMissed = 0;
+  keep(link.hostSamples, performance.now() - at);
+  paintSignal();
+}
+
+function resetSignal(): void {
+  link.hostSamples = [];
+  link.hostWaiting.clear();
+  link.hostMissed = 0;
+}
+
+/** What the meter shows right now, and over which path it was measured. */
+function currentSignal(): PhoneSignal & { path: "computer" | "relay" | "none"; note: string } {
+  const none = (label: PhoneSignal["label"], note: string) => ({ bars: 0 as const, label, rtt: null, jitter: null, path: "none" as const, note });
+  if (state.link === "connecting" || state.link === "idle") return none("Measuring", "Connecting…");
+  if (state.link !== "open") return none("No signal", state.linkNote || "Offline");
+  if (state.hostId !== null && !state.hosts.some((host) => host.id === state.hostId)) return none("No signal", "Your computer is offline");
+  if (state.device?.remote === true) return { ...phoneSignal(link.hostSamples, link.hostMissed), path: "computer", note: "" };
+  return { ...phoneSignal(link.relaySamples, 0), path: "relay", note: "Measured to ADCode's relay. Update ADCode on your computer to measure all the way to it." };
+}
 
 function relayUrl(): string {
   const label = describeUserAgent(navigator.userAgent);
   return `${__ADCODE_RELAY__.replace(/^https:/, "wss:").replace(/^http:/, "ws:")}/phone/phone?name=${encodeURIComponent(label)}`;
+}
+
+function stopTimers(): void {
+  if (link.relayTimer !== null) window.clearTimeout(link.relayTimer);
+  if (link.relayWatch !== null) window.clearTimeout(link.relayWatch);
+  link.relayTimer = null;
+  link.relayWatch = null;
+  link.relayAt = null;
+  stopHostPings();
 }
 
 async function connect(forceToken = false): Promise<void> {
@@ -318,20 +470,26 @@ async function connect(forceToken = false): Promise<void> {
   paintLink();
   const token = DEMO ? "demo" : await idToken(forceToken).catch(() => null);
   if (token === null) { state.link = "closed"; state.linkNote = "Sign in again to continue."; paintLink(); return; }
+  if (socket !== null) return;
   const next = DEMO
     ? (new (await import("./demoHost.ts")).DemoSocket() as unknown as WebSocket)
     : new WebSocket(relayUrl(), [PHONE_PROTOCOL, `auth.${token}`]);
   socket = next;
   next.addEventListener("open", () => {
+    if (socket !== next) return;
     attempts = 0;
     state.link = "open";
     state.linkNote = "";
     paintLink();
-    heartbeat = window.setInterval(() => { if (next.readyState === WebSocket.OPEN) next.send(JSON.stringify({ type: "ping" })); }, 25_000);
+    relayPing();
+    scheduleRelayPing();
+    startHostPings();
   });
   next.addEventListener("message", (event) => {
+    if (socket !== next) return;
     let frame: { type?: unknown; hosts?: unknown; host?: unknown; data?: unknown };
     try { frame = JSON.parse(String(event.data)) as typeof frame; } catch { return; }
+    if (frame.type === "pong") { onRelayPong(); return; }
     if (frame.type === "hosts" && Array.isArray(frame.hosts)) { onHosts(frame.hosts as HostInfo[]); return; }
     if (frame.type === "gone") { onHosts(state.hosts.filter((host) => host.id !== frame.host)); return; }
     if (frame.type === "from" && frame.host === state.hostId && typeof frame.data === "string") {
@@ -342,17 +500,31 @@ async function connect(forceToken = false): Promise<void> {
     if (socket !== next) return;
     socket = null;
     helloSentTo = null;
-    if (heartbeat !== null) window.clearInterval(heartbeat);
-    heartbeat = null;
+    stopTimers();
     state.link = "closed";
     if (event.code === 4401) { state.linkNote = "Refreshing your sign-in…"; paintLink(); void connect(true); return; }
     if (event.code === 4403) { state.linkNote = "Your computer disconnected this phone."; paintLink(); return; }
     state.linkNote = navigator.onLine ? "Reconnecting…" : "You're offline. Reconnecting when you're back.";
     paintLink();
-    const wait = [800, 2_000, 5_000, 10_000, 20_000][Math.min(attempts++, 4)]!;
+    const wait = [500, 1_500, 4_000, 8_000, 15_000][Math.min(attempts++, 4)]!;
     if (retry !== null) window.clearTimeout(retry);
     retry = window.setTimeout(() => { retry = null; void connect(); }, wait);
   });
+}
+
+/** A socket that stopped answering: drop it and connect again now, not after a back-off. */
+function reconnectNow(): void {
+  const old = socket;
+  socket = null;
+  helloSentTo = null;
+  stopTimers();
+  if (retry !== null) { window.clearTimeout(retry); retry = null; }
+  state.link = "closed";
+  state.linkNote = "Reconnecting…";
+  paintLink();
+  try { old?.close(4000, "No answer"); } catch { /* Already gone. */ }
+  attempts = 0;
+  void connect();
 }
 
 function disconnect(): void {
@@ -360,8 +532,7 @@ function disconnect(): void {
   socket = null;
   if (retry !== null) window.clearTimeout(retry);
   retry = null;
-  if (heartbeat !== null) window.clearInterval(heartbeat);
-  heartbeat = null;
+  stopTimers();
   old?.close(1000, "Signed out");
 }
 
@@ -382,6 +553,7 @@ function onHosts(hosts: HostInfo[]): void {
   }
   if (state.view === "computers") showComputers();
   if (chosen !== undefined) paintOffline(false);
+  paintSignal();
 }
 
 function chooseHost(id: string): void {
@@ -393,6 +565,11 @@ function chooseHost(id: string): void {
   state.unseen.clear();
   state.doing.clear();
   state.latest = null;
+  state.status = null;
+  state.screen = null;
+  state.runs = [];
+  state.folders = null;
+  resetSignal();
   seedAllowed = true;
   sponsorStrip.clear();
   paintBadge();
@@ -419,8 +596,15 @@ function doingFor(event: PhoneEvent): string | null {
 
 function onHost(message: HostMessage): void {
   switch (message.t) {
-    case "hello":
+    case "hello": {
+      const before = state.device;
       state.device = message.device;
+      // Full control turned on or off on the computer: the Computer tab shows the new state.
+      if (before !== null && (before.control !== message.device.control || before.remote !== message.device.remote)) {
+        if (message.device.control !== true) endRuns("Full control was turned off on your computer.");
+        if (state.view === "chats" && state.tab === "computer") renderTab();
+        toast(message.device.control === true ? "Full control is on: screen and terminal are open." : "Full control is off.", message.device.control === true ? "ok" : "info");
+      }
       state.chats = [...message.chats];
       state.power = message.power;
       state.questions = new Map((message.questions ?? []).map((question) => [question.id, question]));
@@ -431,8 +615,12 @@ function onHost(message: HostMessage): void {
       paintChatHeader();
       paintBadge();
       paintSponsored();
+      paintSignal();
+      paintFolder();
       send({ t: "models" });
+      if (message.device.folders === true) send({ t: "folders" });
       return;
+    }
     case "chats":
       state.chats = [...message.chats];
       for (const id of [...state.unseen]) if (!state.chats.some((one) => one.id === id)) state.unseen.delete(id);
@@ -527,6 +715,28 @@ function onHost(message: HostMessage): void {
       paintModels();
       if (state.view === "chats") paintChats();
       return;
+    case "pong":
+      onHostPong(message.n);
+      return;
+    case "status":
+      state.status = message.status;
+      paintStatus();
+      return;
+    case "changes":
+      paintChanges(message.sessionId, message.files);
+      return;
+    case "screen":
+      onScreen(message);
+      return;
+    case "run-out":
+      onRunOut(message.id, message.chunk);
+      return;
+    case "run-end":
+      onRunEnd(message.id, message.code, message.note ?? "");
+      return;
+    case "folders":
+      onFolders(message.folders);
+      return;
     case "error":
       if (message.nonce !== undefined) state.pending.delete(message.nonce);
       toast(message.message, "warn");
@@ -550,6 +760,7 @@ let activityLine: HTMLElement | null = null;
 let composerButton: HTMLButtonElement | null = null;
 let questionSlot: HTMLElement | null = null;
 let menuButton: HTMLButtonElement | null = null;
+let folderSlot: HTMLElement | null = null;
 let searchSlot: HTMLElement | null = null;
 /** The question whose card is up, so a repaint keeps what the person has already picked. */
 let questionShown: string | null = null;
@@ -557,7 +768,42 @@ let questionShown: string | null = null;
 let answering: string | null = null;
 let rendered: PhoneTimelineItem[] = [];
 
+/**
+ * The signal meter: four bars and the round trip, in the header of the computer's screens.
+ * Tapping it explains what the numbers mean. `compact` drops the milliseconds where room is short.
+ */
+function signalPill(compact: boolean): HTMLButtonElement {
+  const pill = tap("", `signal${compact ? " signal-compact" : ""}`, () => openConnectionSheet());
+  const bars = h("span", "signal-bars");
+  for (let index = 0; index < 4; index += 1) bars.append(h("i"));
+  pill.append(bars);
+  if (!compact) pill.append(h("span", "signal-ms"));
+  paintSignalNode(pill, currentSignal());
+  return pill;
+}
+
+const toneOf = (bars: number): string => (bars >= 3 ? "good" : bars === 2 ? "fair" : bars === 1 ? "weak" : "none");
+
+function paintSignalNode(node: HTMLElement, signal: ReturnType<typeof currentSignal>): void {
+  node.dataset["bars"] = String(signal.bars);
+  node.dataset["tone"] = signal.label === "Measuring" ? "measuring" : toneOf(signal.bars);
+  const words = signal.rtt === null ? signal.label : `${signal.label}, ${signal.rtt} ms round trip`;
+  node.setAttribute("aria-label", `Connection: ${words}. Details`);
+  node.title = words;
+  const ms = node.querySelector(".signal-ms");
+  if (ms !== null) ms.textContent = signal.rtt === null ? (signal.label === "Measuring" ? "…" : "—") : `${signal.rtt} ms`;
+}
+
+/** Repaints every meter on screen, and the Connection card when it is up. */
+function paintSignal(): void {
+  const signal = currentSignal();
+  for (const node of document.querySelectorAll<HTMLElement>(".signal")) paintSignalNode(node, signal);
+  paintConnectionCard?.(signal);
+}
+let paintConnectionCard: ((signal: ReturnType<typeof currentSignal>) => void) | null = null;
+
 function paintLink(): void {
+  paintSignal();
   if (linkBadge === null) return;
   linkBadge.dataset["state"] = state.link;
   linkBadge.textContent = state.link === "open" ? "Connected" : state.link === "connecting" ? "Connecting…" : state.linkNote || "Offline";
@@ -717,54 +963,125 @@ function showComputers(): void {
 function deviceLine(): string {
   const device = state.device;
   if (device === null) return "Connecting…";
-  return [device.project ?? "No project open", device.model].filter(Boolean).join(" · ");
+  const folder = state.folders?.current ?? null;
+  return [folder?.name ?? device.project ?? "No project open", folder?.branch ?? null, device.model].filter(Boolean).join(" · ");
 }
 
-function showChats(): void {
+/** The tab body and the tab buttons of the computer's home, while it is up. */
+let tabBody: HTMLElement | null = null;
+let homeScroll: HTMLElement | null = null;
+let tabButtons: Partial<Record<HomeTab, HTMLButtonElement>> = {};
+let tabTeardown: (() => void)[] = [];
+
+function showChats(tab: HomeTab = state.tab): void {
+  state.tab = tab;
   show("chats", () => {
-    const page = h("section", "chats");
-    const bar = h("header", "bar");
+    const page = h("section", "home");
+    const bar = h("header", "bar bar-float");
     const back = iconButton("back", "Your computers", "", () => { state.hostId = null; remember.set("host", null); showComputers(); });
     const titles = h("div", "bar-titles");
     const host = state.hosts.find((one) => one.id === state.hostId);
     headerTitle = h("h1", "", state.device?.name ?? host?.name ?? "Computer");
     headerSub = h("p", "bar-sub", deviceLine());
     titles.append(headerTitle, headerSub);
-    headerBuck = mascot("idle", 40);
-    bar.append(back, titles);
+    headerBuck = mascot("idle", 36);
+    bar.append(back, titles, signalPill(false));
     const alerts = alertsButton();
     if (alerts !== null) bar.append(alerts);
     bar.append(headerBuck.element);
     teardown.push(() => { headerBuck = null; headerTitle = null; headerSub = null; });
 
-    powerSlot = h("div", "power-slot");
-    modelSlot = h("div", "model-slot");
-    teardown.push(() => { powerSlot = null; modelSlot = null; });
-    // Search appears once there are enough chats to need it; what was typed survives a repaint.
-    searchSlot = h("label", "search-slot");
-    searchSlot.hidden = true;
-    const search = h("input", "search-field");
-    search.type = "search";
-    search.placeholder = "Search chats";
-    search.enterKeyHint = "search";
-    search.value = state.query;
-    search.setAttribute("aria-label", "Search chats");
-    search.addEventListener("input", () => { state.query = search.value; paintChats(); });
-    searchSlot.append(icon("search"), search);
-    chatList = h("div", "chat-list");
-    teardown.push(() => { chatList = null; searchSlot = null; });
-    const fab = tap("", "fab", () => openChat(null));
-    fab.append(icon("plus"), h("span", "", "New chat"));
-    page.append(bar, offlineNotice(), powerSlot, modelSlot, searchSlot, chatList, fab);
+    homeScroll = h("div", "home-scroll");
+    tabBody = h("div", "tab-body");
+    homeScroll.append(tabBody);
+    page.append(homeScroll, bar, offlineNotice(), tabBar());
+    teardown.push(() => {
+      for (const undo of tabTeardown) undo();
+      tabTeardown = [];
+      tabBody = null; homeScroll = null; tabButtons = {};
+    });
     return page;
   });
-  paintChats();
-  paintPower();
-  paintModels();
+  renderTab();
   paintOffline(!state.hosts.some((one) => one.id === state.hostId));
 }
 
+/** The glass bar at the foot: Chats, a new chat, the computer. */
+function tabBar(): HTMLElement {
+  const nav = h("nav", "tabbar");
+  nav.setAttribute("aria-label", "Sections");
+  const list = h("div", "tabbar-tabs");
+  list.setAttribute("role", "tablist");
+  const button = (tab: HomeTab, name: keyof typeof ICONS, label: string): HTMLButtonElement => {
+    const node = tap("", "tab", () => { if (state.tab !== tab) { buzz(6); switchTab(tab); } else homeScroll?.scrollTo({ top: 0, behavior: "smooth" }); });
+    node.setAttribute("role", "tab");
+    node.append(icon(name), h("span", "", label));
+    tabButtons[tab] = node;
+    return node;
+  };
+  const fresh = tap("", "tab-new", () => { buzz(10); openChat(null); });
+  fresh.setAttribute("aria-label", "New chat");
+  fresh.append(icon("plus"));
+  nav.append(button("chats", "chat", "Chats"), fresh, button("computer", "computer", "Computer"));
+  paintTabs();
+  return nav;
+}
+
+function paintTabs(): void {
+  for (const [tab, node] of Object.entries(tabButtons) as [HomeTab, HTMLButtonElement][]) node.setAttribute("aria-selected", String(tab === state.tab));
+  const waiting = state.questions.size + state.unseen.size;
+  const chats = tabButtons.chats;
+  if (chats !== undefined) {
+    chats.querySelector(".tab-badge")?.remove();
+    if (waiting > 0 && state.tab !== "chats") chats.append(h("span", "tab-badge", String(Math.min(waiting, 9))));
+  }
+}
+
+function switchTab(tab: HomeTab): void {
+  state.tab = tab;
+  remember.set("tab", tab);
+  renderTab();
+}
+
+/** Builds the current tab into the home screen; whatever the old tab kept running stops. */
+function renderTab(): void {
+  if (tabBody === null) return;
+  for (const undo of tabTeardown) undo();
+  tabTeardown = [];
+  document.body.dataset["tab"] = state.tab;
+  const body = state.tab === "computer" ? computerTab() : chatsTab();
+  body.classList.add("tab-pane");
+  tabBody.replaceChildren(body);
+  homeScroll?.scrollTo({ top: 0 });
+  paintTabs();
+  if (state.tab === "chats") { paintChats(); paintModels(); }
+  paintPower();
+}
+
+function chatsTab(): HTMLElement {
+  const pane = h("div", "pane-chats");
+  powerSlot = h("div", "power-slot");
+  powerSlot.dataset["mode"] = "compact";
+  modelSlot = h("div", "model-slot");
+  // Search appears once there are enough chats to need it; what was typed survives a repaint.
+  searchSlot = h("label", "search-slot");
+  searchSlot.hidden = true;
+  const search = h("input", "search-field");
+  search.type = "search";
+  search.placeholder = "Search chats";
+  search.enterKeyHint = "search";
+  search.value = state.query;
+  search.setAttribute("aria-label", "Search chats");
+  search.addEventListener("input", () => { state.query = search.value; paintChats(); });
+  searchSlot.append(icon("search"), search);
+  chatList = h("div", "chat-list");
+  tabTeardown.push(() => { chatList = null; searchSlot = null; powerSlot = null; modelSlot = null; });
+  pane.append(powerSlot, modelSlot, searchSlot, chatList);
+  return pane;
+}
+
 function paintChats(): void {
+  paintTabs();
   if (headerTitle !== null) headerTitle.textContent = state.device?.name ?? headerTitle.textContent;
   if (headerSub !== null) headerSub.textContent = deviceLine();
   if (chatList === null) return;
@@ -838,6 +1155,8 @@ function paintPower(): void {
     powerSlot.append(banner);
     return;
   }
+  // The chats tab shows only a countdown; the choice itself lives on the Computer tab.
+  if (powerSlot.dataset["mode"] === "compact") return;
   const card = h("div", "power-card");
   const head = h("div", "power-head");
   head.append(icon("moon"), h("span", "", "When everything's done"));
@@ -872,6 +1191,472 @@ function paintPower(): void {
   powerSlot.append(card);
 }
 
+/* ── The Computer tab ────────────────────────────────────────────────────── */
+
+let statusPaint: (() => void) | null = null;
+let screenPaint: (() => void) | null = null;
+let termLog: HTMLElement | null = null;
+
+function section(title: string, ...children: HTMLElement[]): HTMLElement {
+  const block = h("section", "cc-section");
+  block.append(h("h2", "cc-title", title), ...children);
+  return block;
+}
+
+function computerTab(): HTMLElement {
+  const pane = h("div", "pane-computer");
+  const device = state.device;
+  pane.append(section("Connection", connectionCard()));
+  if (device === null) { pane.append(h("div", "skeleton cc-skeleton")); return pane; }
+  if (device.remote !== true) {
+    pane.append(section("This computer", lockedCard("Update ADCode on your computer", "This computer runs an older ADCode. Update it to see how it's doing, what each chat changed, its screen and a terminal - all from here.", [])));
+  } else {
+    pane.append(section("This computer", statusCard()));
+  }
+  powerSlot = h("div", "power-slot power-slot-full");
+  powerSlot.dataset["mode"] = "full";
+  tabTeardown.push(() => { powerSlot = null; });
+  pane.append(section("When everything's done", powerSlot));
+  if (device.remote === true) {
+    if (device.control === true) pane.append(section("Screen", screenCard()), section("Terminal", terminalCard()));
+    else pane.append(section("Screen and terminal", lockedCard("Locked until you allow it", "Seeing the screen and running commands need your say-so on the computer itself, so nobody can turn them on from a phone.", [
+      "On your computer, open Phone Link: Chat From Your Phone.",
+      "Turn on Full control from my phone.",
+      "This tab unlocks by itself.",
+    ])));
+  }
+  return pane;
+}
+
+function lockedCard(title: string, text: string, steps: readonly string[]): HTMLElement {
+  const card = h("div", "glass-card locked");
+  const head = h("div", "locked-head");
+  const badge = h("span", "locked-icon");
+  badge.append(icon("lock"));
+  head.append(badge, h("strong", "", title));
+  card.append(head, h("p", "", text));
+  if (steps.length > 0) {
+    const list = h("ol", "locked-steps");
+    for (const step of steps) list.append(h("li", "", step));
+    card.append(list);
+  }
+  return card;
+}
+
+/** Bars, the round trip, how much it wobbles, and a line of the recent ones. */
+function connectionCard(): HTMLElement {
+  const card = tap("", "glass-card conn", () => openConnectionSheet());
+  card.setAttribute("aria-label", "Connection details");
+  const top = h("div", "conn-top");
+  const meter = h("span", "signal signal-big");
+  const bars = h("span", "signal-bars");
+  for (let index = 0; index < 4; index += 1) bars.append(h("i"));
+  meter.append(bars);
+  const words = h("div", "conn-words");
+  const label = h("strong", "conn-label");
+  const detail = h("small", "conn-detail");
+  words.append(label, detail);
+  const ms = h("span", "conn-ms");
+  top.append(meter, words, ms);
+  const spark = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  spark.setAttribute("class", "conn-spark");
+  spark.setAttribute("viewBox", "0 0 100 28");
+  spark.setAttribute("preserveAspectRatio", "none");
+  spark.setAttribute("aria-hidden", "true");
+  const route = h("div", "conn-route");
+  const host = state.hosts.find((one) => one.id === state.hostId);
+  for (const [index, stop] of ["This phone", "ADCode relay", state.device?.name ?? host?.name ?? "Computer"].entries()) {
+    if (index > 0) route.append(h("span", "conn-hop"));
+    route.append(h("span", "conn-stop", stop));
+  }
+  card.append(top, spark, route);
+  const paint = (signal: ReturnType<typeof currentSignal>): void => {
+    paintSignalNode(meter, signal);
+    label.textContent = signal.label === "Measuring" && signal.note !== "" ? signal.note : signal.label;
+    ms.textContent = signal.rtt === null ? "" : `${signal.rtt} ms`;
+    detail.textContent = signal.rtt === null
+      ? (signal.note || "Measuring the round trip…")
+      : `Round trip to ${signal.path === "computer" ? "your computer" : "the relay"}${signal.jitter === null ? "" : ` · wobbles ${signal.jitter} ms`}`;
+    const samples = signal.path === "computer" ? link.hostSamples : link.relaySamples;
+    const top = Math.max(300, ...samples);
+    const points = samples.map((value, index) => `${samples.length === 1 ? 50 : (index / (samples.length - 1)) * 100},${26 - (value / top) * 24}`).join(" ");
+    spark.innerHTML = samples.length < 2 ? "" : `<polyline points="${points}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+    card.dataset["tone"] = meter.dataset["tone"] ?? "none";
+  };
+  paintConnectionCard = paint;
+  tabTeardown.push(() => { if (paintConnectionCard === paint) paintConnectionCard = null; });
+  paint(currentSignal());
+  return card;
+}
+
+function openConnectionSheet(): void {
+  const signal = currentSignal();
+  openSheet("Connection", "", () => {
+    const rows: HTMLElement[] = [];
+    const big = h("div", "sheet-signal");
+    const meter = h("span", "signal signal-big");
+    const bars = h("span", "signal-bars");
+    for (let index = 0; index < 4; index += 1) bars.append(h("i"));
+    meter.append(bars);
+    paintSignalNode(meter, signal);
+    const copy = h("div", "");
+    copy.append(h("strong", "", signal.rtt === null ? signal.label : `${signal.label} · ${signal.rtt} ms`), h("small", "", signal.note || (signal.path === "computer" ? "From this phone to your computer and back, through ADCode's relay." : "")));
+    big.append(meter, copy);
+    rows.push(big);
+    const explain = h("ul", "sheet-facts");
+    for (const line of [
+      "Under 150 ms feels instant. Up to 300 ms is fine for chatting. Over 600 ms, replies still arrive, just later.",
+      "Far away is not the problem it was: replies come in bundles, and a dropped connection is noticed within seconds and reopened by itself.",
+      "Weak? Move to Wi-Fi or better signal. Nothing is lost while it reconnects.",
+    ]) explain.append(h("li", "", line));
+    rows.push(explain);
+    return rows;
+  });
+}
+
+/* How the computer is doing: asked every 5 s while this tab is on screen, never in the background. */
+const STATUS_MS = 5_000;
+
+function statusCard(): HTMLElement {
+  const card = h("div", "glass-card status");
+  const tiles = h("div", "tiles");
+  const tile = (name: string): { box: HTMLElement; value: HTMLElement; meter: HTMLElement; note: HTMLElement } => {
+    const box = h("div", "tile");
+    const value = h("strong", "tile-value", "—");
+    const meter = h("span", "tile-meter");
+    meter.append(h("i"));
+    const note = h("small", "tile-note");
+    box.append(h("span", "tile-name", name), value, meter, note);
+    tiles.append(box);
+    return { box, value, meter, note };
+  };
+  const cpu = tile("Processor");
+  const memory = tile("Memory");
+  const chats = tile("Chats working");
+  const up = tile("Up for");
+  const facts = h("dl", "facts");
+  const fact = (name: string): HTMLElement => { const value = h("dd", "", "—"); facts.append(h("dt", "", name), value); return value; };
+  const project = fact("Project");
+  const model = fact("Model");
+  const app = fact("ADCode open");
+  card.append(tiles, facts);
+  const fill = (meter: HTMLElement, percent: number | null): void => {
+    const bar = meter.firstElementChild as HTMLElement;
+    bar.style.transform = `scaleX(${percent === null ? 0 : Math.max(0.02, Math.min(1, percent / 100))})`;
+    meter.dataset["level"] = percent === null ? "none" : percent >= 90 ? "high" : percent >= 70 ? "mid" : "low";
+  };
+  const paint = (): void => {
+    const status = state.status;
+    card.dataset["loading"] = String(status === null);
+    if (status === null) return;
+    cpu.value.textContent = status.cpu === null ? "…" : `${Math.round(status.cpu)}%`;
+    cpu.note.textContent = `${status.cores} cores`;
+    fill(cpu.meter, status.cpu);
+    const usedPercent = status.memoryTotal > 0 ? (status.memoryUsed / status.memoryTotal) * 100 : null;
+    memory.value.textContent = usedPercent === null ? "—" : `${Math.round(usedPercent)}%`;
+    memory.note.textContent = `${gigabytes(status.memoryUsed)} of ${gigabytes(status.memoryTotal)}`;
+    fill(memory.meter, usedPercent);
+    chats.value.textContent = String(status.running);
+    chats.note.textContent = status.running === 0 ? "All quiet" : status.running === 1 ? "One at work" : "Working in parallel";
+    chats.meter.hidden = true;
+    up.value.textContent = duration(status.uptime);
+    up.note.textContent = status.platform === "darwin" ? "Mac" : status.platform === "win32" ? "Windows" : status.platform === "linux" ? "Linux" : status.platform;
+    up.meter.hidden = true;
+    project.textContent = status.project ?? "No project open";
+    model.textContent = status.model ?? currentModelName() ?? "—";
+    app.textContent = duration(status.appUptime);
+  };
+  statusPaint = paint;
+  paint();
+  const ask = (): void => { if (visible()) send({ t: "status" }); };
+  ask();
+  const timer = window.setInterval(ask, STATUS_MS);
+  tabTeardown.push(() => { window.clearInterval(timer); if (statusPaint === paint) statusPaint = null; });
+  return card;
+}
+
+function paintStatus(): void { statusPaint?.(); }
+
+const gigabytes = (bytes: number): string => `${(bytes / 1024 ** 3).toFixed(bytes >= 10 * 1024 ** 3 ? 0 : 1)} GB`;
+
+function duration(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${Math.max(1, minutes)} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return `${hours} h ${minutes % 60} min`;
+  return `${Math.floor(hours / 24)} days`;
+}
+
+/*
+ * The screen, pulled one picture at a time: the next is asked only once the last has arrived,
+ * and never sooner than 1.5 s after it, so a fast link cannot flood the relay.
+ */
+const LIVE_GAP_MS = 1_500;
+const SCREEN_WAIT_MS = 15_000;
+const screenPull = { waiting: false, live: false, timer: null as number | null, watchdog: null as number | null };
+
+function askScreen(): void {
+  if (screenPull.waiting || !visible()) return;
+  if (!send({ t: "screen" })) { toast("Your computer isn't reachable right now.", "warn"); return; }
+  screenPull.waiting = true;
+  screenPaint?.();
+  if (screenPull.watchdog !== null) window.clearTimeout(screenPull.watchdog);
+  // A picture lost on the way must not stop Live for good.
+  screenPull.watchdog = window.setTimeout(() => { screenPull.watchdog = null; screenPull.waiting = false; screenPaint?.(); if (screenPull.live) askScreen(); }, SCREEN_WAIT_MS);
+}
+
+function onScreen(shot: ScreenShot): void {
+  state.screen = shot;
+  screenPull.waiting = false;
+  if (screenPull.watchdog !== null) { window.clearTimeout(screenPull.watchdog); screenPull.watchdog = null; }
+  if (shot.image === null) screenPull.live = false;
+  screenPaint?.();
+  const viewer = document.querySelector<HTMLImageElement>(".viewer img");
+  if (viewer !== null && shot.image !== null) viewer.src = shot.image;
+  if (screenPull.live) {
+    if (screenPull.timer !== null) window.clearTimeout(screenPull.timer);
+    screenPull.timer = window.setTimeout(() => { screenPull.timer = null; if (screenPull.live) askScreen(); }, LIVE_GAP_MS);
+  }
+}
+
+function stopLive(): void {
+  screenPull.live = false;
+  if (screenPull.timer !== null) window.clearTimeout(screenPull.timer);
+  screenPull.timer = null;
+}
+
+function screenCard(): HTMLElement {
+  const card = h("div", "glass-card screen-card");
+  const frame = tap("", "screen-frame", () => { if (state.screen?.image) openViewer(); else askScreen(); });
+  frame.setAttribute("aria-label", "Open the screen picture");
+  const picture = h("img");
+  picture.alt = "Your computer's screen";
+  picture.decoding = "async";
+  const empty = h("span", "screen-empty");
+  frame.append(picture, empty);
+  const controls = h("div", "screen-controls");
+  const when = h("small", "screen-when");
+  const refresh = tap("", "chip-btn", () => { buzz(8); askScreen(); });
+  refresh.append(icon("refresh"), h("span", "", "Refresh"));
+  const live = tap("", "switch", () => {
+    screenPull.live = !screenPull.live;
+    buzz(8);
+    if (screenPull.live) askScreen(); else stopLive();
+    paint();
+  });
+  live.setAttribute("role", "switch");
+  live.append(h("span", "switch-track"), h("span", "switch-label", "Live"));
+  controls.append(when, refresh, live);
+  card.append(frame, controls, h("p", "cc-note", "Only a picture: it can't be clicked from here. Your computer notes each look in its log."));
+  let clock: number | null = null;
+  const paint = (): void => {
+    const shot = state.screen;
+    frame.dataset["state"] = screenPull.waiting && shot?.image == null ? "loading" : shot?.image ? "shown" : "empty";
+    if (shot?.image) {
+      if (picture.getAttribute("src") !== shot.image) picture.src = shot.image;
+      frame.style.aspectRatio = `${shot.width} / ${shot.height}`;
+    }
+    empty.textContent = shot?.image == null && shot?.message ? shot.message : screenPull.waiting ? "Asking your computer…" : "Tap to see the screen";
+    when.textContent = shot === null ? "" : screenPull.live ? "Live" : `Taken ${ago(shot.at)}`;
+    live.setAttribute("aria-checked", String(screenPull.live));
+    refresh.disabled = screenPull.waiting;
+    card.dataset["live"] = String(screenPull.live);
+  };
+  screenPaint = paint;
+  paint();
+  if (state.screen === null) askScreen();
+  clock = window.setInterval(paint, 15_000);
+  tabTeardown.push(() => { stopLive(); if (clock !== null) window.clearInterval(clock); if (screenPaint === paint) screenPaint = null; });
+  return card;
+}
+
+/** The screen picture, full size: pinch to zoom, as with any picture on the phone. */
+function openViewer(): void {
+  const shot = state.screen;
+  if (shot?.image == null) return;
+  document.querySelector(".viewer")?.remove();
+  const viewer = h("div", "viewer");
+  viewer.setAttribute("role", "dialog");
+  viewer.setAttribute("aria-label", "Your computer's screen");
+  const scroller = h("div", "viewer-scroll");
+  const picture = h("img");
+  picture.src = shot.image;
+  picture.alt = "Your computer's screen";
+  scroller.append(picture);
+  let zoomed = false;
+  picture.addEventListener("dblclick", () => { zoomed = !zoomed; viewer.dataset["zoom"] = String(zoomed); });
+  const close = (): void => { viewer.dataset["leave"] = "true"; document.removeEventListener("keydown", onKey); window.setTimeout(() => viewer.remove(), 200); };
+  const onKey = (event: KeyboardEvent): void => { if (event.key === "Escape") close(); };
+  const shut = iconButton("close", "Close", "viewer-close", close);
+  const zoom = tap("2×", "chip-btn viewer-zoom", () => { zoomed = !zoomed; viewer.dataset["zoom"] = String(zoomed); zoom.textContent = zoomed ? "1×" : "2×"; });
+  viewer.append(scroller, shut, zoom);
+  document.addEventListener("keydown", onKey);
+  document.body.append(viewer);
+  shut.focus();
+}
+
+/* ── Terminal ─────────────────────────────────────────────────────────────── */
+
+const MAX_RUNS_KEPT = 20;
+const MAX_RUN_CHARS = 120_000;
+// eslint-disable-next-line no-control-regex
+const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]|\u001b\][^\u0007]*(\u0007|\u001b\\)|\u001b[@-Z\\-_]/g;
+const cleanOutput = (chunk: string): string => chunk.replace(ANSI, "").replace(/\r\n/g, "\n").replace(/\r(?!\n)/g, "\n");
+
+function terminalCard(): HTMLElement {
+  const card = h("div", "glass-card term");
+  termLog = h("div", "term-log");
+  termLog.setAttribute("role", "log");
+  termLog.setAttribute("aria-live", "polite");
+  if (state.runs.length === 0) termLog.append(h("p", "term-empty", "Commands run on your computer, in the project it has open. Output shows here as it comes."));
+  for (const run of state.runs) termLog.append(runNode(run));
+  const form = h("form", "term-form");
+  const prompt = h("span", "term-prompt", "$");
+  const input = h("input", "term-input");
+  input.placeholder = "Type a command";
+  input.autocapitalize = "off";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.enterKeyHint = "go";
+  input.setAttribute("autocorrect", "off");
+  input.setAttribute("aria-label", "Command to run on your computer");
+  const go = h("button", "term-go");
+  go.type = "submit";
+  go.setAttribute("aria-label", "Run");
+  go.append(icon("send"));
+  form.append(prompt, input, go);
+  const chips = h("div", "term-chips");
+  for (const command of ["git status", "git diff --stat", "git log --oneline -5", "npm test"]) {
+    chips.append(tap(command, "term-chip", () => { input.value = command; input.focus(); }));
+  }
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const command = input.value.trim();
+    if (command === "") { input.focus(); return; }
+    const id = Math.random().toString(36).slice(2, 12);
+    // The same rules the computer applies, so nothing it would drop is sent.
+    if (parsePhoneRequest(JSON.stringify({ t: "run", id, command })) === null) { toast("That command is too long or has characters a terminal can't take.", "warn"); return; }
+    if (!send({ t: "run", id, command })) { toast("Your computer isn't reachable right now.", "warn"); return; }
+    const run: RunView = { id, command, output: "", code: null, note: "", running: true, startedAt: Date.now() };
+    state.runs.push(run);
+    if (state.runs.length > MAX_RUNS_KEPT) state.runs.shift();
+    termLog?.querySelector(".term-empty")?.remove();
+    termLog?.append(runNode(run));
+    while (termLog !== null && termLog.querySelectorAll(".term-run").length > MAX_RUNS_KEPT) termLog.querySelector(".term-run")?.remove();
+    termLog?.scrollTo({ top: termLog.scrollHeight });
+    input.value = "";
+    buzz(10);
+  });
+  card.append(termLog, form, chips, h("p", "cc-note", `Runs in ${state.device?.project ?? "your home folder"} on ${state.device?.name ?? "your computer"}, which shows a notice each time. Stop ends it and everything it started.`));
+  tabTeardown.push(() => { termLog = null; });
+  window.setTimeout(() => termLog?.scrollTo({ top: termLog.scrollHeight }), 0);
+  return card;
+}
+
+function runNode(run: RunView): HTMLElement {
+  const node = h("div", "term-run");
+  node.dataset["id"] = run.id;
+  const head = h("div", "term-head");
+  head.append(h("code", "term-cmd", run.command));
+  const chip = h("span", "term-state");
+  const stop = tap("Stop", "term-stop", () => { send({ t: "run-stop", id: run.id }); buzz(12); stop.disabled = true; });
+  head.append(chip, stop);
+  // The computer echoes the command as its first line; the head already shows it.
+  const out = h("pre", "term-out", run.output.replace(/^\$ [^\n]*\n/, ""));
+  node.append(head, out);
+  paintRunHead(node, run);
+  return node;
+}
+
+function paintRunHead(node: HTMLElement, run: RunView): void {
+  const chip = node.querySelector<HTMLElement>(".term-state")!;
+  const stop = node.querySelector<HTMLButtonElement>(".term-stop")!;
+  node.dataset["state"] = run.running ? "running" : run.code === 0 ? "ok" : "failed";
+  chip.textContent = run.running ? "Running" : run.code === null ? "Stopped" : run.code === 0 ? "Done" : `Exit ${run.code}`;
+  stop.hidden = !run.running;
+  const note = node.querySelector(".term-note");
+  if (run.note !== "" && note === null) node.append(h("p", "term-note", run.note));
+}
+
+function onRunOut(id: string, chunk: string): void {
+  const run = state.runs.find((one) => one.id === id);
+  if (run === undefined) return;
+  let text = cleanOutput(chunk);
+  if (run.output === "") text = text.replace(/^\$ [^\n]*\n/, "");
+  run.output += text;
+  const node = termLog?.querySelector<HTMLElement>(`.term-run[data-id="${id}"] .term-out`);
+  if (node === null || node === undefined) { if (run.output.length > MAX_RUN_CHARS) run.output = run.output.slice(-MAX_RUN_CHARS); return; }
+  const pinned = termLog!.scrollHeight - termLog!.scrollTop - termLog!.clientHeight < 40;
+  if (run.output.length > MAX_RUN_CHARS) { run.output = run.output.slice(-MAX_RUN_CHARS); node.textContent = run.output; }
+  else node.append(document.createTextNode(text));
+  if (pinned) termLog!.scrollTop = termLog!.scrollHeight;
+}
+
+function onRunEnd(id: string, code: number | null, note: string): void {
+  const run = state.runs.find((one) => one.id === id);
+  if (run === undefined) return;
+  run.running = false;
+  run.code = code;
+  run.note = note;
+  const node = termLog?.querySelector<HTMLElement>(`.term-run[data-id="${id}"]`);
+  if (node !== null && node !== undefined) paintRunHead(node, run);
+  buzz(code === 0 ? 14 : [20, 40, 20]);
+}
+
+function endRuns(note: string): void {
+  for (const run of state.runs) if (run.running) { run.running = false; run.note = note; }
+}
+
+/* ── What a chat changed ─────────────────────────────────────────────────── */
+
+let changesFor: { sessionId: string; body: HTMLElement } | null = null;
+
+function openChanges(sessionId: string): void {
+  openSheet("Files changed", "What this chat changed on your computer. Undone turns are left out.", (close) => {
+    const body = h("div", "changes");
+    body.append(h("div", "skeleton"), h("div", "skeleton"));
+    changesFor = { sessionId, body };
+    const done = h("div", "sheet-buttons sheet-buttons-one");
+    done.append(tap("Done", "btn", () => { changesFor = null; close(); }));
+    return [body, done];
+  });
+  if (!send({ t: "changes", sessionId })) { changesFor = null; toast("Your computer isn't reachable right now.", "warn"); }
+}
+
+function paintChanges(sessionId: string, files: readonly PhoneChangedFile[]): void {
+  if (changesFor === null || changesFor.sessionId !== sessionId || !changesFor.body.isConnected) return;
+  const body = changesFor.body;
+  body.replaceChildren();
+  if (files.length === 0) { body.append(h("p", "sheet-note", "Nothing changed yet in this chat.")); return; }
+  const added = files.reduce((sum, file) => sum + file.added, 0);
+  const removed = files.reduce((sum, file) => sum + file.removed, 0);
+  const total = h("p", "changes-total");
+  total.append(document.createTextNode(`${files.length} ${files.length === 1 ? "file" : "files"} · `), h("span", "plus", `+${added}`), document.createTextNode(" "), h("span", "minus", `−${removed}`));
+  body.append(total);
+  files.forEach((file, index) => {
+    const item = h("details", "change");
+    item.style.setProperty("--i", String(Math.min(index, 14)));
+    const summary = h("summary", "change-head");
+    const cut = file.path.replace(/\\/g, "/");
+    const slash = cut.lastIndexOf("/");
+    const name = h("span", "change-name");
+    name.append(h("strong", "", slash < 0 ? cut : cut.slice(slash + 1)));
+    if (slash > 0) name.append(h("small", "", cut.slice(0, slash)));
+    const counts = h("span", "change-counts");
+    if (file.created) counts.append(h("span", "change-tag", "New"));
+    else if (file.deleted) counts.append(h("span", "change-tag change-tag-gone", "Deleted"));
+    counts.append(h("span", "plus", `+${file.added}`), h("span", "minus", `−${file.removed}`));
+    summary.append(icon("files"), name, counts);
+    item.append(summary);
+    if (file.preview.length > 0) {
+      const diff = h("pre", "diff");
+      for (const line of file.preview) diff.append(h("span", line.startsWith("+") ? "diff-add" : "diff-del", `${line}\n`));
+      item.append(diff);
+    }
+    body.append(item);
+  });
+}
+
 /* ── One chat ────────────────────────────────────────────────────────────── */
 
 function moodFor(timeline: PhoneTimeline | null): AdcodeMascotMood {
@@ -892,16 +1677,16 @@ function openChat(sessionId: string | null, title = "New chat"): void {
   rendered = [];
   show("chat", () => {
     const page = h("section", "chat");
-    const bar = h("header", "bar");
+    const bar = h("header", "bar bar-float");
     const back = iconButton("back", "All chats", "", () => { state.sessionId = null; state.timeline = null; showChats(); send({ t: "chats" }); });
     const titles = h("div", "bar-titles");
     headerTitle = h("h1", "", title);
     headerSub = h("p", "bar-sub", state.device?.name ?? "");
     titles.append(headerTitle, headerSub);
-    headerBuck = mascot("idle", 40);
+    headerBuck = mascot("idle", 34);
     menuButton = iconButton("more", "Chat options", "", () => openChatMenu());
     menuButton.setAttribute("aria-haspopup", "dialog");
-    bar.append(back, titles, menuButton, headerBuck.element);
+    bar.append(back, titles, signalPill(true), menuButton, headerBuck.element);
 
     const scroller = h("div", "timeline-scroll");
     timelineList = h("ol", "timeline");
@@ -918,6 +1703,10 @@ function openChat(sessionId: string | null, title = "New chat"): void {
     activityLine = h("div", "activity");
     activityLine.hidden = true;
     modelSlot = h("div", "model-slot model-slot-chat");
+    folderSlot = h("div", "folder-slot");
+    // Under the message box: where this chat works, and with which model. Both change from here.
+    const context = h("div", "context-row");
+    context.append(folderSlot, modelSlot);
 
     const composer = h("form", "composer");
     const input = h("textarea", "composer-input");
@@ -975,13 +1764,14 @@ function openChat(sessionId: string | null, title = "New chat"): void {
     questionSlot = h("div", "question-slot");
     teardown.push(() => {
       timelineList = null; activityLine = null; composerButton = null; headerBuck = null; headerTitle = null; headerSub = null;
-      paintComposerRef = null; modelSlot = null; questionSlot = null; menuButton = null; questionShown = null;
+      paintComposerRef = null; modelSlot = null; questionSlot = null; menuButton = null; questionShown = null; folderSlot = null;
       delete document.body.dataset["typing"];
     });
-    page.append(bar, offlineNotice(), scroller, activityLine, questionSlot, modelSlot, composer);
+    page.append(scroller, bar, offlineNotice(), activityLine, questionSlot, composer, context);
     return page;
   });
   paintModels();
+  paintFolder();
   paintChatHeader();
   paintQuestion();
   paintOffline(!state.hosts.some((one) => one.id === state.hostId));
@@ -1154,6 +1944,7 @@ function openChatMenu(): void {
   openSheet("This chat", sessionId === null ? "Send a message first; then you can rename or delete the chat from here." : "", (close) => {
     const rows: HTMLElement[] = [];
     if (running && sessionId !== null) rows.push(sheetAction("stop", "Stop", "The assistant stops where it is. Nothing it already did is undone.", () => { close(); send({ t: "stop", sessionId }); buzz(20); }));
+    if (sessionId !== null && state.device?.remote === true) rows.push(sheetAction("files", "Files changed", "Every file this chat touched, with its lines", () => { close(); window.setTimeout(() => openChanges(sessionId), 230); }));
     const reply = lastReply();
     if (reply !== null) rows.push(sheetAction("copy", "Copy the last reply", "As the assistant wrote it, with its code", () => { close(); void copyText(reply).then((ok) => toast(ok ? "Copied." : "This browser wouldn't copy it.", ok ? "ok" : "warn")); }));
     if (manage) {
@@ -1366,6 +2157,10 @@ function fillItem(node: HTMLElement, item: PhoneTimelineItem): void {
   }
 }
 
+const OPEN_PAINT_MS = 100;
+let openPaintedAt = 0;
+let openTimer: number | null = null;
+
 function paintTimeline(reset: boolean): void {
   const list = timelineList;
   const timeline = state.timeline;
@@ -1374,24 +2169,131 @@ function paintTimeline(reset: boolean): void {
   const pinned = reset || scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 120;
   if (reset || rendered.length > timeline.items.length) {
     list.replaceChildren(...timeline.items.map((item) => itemNode(item, false)));
+    openPaintedAt = performance.now();
     if (timeline.items.length === 0) {
       const empty = h("li", "welcome");
       empty.append(h("p", "", "Nothing here yet."));
       list.append(empty);
     }
+    rendered = [...timeline.items];
   } else {
     list.querySelector(".welcome")?.remove();
     const nodes = list.children;
+    const now = performance.now();
+    const next = [...timeline.items];
+    let held = false;
     timeline.items.forEach((item, index) => {
       const before = rendered[index];
-      if (before === undefined) list.append(itemNode(item, true));
-      else if (before.text !== item.text || before.open !== item.open || before.kind !== item.kind) fillItem(nodes[index] as HTMLElement, item);
+      if (before === undefined) { list.append(itemNode(item, true)); if (item.open === true) openPaintedAt = now; return; }
+      if (before.text === item.text && before.open === item.open && before.kind === item.kind) return;
+      // A reply still streaming: its Markdown is drawn again at most every 100 ms, not per word.
+      if (item.open === true && before.open === true && before.kind === item.kind && now - openPaintedAt < OPEN_PAINT_MS) { next[index] = before; held = true; return; }
+      fillItem(nodes[index] as HTMLElement, item);
+      if (item.open === true) openPaintedAt = now;
     });
+    rendered = next;
+    if (held && openTimer === null) openTimer = window.setTimeout(() => { openTimer = null; scheduleTimeline(); }, OPEN_PAINT_MS);
   }
-  rendered = [...timeline.items];
   paintActivity();
   paintSponsored();
-  if (pinned) scroller.scrollTo({ top: scroller.scrollHeight, behavior: reset ? "auto" : "smooth" });
+  // Smooth only for a whole new message; a growing reply follows at once, or it lags and judders.
+  if (pinned) scroller.scrollTo({ top: scroller.scrollHeight, behavior: reset || timeline.running ? "auto" : "smooth" });
+}
+
+/* ── The folder the chat works in ────────────────────────────────────────── */
+
+/**
+ * Under the message box: the folder the computer works in and its git branch, as one chip.
+ * Tapping it lists the folders opened before on the computer; picking one opens it there, as
+ * Recent does on the computer itself. An older computer shows the project name only.
+ */
+function paintFolder(): void {
+  if (folderSlot === null) return;
+  folderSlot.replaceChildren();
+  const device = state.device;
+  if (device === null) return;
+  const current = state.folders?.current ?? null;
+  const name = current?.name ?? device.project ?? "No folder open";
+  const chip = tap("", "folder-chip", () => openFolderSheet());
+  chip.setAttribute("aria-haspopup", "dialog");
+  chip.append(icon("folder"), h("span", "folder-name", name));
+  if (current?.branch) {
+    const branch = h("span", "folder-branch");
+    branch.append(icon("branch"), h("span", "", current.branch));
+    chip.append(branch);
+  }
+  chip.setAttribute("aria-label", `Working in ${name}${current?.branch ? `, on branch ${current.branch}` : ""}. Switch folder`);
+  if (device.folders === true) chip.append(icon("chevron"));
+  else chip.disabled = true;
+  folderSlot.append(chip);
+}
+
+function openFolderSheet(): void {
+  if (state.device?.folders !== true) return;
+  send({ t: "folders" });
+  openSheet("Folder", "Where your computer works. Chats belong to their folder, so the list changes with it.", (close) => {
+    const body = h("div", "folders");
+    folderSheetBody = { body, close };
+    fillFolderSheet(true);
+    return [body];
+  });
+}
+
+let folderSheetBody: { body: HTMLElement; close: () => void } | null = null;
+
+/** `building`: the sheet is still being made, so it is not on the page yet. */
+function fillFolderSheet(building = false): void {
+  if (folderSheetBody === null) return;
+  if (!building && !folderSheetBody.body.isConnected) { folderSheetBody = null; return; }
+  const { body, close } = folderSheetBody;
+  const folders = state.folders;
+  body.replaceChildren();
+  if (folders === null) { body.append(h("div", "skeleton"), h("div", "skeleton")); return; }
+  if (folders.current !== null) {
+    const now = h("div", "folder-current");
+    const glyph = h("span", "folder-glyph");
+    glyph.append(icon("folder"));
+    const copy = h("span", "sheet-row-copy");
+    copy.append(h("strong", "", folders.current.name), h("small", "", folders.current.path));
+    now.append(glyph, copy);
+    if (folders.current.branch !== null) {
+      const branch = h("span", "folder-branch");
+      branch.append(icon("branch"), h("span", "", folders.current.branch));
+      now.append(branch);
+    }
+    body.append(h("h3", "sheet-group", "Open now"), now);
+  }
+  if (folders.busy) body.append(h("p", "sheet-note", "A chat is working. You can switch once it is done."));
+  if (folders.recent.length === 0) { body.append(h("p", "sheet-note", "No other folders yet. Open one on your computer and it shows up here.")); return; }
+  body.append(h("h3", "sheet-group", "Switch to"));
+  folders.recent.forEach((folder, index) => {
+    const row = tap("", "sheet-row sheet-action", () => {
+      if (folders.busy) { toast("A chat is working. Switch once it is done.", "warn"); return; }
+      if (!send({ t: "open-folder", path: folder.path })) { toast("Your computer isn't reachable right now.", "warn"); return; }
+      close();
+      buzz(12);
+      toast(`Opening ${folder.name} on your computer…`);
+    });
+    row.disabled = folders.busy;
+    row.style.setProperty("--i", String(Math.min(index, 14)));
+    const copy = h("span", "sheet-row-copy");
+    copy.append(h("strong", "", folder.name), h("small", "", folder.path));
+    row.append(icon("folder"), copy);
+    body.append(row);
+  });
+}
+
+function onFolders(folders: PhoneFolders): void {
+  const before = state.folders?.current?.path ?? null;
+  state.folders = folders;
+  paintFolder();
+  fillFolderSheet();
+  if (headerSub !== null && state.view === "chats") headerSub.textContent = deviceLine();
+  // Switched: the open chat belongs to the old folder, so go back to the new folder's chats.
+  if (before !== null && folders.current !== null && before !== folders.current.path) {
+    toast(`Now working in ${folders.current.name}.`, "ok");
+    if (state.view === "chat" && state.sessionId !== null) { state.sessionId = null; state.timeline = null; showChats("chats"); }
+  }
 }
 
 /* ── Sponsored card ──────────────────────────────────────────────────────── */
@@ -1467,13 +2369,24 @@ function route(): void {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState !== "visible" || state.user === null) return;
-  if (socket === null) { attempts = 0; void connect(); return; }
+  if (state.user === null) return;
+  if (document.visibilityState !== "visible") { stopLive(); scheduleRelayPing(); return; }
+  if (socket === null) { attempts = 0; if (retry !== null) { window.clearTimeout(retry); retry = null; } void connect(); return; }
+  // Back on screen: is the socket still alive? A pong within 8 s says so; silence reconnects.
+  link.relayAt = null;
+  relayPing();
+  scheduleRelayPing();
   // Back from the background: catch up on what happened while the phone slept.
   send({ t: "hello" });
   if (state.view === "chat" && state.sessionId !== null) send({ t: "open", sessionId: state.sessionId });
 });
-window.addEventListener("online", () => { if (socket === null && state.user !== null) { attempts = 0; void connect(); } });
+window.addEventListener("online", () => {
+  if (state.user === null) return;
+  if (socket === null) { attempts = 0; if (retry !== null) { window.clearTimeout(retry); retry = null; } void connect(); return; }
+  // A new network (Wi-Fi to mobile data) usually leaves the old socket dead: check it now.
+  link.relayAt = null;
+  relayPing();
+});
 
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   void navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => undefined);

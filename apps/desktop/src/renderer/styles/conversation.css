@@ -1131,6 +1131,23 @@
   padding: 6px;
   gap: 2px;
   border-radius: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/*
+ * Too tall for the room (fitToolsMenu in chatWidget.ts): the rows flow into columns, each as
+ * wide as the one-column menu, so the menu grows sideways instead of scrolling.
+ */
+:is(body[data-workspace-mode] .vibe-workspace, html body) .chat-card .chat-toolbar .composer-tools-menu:not([data-columns="1"]) {
+  grid-template-columns: repeat(var(--tools-columns, 1), 268px);
+  grid-template-rows: repeat(var(--tools-rows, 1), auto);
+  grid-auto-flow: column;
+  column-gap: 4px;
+}
+/* Not enough room above the box (fitToolsMenu in chatWidget.ts): open below it instead. */
+:is(body[data-workspace-mode] .vibe-workspace, html body) .chat-card .chat-toolbar .composer-tools-menu.composer-tools-menu-below {
+  top: calc(var(--control-md) + 4px);
+  bottom: auto;
 }
 :is(body[data-workspace-mode] .vibe-workspace, html body) .chat-card .chat-toolbar .composer-tools-item {
   display: grid;
@@ -1157,9 +1174,23 @@
 .composer-tools-text { display: grid; gap: 1px; min-width: 0; }
 .composer-tools-name { font-size: 13px; font-weight: 600; line-height: 1.3; }
 .composer-tools-hint { overflow: hidden; color: var(--text-tertiary); font-size: 11.5px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
-/* "When done" is armed: the moon and the hint take the accent so the menu shows it at a glance. */
-:is(body[data-workspace-mode] .vibe-workspace, html body) .chat-card .chat-toolbar .composer-tools-item-armed > svg,
-.composer-tools-item-armed .composer-tools-hint { color: var(--accent); }
+/*
+ * Armed ("When done" set, Phone link on): the icon brightens and the hint gets a small dot.
+ * The hint used to take the accent, which in the neutral dark themes is near-white - brighter
+ * than the row's own name, so the status read as a stray heading (reported 2026-12-04).
+ */
+:is(body[data-workspace-mode] .vibe-workspace, html body) .chat-card .chat-toolbar .composer-tools-item-armed > svg { color: var(--text-primary); }
+.composer-tools-item-armed .composer-tools-hint { color: var(--text-secondary); }
+.composer-tools-item-armed .composer-tools-hint::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: 1px;
+}
 /* Dictating: the row's icon becomes the recording dot. */
 .chat-toolbar .composer-tools-item.chat-voice { display: grid; place-items: initial; }
 .chat-toolbar .composer-tools-item.chat-voice[data-recording="true"] > svg { display: block; color: var(--danger); }
