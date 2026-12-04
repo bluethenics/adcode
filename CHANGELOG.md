@@ -3,6 +3,15 @@
 All notable changes to ADCode. Dates are the date the version was prepared; a version is
 only public once its installers are attached to a GitHub release.
 
+## 2.8.1 — 2026-12-04
+
+- **Your computer, from your phone.** Phone link is redesigned: a Chats tab and a Computer tab, signal bars with the round trip in milliseconds, the computer's processor, memory and working chats, and every file a chat changed. It stays usable far away: replies arrive in bundles, and a connection that stops answering is noticed within seconds and reopened.
+- **Full control from my phone.** Turn it on at the computer, in Phone link, to see the screen and run terminal commands from your phone. It is off by default, only you at the computer can turn it on, and switching it off stops anything still running.
+- **Usage left for Claude Code and Codex.** Each signed-in account shows what is left of its 5-hour and weekly limits right now, and when each resets.
+- **Folder and branch under the chat.** The message box shows which folder and git branch the assistant works in; click either to switch, or start a new branch. Also on the phone.
+- Switching between long, busy chats is faster.
+- The Tools menu fits short windows by growing wider, and its status lines are easier to read.
+
 ## 2.8.0 — 2026-12-02
 
 - **Run agents in parallel.** Run in parallel starts several chats on one project at once; **Running now** (top right of the chat) shows each one live, and file claims stop two agents editing the same file. Chats can open as tabs.
