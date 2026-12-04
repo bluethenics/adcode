@@ -3,6 +3,13 @@
 All notable changes to ADCode. Dates are the date the version was prepared; a version is
 only public once its installers are attached to a GitHub release.
 
+## 2.8.2 — 2026-12-04
+
+- **Every chat on your phone.** Phone link lists the chats from every folder this computer works in, a group per folder: the folder open on the computer first, then the one used most recently, newest chat first. Fold a folder away, or press its + to start a chat there.
+- **Work in several folders at once.** A new chat on the phone starts in the folder you pick, without changing what the computer has open, and each chat keeps working in its own folder - even when the computer opens another project mid-reply - so chats in different projects run side by side.
+- **Free models first.** The model picker lists free models first, with a Free badge. Chips show only Free, Reasoning or New models (on Favourites, Free lists every free model you have), and a menu sorts by Name, Cheapest, Newest or Largest context. The phone's model list puts free models first too.
+- The web version's Phone link loads without errors.
+
 ## 2.8.1 — 2026-12-04
 
 - **Your computer, from your phone.** Phone link is redesigned: a Chats tab and a Computer tab, signal bars with the round trip in milliseconds, the computer's processor, memory and working chats, and every file a chat changed. It stays usable far away: replies arrive in bundles, and a connection that stops answering is noticed within seconds and reopened.
