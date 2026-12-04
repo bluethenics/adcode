@@ -379,6 +379,10 @@ export const powerMonitor = { on: (): void => {}, getSystemIdleTime: (): number 
 /** A sandbox is kept running by the cloud's own rules while a chat works, not by a blocker. */
 export const powerSaveBlocker = { start: (_type?: string): number => 0, stop: (_id?: number): void => {}, isStarted: (_id?: number): boolean => false };
 
+/** No screen to show a phone: Phone link is desktop-only, so these only keep the import whole. */
+export const screen = { getPrimaryDisplay: (): { id: number; size: { width: number; height: number }; scaleFactor: number } => ({ id: 0, size: { width: 0, height: 0 }, scaleFactor: 1 }) };
+export const desktopCapturer = { getSources: async (_options?: unknown): Promise<{ display_id: string; thumbnail: { isEmpty(): boolean; toJPEG(quality: number): Buffer } }[]> => [] };
+
 /** No desktop to notify: the browser tab marks a chat that finished while nobody looked. */
 export class Notification {
   static isSupported(): boolean {
@@ -393,6 +397,8 @@ export class Notification {
 
 export default {
   app,
+  screen,
+  desktopCapturer,
   ipcMain,
   BrowserWindow,
   webContents,
