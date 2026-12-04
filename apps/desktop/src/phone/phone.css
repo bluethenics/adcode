@@ -757,3 +757,29 @@ body:has(.phone-dock[data-filled="true"]:not([hidden])) .home-scroll { padding-b
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
 }
+
+/* ── Chats from every folder, a group each (computers that send `everywhere`) ── */
+.chat-list:has(> .chat-group) { gap: 14px; }
+.chat-group { display: grid; gap: 6px; }
+.chat-group-head { display: flex; align-items: center; gap: 4px; padding: 0 2px; }
+.chat-group-toggle {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 6px;
+  border: 0; border-radius: 10px; background: none; color: var(--text-2); font-size: 13.5px; font-weight: 600; text-align: left;
+  transition: background-color 120ms ease;
+}
+.chat-group-toggle:active { background: var(--glass-tint); }
+.chat-group-toggle > svg { width: 15px; height: 15px; flex: none; color: var(--text-3); }
+.chat-group-toggle > svg:first-child { transition: transform 200ms var(--ease-out); }
+.chat-group[data-folded="true"] .chat-group-toggle > svg:first-child { transform: rotate(-90deg); }
+.chat-group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.chat-group-here {
+  flex: none; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--glass-line);
+  background: var(--glass-tint); color: var(--text-2); font-size: 11.5px; font-weight: 600;
+}
+.chat-group-count { margin-left: auto; flex: none; color: var(--text-3); font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.chat-group-add { width: 36px; height: 36px; border-radius: 10px; color: var(--text-3); }
+.chat-group-add svg { width: 17px; height: 17px; }
+.chat-group-rows { display: grid; gap: 6px; }
+.sheet-row[aria-pressed="true"] { border-color: var(--line-strong); background: var(--glass-tint-2); }
+.sheet-row[aria-pressed="true"] > svg:last-child { color: var(--green); }
+.welcome-where { text-wrap: pretty; }

@@ -541,7 +541,7 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
   "adcode.phone.link": {
     added: "2026-11-13",
     actions: [command("phone.link", "Connect my phone")],
-    keywords: ["phone link", "remote chat", "chat from phone", "mobile", "mobile app", "iphone", "android", "remote control", "control from phone", "away from desk", "pwa", "home screen", "install on phone", "qr code", "continue on phone", "answer from phone", "phone notifications", "phone alerts", "rename chat on phone", "delete chat from phone", "copy reply on phone", "connection strength", "signal", "signal bars", "latency", "ping", "slow remote", "remote far away", "computer status from phone", "cpu from phone", "files changed on phone", "switch folder from phone"],
+    keywords: ["phone link", "remote chat", "chat from phone", "mobile", "mobile app", "iphone", "android", "remote control", "control from phone", "away from desk", "pwa", "home screen", "install on phone", "qr code", "continue on phone", "answer from phone", "phone notifications", "phone alerts", "rename chat on phone", "delete chat from phone", "copy reply on phone", "connection strength", "signal", "signal bars", "latency", "ping", "slow remote", "remote far away", "computer status from phone", "cpu from phone", "files changed on phone", "switch folder from phone", "all chats on phone", "every folder on phone", "chats from all projects", "several folders at once", "multiple folders", "multiple projects at once", "new chat in another folder", "pick folder on phone", "group chats by folder"],
   },
   "adcode.phone.fullControl": {
     added: "2026-12-04",
@@ -700,7 +700,7 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
   },
   "adcode.ai.model": {
     actions: [command("ai.chooseModel", "Choose a model")],
-    keywords: ["switch model", "change model", "model menu", "model picker", "quick model switch", "recent models", "recommended model", "favourite models", "favorite models", "star a model", "reasoning", "thinking effort", "effort level", "ctrl+1", "search models", "model per chat", "different model in each chat", "two models at once", "two chats two models"],
+    keywords: ["switch model", "change model", "model menu", "model picker", "quick model switch", "recent models", "recommended model", "favourite models", "favorite models", "star a model", "reasoning", "thinking effort", "effort level", "ctrl+1", "search models", "model per chat", "different model in each chat", "two models at once", "two chats two models", "free models", "free models first", "only free models", "filter models", "sort models", "cheapest model", "newest model", "largest context", "reasoning models", "free tier"],
   },
   "adcode.ai.keepGoing": {
     keywords: ["dont stop", "step limit", "finish the job", "work until done", "carry on by itself"],

@@ -272,3 +272,21 @@ describe("the phone's sponsored card on connect", () => {
     expect(latestPhoneExchange([], new Set())).toBeNull();
   });
 });
+
+describe("the phone's model list puts free models first", () => {
+  it("lists free, then free tier, then the rest, before the cut", async () => {
+    const { phoneModelChoices, MAX_PHONE_MODELS_PER_PROVIDER } = await import("../src/shared/phoneProtocol.ts");
+    const models = [
+      ...Array.from({ length: MAX_PHONE_MODELS_PER_PROVIDER }, (_, index) => ({ id: `paid-${String(index)}`, name: `Paid ${String(index)}`, toolCall: true, reasoning: false })),
+      { id: "flash", name: "Flash", toolCall: true, reasoning: false, freeTier: true },
+      { id: "gratis", name: "Gratis", toolCall: true, reasoning: false, free: true },
+    ];
+    const status = {
+      providers: [{ id: "router", displayName: "Router", models, hasKey: true, needsKey: true, transport: "native", doc: null }],
+      activeProvider: "router", activeModel: "paid-0", ready: true, customBaseUrl: "", catalogueTakenOn: "2026-11-01", catalogueIsLive: false,
+    } as never;
+    const listed = phoneModelChoices(status).models;
+    expect(listed.slice(0, 2).map((one) => [one.id, one.note])).toEqual([["gratis", "Free"], ["flash", "Free tier"]]);
+    expect(listed).toHaveLength(MAX_PHONE_MODELS_PER_PROVIDER);
+  });
+});

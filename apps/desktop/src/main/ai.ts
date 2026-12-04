@@ -172,7 +172,8 @@ import { fullAccessApplies, isFullAccessOn, runAgentTurn } from "./fullAccess.ts
 import { describeDebugContext, recordDebug } from "./debugLog.ts";
 import { fileAgentsFor, refreshFileAgents } from "./agentFilesLoader.ts";
 import { agentPromptHooks, agentRulesContext, agentSessionStart, agentStopHooks, withAgentRules } from "./agentRules.ts";
-import { currentGroup, currentWorkspace, groupOfWindow } from "./workspace.ts";
+import { currentGroup, currentWorkspace, groupOfWindow, pinFolder, withFolderPin } from "./workspace.ts";
+import { recentFolders } from "./recents.ts";
 import { projectInstructions } from "./projectInstructions.ts";
 import { aiWorkspaceContext, editorContextLines } from "./aiWorkspaceContext.ts";
 import { liveRoomContext } from "./liveRoom.ts";
@@ -847,7 +848,7 @@ function chatForks(): ChatForkService {
   return chatForkService;
 }
 
-function threadFor(chat: ChatSession): ChatThread {
+function threadFor(chat: ChatSession, root?: string | null): ChatThread {
   const existing = threads.get(chat.id);
   if (existing !== undefined) {
     existing.lastUsed = Date.now();
@@ -855,7 +856,8 @@ function threadFor(chat: ChatSession): ChatThread {
   }
   const created: ChatThread = {
     session: chat,
-    root: currentWorkspace()?.root ?? null,
+    // A chat found in another folder works there; a new one, in the folder open now.
+    root: root === undefined ? currentWorkspace()?.root ?? null : root,
     agent: null,
     agentProvider: null,
     agentModel: null,
@@ -925,9 +927,53 @@ export function aiSessions(): Promise<ChatSession[]> {
   return readSessions(currentWorkspace()?.root ?? null);
 }
 
+/** How many recent folders a chat is looked for in, and listed from, outside the open one. */
+export const CHAT_FOLDERS = 12;
+
+/** The open folder, then the recent ones, each once; the no-folder chats last. */
+async function chatFolders(): Promise<(string | null)[]> {
+  const here = currentWorkspace()?.root ?? null;
+  const recent = (await recentFolders().catch(() => [])).slice(0, CHAT_FOLDERS).map((folder) => folder.path);
+  const out: (string | null)[] = [];
+  for (const root of [here, ...recent, null]) if (!out.some((known) => sameWorkspace(known, root))) out.push(root);
+  return out;
+}
+
+/**
+ * A conversation by id in any folder this computer works in: a working one's own, the open
+ * folder's, then the recent folders'. With the folder it belongs to, which is where it works.
+ */
+export async function aiFindChat(id: string): Promise<{ readonly session: ChatSession; readonly root: string | null } | null> {
+  const thread = threads.get(id);
+  if (thread !== undefined) return { session: thread.session, root: thread.root };
+  const onScreen = shown();
+  if (onScreen?.id === id) return { session: onScreen, root: currentWorkspace()?.root ?? null };
+  for (const root of await chatFolders()) {
+    const found = (await readSessions(root).catch((): ChatSession[] => [])).find((one) => one.id === id);
+    if (found !== undefined) return { session: found, root };
+  }
+  return null;
+}
+
+/** Every folder's conversations, for a phone: the open folder first, each newest first. */
+export async function aiChatsEverywhere(): Promise<{ readonly root: string | null; readonly sessions: readonly ChatSession[] }[]> {
+  const out: { root: string | null; sessions: ChatSession[] }[] = [];
+  for (const root of await chatFolders()) {
+    const sessions = (await readSessions(root).catch((): ChatSession[] => [])).filter((one) => one.side !== true);
+    // A chat working in this folder but not saved yet (its first turn) belongs here too.
+    for (const thread of threads.values()) {
+      if (sameWorkspace(thread.root, root) && runs.isRunning(thread.session.id) && !sessions.some((one) => one.id === thread.session.id)) sessions.unshift(thread.session);
+    }
+    if (sessions.length > 0) out.push({ root, sessions });
+  }
+  return out;
+}
+
 export async function aiDeleteSession(id: string): Promise<ChatSession[]> {
+  // In the chat's own folder, which a phone may be looking at while another is open here.
+  const root = threads.get(id)?.root ?? (await aiFindChat(id))?.root ?? currentWorkspace()?.root ?? null;
   dropThread(id);
-  await deleteSession(currentWorkspace()?.root ?? null, id);
+  await deleteSession(root, id);
   for (const [group, chat] of shownChats) if (chat?.id === id) shownChats.set(group, null);
   return aiSessions();
 }
@@ -945,14 +991,14 @@ export async function aiRenameSession(id: string, title: string): Promise<ChatSe
   const trimmed = title.trim().slice(0, 120);
   if (trimmed.length === 0) return aiSessions();
 
-  const all = await aiSessions();
-  const found = threads.get(id)?.session ?? all.find((one) => one.id === id);
-  if (found === undefined) return all;
+  const located = await aiFindChat(id);
+  if (located === null) return aiSessions();
+  const found = located.session;
 
   // `renamed` is what stops auto-titling from overwriting the user's own words later.
   const renamed: ChatSession = { ...found, title: trimmed, renamed: true };
   // Into the chat's own project, which is not always the open one.
-  await writeSession(threads.get(id)?.root ?? currentWorkspace()?.root ?? null, renamed);
+  await writeSession(located.root, renamed);
   const thread = threads.get(id);
   if (thread !== undefined) adoptSession(thread, renamed);
   else followShown(renamed);
@@ -1171,19 +1217,20 @@ export function onChatEvent(listener: (event: { readonly kind: string; readonly 
  * A message from a phone. Null names a new conversation, started here so the phone gets its id
  * at once; the turn itself runs exactly as one typed in the window, and the window sees it too.
  */
-export function aiSendFromPhone(text: string, sessionId: string | null): string {
+export function aiSendFromPhone(text: string, sessionId: string | null, folder?: string | null): string {
   let id = sessionId;
   if (id === null) {
     const fresh = startSession();
-    threadFor(phoneChoice === null ? fresh : { ...fresh, model: phoneChoice });
+    // A new chat from the phone starts in the folder picked there, else the one open here.
+    threadFor(phoneChoice === null ? fresh : { ...fresh, model: phoneChoice }, folder);
     id = fresh.id;
   }
   const target = id;
   void (async () => {
     // The model the phone picked is the one its messages go to, in whichever chat it writes.
     if (phoneChoice !== null && sessionId !== null) {
-      const chat = threads.get(target)?.session ?? (shown()?.id === target ? shown() : null) ?? (await aiSessions()).find((one) => one.id === target) ?? null;
-      if (chat !== null) pinChatModel(threadFor(chat).session, phoneChoice);
+      const located = await aiFindChat(target);
+      if (located !== null) pinChatModel(threadFor(located.session, located.root).session, phoneChoice);
     }
     return aiSend(text, [], null, target);
   })().catch((error: unknown) => {
@@ -2450,7 +2497,7 @@ export async function aiSend(
   // Everything this message causes - model calls, tools, helper agents, confirmations -
   // runs inside one agent turn. That scope is the only place full access can answer a
   // dialog on the person's behalf; the tool bridge and app startup stay outside it.
-  return runAgentTurn(() => sendMessage(text, attachments, editor, sessionId));
+  return runAgentTurn(() => withFolderPin(() => sendMessage(text, attachments, editor, sessionId)));
 }
 
 /**
@@ -2529,16 +2576,22 @@ async function sendMessage(
   sessionId: string | undefined,
 ): Promise<boolean> {
   let chat: ChatSession;
+  let foundIn: string | null | undefined;
   if (sessionId !== undefined) {
     // The chat on screen may not be saved yet (a new chat's first turn): it is `session` then.
+    // Otherwise it may be in any folder: a phone works in several at once.
     const named = threads.get(sessionId)?.session ?? (shown()?.id === sessionId ? shown() : null) ?? (await aiSessions()).find((one) => one.id === sessionId) ?? null;
-    if (named === null) throw new Error("That conversation is no longer here.");
-    chat = named;
+    const located = named === null ? await aiFindChat(sessionId) : null;
+    if (named === null && located === null) throw new Error("That conversation is no longer here.");
+    chat = named ?? located!.session;
+    if (located !== null) foundIn = located.root;
   } else {
     if (shown() === null) setShown(startSession());
     chat = shown()!;
   }
-  const thread = threadFor(chat);
+  const thread = threadFor(chat, foundIn);
+  // Everything this turn does - tools, preview, saves - works in the chat's own folder.
+  pinFolder(thread.root);
   let begun = runs.begin(chat.id, chat.title, Date.now());
   // Every slot taken: wait in line rather than fail. Reported 13 November 2026 as an error -
   // "4 chats are already working" - on a message the person had every reason to expect to run.
@@ -3020,8 +3073,9 @@ async function runTurn(
 }
 
 /** Restore only this project's recorded edits belonging to the requested conversation. */
-export async function aiSessionCheckpoints(sessionId: string): Promise<AiCheckpointView[]> {
-  const root = currentWorkspace()?.root ?? null;
+export async function aiSessionCheckpoints(sessionId: string, inFolder?: string | null): Promise<AiCheckpointView[]> {
+  // A phone names the chat's own folder, which need not be the one open here.
+  const root = inFolder === undefined ? currentWorkspace()?.root ?? null : inFolder;
   if (root === null || !/^[A-Za-z0-9_-]{1,64}$/.test(sessionId)) return [];
   const sessions = await readSessions(root);
   if (!sessions.some(session => session.id === sessionId)) return [];

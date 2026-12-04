@@ -53,9 +53,13 @@ export class DemoSocket {
   /** The question the demo is waiting on, and what to do once it is answered. */
   private question: { readonly view: PhoneQuestion; readonly then: (answer: string) => void } | null = null;
   private chats: PhoneChatSummary[] = [
-    { id: "s1", title: "Add a dark mode toggle to the settings page", updatedAt: Date.now() - 4 * 60_000, running: false },
-    { id: "s2", title: "Why does the build fail on CI?", updatedAt: Date.now() - 3 * 3_600_000, running: false },
-    { id: "s3", title: "Landing page for the bakery", updatedAt: Date.now() - 26 * 3_600_000, running: false },
+    { id: "s1", title: "Add a dark mode toggle to the settings page", updatedAt: Date.now() - 4 * 60_000, running: false, folder: "/Users/sam/code/bakery-site" },
+    { id: "s2", title: "Why does the build fail on CI?", updatedAt: Date.now() - 3 * 3_600_000, running: false, folder: "/Users/sam/code/bakery-site" },
+    { id: "s3", title: "Landing page for the bakery", updatedAt: Date.now() - 26 * 3_600_000, running: false, folder: "/Users/sam/code/bakery-site" },
+    { id: "p1", title: "Case study page for the new client", updatedAt: Date.now() - 50 * 60_000, running: false, folder: "/Users/sam/code/portfolio" },
+    { id: "p2", title: "Compress the hero images", updatedAt: Date.now() - 2 * 86_400_000, running: false, folder: "/Users/sam/code/portfolio" },
+    { id: "a1", title: "Port the word-count plugin to the new API", updatedAt: Date.now() - 5 * 3_600_000, running: false, folder: "/Users/sam/code/adcode-plugins" },
+    { id: "n1", title: "Sync notes offline", updatedAt: Date.now() - 6 * 86_400_000, running: false, folder: "/Users/sam/projects/notes-app" },
   ];
 
   private folders: PhoneFolders = {
@@ -95,7 +99,7 @@ export class DemoSocket {
         this.reply({
           t: "hello",
           // No sponsored cards in the demo: it must never ask an ad partner about made-up words.
-          device: { name: "Studio MacBook", platform: "darwin", project: this.folders.current?.name ?? null, model: "claude-sonnet-5-5", sponsored: false, answers: true, manage: true, remote: true, control: CONTROL, folders: true },
+          device: { name: "Studio MacBook", platform: "darwin", project: this.folders.current?.name ?? null, model: "claude-sonnet-5-5", sponsored: false, answers: true, manage: true, remote: true, control: CONTROL, folders: true, everywhere: true, folder: this.folders.current?.path ?? null },
           chats: this.chats,
           power: this.power,
           questions: this.question === null ? [] : [this.question.view],
@@ -118,8 +122,10 @@ export class DemoSocket {
         const id = request.sessionId ?? `s${Date.now()}`;
         // "ask" in the message: the demo asks a question before it carries on.
         if (/\bask\b/i.test(request.text)) { this.askThenFinish(id, request.nonce, request.text); return; }
-        if (request.sessionId === null) this.chats = [{ id, title: request.text.slice(0, 48), updatedAt: Date.now(), running: true }, ...this.chats];
+        if (request.sessionId === null) this.chats = [{ id, title: request.text.slice(0, 48), updatedAt: Date.now(), running: true, folder: request.folder ?? this.folders.current?.path ?? null }, ...this.chats];
         this.reply({ t: "sent", nonce: request.nonce, sessionId: id }, 120);
+        // A chat in another folder: the list shows it there at once, as the computer's does.
+        this.reply({ t: "chats", chats: this.chats }, 160);
         const steps: [number, HostMessage][] = [
           [500, { t: "event", sessionId: id, event: { k: "thinking" } }],
           [1300, { t: "event", sessionId: id, event: { k: "tool", label: "Reading Settings.tsx" } }],
@@ -215,9 +221,9 @@ export class DemoSocket {
         const next = this.folders.recent.find((one) => one.path === request.path);
         if (next === undefined || this.folders.current === null) { this.reply({ t: "error", message: "That folder isn't in this computer's recent folders any more." }); return; }
         this.folders = { current: { ...next, branch: "main" }, recent: [{ name: this.folders.current.name, path: this.folders.current.path }, ...this.folders.recent.filter((one) => one !== next)], busy: false };
-        this.chats = [{ id: `f${Date.now()}`, title: `Tidy up ${next.name}`, updatedAt: Date.now() - 86_400_000, running: false }];
-        this.reply({ t: "chats", chats: this.chats }, 500);
-        this.reply({ t: "folders", folders: this.folders }, 520);
+        // Every folder's chats stay listed; only which one is open moves.
+        this.reply({ t: "folders", folders: this.folders }, 500);
+        this.send(JSON.stringify({ type: "to", data: JSON.stringify({ t: "hello" }) }));
         return;
       }
       case "delete":
@@ -229,7 +235,7 @@ export class DemoSocket {
   }
 
   private askThenFinish(id: string, nonce: string, text: string): void {
-    if (!this.chats.some((chat) => chat.id === id)) this.chats = [{ id, title: text.slice(0, 48), updatedAt: Date.now(), running: true }, ...this.chats];
+    if (!this.chats.some((chat) => chat.id === id)) this.chats = [{ id, title: text.slice(0, 48), updatedAt: Date.now(), running: true, folder: this.folders.current?.path ?? null }, ...this.chats];
     this.reply({ t: "sent", nonce, sessionId: id }, 120);
     this.reply({ t: "event", sessionId: id, event: { k: "thinking" } }, 500);
     this.reply({ t: "event", sessionId: id, event: { k: "tool", label: "Reading Settings.tsx" } }, 1100);

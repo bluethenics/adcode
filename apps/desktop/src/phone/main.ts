@@ -24,6 +24,7 @@ import {
   describeUserAgent,
   filterPhoneChats,
   pairedComputerFrom,
+  phoneChatGroups,
   parsePhoneRequest,
   phoneSignal,
   phoneSponsoredExchange,
@@ -208,6 +209,10 @@ const state: {
   runs: RunView[];
   /** The folder the computer works in, its branch, and the others it can switch to. */
   folders: PhoneFolders | null;
+  /** Where the next new chat starts, picked on this phone; null is the folder open on the computer. */
+  newFolder: string | null;
+  /** Folder groups folded shut on the chat list, by folder key. */
+  folded: Set<string>;
 } = {
   user: null,
   link: "idle",
@@ -233,7 +238,16 @@ const state: {
   screen: null,
   runs: [],
   folders: null,
+  newFolder: null,
+  folded: new Set((remember.get("folded") ?? "").split("\n").filter(Boolean)),
 };
+
+/** The computer lists every folder's chats and starts a new one in any of them. */
+const everywhere = (): boolean => state.device?.everywhere === true;
+const sameFolder = (a: string | null | undefined, b: string | null | undefined): boolean =>
+  (a ?? "").replace(/[\\/]+$/, "").toLowerCase() === (b ?? "").replace(/[\\/]+$/, "").toLowerCase();
+const folderLabel = (path: string | null | undefined): string =>
+  path === null || path === undefined || path === "" ? "No folder" : path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
 /** The computer sends its questions here, so the phone answers them itself. */
 const answersHere = (): boolean => state.device?.answers === true;
@@ -1093,7 +1107,7 @@ function paintChats(): void {
   if (searchSlot !== null) searchSlot.hidden = state.chats.length < 6 && state.query === "";
   if (state.chats.length === 0) {
     const empty = h("div", "empty small");
-    empty.append(h("h2", "", "No chats yet"), h("p", "", "Start one - it runs on your computer, in the project it has open."));
+    empty.append(h("h2", "", "No chats yet"), h("p", "", everywhere() ? "Start one with + below. It runs on your computer, in the folder you pick." : "Start one - it runs on your computer, in the project it has open."));
     chatList.append(empty);
     return;
   }
@@ -1109,8 +1123,60 @@ function paintChats(): void {
   }
   // The chats that need the person come first: a question, then a reply not yet read.
   const rank = (chat: PhoneChatSummary): number => (asking.has(chat.id) ? 0 : state.unseen.has(chat.id) ? 1 : 2);
-  const ordered = shown.map((chat, index) => ({ chat, index })).sort((a, b) => rank(a.chat) - rank(b.chat) || a.index - b.index).map(({ chat }) => chat);
-  ordered.forEach((chat, index) => {
+  const order = (chats: readonly PhoneChatSummary[]): PhoneChatSummary[] =>
+    chats.map((chat, index) => ({ chat, index })).sort((a, b) => rank(a.chat) - rank(b.chat) || a.index - b.index).map(({ chat }) => chat);
+  if (everywhere()) {
+    paintChatGroups(shown, order, asking);
+    return;
+  }
+  order(shown).forEach((chat, index) => chatList!.append(chatRow(chat, index, asking)));
+}
+
+/**
+ * Every folder's chats, a group each: the folder open on the computer first, then the one used
+ * most recently. A group folds shut on a tap of its name and remembers it; its + starts a chat
+ * in that folder without moving the computer.
+ */
+function paintChatGroups(shown: readonly PhoneChatSummary[], order: (chats: readonly PhoneChatSummary[]) => PhoneChatSummary[], asking: ReadonlySet<string>): void {
+  if (chatList === null) return;
+  const searching = state.query.trim() !== "";
+  let index = 0;
+  for (const group of phoneChatGroups(shown, state.device?.folder ?? null)) {
+    const section = h("section", "chat-group");
+    const folded = !searching && state.folded.has(group.key);
+    section.dataset["folded"] = String(folded);
+    const head = h("div", "chat-group-head");
+    const toggle = tap("", "chat-group-toggle", () => {
+      buzz(6);
+      if (state.folded.has(group.key)) state.folded.delete(group.key); else state.folded.add(group.key);
+      remember.set("folded", [...state.folded].join("\n") || null);
+      paintChats();
+    });
+    toggle.setAttribute("aria-expanded", String(!folded));
+    const waiting = group.chats.filter((chat) => chat.running || asking.has(chat.id) || state.unseen.has(chat.id)).length;
+    const name = h("span", "chat-group-name", group.name);
+    toggle.append(icon("chevron"), icon("folder"), name);
+    if (group.current) toggle.append(h("span", "chat-group-here", "Open"));
+    toggle.append(h("span", "chat-group-count", waiting > 0 && folded ? `${waiting} active` : String(group.chats.length)));
+    toggle.setAttribute("aria-label", `${group.name}${group.current ? ", open on your computer" : ""}, ${group.chats.length} chat${group.chats.length === 1 ? "" : "s"}`);
+    head.append(toggle);
+    if (group.folder !== null) {
+      const folder = group.folder;
+      const add = iconButton("plus", `New chat in ${group.name}`, "chat-group-add", () => { buzz(10); openChat(null, "New chat", folder); });
+      head.append(add);
+    }
+    section.append(head);
+    if (!folded) {
+      const rows = h("div", "chat-group-rows");
+      for (const chat of order(group.chats)) rows.append(chatRow(chat, index++, asking));
+      section.append(rows);
+    }
+    chatList.append(section);
+  }
+}
+
+function chatRow(chat: PhoneChatSummary, index: number, asking: ReadonlySet<string>): HTMLElement {
+  {
     const row = tap("", "chat-row", () => openChat(chat.id, chat.title));
     row.style.setProperty("--i", String(Math.min(index, 12)));
     const glyph = h("span", "chat-glyph");
@@ -1126,8 +1192,8 @@ function paintChats(): void {
     if (asking.has(chat.id)) { row.dataset["attention"] = "ask"; const dot = h("span", "row-dot row-dot-ask"); dot.setAttribute("aria-label", "Needs your answer"); row.append(dot); }
     else if (chat.running) { const spin = h("span", "spinner"); spin.setAttribute("aria-label", "Working"); row.append(spin); }
     else if (state.unseen.has(chat.id)) { row.dataset["attention"] = "new"; const dot = h("span", "row-dot"); dot.setAttribute("aria-label", "New reply"); row.append(dot); }
-    chatList!.append(row);
-  });
+    return row;
+  }
 }
 
 /* ── Sleep when done ─────────────────────────────────────────────────────── */
@@ -1667,9 +1733,11 @@ function moodFor(timeline: PhoneTimeline | null): AdcodeMascotMood {
   return "searching";
 }
 
-function openChat(sessionId: string | null, title = "New chat"): void {
+function openChat(sessionId: string | null, title = "New chat", folder: string | null = null): void {
   document.querySelector(".sheet-backdrop")?.remove();
   state.sessionId = sessionId;
+  // A new chat starts where it was asked for: a folder's +, else the folder open on the computer.
+  state.newFolder = sessionId === null ? folder : null;
   state.title = title;
   state.timeline = sessionId === null ? { items: [], running: false, activity: "" } : null;
   if (sessionId !== null && state.unseen.delete(sessionId)) paintBadge();
@@ -1696,7 +1764,10 @@ function openChat(sessionId: string | null, title = "New chat"): void {
     else {
       const hello = h("li", "welcome");
       const buck = mascot("greeting", 88);
-      hello.append(buck.element, h("p", "", `What should ${state.device?.name ?? "your computer"} work on?`), h("small", "", state.device?.project === null || state.device === null ? "It works in whatever project ADCode has open." : `In ${state.device.project}.`));
+      const where = h("small", "welcome-where", newChatWhere());
+      welcomeWhere = where;
+      teardown.push(() => { welcomeWhere = null; });
+      hello.append(buck.element, h("p", "", `What should ${state.device?.name ?? "your computer"} work on?`), where);
       timelineList.append(hello);
     }
     scroller.append(timelineList);
@@ -1747,7 +1818,9 @@ function openChat(sessionId: string | null, title = "New chat"): void {
       const text = input.value.trim();
       if (text === "") return;
       const nonce = Math.random().toString(36).slice(2, 12);
-      if (!send({ t: "send", text, sessionId: state.sessionId, nonce })) { toast("Your computer isn't reachable right now.", "warn"); return; }
+      // A new chat in a folder picked here: the computer checks it is one of its own folders.
+      const folder = state.sessionId === null && everywhere() && state.newFolder !== null ? { folder: state.newFolder } : {};
+      if (!send({ t: "send", text, sessionId: state.sessionId, nonce, ...folder })) { toast("Your computer isn't reachable right now.", "warn"); return; }
       state.pending.set(nonce, state.sessionId ?? "new");
       buzz(12);
       if (state.title === "New chat") { state.title = text.length > 48 ? `${text.slice(0, 46)}…` : text; paintChatHeader(); }
@@ -2212,6 +2285,7 @@ function paintFolder(): void {
   folderSlot.replaceChildren();
   const device = state.device;
   if (device === null) return;
+  if (everywhere()) { paintChatFolder(folderSlot); return; }
   const current = state.folders?.current ?? null;
   const name = current?.name ?? device.project ?? "No folder open";
   const chip = tap("", "folder-chip", () => openFolderSheet());
@@ -2226,6 +2300,112 @@ function paintFolder(): void {
   if (device.folders === true) chip.append(icon("chevron"));
   else chip.disabled = true;
   folderSlot.append(chip);
+}
+
+/** The words under a new chat's greeting: where it will work. */
+let welcomeWhere: HTMLElement | null = null;
+function newChatWhere(): string {
+  if (state.device === null) return "It works in whatever project ADCode has open.";
+  if (!everywhere()) return state.device.project === null ? "It works in whatever project ADCode has open." : `In ${state.device.project}.`;
+  const path = state.newFolder ?? state.device.folder ?? null;
+  return path === null ? "It works without a folder. Tap the folder below to pick one." : `In ${folderLabel(path)}. Tap the folder below to start somewhere else.`;
+}
+
+/**
+ * The folder chip on a computer that works in many folders at once. A chat that exists shows
+ * its own folder, where it keeps working whatever the computer opens next; a new chat shows
+ * where it will start, and tapping picks another of the computer's folders - without opening it
+ * there, so a chat in another folder carries on undisturbed.
+ */
+function paintChatFolder(slot: HTMLElement): void {
+  const fresh = state.sessionId === null;
+  const path = chatFolderPath();
+  const open = state.folders?.current ?? null;
+  const name = folderLabel(path);
+  const chip = tap("", "folder-chip", () => openChatFolderSheet());
+  chip.setAttribute("aria-haspopup", "dialog");
+  chip.append(icon("folder"), h("span", "folder-name", name));
+  const branch = open !== null && sameFolder(open.path, path) ? open.branch : null;
+  if (branch) {
+    const tag = h("span", "folder-branch");
+    tag.append(icon("branch"), h("span", "", branch));
+    chip.append(tag);
+  }
+  chip.setAttribute("aria-label", fresh ? `Starts in ${name}. Pick another folder` : `Works in ${name}${branch ? `, on branch ${branch}` : ""}`);
+  chip.append(icon("chevron"));
+  slot.append(chip);
+  if (welcomeWhere !== null) welcomeWhere.textContent = newChatWhere();
+}
+
+/**
+ * Where the open chat works: its own folder from the list, or - a new chat, or one just started
+ * and not listed yet - the folder picked for it, else the one open on the computer.
+ */
+function chatFolderPath(): string | null {
+  const known = state.sessionId === null ? undefined : state.chats.find((chat) => chat.id === state.sessionId);
+  if (known !== undefined) return known.folder ?? null;
+  return state.newFolder ?? state.device?.folder ?? null;
+}
+
+/** A new chat: pick its folder. A chat that exists: where it works, and that it stays there. */
+function openChatFolderSheet(): void {
+  send({ t: "folders" });
+  const fresh = state.sessionId === null;
+  openSheet(fresh ? "Start in" : "Folder", fresh
+    ? "Pick the folder this chat works in. Your computer keeps what it has open, so chats in other folders carry on."
+    : "This chat works in its own folder, whatever your computer opens next. Start a new chat to work somewhere else.", (close) => {
+    const body = h("div", "folders");
+    chatFolderSheet = { body, close };
+    fillChatFolderSheet(true);
+    return [body];
+  });
+}
+
+let chatFolderSheet: { body: HTMLElement; close: () => void } | null = null;
+
+function fillChatFolderSheet(building = false): void {
+  if (chatFolderSheet === null) return;
+  if (!building && !chatFolderSheet.body.isConnected) { chatFolderSheet = null; return; }
+  const { body, close } = chatFolderSheet;
+  const folders = state.folders;
+  body.replaceChildren();
+  if (folders === null) { body.append(h("div", "skeleton"), h("div", "skeleton")); return; }
+  const fresh = state.sessionId === null;
+  const picked = chatFolderPath();
+  const all = [...(folders.current === null ? [] : [{ name: folders.current.name, path: folders.current.path, open: true }]), ...folders.recent.map((folder) => ({ ...folder, open: false }))];
+  if (!fresh) {
+    const now = h("div", "folder-current");
+    const glyph = h("span", "folder-glyph");
+    glyph.append(icon("folder"));
+    const copy = h("span", "sheet-row-copy");
+    copy.append(h("strong", "", folderLabel(picked)), h("small", "", picked ?? "No folder"));
+    now.append(glyph, copy);
+    body.append(h("h3", "sheet-group", "Works in"), now);
+    const fresher = tap("", "sheet-row sheet-action", () => { close(); buzz(10); openChat(null, "New chat", picked); });
+    const label = h("span", "sheet-row-copy");
+    label.append(h("strong", "", "New chat here"), h("small", "", `Another chat in ${folderLabel(picked)}`));
+    fresher.append(icon("plus"), label);
+    body.append(fresher);
+    return;
+  }
+  if (all.length === 0) { body.append(h("p", "sheet-note", "No folders yet. Open one on your computer and it shows up here.")); return; }
+  body.append(h("h3", "sheet-group", "Your computer's folders"));
+  all.forEach((folder, index) => {
+    const chosen = sameFolder(folder.path, picked);
+    const row = tap("", "sheet-row sheet-action", () => {
+      buzz(8);
+      state.newFolder = folder.open ? null : folder.path;
+      close();
+      paintFolder();
+    });
+    row.style.setProperty("--i", String(Math.min(index, 14)));
+    row.setAttribute("aria-pressed", String(chosen));
+    const copy = h("span", "sheet-row-copy");
+    copy.append(h("strong", "", folder.name), h("small", "", folder.open ? `Open on your computer · ${folder.path}` : folder.path));
+    row.append(icon("folder"), copy);
+    if (chosen) row.append(icon("check"));
+    body.append(row);
+  });
 }
 
 function openFolderSheet(): void {
@@ -2288,10 +2468,13 @@ function onFolders(folders: PhoneFolders): void {
   state.folders = folders;
   paintFolder();
   fillFolderSheet();
+  fillChatFolderSheet();
   if (headerSub !== null && state.view === "chats") headerSub.textContent = deviceLine();
-  // Switched: the open chat belongs to the old folder, so go back to the new folder's chats.
+  // Switched: the open chat belongs to the old folder, so go back to the new folder's chats -
+  // unless the computer keeps each chat in its own folder, when the open chat carries on.
   if (before !== null && folders.current !== null && before !== folders.current.path) {
     toast(`Now working in ${folders.current.name}.`, "ok");
+    if (everywhere()) { if (state.view === "chats") paintChats(); return; }
     if (state.view === "chat" && state.sessionId !== null) { state.sessionId = null; state.timeline = null; showChats("chats"); }
   }
 }

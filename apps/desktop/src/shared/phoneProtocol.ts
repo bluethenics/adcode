@@ -30,6 +30,8 @@ export const MAX_PHONE_TEXT = 8_000;
 export const MAX_SENT_MESSAGES = 60;
 export const MAX_MESSAGE_CHARS = 6_000;
 export const MAX_CHATS = 40;
+/** Chats a phone is sent across every folder: the newest, at most this many per folder too. */
+export const MAX_CHATS_EVERYWHERE = 160;
 
 export type PowerActionName = "nothing" | "sleep" | "hibernate" | "shutdown" | "lock";
 const POWER_NAMES: readonly PowerActionName[] = ["nothing", "sleep", "hibernate", "shutdown", "lock"];
@@ -41,7 +43,7 @@ export type PhoneRequest =
   | { readonly t: "chats" }
   | { readonly t: "open"; readonly sessionId: string }
   /** `sessionId` null starts a new conversation. `nonce` pairs the answer with the request. */
-  | { readonly t: "send"; readonly text: string; readonly sessionId: string | null; readonly nonce: string }
+  | { readonly t: "send"; readonly text: string; readonly sessionId: string | null; readonly nonce: string; readonly folder?: string }
   | { readonly t: "stop"; readonly sessionId: string }
   | { readonly t: "power"; readonly action: PowerActionName; readonly repeat: "once" | "always" }
   | { readonly t: "power-cancel" }
@@ -140,7 +142,10 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
       if (typeof text !== "string" || text.trim().length === 0 || text.length > MAX_PHONE_TEXT) return null;
       if (sessionId !== null && (typeof sessionId !== "string" || !SESSION_ID.test(sessionId))) return null;
       if (typeof nonce !== "string" || !NONCE.test(nonce)) return null;
-      return { t: "send", text: text.trim(), sessionId, nonce };
+      // Where a new chat starts: a path the computer checks against its own folders.
+      const folder = r["folder"];
+      if (folder !== undefined && (sessionId !== null || typeof folder !== "string" || folder.length === 0 || folder.length > MAX_FOLDER_PATH || /[\u0000-\u001f\u007f]/.test(folder))) return null;
+      return { t: "send", text: text.trim(), sessionId, nonce, ...(typeof folder === "string" ? { folder } : {}) };
     }
     case "models":
       return { t: "models" };
@@ -220,6 +225,8 @@ export interface PhoneChatSummary {
   readonly title: string;
   readonly updatedAt: number;
   readonly running: boolean;
+  /** The folder the chat works in (null: none). Absent from older computers, which send one folder's. */
+  readonly folder?: string | null;
 }
 
 export interface PhoneMessage {
@@ -257,6 +264,10 @@ export interface PhoneDevice {
   readonly control?: boolean;
   /** The computer answers `folders` and `open-folder`. Absent from older computers. */
   readonly folders?: boolean;
+  /** Chats come from every folder, and a new chat can start in any of them. Absent from older computers. */
+  readonly everywhere?: boolean;
+  /** The full path of the folder open on the computer: its chats are listed first. */
+  readonly folder?: string | null;
 }
 
 /** How the computer is doing, for the phone's Computer tab. */
@@ -464,10 +475,16 @@ export function phoneModelChoices(status: AiStatus): PhoneModels {
   const models: PhoneModel[] = [];
   for (const provider of ordered) {
     const providerName = provider.displayName.replace(/\s*\(.*\)\s*$/, "").trim() || provider.displayName;
-    const listed = provider.models.slice(0, MAX_PHONE_MODELS_PER_PROVIDER).map((info) => ({
-      provider: provider.id, providerName, id: info.id, name: info.name || info.id,
-      note: info.free === true ? "Free" : info.recommended === true ? "Recommended" : "",
-    }));
+    // Free models first, as the computer's picker lists them, and before the cut so none is lost.
+    const free = (info: (typeof provider.models)[number]): number => (info.free === true || provider.local !== undefined ? 0 : info.freeTier === true ? 1 : 2);
+    const listed = provider.models
+      .map((info, index) => ({ info, index }))
+      .sort((a, b) => free(a.info) - free(b.info) || a.index - b.index)
+      .slice(0, MAX_PHONE_MODELS_PER_PROVIDER)
+      .map(({ info }) => ({
+        provider: provider.id, providerName, id: info.id, name: info.name || info.id,
+        note: free(info) === 0 ? "Free" : free(info) === 1 ? "Free tier" : info.recommended === true ? "Recommended" : "",
+      }));
     if (provider.id === status.activeProvider && status.activeModel !== "" && !listed.some((one) => one.id === status.activeModel)) {
       const known = provider.models.find((one) => one.id === status.activeModel);
       listed.unshift({ provider: provider.id, providerName, id: status.activeModel, name: known?.name || status.activeModel, note: "" });
@@ -743,4 +760,36 @@ export function phoneFolderPick(path: string, recents: readonly { readonly path:
   const same = (a: string, b: string): boolean => a.replace(/[\\/]+$/, "").toLowerCase() === b.replace(/[\\/]+$/, "").toLowerCase();
   const known = recents.find((folder) => same(folder.path, path));
   return known === undefined ? { ok: false, message: "That folder isn't in this computer's recent folders any more." } : { ok: true, path: known.path };
+}
+
+/** One folder's chats on the phone's list. */
+export interface PhoneChatGroup {
+  readonly key: string;
+  readonly folder: string | null;
+  readonly name: string;
+  /** The folder open on the computer: listed first. */
+  readonly current: boolean;
+  readonly chats: readonly PhoneChatSummary[];
+}
+
+const folderKey = (folder: string | null | undefined): string => (folder ?? "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase() || "no-folder";
+const folderName = (folder: string | null | undefined): string => (folder === null || folder === undefined || folder.trim() === "" ? "No folder" : folder.split(/[\\/]/).filter(Boolean).pop() ?? folder);
+
+/**
+ * The phone's chat list as the desktop's History sorts it: a group per folder, the computer's
+ * open folder first, then the folder with the newest chat; newest chat first in each. Working
+ * chats are not pulled out of their folder - the row says it is working.
+ */
+export function phoneChatGroups(chats: readonly PhoneChatSummary[], current: string | null): PhoneChatGroup[] {
+  const groups = new Map<string, { folder: string | null; chats: PhoneChatSummary[] }>();
+  for (const chat of chats) {
+    const key = folderKey(chat.folder);
+    const group = groups.get(key) ?? { folder: chat.folder ?? null, chats: [] };
+    group.chats.push(chat);
+    groups.set(key, group);
+  }
+  const currentKey = current === null ? null : folderKey(current);
+  return [...groups.entries()]
+    .map(([key, group]) => ({ key, folder: group.folder, name: folderName(group.folder), current: key === currentKey, chats: [...group.chats].sort((a, b) => b.updatedAt - a.updatedAt) }))
+    .sort((a, b) => Number(b.current) - Number(a.current) || (b.chats[0]?.updatedAt ?? 0) - (a.chats[0]?.updatedAt ?? 0));
 }

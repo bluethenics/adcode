@@ -101,7 +101,29 @@ export function groupShowing(root: string): string | null {
   return null;
 }
 
-const rootNow = (): string | null => roots.get(currentGroup()) ?? null;
+/*
+ * A chat's turn works in the chat's own folder (2026-12-04). The group scope above answers with
+ * whatever the window has open *now*, so a window that switched project mid-turn - or a phone
+ * running chats in three folders at once - would point a turn's file tools at the wrong
+ * project. A turn runs inside `withFolderPin` and pins its chat's folder once it knows the
+ * chat; everything the turn starts then reads that folder, through every await.
+ */
+const folderPin = new AsyncLocalStorage<{ root?: string }>();
+
+/** Run a chat turn with room for its folder; see `pinFolder`. */
+export function withFolderPin<T>(work: () => T): T {
+  // A turn started from inside another (a fork) starts in its parent's folder.
+  const outer = folderPin.getStore()?.root;
+  return folderPin.run(outer === undefined ? {} : { root: outer }, work);
+}
+
+/** Inside `withFolderPin`: from here on this turn works in `root`. A chat with no folder pins nothing. */
+export function pinFolder(root: string | null): void {
+  const pin = folderPin.getStore();
+  if (pin !== undefined && root !== null) pin.root = root;
+}
+
+const rootNow = (): string | null => folderPin.getStore()?.root ?? roots.get(currentGroup()) ?? null;
 
 export function currentWorkspace(): OpenedWorkspace | null {
   const root = rootNow();

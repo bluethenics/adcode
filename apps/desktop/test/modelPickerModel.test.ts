@@ -21,6 +21,7 @@ import {
   pickerView,
   railLabel,
   reasoningView,
+  sortRows,
   serializeFavorites,
   shortcutLabel,
   toggleFavorite,
@@ -262,5 +263,81 @@ describe("modelPicker.css", () => {
 
   it("draws icons, not emoji or star characters", () => {
     expect(picker + css).not.toMatch(/[\u{1F300}-\u{1FAFF}✨★☆]/u);
+  });
+});
+
+describe("filters and sorting", () => {
+  // OpenRouter-like: paid models first in the catalogue, the free ones past the first eight.
+  const routed = provider("router", [
+    ...Array.from({ length: 9 }, (_, index) => model(`paid-${String(index)}`, { inputPrice: 9 - index, outputPrice: 1, contextWindow: 1000 * (index + 1), releaseDate: `2026-0${String(index + 1)}-01` })),
+    model("gratis", { free: true, note: "Best for big builds", reasoning: true }),
+    model("flash", { freeTier: true, isNew: true }),
+  ]);
+  const wide = (extra: Partial<AiStatus> = {}): AiStatus => status({ providers: [...status().providers, routed], ...extra });
+
+  it("puts free models first, before Show more can hide them", () => {
+    const rows = pickerView(wide(), [], state({ filter: { provider: "router" } })).rows;
+    expect(rows.slice(0, 2).map((row) => [row.model, row.free])).toEqual([["gratis", "free"], ["flash", "tier"]]);
+    expect(rows).toHaveLength(ROWS_PER_PROVIDER);
+  });
+
+  it("says Free even when the model has a note, so a search for free finds it", () => {
+    const row = pickerView(wide(), [], state({ filter: { provider: "router" } })).rows[0]!;
+    expect(row.note).toBe("Free · Best for big builds");
+    expect(pickerView(wide(), [], state({ query: "free" })).rows.map((one) => one.model)).toEqual(["gratis", "flash"]);
+  });
+
+  it("counts a model on this computer as free", () => {
+    const local = provider("ollama", [model("llama")], { needsKey: false, local: { installed: true, running: true, models: [] } as never });
+    expect(pickerView(wide({ providers: [local] }), [], state({ filter: { provider: "ollama" } })).rows[0]!.free).toBe("free");
+  });
+
+  it("shows every free model from every provider with the Free chip on Favourites, provider named", () => {
+    const view = pickerView(wide(), [], state({ only: "free" }));
+    expect(view.groups.map((group) => group.heading)).toEqual(["Free"]);
+    expect(view.rows.map((row) => [row.model, row.providerName])).toEqual([["gratis", "Router"], ["flash", "Router"]]);
+    expect(view.rail.every((item) => !item.selected)).toBe(true);
+  });
+
+  it("narrows a provider's own list with a chip, and says so when nothing is left", () => {
+    expect(pickerView(wide(), [], state({ filter: { provider: "router" }, only: "new" })).rows.map((row) => row.model)).toEqual(["flash"]);
+    expect(pickerView(wide(), [], state({ filter: { provider: "anthropic" }, only: "free" })).empty).toBe("This provider has no free models. Pick All, or another provider.");
+  });
+
+  it("offers only the chips that would show something, with their counts", () => {
+    const facets = pickerView(wide(), [], state({ filter: { provider: "anthropic" } })).facets;
+    expect(facets.map((facet) => facet.value)).toEqual(["all"]);
+    const all = pickerView(wide(), [], state()).facets;
+    expect(all.map((facet) => [facet.value, facet.count])).toEqual([["all", 24], ["free", 2], ["reasoning", 12], ["new", 1]]);
+  });
+
+  it("searches with free models first, then each provider", () => {
+    const view = pickerView(wide(), [], state({ query: "a" }));
+    expect(view.groups[0]!.heading).toBe("Free");
+    expect(view.groups.slice(1).map((group) => group.heading)).toEqual(["Anthropic", "Openai", "Router"]);
+  });
+
+  it("sorts by name, price, newest and context, in one list when looking everywhere", () => {
+    const rows = pickerView(wide(), [], state({ filter: { provider: "router" }, sort: "price", expanded: new Set(["router"]) })).rows;
+    expect(rows.slice(0, 3).map((row) => row.model)).toEqual(["gratis", "paid-8", "paid-7"]);
+    expect(rows.at(-1)!.model).toBe("flash");
+    const newest = pickerView(wide(), [], state({ filter: { provider: "router" }, sort: "newest" })).rows;
+    expect(newest[0]!.model).toBe("paid-8");
+    const context = pickerView(wide(), [], state({ filter: { provider: "router" }, sort: "context" })).rows;
+    expect(context[0]!.model).toBe("paid-8");
+    const named = pickerView(wide(), [], state({ query: "a", sort: "name" }));
+    expect(named.groups).toHaveLength(1);
+    expect(named.groups[0]!.heading).toBeNull();
+    expect(named.rows.map((row) => row.modelName).slice(0, 2)).toEqual(["Fable 5.1", "FLASH"]);
+  });
+
+  it("never re-sorts Favourites, whose order is their shortcuts", () => {
+    const favorites = [{ provider: "router", model: "paid-0" }, { provider: "router", model: "gratis" }];
+    expect(pickerView(wide(), favorites, state({ sort: "name" })).rows.map((row) => row.model)).toEqual(["paid-0", "gratis"]);
+  });
+
+  it("keeps ties in the catalogue's order", () => {
+    const rows = pickerView(wide(), [], state({ filter: { provider: "openai" }, expanded: new Set(["openai"]) })).rows;
+    expect(sortRows(rows, "free").map((row) => row.model)).toEqual(rows.map((row) => row.model));
   });
 });

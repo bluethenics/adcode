@@ -8,6 +8,9 @@
  * other choice people make mid-conversation - whether edits land straight away - and the way
  * to connect more models.
  *
+ * Under the search box, chips keep only free, reasoning or new models, and a menu sorts the
+ * list - free models first unless asked otherwise. The sort is remembered on this computer.
+ *
  * What is shown is decided in `modelPickerModel.ts`; this file draws it and handles keys.
  */
 import { Check, Plug, Plus, Search, Star, type IconNode } from "lucide";
@@ -16,6 +19,7 @@ import { createIcon } from "../workbench/icons.ts";
 import {
   EFFORT_SETTING,
   FAVORITES_SETTING,
+  MODEL_SORTS,
   activeModelInfo,
   defaultFilter,
   effortFrom,
@@ -25,8 +29,11 @@ import {
   reasoningView,
   serializeFavorites,
   shortcutLabel,
+  sortFrom,
   toggleFavorite,
   type Effort,
+  type ModelOnly,
+  type ModelSort,
   type FavoriteModel,
   type PickerFilter,
   type PickerRow,
@@ -66,6 +73,9 @@ export interface ModelPicker {
 
 let uid = 0;
 
+/** Where the chosen sort is kept, on this computer. */
+const SORT_KEY = "adcode.modelPicker.sort";
+
 export function createModelPicker(deps: ModelPickerDeps): ModelPicker {
   const id = `model-picker-${String(++uid)}`;
   const root = document.createElement("div");
@@ -82,8 +92,10 @@ export function createModelPicker(deps: ModelPickerDeps): ModelPicker {
   let editPolicy: "trusted" | "review" = "trusted";
   let filter: PickerFilter = "favorites";
   let query = "";
+  let only: ModelOnly = "all";
+  let sort: ModelSort = (() => { try { return sortFrom(localStorage.getItem(SORT_KEY)); } catch { return "free"; } })();
   const expanded = new Set<string>();
-  let view: PickerView = { rail: [], groups: [], rows: [], empty: null };
+  let view: PickerView = { rail: [], facets: [], groups: [], rows: [], empty: null };
   let activeIndex = 0;
   /** The row whose thinking levels the right pane shows. */
   let highlightKey: string | null = null;
@@ -117,7 +129,27 @@ export function createModelPicker(deps: ModelPickerDeps): ModelPicker {
   list.setAttribute("role", "group");
   list.setAttribute("aria-label", "Models");
   searchInput.setAttribute("aria-controls", list.id);
-  main.append(search, list);
+
+  // Chips that narrow the list, and how it is ordered.
+  const tools = document.createElement("div");
+  tools.className = "model-picker-tools";
+  const facets = document.createElement("div");
+  facets.className = "model-picker-facets";
+  facets.setAttribute("role", "group");
+  facets.setAttribute("aria-label", "Show only");
+  const sortSelect = document.createElement("select");
+  sortSelect.className = "ad-select model-picker-sort";
+  sortSelect.setAttribute("aria-label", "Sort models");
+  sortSelect.title = "Sort models";
+  for (const option of MODEL_SORTS) {
+    const element = document.createElement("option");
+    element.value = option.value;
+    element.textContent = option.label;
+    sortSelect.append(element);
+  }
+  sortSelect.value = sort;
+  tools.append(facets, sortSelect);
+  main.append(search, tools, list);
 
   const reasoning = document.createElement("section");
   reasoning.className = "model-picker-reasoning";
@@ -238,7 +270,7 @@ export function createModelPicker(deps: ModelPickerDeps): ModelPicker {
 
   function recompute(): void {
     if (status === null) return;
-    view = pickerView(status, favorites, { filter, query, expanded });
+    view = pickerView(status, favorites, { filter, query, expanded, only, sort });
     if (activeIndex >= view.rows.length) activeIndex = Math.max(0, view.rows.length - 1);
   }
 
@@ -293,7 +325,61 @@ export function createModelPicker(deps: ModelPickerDeps): ModelPicker {
 
   let rowElements: { row: PickerRow; element: HTMLElement; pick: HTMLButtonElement; star: HTMLButtonElement }[] = [];
 
+  /** The chips: All, then only the qualities some model here has, each with its count. */
+  function renderFacets(): void {
+    const focused = facets.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset["only"] : undefined;
+    const buttons = view.facets.map((facet) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "model-picker-facet";
+      button.dataset["only"] = facet.value;
+      button.setAttribute("aria-pressed", String(facet.selected));
+      const label = document.createElement("span");
+      label.textContent = facet.label;
+      button.append(label);
+      if (facet.value !== "all") {
+        const count = document.createElement("span");
+        count.className = "model-picker-facet-count";
+        count.textContent = String(facet.count);
+        button.append(count);
+      }
+      button.setAttribute("aria-label", facet.value === "all" ? "Show all models" : `Show only ${facet.label.toLowerCase()} models, ${String(facet.count)}`);
+      button.addEventListener("click", () => setOnly(facet.selected && facet.value !== "all" ? "all" : facet.value));
+      return button;
+    });
+    facets.replaceChildren(...buttons);
+    tools.hidden = status === null || view.rail.length <= 1;
+    sortSelect.value = sort;
+    if (focused !== undefined) facets.querySelector<HTMLElement>(`[data-only="${CSS.escape(focused)}"]`)?.focus();
+  }
+
+  function refresh(): void {
+    activeIndex = 0;
+    recompute();
+    const current = view.rows.findIndex((row) => row.current);
+    if (current >= 0) activeIndex = current;
+    highlightKey = view.rows[activeIndex]?.key ?? null;
+    renderRail();
+    renderList();
+    renderReasoning();
+  }
+
+  function setOnly(next: ModelOnly): void {
+    if (next === only) return;
+    only = next;
+    expanded.clear();
+    refresh();
+  }
+
+  sortSelect.addEventListener("change", () => {
+    sort = sortFrom(sortSelect.value);
+    try { localStorage.setItem(SORT_KEY, sort); } catch { /* Remembered for this window only. */ }
+    expanded.clear();
+    refresh();
+  });
+
   function renderList(enter = false): void {
+    renderFacets();
     const fromHeight = heightBefore();
     // Rows that were not on screen before fade and slide in; the rest stay put.
     const shownBefore = new Set(rowElements.map((one) => one.row.key));
@@ -330,12 +416,24 @@ export function createModelPicker(deps: ModelPickerDeps): ModelPicker {
         name.textContent = row.modelName;
         // The full name on hover, for one the column cuts short.
         name.title = row.modelName;
-        text.append(name);
-        if (row.note !== "") {
+        const title = document.createElement("span");
+        title.className = "model-picker-title";
+        title.append(name);
+        if (row.free !== null) {
+          const free = document.createElement("span");
+          free.className = "model-picker-free";
+          free.dataset["free"] = row.free;
+          free.textContent = row.free === "free" ? "Free" : "Free tier";
+          title.append(free);
+        }
+        text.append(title);
+        // The badge says Free; the line under the name says the rest.
+        const shownNote = row.note.split(" · ").filter((part) => part !== "Free" && part !== "Free tier").join(" · ");
+        if (shownNote !== "") {
           const note = document.createElement("span");
           note.className = "model-picker-note";
-          note.textContent = row.note;
-          note.title = row.note;
+          note.textContent = shownNote;
+          note.title = shownNote;
           text.append(note);
         }
         pick.append(text);
@@ -353,6 +451,7 @@ export function createModelPicker(deps: ModelPickerDeps): ModelPicker {
         pick.append(check);
         pick.setAttribute("aria-label", [
           `Use ${row.modelName}`,
+          row.free === "free" ? "(free)" : row.free === "tier" ? "(free tier)" : "",
           row.providerName === "" ? "" : `from ${row.providerName}`,
           row.current ? "(in use now)" : "",
           row.shortcut === null ? "" : `, shortcut ${shortcutLabel(row.shortcut, deps.isMac)}`,
@@ -725,6 +824,7 @@ export function createModelPicker(deps: ModelPickerDeps): ModelPicker {
     effort = effortFrom(status?.effort);
     filter = status === null ? "favorites" : defaultFilter(status, favorites);
     query = "";
+    only = "all";
     searchInput.value = "";
     expanded.clear();
     activeIndex = 0;
@@ -733,7 +833,7 @@ export function createModelPicker(deps: ModelPickerDeps): ModelPicker {
     if (current >= 0) activeIndex = current;
     highlightKey = view.rows[activeIndex]?.key ?? null;
     if (status === null) {
-      view = { rail: [], groups: [], rows: [], empty: "Could not read which models are connected. Try again in a moment." };
+      view = { rail: [], facets: [], groups: [], rows: [], empty: "Could not read which models are connected. Try again in a moment." };
     }
     shownCurrentKey = null;
     shownEffort = null;

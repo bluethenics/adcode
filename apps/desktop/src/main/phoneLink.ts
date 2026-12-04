@@ -36,6 +36,7 @@ import { app, BrowserWindow, desktopCapturer, ipcMain, Notification, screen as d
 import { CHANNELS, type PhoneLinkPhoneView, type PhoneLinkStateView } from "../shared/api.ts";
 import {
   MAX_CHATS,
+  MAX_CHATS_EVERYWHERE,
   parsePhoneRequest,
   phoneEventFor,
   phoneMessages,
@@ -56,10 +57,10 @@ import {
   type PhonePowerState,
   type PhoneRequest,
 } from "../shared/phoneProtocol.ts";
-import { currentGroup, currentWorkspace, groupOfWindow, openWorkspaceAt } from "./workspace.ts";
+import { currentGroup, currentWorkspace, groupOfWindow, onWorkspaceRootChanged, openWorkspaceAt } from "./workspace.ts";
 import { recentFolders, rememberRecent } from "./recents.ts";
 import { gitForWorkspace } from "./sourceControl.ts";
-import { aiAnnounceSessionList, aiCancel, aiChatOnScreen, aiSessionCheckpoints, aiDeleteSession, aiLiveTurn, aiPhoneSummary, aiRenameSession, aiRuns, aiSendFromPhone, aiSessions, aiStatus, aiUseModelFromPhone, onChatEvent } from "./ai.ts";
+import { aiAnnounceSessionList, aiCancel, aiChatOnScreen, aiChatsEverywhere, aiFindChat, aiSessionCheckpoints, aiDeleteSession, aiLiveTurn, aiPhoneSummary, aiRenameSession, aiRuns, aiSendFromPhone, aiSessions, aiStatus, aiUseModelFromPhone, onChatEvent } from "./ai.ts";
 import { answerQuestion, onQuestionChanged, pendingQuestions } from "./aiQuestion.ts";
 import { onPowerChanged, powerState, setPowerPreference, cancel as cancelPower } from "./powerAfterTasks.ts";
 import { projectServiceOrigin, projectToken } from "./sharedProjects.ts";
@@ -138,13 +139,27 @@ function powerSummary(): PhonePowerState {
   };
 }
 
-async function chatList(read?: Awaited<ReturnType<typeof aiSessions>>): Promise<PhoneChatSummary[]> {
+/**
+ * Every chat on this computer, not only the open folder's: the open folder's and each recent
+ * folder's, each tagged with its folder so the phone can group them as History does. At most
+ * MAX_CHATS from one folder, so one busy project cannot push every other off the list.
+ */
+async function chatList(): Promise<PhoneChatSummary[]> {
   const running = new Set(aiRuns().map((run) => run.sessionId));
-  const sessions = read ?? await aiSessions().catch(() => []);
-  return sessions
-    .filter((session) => session.messages.length > 0 || running.has(session.id))
-    .slice(0, MAX_CHATS)
-    .map((session) => ({ id: session.id, title: session.title, updatedAt: session.updatedAt, running: running.has(session.id) }));
+  const out: PhoneChatSummary[] = [];
+  for (const { root, sessions } of await aiChatsEverywhere().catch(() => [])) {
+    for (const session of sessions.filter((one) => one.messages.length > 0 || running.has(one.id)).slice(0, MAX_CHATS)) {
+      if (!out.some((known) => known.id === session.id)) out.push({ id: session.id, title: session.title, updatedAt: session.updatedAt, running: running.has(session.id), folder: root });
+    }
+  }
+  return out.sort((a, b) => Number(b.running) - Number(a.running) || b.updatedAt - a.updatedAt).slice(0, MAX_CHATS_EVERYWHERE);
+}
+
+/** A folder a phone named for a new chat: the open one or a recent one, else none of ours. */
+async function knownFolder(path: string): Promise<string | null> {
+  const here = currentWorkspace()?.root ?? null;
+  const pick = phoneFolderPick(path, [...(here === null ? [] : [{ path: here }]), ...(await recentFolders().catch(() => []))], 0);
+  return pick.ok ? pick.path : null;
 }
 
 /**
@@ -158,7 +173,7 @@ const sponsoredOnPhone = (values: Readonly<Record<string, unknown>> = currentSet
 
 function deviceSummary(): PhoneDevice {
   const summary = aiPhoneSummary();
-  return { name: deviceName(), platform: process.platform, project: summary.project, model: summary.model, sponsored: sponsoredOnPhone(), answers: true, manage: true, remote: true, control: fullControl(), folders: true };
+  return { name: deviceName(), platform: process.platform, project: summary.project, model: summary.model, sponsored: sponsoredOnPhone(), answers: true, manage: true, remote: true, control: fullControl(), folders: true, everywhere: true, folder: currentWorkspace()?.root ?? null };
 }
 
 /**
@@ -173,7 +188,7 @@ async function helloMessage(): Promise<HostMessage> {
   return {
     t: "hello",
     device: deviceSummary(),
-    chats: await chatList(sessions),
+    chats: await chatList(),
     power: powerSummary(),
     questions: pendingQuestions().map(phoneQuestionFor),
     latest: sponsored ? latestPhoneExchange(sessions, running) : null,
@@ -189,7 +204,8 @@ async function answer(phone: string, request: PhoneRequest): Promise<void> {
       sendTo(phone, { t: "chats", chats: await chatList() });
       return;
     case "open": {
-      const session = (await aiSessions().catch(() => [])).find((one) => one.id === request.sessionId);
+      // In whichever folder it lives: the phone lists every folder's chats.
+      const session = (await aiFindChat(request.sessionId).catch(() => null))?.session;
       const running = aiRuns().some((run) => run.sessionId === request.sessionId);
       const live = running
         ? aiLiveTurn(request.sessionId).map((event) => phoneEventFor(event as { kind: string })).filter((event) => event !== null)
@@ -200,8 +216,16 @@ async function answer(phone: string, request: PhoneRequest): Promise<void> {
     }
     case "send": {
       try {
-        const sessionId = aiSendFromPhone(request.text, request.sessionId);
+        let folder: string | undefined;
+        if (request.folder !== undefined) {
+          const known = await knownFolder(request.folder);
+          if (known === null) { sendTo(phone, { t: "error", message: "That folder isn't in this computer's recent folders any more.", nonce: request.nonce }); return; }
+          folder = known;
+        }
+        const sessionId = aiSendFromPhone(request.text, request.sessionId, folder);
         sendTo(phone, { t: "sent", nonce: request.nonce, sessionId });
+        // A new chat: every phone lists it in its folder now, not when its first reply ends.
+        if (request.sessionId === null) setTimeout(() => { void chatList().then((chats) => sendTo(null, { t: "chats", chats })).catch(() => undefined); }, 300);
         recordDebug("info", "phone", "A message arrived from a phone");
       } catch (error) {
         sendTo(phone, { t: "error", message: error instanceof Error ? error.message : String(error), nonce: request.nonce });
@@ -247,7 +271,7 @@ async function answer(phone: string, request: PhoneRequest): Promise<void> {
       return;
     }
     case "rename": {
-      const known = (await aiSessions().catch(() => [])).some((one) => one.id === request.sessionId);
+      const known = (await aiFindChat(request.sessionId).catch(() => null)) !== null;
       if (!known) { sendTo(phone, { t: "error", message: "That chat isn't on this computer any more." }); return; }
       await aiRenameSession(request.sessionId, request.title);
       aiAnnounceSessionList();
@@ -256,7 +280,7 @@ async function answer(phone: string, request: PhoneRequest): Promise<void> {
       return;
     }
     case "delete": {
-      const known = (await aiSessions().catch(() => [])).some((one) => one.id === request.sessionId);
+      const known = (await aiFindChat(request.sessionId).catch(() => null)) !== null;
       if (!known) { sendTo(phone, { t: "error", message: "That chat isn't on this computer any more." }); return; }
       // Never from under someone: not while it works, and not while it is open on this computer.
       if (aiRuns().some((run) => run.sessionId === request.sessionId)) { sendTo(phone, { t: "error", message: "This chat is still working. Stop it first, then delete it." }); return; }
@@ -276,7 +300,8 @@ async function answer(phone: string, request: PhoneRequest): Promise<void> {
       sendTo(phone, { t: "status", status: computerStatus() });
       return;
     case "changes": {
-      const checkpoints = await aiSessionCheckpoints(request.sessionId).catch(() => []);
+      const located = await aiFindChat(request.sessionId).catch(() => null);
+      const checkpoints = located === null ? [] : await aiSessionCheckpoints(request.sessionId, located.root).catch(() => []);
       sendTo(phone, { t: "changes", sessionId: request.sessionId, files: phoneChangedFiles(checkpoints) });
       return;
     }
@@ -658,6 +683,17 @@ export function startPhoneLink(): void {
   let modelWas = `${String(currentSettings()["adcode.ai.provider"] ?? "")}/${String(currentSettings()["adcode.ai.model"] ?? "")}`;
   let sponsoredWas = sponsoredOnPhone();
   let controlWas = fullControl();
+  // A folder opened at the computer: every phone moves its "open here" group, once the burst of
+  // a window switch settles.
+  let folderNews: ReturnType<typeof setTimeout> | null = null;
+  onWorkspaceRootChanged(() => {
+    if (phones.length === 0) return;
+    if (folderNews !== null) clearTimeout(folderNews);
+    folderNews = setTimeout(() => {
+      folderNews = null;
+      void helloMessage().then((hello) => sendTo(null, hello)).catch(() => undefined);
+    }, 400);
+  });
   onSettingsChanged((values) => {
     // Full control on or off: every phone hears at once, and commands stop when it goes off.
     const controlNow = values[PHONE_CONTROL_SETTING] === true;

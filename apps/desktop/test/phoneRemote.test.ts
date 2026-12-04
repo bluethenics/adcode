@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_PHONE_COMMAND, parsePhoneRequest, phoneChangedFiles, phoneFolderPick, phoneSignal } from "../src/shared/phoneProtocol.ts";
+import { MAX_PHONE_COMMAND, parsePhoneRequest, phoneChangedFiles, phoneChatGroups, phoneFolderPick, phoneSignal } from "../src/shared/phoneProtocol.ts";
 import { branchChoices, cleanBranchName, folderChoices, parentHint } from "../src/renderer/ai/workspaceChips.ts";
 
 const parse = (value: unknown) => parsePhoneRequest(JSON.stringify(value));
@@ -31,16 +31,16 @@ describe("the phone remote's requests", () => {
 });
 
 describe("switching the computer's folder from the phone", () => {
-  const recents = [{ path: "C:\code\site" }, { path: "/home/me/api/" }];
+  const recents = [{ path: "C:\\code\\site" }, { path: "/home/me/api/" }];
 
   it("opens only a recent folder, by its own path", () => {
-    expect(phoneFolderPick("c:\code\site\\", recents, 0)).toEqual({ ok: true, path: "C:\code\site" });
+    expect(phoneFolderPick("c:\\code\\site\\", recents, 0)).toEqual({ ok: true, path: "C:\\code\\site" });
     expect(phoneFolderPick("/home/me/api", recents, 0)).toEqual({ ok: true, path: "/home/me/api/" });
-    expect(phoneFolderPick("C:\Windows\System32", recents, 0).ok).toBe(false);
+    expect(phoneFolderPick("C:\\Windows\\System32", recents, 0).ok).toBe(false);
   });
 
   it("refuses while any chat works", () => {
-    expect(phoneFolderPick("C:\code\site", recents, 1)).toMatchObject({ ok: false, message: expect.stringContaining("chat is working") });
+    expect(phoneFolderPick("C:\\code\\site", recents, 1)).toMatchObject({ ok: false, message: expect.stringContaining("chat is working") });
   });
 });
 
@@ -105,5 +105,38 @@ describe("the folder and branch chips", () => {
     expect(cleanBranchName("ends.lock")).toBeNull();
     expect(cleanBranchName("what?")).toBeNull();
     expect(cleanBranchName("")).toBeNull();
+  });
+});
+
+describe("every folder's chats on the phone", () => {
+  const chat = (id: string, folder: string | null | undefined, updatedAt: number, running = false) => ({ id, title: id, updatedAt, running, ...(folder === undefined ? {} : { folder }) });
+
+  it("groups by folder: the open one first, then the folder used last, newest chat first", () => {
+    const groups = phoneChatGroups([
+      chat("old-site", "C:\\code\\site", 100),
+      chat("api", "/home/me/api", 900),
+      chat("new-site", "C:\\code\\site", 500),
+      chat("loose", null, 50),
+      chat("notes", "/home/me/notes", 700),
+    ], "c:/code/site/");
+    expect(groups.map((group) => [group.name, group.current])).toEqual([["site", true], ["api", false], ["notes", false], ["No folder", false]]);
+    expect(groups[0]!.chats.map((one) => one.id)).toEqual(["new-site", "old-site"]);
+  });
+
+  it("puts an older computer's chats, which carry no folder, in one group", () => {
+    const groups = phoneChatGroups([chat("a", undefined, 1), chat("b", undefined, 2)], null);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]!.chats.map((one) => one.id)).toEqual(["b", "a"]);
+  });
+
+  it("lets a new chat name its folder, and only a new chat", () => {
+    const send = (extra: Record<string, unknown>) => parsePhoneRequest(JSON.stringify({ t: "send", text: "hi", sessionId: null, nonce: "abc123", ...extra }));
+    expect(send({ folder: "/home/me/api" })).toMatchObject({ t: "send", folder: "/home/me/api" });
+    expect(send({})).not.toHaveProperty("folder");
+    expect(send({ folder: "" })).toBeNull();
+    expect(send({ folder: 7 })).toBeNull();
+    expect(send({ folder: "a\u0000b" })).toBeNull();
+    expect(send({ folder: "x".repeat(2000) })).toBeNull();
+    expect(send({ sessionId: "s1", folder: "/home/me/api" })).toBeNull();
   });
 });

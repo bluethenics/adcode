@@ -200,6 +200,90 @@
   cursor: pointer;
 }
 
+/* Chips that narrow the list, and the sort menu. */
+.model-picker-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: calc(var(--space-1) * -1) var(--space-2) var(--space-1);
+}
+
+.model-picker-facets {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.model-picker-facet {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-hairline);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: 560 var(--text-xs) var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.model-picker-facet[aria-pressed="true"] {
+  border-color: var(--border-strong);
+  background: var(--surface-selected);
+  color: var(--text-primary);
+}
+
+.model-picker-facet-count {
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.model-picker-sort {
+  flex: none;
+  max-width: 132px;
+  min-height: 24px;
+  padding: 0 26px 0 var(--space-2);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--text-secondary);
+  font: 560 var(--text-xs) var(--font-ui);
+}
+
+.model-picker-facet:focus-visible,
+.model-picker-sort:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.model-picker-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.model-picker-free {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 4px;
+  color: var(--success);
+  font: 600 var(--text-xs) var(--font-ui);
+  line-height: 16px;
+}
+
+.model-picker-free[data-free="tier"] {
+  color: var(--text-secondary);
+}
+
 .model-picker-list {
   position: relative;
   flex: 1;
@@ -599,6 +683,12 @@
 
   .model-picker-star:hover {
     color: var(--warning);
+  }
+
+  .model-picker-facet:hover,
+  .model-picker-sort:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
   }
 
   /* Small nudges toward the pointer: names step 2px in, icons lift 1px. Not while still. */
