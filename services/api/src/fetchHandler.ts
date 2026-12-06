@@ -29,6 +29,10 @@ import { createTagflowHandler } from "./tagflow.ts";
 import { EDGE_COUNTRY, EDGE_NETWORK, type EdgeNetwork } from "./regions.ts";
 import { createAdminConsoleHandler } from "./adminConsole.ts";
 import { createAdminInsightsHandler } from "./adminInsights.ts";
+import { createAdvertiserApiHandler } from "./advertiserApi.ts";
+import { clickKeySource } from "./advertiserClicks.ts";
+import { adNetworkEncryptionKeys } from "./adNetworkCrypto.ts";
+import { randomBytes } from "node:crypto";
 
 /** Just enough of `IncomingMessage` for the handler, including the body iteration. */
 class ShimRequest {
@@ -124,7 +128,17 @@ export function createFetchHandler(
   const insights = options.adminInsights === undefined || options.verifier === undefined ? null
     : createAdminInsightsHandler({ store, verifier: options.verifier, clock: options.clock ?? { now: () => Date.now() }, insights: options.adminInsights, ...(options.appUsage === undefined ? {} : { appUsage: options.appUsage }) });
 
+  // The advertiser API, its key list and the click redirect (advertiserApi.ts). Ids for what it
+  // creates carry random bytes, so they never collide with the main router's counter-based ones.
+  const advertiserApi = options.verifier === undefined ? null : createAdvertiserApiHandler({
+    store, verifier: options.verifier, clock: options.clock ?? { now: () => Date.now() },
+    ids: options.ids ?? { next: (prefix: string) => `${prefix}-${randomBytes(6).toString("hex")}-${Date.now()}` },
+    clickKey: clickKeySource(options.advertiserClickKey, options.adNetworks?.encryptionKeys ?? adNetworkEncryptionKeys),
+  });
+
   return async (request: Request): Promise<Response> => {
+    const advertised = advertiserApi === null ? null : await advertiserApi(request);
+    if (advertised !== null) return advertised;
     const answered = adminConsole === null ? null : await adminConsole(request);
     if (answered !== null) return answered;
     const insight = insights === null ? null : await insights(request);

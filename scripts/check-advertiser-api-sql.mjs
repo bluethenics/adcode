@@ -60,6 +60,7 @@ const FUNCTIONS = [
   "record_advertiser_conversion(text, boolean, text, text, text, text, bigint, bigint, bigint, text, bigint, bigint)",
   "touch_advertiser_api_key(text, bigint)",
   "advertiser_delivery_by_card(text, bigint, bigint)",
+  "advertiser_conversion_counts(text, bigint, bigint)",
   "prune_advertiser_clicks()",
 ];
 for (const fn of FUNCTIONS) {
@@ -125,6 +126,9 @@ assert.deepEqual(await convert({ eventId: "skewed", at: NOW - SKEW }), { result:
 assert.deepEqual(await convert({ eventId: "future", at: NOW + DAY, received: NOW + DAY - SKEW - 1 }), { result: "outside_window", campaign_id: null }, "not in the future");
 const stored = (await db.query("select count(*)::int as n, count(*) filter (where test)::int as t from public.advertiser_conversions")).rows[0];
 assert.deepEqual(stored, { n: 5, t: 1 }, "five recorded, nothing twice");
+const counts = (await db.query("select * from public.advertiser_conversion_counts('adv-a', $1, $2)", [NOW - DAY, NOW + 40 * DAY])).rows;
+assert.equal(counts.reduce((n, row) => n + Number(row.conversions), 0), 3, "live conversions only, this advertiser only");
+assert.equal(counts.reduce((n, row) => n + BigInt(row.value_micros), 0n), 4_990_000n);
 console.log("conversions: recorded once, retries deduped, conflicts and other advertisers refused, window edges hold");
 
 // ── Delivery by card = the portal's series ─────────────────────────────────────────────

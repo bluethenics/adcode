@@ -17,6 +17,12 @@ export interface ServeDeps extends AdNetworkRuntime {
   ids: IdGen;
   /** Independent draw in [0, 1) for equal-share campaign delivery. */
   random?: () => number;
+  /**
+   * The link to hand the app instead of the card's own, for an advertiser who tracks conversions
+   * (advertiserClicks.ts), or null to keep the card's link. Asked alongside the serve write, never
+   * after it, and a failure keeps the card's link: tracking must never cost a serve.
+   */
+  trackClick?: (serve: { serveId: string; advertiserId: string; campaignId: string; creativeId: string; servedAt: number }) => Promise<string | null>;
 }
 
 export async function handleServe(
@@ -145,8 +151,11 @@ export async function handleServe(
 
       // Awaited, not fire-and-forget: the serve record is what makes a later
       // receipt believable (spec §9), so the response must not go out without it.
+      const serveId = deps.ids.next("s");
+      const tracked = deps.trackClick === undefined ? Promise.resolve(null)
+        : deps.trackClick({ serveId, advertiserId: winner.campaign.advertiserId, campaignId: winner.campaign.campaignId, creativeId: creative.creativeId, servedAt: now }).catch(() => null);
       await deps.store.recordServe({
-        serveId: deps.ids.next("s"),
+        serveId,
         uid,
         creativeId: creative.creativeId,
         campaignId: winner.campaign.campaignId,
@@ -162,7 +171,7 @@ export async function handleServe(
         advertiser: creative.advertiser,
         headline: creative.headline,
         body: creative.body,
-        clickUrl: creative.clickUrl,
+        clickUrl: (await tracked) ?? creative.clickUrl,
         logoLight: creative.logoLight,
         logoDark: creative.logoDark,
         ttlMs: effective.serveTtlMs,

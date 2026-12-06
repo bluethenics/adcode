@@ -189,6 +189,29 @@ as $$
   order by 1 asc, 2 asc, 3 asc;
 $$;
 
+-- Live conversions per UTC day (of when they happened) and card, for the delivery report's column.
+create or replace function public.advertiser_conversion_counts(p_advertiser_id text, p_since bigint, p_until bigint)
+returns table (day text, campaign_id text, creative_id text, conversions bigint, value_micros text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    to_char(to_timestamp(v.occurred_at / 1000.0) at time zone 'UTC', 'YYYY-MM-DD') as day,
+    v.campaign_id,
+    v.creative_id,
+    count(*)                                   as conversions,
+    coalesce(sum(v.value_micros), 0)::text     as value_micros
+  from public.advertiser_conversions v
+  where v.advertiser_id = p_advertiser_id
+    and not v.test
+    and v.occurred_at >= p_since
+    and v.occurred_at < p_until
+  group by 1, 2, 3
+  order by 1 asc, 2 asc, 3 asc;
+$$;
+
 -- Clicks older than the attribution window are no longer needed, nor are conversions on test clicks.
 create or replace function public.prune_advertiser_clicks()
 returns void
@@ -205,11 +228,13 @@ revoke all on function public.record_advertiser_click(text, text, text, text, te
 revoke all on function public.record_advertiser_conversion(text, boolean, text, text, text, text, bigint, bigint, bigint, text, bigint, bigint) from public, anon, authenticated;
 revoke all on function public.touch_advertiser_api_key(text, bigint) from public, anon, authenticated;
 revoke all on function public.advertiser_delivery_by_card(text, bigint, bigint) from public, anon, authenticated;
+revoke all on function public.advertiser_conversion_counts(text, bigint, bigint) from public, anon, authenticated;
 revoke all on function public.prune_advertiser_clicks() from public, anon, authenticated;
 grant execute on function public.record_advertiser_click(text, text, text, text, text, bigint) to service_role;
 grant execute on function public.record_advertiser_conversion(text, boolean, text, text, text, text, bigint, bigint, bigint, text, bigint, bigint) to service_role;
 grant execute on function public.touch_advertiser_api_key(text, bigint) to service_role;
 grant execute on function public.advertiser_delivery_by_card(text, bigint, bigint) to service_role;
+grant execute on function public.advertiser_conversion_counts(text, bigint, bigint) to service_role;
 grant execute on function public.prune_advertiser_clicks() to service_role;
 
 do $$
