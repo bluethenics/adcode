@@ -99,13 +99,13 @@ as $$
                count(*) filter (where at > p_now - 86400000) as d1,
                count(*) as d7,
                count(*) filter (where enforced) as e7
-        from public.ad_traffic_signals where at > p_now - 7 * 86400000 group by signal
+        from public.ad_traffic_signals where at > p_now - 7::bigint * 86400000 group by signal
       ) s), '{}'::jsonb),
     'topAccounts', coalesce((
       select jsonb_agg(jsonb_build_object('uid', uid, 'signals', n, 'last', last_at, 'kinds', kinds) order by n desc)
       from (
         select uid, count(*) as n, max(at) as last_at, array_agg(distinct signal) as kinds
-        from public.ad_traffic_signals where at > p_now - 7 * 86400000
+        from public.ad_traffic_signals where at > p_now - 7::bigint * 86400000
         group by uid order by count(*) desc limit 20
       ) a), '[]'::jsonb),
     'checked1d', coalesce((select sum(checks) from public.ad_traffic_checks where hour_start > p_now - 86400000), 0),
@@ -119,8 +119,8 @@ language sql volatile security definer
 set search_path = ''
 as $$
   delete from public.ad_card_proofs where seen_at < (extract(epoch from now()) * 1000)::bigint - 86400000;
-  delete from public.ad_traffic_signals where at < (extract(epoch from now()) * 1000)::bigint - 30 * 86400000;
-  delete from public.ad_traffic_checks where hour_start < (extract(epoch from now()) * 1000)::bigint - 30 * 86400000;
+  delete from public.ad_traffic_signals where at < (extract(epoch from now()) * 1000)::bigint - 30::bigint * 86400000;
+  delete from public.ad_traffic_checks where hour_start < (extract(epoch from now()) * 1000)::bigint - 30::bigint * 86400000;
 $$;
 
 revoke all on function public.record_card_proofs(text, text[], text, bigint) from public, anon, authenticated;
