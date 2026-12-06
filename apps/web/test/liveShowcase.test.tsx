@@ -1,7 +1,9 @@
 import { existsSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Home from "../src/app/page";
+// The home page reads its lead button from the API; here it is the live page's default.
+vi.mock("../src/lib/siteHomeRead", () => ({ readHeroLead: async () => "browser" }));
 import { DocsShowcase, FEATURED_DOCS } from "../src/components/DocsShowcase";
 import { LiveAgentsShowcase } from "../src/components/LiveAgentsShowcase";
 import { LiveRecording } from "../src/components/LiveRecording";
@@ -15,8 +17,8 @@ const at = (markup: string, needle: string): number => {
 };
 
 describe("the homepage shows agents at work and ends with the docs", () => {
-  it("puts the agents tour after the first steps, and the docs after everything else", () => {
-    const markup = renderToStaticMarkup(<Home />);
+  it("puts the agents tour after the first steps, and the docs after everything else", async () => {
+    const markup = renderToStaticMarkup(await Home());
     expect(at(markup, 'id="how-it-works"')).toBeLessThan(at(markup, 'id="agents"'));
     expect(at(markup, 'id="agents"')).toBeLessThan(at(markup, 'id="live-recording-heading"'));
     expect(at(markup, 'id="live-recording-heading"')).toBeLessThan(at(markup, 'class="closing-cta'));

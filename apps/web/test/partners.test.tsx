@@ -1,8 +1,10 @@
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Home from "../src/app/page";
+// The home page reads its lead button from the API; here it is the live page's default.
+vi.mock("../src/lib/siteHomeRead", () => ({ readHeroLead: async () => "browser" }));
 import { Partners } from "../src/components/Partners";
 import { PARTNERS } from "../src/lib/partners";
 
@@ -19,8 +21,8 @@ describe("partners", () => {
     expect(markup).toContain('rel="noreferrer"');
   });
 
-  it("sits directly under the hero recording", () => {
-    const markup = renderToStaticMarkup(<Home />);
+  it("sits directly under the hero recording", async () => {
+    const markup = renderToStaticMarkup(await Home());
     const showcase = markup.indexOf('class="app-showcase"');
     const partners = markup.indexOf('class="partners"');
     expect(showcase).toBeGreaterThan(-1);

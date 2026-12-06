@@ -49,7 +49,7 @@ with e as materialized (
 ), s as (
   select *, (browser or desktop or advertise) as cta from steps
 ), counted as (
-  -- One row per breakdown and label: each step counts visits that reached it after a button.
+  -- One row per breakdown and label: an account or campaign counts in visits that also pressed a button.
   select k, label, count(*) as landed,
     count(*) filter (where cta) as cta,
     count(*) filter (where browser) as browser,

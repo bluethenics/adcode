@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Home from "../src/app/page";
+// The home page reads its lead button from the API; here it is the live page's default.
+vi.mock("../src/lib/siteHomeRead", () => ({ readHeroLead: async () => "browser" }));
 import { MarketPriceChart } from "../src/components/MarketPriceChart";
 import { AdPreviewMark } from "../src/components/AdPreviewMark";
 import { WEB_VERSION_URL } from "../src/lib/site";
@@ -87,15 +89,15 @@ describe("landing ad preview", () => {
 });
 
 describe("landing page focus", () => {
-  it("keeps advertising available without showing the live market panel", () => {
-    const markup = renderToStaticMarkup(<Home />);
+  it("keeps advertising available without showing the live market panel", async () => {
+    const markup = renderToStaticMarkup(await Home());
 
     expect(markup).toContain("Advertise on ADCode");
     expect(markup).not.toContain('class="market-panel"');
   });
 
-  it("offers installation and browser access before the advertiser journey", () => {
-    const markup = renderToStaticMarkup(<Home />);
+  it("offers installation and browser access before the advertiser journey", async () => {
+    const markup = renderToStaticMarkup(await Home());
     const at = (needle: string): number => {
       const index = markup.indexOf(needle);
       expect(index, needle).toBeGreaterThan(-1);

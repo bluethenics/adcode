@@ -24,18 +24,24 @@ describe("activation events", () => {
       { name: "agent_run", at: NOW, code: "cli.claude" },
       { name: "feature_used", at: NOW, code: "community.plugins" },
     ])).toHaveLength(4);
-    // Nothing a person typed fits: no paths, no spaces, no upper case, no unknown names or keys.
+    // Nothing a person typed fits: no paths, no spaces, no upper case, no unknown keys.
     for (const bad of [
       { name: "feature_used", at: NOW, code: "C:/Users/ana/secret" },
       { name: "feature_used", at: NOW, code: "fix the login bug" },
       { name: "feature_used", at: NOW, code: "Community.Plugins" },
       { name: "feature_used", at: NOW, code: "a".repeat(41) },
-      { name: "model_connected", at: NOW, code: "sk-live-123" },
       { name: "model_connected", at: NOW },
       { name: "agent_run", at: NOW, code: "parallel", prompt: "hi" },
-      { name: "keystroke", at: NOW, code: "key" },
+      { name: "Keystroke", at: NOW, code: "key" },
       { name: "platform", at: -1, code: "web" },
     ]) expect(parseActivationEvents([bad]), JSON.stringify(bad)).toBeNull();
+    // A well-formed name or code from a newer editor is skipped, not stored, and costs the rest nothing.
+    expect(parseActivationEvents([
+      { name: "agent_run", at: NOW, code: "cli.newagent" },
+      { name: "model_connected", at: NOW, code: "sk-live-123" },
+      { name: "keystroke", at: NOW, code: "key" },
+      { name: "platform", at: NOW, code: "web" },
+    ])).toEqual([{ name: "platform", at: NOW, code: "web" }]);
     expect(parseActivationEvents([])).toBeNull();
     expect(parseActivationEvents(Array.from({ length: 101 }, () => ({ name: "platform", at: NOW, code: "web" })))).toBeNull();
   });

@@ -36,8 +36,15 @@ export const ACTIVATION_PER_REQUEST = 100;
 export interface ActivationEvent { readonly name: ActivationEventName; readonly at: number; readonly code: string }
 
 const KNOWN: ReadonlySet<string> = new Set(ACTIVATION_EVENTS);
+/** The shape of any name or code a later editor might send: `retention_events.code`'s check. */
+const WORD = /^[a-z0-9][a-z0-9._-]{0,39}$/;
 
-/** `activation` from a flush, every one exactly an activation event, or null to refuse the lot. */
+/**
+ * `activation` from a flush, or null to refuse the lot. An entry of the wrong shape refuses the
+ * lot. A well-formed name or code this service does not know yet - a newer editor's agent or
+ * kind of model - is skipped instead, never stored: the editor drops a refused flush for good,
+ * and its milestones and retention events with it, so one new code must not cost those.
+ */
 export function parseActivationEvents(raw: unknown): ActivationEvent[] | null {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > ACTIVATION_PER_REQUEST) return null;
   const events: ActivationEvent[] = [];
@@ -46,11 +53,12 @@ export function parseActivationEvents(raw: unknown): ActivationEvent[] | null {
     const value = entry as Record<string, unknown>;
     if (Object.keys(value).some((key) => key !== "name" && key !== "at" && key !== "code")) return null;
     const { name, at, code } = value;
-    if (typeof name !== "string" || !KNOWN.has(name)) return null;
+    if (typeof name !== "string" || !WORD.test(name)) return null;
     if (typeof at !== "number" || !Number.isSafeInteger(at) || at <= 0) return null;
-    if (typeof code !== "string") return null;
+    if (typeof code !== "string" || !WORD.test(code)) return null;
+    if (!KNOWN.has(name)) continue;
     const allowed = ACTIVATION_CODES[name as ActivationEventName];
-    if (allowed === "feature" ? !FEATURE_CODE.test(code) : !allowed.includes(code)) return null;
+    if (allowed === "feature" ? !FEATURE_CODE.test(code) : !allowed.includes(code)) continue;
     events.push({ name: name as ActivationEventName, at, code });
   }
   return events;

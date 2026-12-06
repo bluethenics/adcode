@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import Home from "../src/app/page";
+// The home page reads its lead button from the API; here it is the live page's default.
+vi.mock("../src/lib/siteHomeRead", () => ({ readHeroLead: async () => "browser" }));
 import { HeroInstall } from "../src/components/HeroInstall";
 
 describe("advertisers have a real way in from the hero", () => {
@@ -20,8 +22,8 @@ describe("advertisers have a real way in from the hero", () => {
     expect(markup.match(/marketplace-primary/g)).toHaveLength(1);
   });
 
-  it("keeps the homepage hero focused while retaining the advertiser destination", () => {
-    const home = renderToStaticMarkup(<Home />);
+  it("keeps the homepage hero focused while retaining the advertiser destination", async () => {
+    const home = renderToStaticMarkup(await Home());
     expect(home).not.toContain('class="hero-advertise"');
     const advertiserSection = home.slice(home.indexOf('id="advertise"'));
     expect(home).toContain('id="advertise"');
