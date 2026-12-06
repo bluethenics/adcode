@@ -1145,13 +1145,15 @@ checks.anchoredToolsEvidence = await (async () => {
     outsidePressCloses: outsideClosed === true,
     documentEscapeCloses: documentEscapeCloses === true,
     sidebarStable:
-      before?.sidebar.width === structure?.sidebarWidth &&
-      before?.sidebar.width === switchedToEarnings?.sidebarWidth,
+      before?.sidebar?.width === structure?.sidebarWidth &&
+      before?.sidebar?.width === switchedToEarnings?.sidebarWidth,
     editorStable:
-      before?.editor.width === structure?.editorWidth &&
-      before?.editor.width === switchedToEarnings?.editorWidth,
+      before?.editor?.width === structure?.editorWidth &&
+      before?.editor?.width === switchedToEarnings?.editorWidth,
     rounded:
       structure?.rounded === true && switchedToEarnings?.rounded === true,
+    // What the window measured first, so a failure says why rather than crashing the run.
+    measuredBefore: before ?? null,
   };
 })();
 checks.anchoredTools =
