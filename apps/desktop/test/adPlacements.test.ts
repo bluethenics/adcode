@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { AD_PLACEMENTS, AD_PLACEMENT_COOLDOWN_MS, isAdPlacement, placementMayAsk } from "../src/shared/api.ts";
+import { AD_PLACEMENTS, AD_PLACEMENT_COOLDOWN_MS, isAdPlacement, parsePlacesOff, placementMayAsk } from "../src/shared/api.ts";
 
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 const MINUTE = 60_000;
@@ -66,5 +66,26 @@ describe("what makes a place ask", () => {
     const css = read("renderer/styles/adPlacements.css");
     for (const host of [".chat-welcome-ad", ".running-tray-ad", ".vibe-rail-ad"]) expect(css).toContain(host);
     expect(read("renderer/main.ts")).toContain('import "./styles/adPlacements.css";');
+  });
+});
+
+describe("a place an administrator turned off", () => {
+  it("is read from a route of its own, and a place this build does not know is ignored", () => {
+    expect(parsePlacesOff({ off: ["terminal", "new-chat"] })).toEqual(["new-chat", "terminal"]);
+    expect(parsePlacesOff({ off: [] })).toEqual([]);
+    expect(parsePlacesOff({ off: ["somewhere-new", "sidebar"] })).toEqual(["sidebar"]);
+  });
+
+  it("keeps what the app knew when the answer cannot be read", () => {
+    for (const bad of [null, [], "terminal", { off: "terminal" }, {}]) expect(parsePlacesOff(bad)).toBeNull();
+  });
+
+  it("never asks for a tick, and a placed card's receipt says where it was drawn", () => {
+    const ads = read("main/ads.ts");
+    expect(ads).toContain("`${apiBaseUrl()}/ads/places`");
+    expect(ads).toMatch(/placesOff\.includes\(placement\)\) return;/);
+    expect(ads).toMatch(/placedCards\.get\(receipt\.creativeId\)/);
+    // Not on /v1/config: its parser refuses keys it does not know, and released apps would break.
+    expect(read("../../../packages/ads/src/validation.ts")).not.toContain("placesOff");
   });
 });

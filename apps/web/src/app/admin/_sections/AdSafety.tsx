@@ -19,7 +19,9 @@ import { apiFetch, MESSAGES } from "@/lib/api";
  *  - the alerts behind those pauses;
  *  - earnings held while a partner reviews them, released one account at a time or all at once;
  *  - card proof and traffic rules (services/api adTraffic.ts, 2026-12-06): what they saw in the
- *    last day and week, and whether each only counts or also refuses.
+ *    last day and week, and whether each only counts or also refuses;
+ *  - the four places in the desktop app a due card may appear (services/api adPlaces.ts,
+ *    2026-12-06): a switch each, for everyone, and the views and clicks the app reported there.
  */
 
 type CreativeReview = "auto" | "new-advertisers" | "all";
@@ -31,14 +33,17 @@ interface TrafficSummary {
   checked1d: number;
   countedAt: number;
 }
-interface Settings { creativeReview: CreativeReview; cardsNeedVerifiedEmail: boolean; traffic?: TrafficSettings; updatedAt: number | null; updatedBy: string | null }
-type Draft = { creativeReview: CreativeReview; cardsNeedVerifiedEmail: boolean; traffic: TrafficSettings };
+type AdPlace = "new-chat" | "running-now" | "sidebar" | "terminal";
+interface PlaceFigures { placement: AdPlace; views1d: number; views7d: number; clicks7d: number; accounts7d: number }
+interface PlaceSummary { places: PlaceFigures[]; countedAt: number }
+interface Settings { creativeReview: CreativeReview; cardsNeedVerifiedEmail: boolean; traffic?: TrafficSettings; placesOff?: AdPlace[]; updatedAt: number | null; updatedBy: string | null }
+type Draft = { creativeReview: CreativeReview; cardsNeedVerifiedEmail: boolean; traffic: TrafficSettings; placesOff: AdPlace[] };
 interface Breaker { network: string; open: boolean; reason: string | null; openedAt: number | null }
 interface Alert { id: number; network: string; reason: string; details: Record<string, unknown>; at: number }
 interface Network { id: string; name: string; provider: string; enabled: boolean }
 interface Hold { uid: string; reason: string; heldMicros: string; sourceMicros: string; alreadySpentMicros: string; placedAt: number; placedBy: string; note: string | null }
 interface Holds { holds: Hold[]; accounts: number; heldMicros: string }
-interface Safety { settings: Settings; breakers: Breaker[]; alerts: Alert[]; networks: Network[]; holds: Holds | null; traffic?: TrafficSummary | null }
+interface Safety { settings: Settings; breakers: Breaker[]; alerts: Alert[]; networks: Network[]; holds: Holds | null; traffic?: TrafficSummary | null; places?: PlaceSummary | null }
 
 const DEFAULT_TRAFFIC: TrafficSettings = { cardProof: "log", trafficRules: "log", sharedNetworkAccounts: 3 };
 
@@ -57,7 +62,15 @@ const SIGNALS: { id: string; label: string; rule: keyof Pick<TrafficSettings, "c
   { id: "shared-network", label: "Too many accounts on one connection", rule: "trafficRules" },
 ];
 
-const draftOf = (settings: Settings): Draft => ({ creativeReview: settings.creativeReview, cardsNeedVerifiedEmail: settings.cardsNeedVerifiedEmail, traffic: settings.traffic ?? DEFAULT_TRAFFIC });
+/** The desktop's places, in the order the app's own code lists them (apps/desktop shared/api.ts AD_PLACEMENTS). */
+const PLACES: { id: AdPlace; label: string; hint: string }[] = [
+  { id: "new-chat", label: "New chat", hint: "Under the welcome of a chat the person just opened." },
+  { id: "running-now", label: "Running now box", hint: "Inside the top-right box of chats at work, when it is opened." },
+  { id: "sidebar", label: "Vibe sidebar footer", hint: "At the foot of the Vibe sidebar." },
+  { id: "terminal", label: "After a long terminal command", hint: "When a command that ran a while finishes. The most in the way, so it waits 30 minutes between cards." },
+];
+
+const draftOf = (settings: Settings): Draft => ({ creativeReview: settings.creativeReview, cardsNeedVerifiedEmail: settings.cardsNeedVerifiedEmail, traffic: settings.traffic ?? DEFAULT_TRAFFIC, placesOff: PLACES.map((place) => place.id).filter((id) => settings.placesOff?.includes(id)) });
 
 const REVIEW_CHOICES: { id: CreativeReview; label: string; hint: string }[] = [
   { id: "new-advertisers", label: "Review a new advertiser's first ads", hint: "Recommended. Cards from an advertiser with none approved yet wait in Creatives; once one is approved, their next cards go live by themselves." },
@@ -118,6 +131,11 @@ export function AdSafety() {
   const saved = draftOf(data.settings);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const traffic = data.traffic ?? null;
+  const places = data.places ?? null;
+  const placesChanged = JSON.stringify(draft.placesOff) !== JSON.stringify(saved.placesOff);
+  // Sent only when changed, so the other switches still save on a database without migration 20261206170000.
+  const { placesOff: _placesOff, ...withoutPlaces } = draft;
+  const body = placesChanged ? draft : withoutPlaces;
   const flagged1d = traffic === null ? 0 : Object.values(traffic.bySignal).reduce((total, one) => total + one.last1d, 0);
 
   return (
@@ -174,8 +192,35 @@ export function AdSafety() {
             }} />
           </label>
         </div>
+        <h2>Places in the app</h2>
+        <p className="muted">Where in the desktop app a card that is already due may appear instead of the corner. A place never adds cards: each person's frequency, daily cap and quiet times still decide how often. Turning one off takes effect for everyone within about 20 minutes; apps from before 2.9.0 have no places and ignore this.</p>
+        <table className="adm-table adm-safety-places">
+          <thead><tr><th>Place</th><th>Shown</th><th>Views, last day</th><th>Views, 7 days</th><th>Clicks, 7 days</th><th>Accounts, 7 days</th></tr></thead>
+          <tbody>
+            {PLACES.map((place) => {
+              const on = !draft.placesOff.includes(place.id);
+              const seen = places?.places.find((one) => one.placement === place.id);
+              return (
+                <tr key={place.id}>
+                  <td><strong>{place.label}</strong><br /><small className="muted">{place.hint}</small></td>
+                  <td>
+                    <label className="adm-safety-place-switch">
+                      <input type="checkbox" checked={on} aria-label={`Show cards in ${place.label}`} onChange={(event) => setDraft({ ...draft, placesOff: PLACES.map((one) => one.id).filter((id) => id === place.id ? !event.target.checked : draft.placesOff.includes(id)) })} />
+                      {on ? "On" : "Off"}
+                    </label>
+                  </td>
+                  <td>{seen === undefined ? "-" : seen.views1d.toLocaleString()}</td>
+                  <td>{seen === undefined ? "-" : seen.views7d.toLocaleString()}</td>
+                  <td>{seen === undefined ? "-" : seen.clicks7d.toLocaleString()}</td>
+                  <td>{seen === undefined ? "-" : seen.accounts7d.toLocaleString()}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p className="muted">{places === null ? "Not counted on this database yet. Run migration 20261206170000_ad_places.sql; until then every place stays on and nothing is counted." : `As reported by the app, counted ${when(places.countedAt)}. What a place showed, not what it paid: payment follows the usual card rules.`}</p>
         <div className="adm-row-actions">
-          <button type="button" className="btn btn-small btn-primary" disabled={!dirty || busy === "settings"} onClick={() => void call("settings", "/admin/ad-safety", "POST", draft, "Saved. New ads and card claims follow these rules from now on.")}>Save</button>
+          <button type="button" className="btn btn-small btn-primary" disabled={!dirty || busy === "settings"} onClick={() => void call("settings", "/admin/ad-safety", "POST", body, "Saved. New ads and card claims follow these rules from now on.")}>Save</button>
           {dirty && <button type="button" className="btn btn-small btn-outline" onClick={() => setDraft(saved)}>Undo changes</button>}
           {data.settings.updatedAt !== null && <span className="muted">Last changed {when(data.settings.updatedAt)}{data.settings.updatedBy !== null ? ` by ${data.settings.updatedBy}` : ""}</span>}
         </div>

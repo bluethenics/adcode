@@ -30,7 +30,7 @@ import {
   type ThemeKind,
   type TokenProvider,
 } from "@adcode/ads";
-import { CHANNELS, placementMayAsk, type AdPlacement, type EarningsSnapshot, type SponsoredToast } from "../shared/api.ts";
+import { AD_PLACES_REFRESH_MS, CHANNELS, parsePlacesOff, placementMayAsk, type AdPlacement, type EarningsSnapshot, type SponsoredToast } from "../shared/api.ts";
 import { DiskFileStore, FetchHttpTransport, SystemClock, toDataUrl } from "./adPorts.ts";
 import { currentSettings, onSettingsChanged } from "./settings.ts";
 import { apiBaseUrl, apiOrigin, createBackendTokens } from "./backend.ts";
@@ -242,6 +242,26 @@ export function createAdRuntime(): AdRuntime {
   let livePlacement: AdPlacement | null = null;
   /** When each place last asked and was answered with a tick. */
   const placementAskedAt = new Map<AdPlacement, number>();
+  /** Places an administrator turned off for everyone (GET /v1/ads/places); none until it answers. */
+  let placesOff: readonly AdPlacement[] = [];
+  let placesTimer: NodeJS.Timeout | null = null;
+  /** The place each card was drawn in, by creative, until its receipt is written. */
+  const placedCards = new Map<string, AdPlacement>();
+
+  /**
+   * Which places are off. A failure, a 404 from a server older than the route, or an answer it
+   * cannot read keeps what it knew, so a network blip never turns a place back on or off.
+   */
+  async function refreshPlacesOff(): Promise<void> {
+    try {
+      const response = await fetch(`${apiBaseUrl()}/ads/places`, { signal: AbortSignal.timeout(10_000) });
+      if (!response.ok) return;
+      const next = parsePlacesOff(await response.json());
+      if (next !== null) placesOff = next;
+    } catch (error) {
+      debug("places refresh failed", String(error));
+    }
+  }
 
   /**
    * The `NotificationSink` the ad client writes into. Everything it produces crosses to
@@ -252,6 +272,8 @@ export function createAdRuntime(): AdRuntime {
       liveCreativeId = notification.creativeId;
       clickUrl = notification.clickUrl;
       livePlacement = askingPlacement;
+      if (livePlacement === null) placedCards.delete(notification.creativeId);
+      else placedCards.set(notification.creativeId, livePlacement);
       toastWindowId = toastTarget()?.id ?? null;
       armWatchdog(notification);
 
@@ -332,7 +354,10 @@ export function createAdRuntime(): AdRuntime {
     clock,
     isSuppressed: () => suppressed || isAccountBanned(),
     onReceipt: (receipt: Receipt) => {
-      void queue.enqueue(receipt).catch(() => undefined);
+      // Says where the card was drawn, for Admin's per-place figures. Never what it pays.
+      const placement = placedCards.get(receipt.creativeId);
+      placedCards.delete(receipt.creativeId);
+      void queue.enqueue(placement === undefined ? receipt : { ...receipt, placement }).catch(() => undefined);
     },
   });
 
@@ -553,6 +578,10 @@ export function createAdRuntime(): AdRuntime {
     async start(): Promise<void> {
       debug("starting", { baseUrl: apiBaseUrl(), assetHost });
 
+      void refreshPlacesOff();
+      placesTimer = setInterval(() => void refreshPlacesOff(), AD_PLACES_REFRESH_MS);
+      placesTimer.unref?.();
+
       try {
         await service.start();
         await pushEarnings();
@@ -569,6 +598,8 @@ export function createAdRuntime(): AdRuntime {
       stopped = true;
       if (timer !== null) clearTimeout(timer);
       timer = null;
+      if (placesTimer !== null) clearInterval(placesTimer);
+      placesTimer = null;
       clearWatchdog();
       service.stop();
     },
@@ -642,7 +673,7 @@ export function createAdRuntime(): AdRuntime {
      */
     notePlacementReady(placement: AdPlacement): void {
       const now = clock.now();
-      if (stopped || isAccountBanned()) return;
+      if (stopped || isAccountBanned() || placesOff.includes(placement)) return;
       const busy = tickRunning || askingPlacement !== null || liveCreativeId !== null;
       if (!placementMayAsk({ placement, now, busy, nextSlotAt: service.nextSlotAt(), lastAskedAt: placementAskedAt.get(placement) })) return;
       placementAskedAt.set(placement, now);

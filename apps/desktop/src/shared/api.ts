@@ -537,6 +537,21 @@ export function placementMayAsk(input: {
 }
 
 /**
+ * The places an administrator turned off for everyone, from `GET /v1/ads/places`
+ * (services/api/src/adPlaces.ts): `{ off: [...] }`. A route of its own, because `/v1/config` is
+ * parsed strictly and a new key there would break released apps. Null for anything else, so a
+ * bad answer keeps what the app already knew; a place this build does not know is ignored.
+ */
+export function parsePlacesOff(raw: unknown): AdPlacement[] | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
+  const off = (raw as Record<string, unknown>)["off"];
+  if (!Array.isArray(off)) return null;
+  return AD_PLACEMENTS.filter((place) => off.includes(place));
+}
+/** How often the app asks which places are off. */
+export const AD_PLACES_REFRESH_MS = 20 * 60_000;
+
+/**
  * What the editor knows about itself that the ad client needs.
  *
  * These three arrive together because they come from one place - the shell - and travel

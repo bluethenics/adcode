@@ -11,6 +11,7 @@
  * bigint, and a JSON number would already have lost precision above 2^53.
  */
 import { MAX_REGIONS, isRegionTag } from "./regions.ts";
+import { isAdPlace, type AdPlace } from "./adPlaces.ts";
 
 export type ThemeName = "light" | "dark";
 export type CadenceName = "off" | "light" | "standard" | "max";
@@ -103,6 +104,8 @@ export interface SubmittedReceipt {
   dwellMs: number;
   themeKind: ThemeName;
   outcome: ReceiptOutcome;
+  /** The app place the card was drawn in (adPlaces.ts); absent for the corner and for apps before 2.9. */
+  placement?: AdPlace;
 }
 
 export interface ReceiptsRequestBody {
@@ -172,7 +175,7 @@ export function parseReceiptsRequest(raw: unknown): ReceiptsRequestBody | null {
   const parsed: SubmittedReceipt[] = [];
   for (const item of receipts) {
     if (!isRecord(item)) return null;
-    const { receiptId, creativeId, shownAt, dwellMs, themeKind, outcome } = item;
+    const { receiptId, creativeId, shownAt, dwellMs, themeKind, outcome, placement } = item;
 
     if (typeof receiptId !== "string" || receiptId.length === 0 || receiptId.length > LIMITS.creativeId) return null;
     if (typeof creativeId !== "string" || !CREATIVE_ID.test(creativeId) || creativeId.length > LIMITS.creativeId) return null;
@@ -188,6 +191,8 @@ export function parseReceiptsRequest(raw: unknown): ReceiptsRequestBody | null {
       dwellMs,
       themeKind: themeKind as ThemeName,
       outcome: outcome as ReceiptOutcome,
+      // An unknown place is dropped, not refused: a newer app's place must never cost a receipt.
+      ...(isAdPlace(placement) ? { placement } : {}),
     });
   }
 
