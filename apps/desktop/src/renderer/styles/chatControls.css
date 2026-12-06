@@ -154,7 +154,7 @@ body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-row {
   font-size: var(--text-xs);
 }
 .chat-card .chat-working-sponsor[hidden] { display: none; }
-.chat-card .chat-working-sponsor-label { flex: none; font-weight: 600; color: var(--text-secondary); }
+.chat-card .chat-working-sponsor-label { flex: none; font-weight: 500; color: var(--text-secondary); }
 .chat-card .chat-working-sponsor-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-card .chat-working-sponsor-open {
   flex: none;
@@ -168,7 +168,7 @@ body[data-workspace-mode="vibe"] .vibe-history-host .chat-history-row {
   cursor: pointer;
 }
 .chat-card .chat-working-sponsor-open:hover { background: var(--bg-hover); }
-.chat-card .chat-working-sponsor-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.chat-card .chat-working-sponsor-open:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .chat-card .chat-working::before { content: none; }
 .chat-card .chat-working > :last-child { overflow: visible; text-overflow: clip; white-space: normal; }
 
