@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useAuth } from "./AuthProvider";
-import { adNetworkReadiness, CARD_MAX_PAID_PER_DAY, CARD_MAX_PAY_MICROS, CARD_PLACES, cardPay, MAX_SHARE, networkMix, parseAdNetworkConfig, type AdNetworkConfig, type AdNetworkProvider, type CardPlace, type HttpAdNetworkConfig, type NetworkMix } from "@adcode/api/src/adNetworkConfig.ts";
+import { adNetworkReadiness, HOUSE_DEFAULT_VIEW_PAYOUT_MICROS, HOUSE_MAX_VIEW_PAYOUT_MICROS, CARD_MAX_PAID_PER_DAY, CARD_MAX_PAY_MICROS, CARD_PLACES, cardPay, MAX_SHARE, networkMix, parseAdNetworkConfig, type AdNetworkConfig, type AdNetworkProvider, type CardPlace, type HttpAdNetworkConfig, type NetworkMix } from "@adcode/api/src/adNetworkConfig.ts";
 import type { ServedCreative } from "@adcode/api/src/contract.ts";
 import { CountryPayEditor } from "./CountryPayEditor";
 import { fromDrafts, toDraft, type CountryPayDraft } from "../lib/countryCardPay";
@@ -23,7 +23,7 @@ interface TestView { sandbox?: boolean; sdk?: { endpoint: string; placementId: s
 const ImpreziaSdkPreview = dynamic(() => import("./ImpreziaSdkPreview"), { ssr: false, loading: () => <p role="status">Loading Imprezia&apos;s SDK…</p> });
 type Request = <T>(path: string, method?: "GET" | "PUT" | "POST", body?: unknown) => Promise<T>;
 
-const providerName = (provider: AdNetworkProvider): string => ({ "http-json": "Generic JSON API", imprezia: "Imprezia", beehiiv: "beehiiv", zeekend: "Zeekend" })[provider];
+const providerName = (provider: AdNetworkProvider): string => ({ "http-json": "Generic JSON API", imprezia: "Imprezia", beehiiv: "beehiiv", zeekend: "Zeekend", house: "House ad" })[provider];
 const readinessLabel: Record<string, string> = { ready: "Ready", disabled: "Disabled", "key-required": "API key needed", "documentation-required": "API documentation needed", "inventory-required": "Approved inventory needed", "exchange-test-only": "Exchange test preview only", "newsletter-preview-only": "Newsletter preview only" };
 
 export function payoutMicros(usd: string): string | null {
@@ -47,7 +47,7 @@ export function payoutRates(basis: PayoutBasis, viewUsd: string, clickUsd: strin
 }
 const isChat = (config: AdNetworkConfig): boolean => config.provider === "zeekend" || config.provider === "imprezia" && config.imprezia?.kind === "chat";
 const pays = (config: AdNetworkConfig): boolean => config.provider === "http-json";
-const canDeliver = (config: AdNetworkConfig): boolean => pays(config) || isChat(config);
+const canDeliver = (config: AdNetworkConfig): boolean => pays(config) || isChat(config) || config.provider === "house";
 export function payoutSummary(config: Pick<AdNetworkConfig, "viewPayoutMicros" | "clickPayoutMicros">): string {
   const basis = payoutBasis(config);
   if (basis === "view" && config.viewPayoutMicros === "0") return "Nothing yet";
@@ -106,10 +106,13 @@ export function newAdNetwork(provider: AdNetworkProvider): AdNetworkConfig {
   if (provider === "imprezia") return { ...config, imprezia: { kind: "chat", id: "" } };
   // The id the go-live panel and the server's defaults use for Zeekend.
   if (provider === "zeekend") return { ...config, id: "zeekend", priority: 5, zeekend: { placementId: "chat-main" } };
+  // A house ad starts written, at the default tiny rate: the owner edits the words and saves.
+  if (provider === "house") return { ...config, id: "", name: "", priority: 90, viewPayoutMicros: String(HOUSE_DEFAULT_VIEW_PAYOUT_MICROS), house: { advertiser: "ADCode", headline: "", body: "", clickUrl: "https://adcode.bluethenics.com/", logoLight: "https://adcode.bluethenics.com/images/adcode-house.png", logoDark: "https://adcode.bluethenics.com/images/adcode-house.png" } };
   return { ...config, http: { serveUrl: "", verifyUrl: "", method: "POST", authHeader: "authorization", authPrefix: "Bearer ", requestTemplate: {}, creativePath: "", fields: { id: "", advertiser: "", headline: "", body: "", clickUrl: "", logoLight: "", logoDark: "" }, verifyTemplate: {}, verifiedPath: "", eventIdPath: "" } };
 }
 
 export function ProviderReadiness({ provider, chat = false }: { provider: AdNetworkProvider; chat?: boolean }) {
+  if (provider === "house") return <p className="notice">A house ad is ADCode&apos;s own card, written here. It shows only where no advertiser and no other network has a card, so it never takes a paid slot. Each view pays the person the small rate below, from ADCode&apos;s side, once per card, within their daily view cap; clicks pay nothing, and nothing is paid to an account held in the earnings review. No API key is needed.</p>;
   if (provider === "zeekend") return <p className="notice">Zeekend&apos;s SDK shows sponsored product placements in the ad box above the chat and under AI replies. It gets the share of slots you set under Traffic split, and fills any slot Imprezia has no card for. People must switch sponsored cards on in Settings. Zeekend&apos;s publisher key is public by design (its SDK sends it from the browser), but it is still saved encrypted here. Paste the <code>pub_live_…</code> key Zeekend sent you; <code>pub_test</code> serves test placements that earn nothing. Ask Zeekend to allow <code>adcode.bluethenics.com</code> as the key&apos;s origin. How often placements appear (first turn, turns between, per conversation) is set in Zeekend&apos;s dashboard. Each card a signed-in person is shown credits their ADCode earnings at the rate you set under User pay, once per card, up to the daily cap.</p>;
   if (provider === "imprezia" && chat) return <p className="notice">Imprezia&apos;s SDK shows a 320x50 banner in the ad box above the chat, and a chat card under AI replies. It gets the share of slots you set under Traffic split, and fills any slot Zeekend has no card for. People must switch sponsored cards on in Settings; their message and reply then go through this site&apos;s relay. The publisher key stays encrypted on the server. The SDK handles ad requests, rendering, clicks and view measurement. Test previews the selected saved connection through the same SDK, even while delivery is off. A sandbox key (<code>api_pub_sandbox_…</code>) delivers test ads and never pays users. Each card a signed-in person is shown credits their ADCode earnings at the rate you set under User pay, once per card, up to the daily cap; Imprezia pays ADCode separately, in its own reports.</p>;
   if (provider === "imprezia") return <p className="notice">Use an Exchange-enabled serving key and the app bundle or domain provisioned by Imprezia. Test requests a non-billable Native ad preview. No win, billing or tracking notices are sent. Delivery stays disabled. Live desktop delivery requires approved inventory, privacy and tracking support, and an agreed billing and reconciliation process; a notice acknowledgement does not confirm revenue.</p>;
@@ -134,11 +137,11 @@ export function AdNetworkTable({ networks, selected, busy, onEdit, onKey, onTogg
     <tbody>{networks.map((network) => <tr key={network.id} aria-selected={selected === network.id}>
       <td><strong>{network.name}</strong><small>{providerName(network.provider)}{isChat(network) ? " Chat Ads" : ""} / {network.id}</small></td>
       <td><span className="ad-network-state" data-state={network.readiness}>{readinessLabel[network.readiness] ?? "Unknown"}</span>{network.keyMode !== undefined && <small className="ad-network-mode" data-mode={network.keyMode}>{network.keyMode === "live" ? "Production key" : network.keyMode === "sandbox" ? "Sandbox key: test ads" : "Beta key"}</small>}</td>
-      <td><button type="button" className="ad-network-key" data-set={network.keyConfigured} onClick={() => onKey(network)} aria-label={`${network.keyConfigured ? "Change" : "Add"} the API key for ${network.name}`}>{network.keyConfigured ? "Set · Change" : "Add key"}</button></td>
-      <td>{pays(network) ? payoutSummary(network) : isChat(network) ? cardPaySummary(network) : "Preview only"}</td>
+      <td>{network.provider === "house" ? <span className="row-sub">Not needed</span> : <button type="button" className="ad-network-key" data-set={network.keyConfigured} onClick={() => onKey(network)} aria-label={`${network.keyConfigured ? "Change" : "Add"} the API key for ${network.name}`}>{network.keyConfigured ? "Set · Change" : "Add key"}</button>}</td>
+      <td>{pays(network) ? payoutSummary(network) : isChat(network) ? cardPaySummary(network) : network.provider === "house" ? `${usd(network.viewPayoutMicros)} a view` : "Preview only"}</td>
       <td><div className="ad-network-actions">
-        {canDeliver(network) && <button type="button" className="btn btn-small" data-on={network.enabled} disabled={busy !== null || (!network.enabled && !network.keyConfigured)} title={!network.enabled && !network.keyConfigured ? "Add an API key first" : undefined} onClick={() => onToggle(network)}>{busy === `toggle:${network.id}` ? "Saving…" : network.enabled ? "Turn off" : "Turn on"}</button>}
-        <button type="button" className="btn btn-small" disabled={busy !== null || !network.keyConfigured || ["documentation-required", "inventory-required"].includes(network.readiness)} onClick={() => onTest(network)}>{busy === network.id ? "Testing…" : "Test"}</button>
+        {canDeliver(network) && <button type="button" className="btn btn-small" data-on={network.enabled} disabled={busy !== null || (!network.enabled && !network.keyConfigured && network.provider !== "house")} title={!network.enabled && !network.keyConfigured && network.provider !== "house" ? "Add an API key first" : undefined} onClick={() => onToggle(network)}>{busy === `toggle:${network.id}` ? "Saving…" : network.enabled ? "Turn off" : "Turn on"}</button>}
+        <button type="button" className="btn btn-small" disabled={busy !== null || (!network.keyConfigured && network.provider !== "house") || ["documentation-required", "inventory-required"].includes(network.readiness)} onClick={() => onTest(network)}>{busy === network.id ? "Testing…" : "Test"}</button>
         <button type="button" className="btn btn-small" onClick={() => onEdit(network)}>Edit</button>
       </div></td>
     </tr>)}</tbody>
@@ -294,7 +297,9 @@ function NetworkEditor({ initial, saved, onSave, onCancel }: { initial: AdNetwor
   async function save(): Promise<void> {
     if (busy) return;
     setNotice(null);
-    const rates = pays(draft) ? payoutRates(basis, viewPay, clickPay) : isChat(draft) ? { viewPayoutMicros: initial.viewPayoutMicros, clickPayoutMicros: initial.clickPayoutMicros } : { viewPayoutMicros: "0", clickPayoutMicros: "0" };
+    const houseRate = draft.provider === "house" ? payoutMicros(viewPay.trim() || "0") : null;
+    if (draft.provider === "house" && (houseRate === null || Number(houseRate) > HOUSE_MAX_VIEW_PAYOUT_MICROS)) { setNotice({ text: `Pay per view must be from $0 to ${usd(String(HOUSE_MAX_VIEW_PAYOUT_MICROS))}.`, error: true }); return; }
+    const rates = draft.provider === "house" ? { viewPayoutMicros: houseRate!, clickPayoutMicros: "0" } : pays(draft) ? payoutRates(basis, viewPay, clickPay) : isChat(draft) ? { viewPayoutMicros: initial.viewPayoutMicros, clickPayoutMicros: initial.clickPayoutMicros } : { viewPayoutMicros: "0", clickPayoutMicros: "0" };
     if (rates === null) { setNotice({ text: "Use a payout from $0 to $10, with at most six decimal places.", error: true }); return; }
     let configured = { ...draft, id: draft.id.trim(), name: draft.name.trim(), ...rates };
     if (isChat(draft)) {
@@ -316,7 +321,7 @@ function NetworkEditor({ initial, saved, onSave, onCancel }: { initial: AdNetwor
     const parsed = parseAdNetworkConfig(configured);
     if (parsed === null) { setNotice({ text: "Check the network ID, public HTTPS endpoints on the same origin, field mappings, and provider settings.", error: true }); return; }
     setBusy(true);
-    try { await onSave(parsed); setDraft(parsed); setNotice({ text: "Connection settings saved. Add an API key, then test the saved connection.", error: false }); }
+    try { await onSave(parsed); setDraft(parsed); setNotice({ text: parsed.provider === "house" ? "House ad saved. Press Test to see the card." : "Connection settings saved. Add an API key, then test the saved connection.", error: false }); }
     catch (error) { setNotice({ text: error instanceof Error ? error.message : "Settings weren't saved. Try again.", error: true }); }
     finally { setBusy(false); }
   }
@@ -333,6 +338,15 @@ function NetworkEditor({ initial, saved, onSave, onCancel }: { initial: AdNetwor
           <label className="admin-models-check"><input type="checkbox" checked={draft.enabled} disabled={!canDeliver(draft)} onChange={(event) => change({ enabled: event.target.checked })} /> {isChat(draft) ? "Enable sponsored chat cards" : "Enable desktop delivery"}</label>
         </div>
       </fieldset>
+      {draft.provider === "house" && draft.house && <fieldset disabled={busy}><legend>The card</legend><div className="tagflow-fields">
+        <TextField label="Advertiser name" value={draft.house.advertiser} onChange={(advertiser) => change({ house: { ...draft.house!, advertiser } })} hint="Shown as the card's sponsor. Up to 40 characters." />
+        <TextField label="Headline" value={draft.house.headline} onChange={(headline) => change({ house: { ...draft.house!, headline } })} hint="Up to 80 characters." />
+        <TextField label="Body (optional)" value={draft.house.body} required={false} onChange={(body) => change({ house: { ...draft.house!, body } })} hint="Up to 160 characters." />
+        <TextField label="Link (HTTPS)" type="url" value={draft.house.clickUrl} onChange={(clickUrl) => change({ house: { ...draft.house!, clickUrl } })} />
+        <TextField label="Logo, light (HTTPS PNG, JPEG or WebP)" type="url" value={draft.house.logoLight} onChange={(logoLight) => change({ house: { ...draft.house!, logoLight } })} />
+        <TextField label="Logo, dark" type="url" value={draft.house.logoDark} onChange={(logoDark) => change({ house: { ...draft.house!, logoDark } })} />
+        <TextField label="Pay per view (USD)" type="number" value={viewPay} onChange={setViewPay} hint={`What a person earns per view, from ADCode's side. At most ${usd(String(HOUSE_MAX_VIEW_PAYOUT_MICROS))}; $0 shows the card and pays nothing.`} />
+      </div></fieldset>}
       {draft.provider === "http-json" && draft.http && <>
         <fieldset disabled={busy}><legend>JSON API requests</legend><div className="tagflow-fields">
           <TextField label="Serve endpoint (HTTPS)" value={draft.http.serveUrl} type="url" onChange={(serveUrl) => http({ serveUrl })} />
@@ -559,7 +573,7 @@ export function AdNetworksAdmin() {
       <p className="row-sub">Connect ad providers with encrypted API keys. Generic JSON APIs can pay users per view or click. Zeekend and Imprezia use their own SDKs for sponsored cards, dividing the slots by the traffic split above and filling each other&apos;s gaps.</p>
       {error && <p className="notice" data-tone="error" role="alert">{error} Use Refresh to retry.</p>}
       {loading && view === null ? <p role="status">Loading ad networks…</p> : view !== null && <AdNetworkTable networks={view.networks} selected={selected} busy={toggling !== null ? `toggle:${toggling}` : testing} onEdit={(network) => { setSelected(network.id); setNewNetwork(null); setKeyFocus(0); }} onKey={(network) => { setSelected(network.id); setNewNetwork(null); setKeyFocus((count) => count + 1); }} onToggle={(network) => void toggle(network)} onTest={(network) => void testNetwork(network)} />}
-      {view !== null && <div className="ad-network-actions ad-network-add" aria-label="Add ad provider"><button type="button" className="btn" onClick={() => { setSelected(null); setNewNetwork(newAdNetwork("http-json")); }}>Add generic JSON API</button><button type="button" className="btn" onClick={() => { setSelected(null); setNewNetwork(newAdNetwork("zeekend")); }}>Add Zeekend Chat Ads</button><button type="button" className="btn" onClick={() => { setSelected(null); setNewNetwork(newAdNetwork("imprezia")); }}>Add Imprezia Chat Ads</button><button type="button" className="btn" onClick={() => { setSelected(null); setNewNetwork(newAdNetwork("beehiiv")); }}>Add beehiiv preview</button></div>}
+      {view !== null && <div className="ad-network-actions ad-network-add" aria-label="Add ad provider"><button type="button" className="btn" onClick={() => { setSelected(null); setNewNetwork(newAdNetwork("http-json")); }}>Add generic JSON API</button><button type="button" className="btn" onClick={() => { setSelected(null); setNewNetwork(newAdNetwork("zeekend")); }}>Add Zeekend Chat Ads</button><button type="button" className="btn" onClick={() => { setSelected(null); setNewNetwork(newAdNetwork("imprezia")); }}>Add Imprezia Chat Ads</button><button type="button" className="btn" onClick={() => { setSelected(null); setNewNetwork(newAdNetwork("beehiiv")); }}>Add beehiiv preview</button><button type="button" className="btn" onClick={() => { setSelected(null); setNewNetwork(newAdNetwork("house")); }}>Add house ad</button></div>}
     </section>
     {test && <section className="admin-models-provider" aria-label={`Test result for ${test.name}`}><h3>{test.name}</h3>{test.error ? <p className="notice" data-tone="error" role="alert">{test.error}</p> : test.value && <NetworkTestPreview result={test.value} />}</section>}
     {/* The key first: rotating it is the most common reason to open a network. */}

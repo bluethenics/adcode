@@ -11,8 +11,10 @@ import type { AdNetworkConfig } from "./adNetworkConfig.ts";
 import type { Clock, IdGen, Store } from "./store.ts";
 import { adtentionStatus } from "./adtentionAds.ts";
 import { gravityStatus } from "./gravityAds.ts";
+import { earningsHeld } from "./earningReview.ts";
+import { paidReceiptAllowed } from "./ownPace.ts";
 const isImpreziaChat = (config: AdNetworkConfig): boolean => config.provider === "imprezia" && config.imprezia?.kind === "chat";
-export interface AdNetworkRuntime { fetchImpl?: typeof fetch; encryptionKeys?: () => readonly string[]; assetOrigin?: string }
+export interface AdNetworkRuntime { fetchImpl?: typeof fetch; encryptionKeys?: () => readonly string[]; assetOrigin?: string; random?: () => number }
 export interface AdNetworkDeps extends AdNetworkRuntime {
   store: Store; clock: Clock; ids: IdGen;
   /** Whether the ADtention publisher id is set as a Worker secret (adtentionAds.ts), for the admin panel. */
@@ -52,10 +54,39 @@ export async function serveAdNetwork(deps: AdNetworkDeps, uid: string, body: Ser
   const port = deps.store.adNetworks;
   if (!port) return { creatives: [] };
   try {
+    const all = await port.list();
+    const external = await serveExternal(deps, port, all, uid, body, ttlMs);
+    if (external.creatives.length > 0) return external;
+    return await serveHouse(deps, port, all, uid, ttlMs);
+  } catch { /* Additive migration may not yet be applied; ordinary ads continue. */ }
+  return { creatives: [] };
+}
+
+/**
+ * The last resort: one of ADCode's own house ads, when no advertiser and no network filled the
+ * slot. Recorded as a delivery like any network card, so a view settles once and pays the
+ * person the house ad's small rate from ADCode's side; the serve itself was already paced.
+ */
+async function serveHouse(deps: AdNetworkDeps, port: NonNullable<Store["adNetworks"]>, all: readonly AdNetworkConfig[], uid: string, ttlMs: number): Promise<ServeResponseBody> {
+  const houses = all.filter(config => config.enabled && config.provider === "house" && config.house !== undefined).sort((a, b) => a.id.localeCompare(b.id));
+  if (houses.length === 0) return { creatives: [] };
+  const config = houses[Math.min(houses.length - 1, Math.floor((deps.random ?? Math.random)() * houses.length))]!;
+  const house = config.house!;
+  const id = `an_${deps.ids.next("n")}`;
+  const now = deps.clock.now();
+  await port.recordDelivery({ id, networkId: config.id, uid, creativeId: id, providerCreativeId: `house:${config.id}`, servedAt: now, expiresAt: now + ttlMs,
+    viewPayoutMicros: config.viewPayoutMicros, clickPayoutMicros: "0", logoLight: house.logoLight, logoDark: house.logoDark });
+  const origin = deps.assetOrigin ?? "https://adcode.bluethenics.com";
+  return { creatives: [{ creativeId: id, advertiser: house.advertiser, headline: house.headline, body: house.body === "" ? null : house.body, clickUrl: house.clickUrl,
+    logoLight: `${origin}/assets/network_${id}_light.png`, logoDark: `${origin}/assets/network_${id}_dark.png`, ttlMs }] };
+}
+
+async function serveExternal(deps: AdNetworkDeps, port: NonNullable<Store["adNetworks"]>, all: readonly AdNetworkConfig[], uid: string, body: ServeRequestBody, ttlMs: number): Promise<ServeResponseBody> {
+  {
     const keys = keysFor(deps);
     if (keys.length === 0) return { creatives: [] };
     // Imprezia serves and measures through its browser SDK, never through the native ad API.
-    const configs = (await port.list()).filter(config => config.enabled && config.provider === "http-json")
+    const configs = all.filter(config => config.enabled && config.provider === "http-json")
       .sort((a, b) => a.priority - b.priority).slice(0, 3);
     // Independent requests share one timeout wave, keeping provider failover within the editor's serve deadline.
     const attempts = await Promise.allSettled(configs.map(async config => {
@@ -76,7 +107,7 @@ export async function serveAdNetwork(deps: AdNetworkDeps, uid: string, body: Ser
       const origin = deps.assetOrigin ?? "https://adcode.bluethenics.com";
       return { creatives: [{ ...safe, creativeId: id, logoLight: `${origin}/assets/network_${id}_light.png`, logoDark: `${origin}/assets/network_${id}_dark.png` }] };
     }
-  } catch { /* Additive migration may not yet be applied; ordinary ads continue. */ }
+  }
   return { creatives: [] };
 }
 
@@ -92,7 +123,17 @@ export async function settleAdNetworkReceipt(deps: AdNetworkDeps, uid: string, r
     const verdict = checkReceipt(receipt, { serveId: delivery.id, uid, creativeId: delivery.creativeId, campaignId: delivery.networkId, servedAt: delivery.servedAt, expiresAt: delivery.expiresAt, maxBidCpmMicros: 0n, clearingCpmMicros: 0n, costMicros: 0n }, now);
     if (!verdict.ok || receipt.outcome === "dismissed" || receipt.shownAt + receipt.dwellMs > now + CLOCK_SKEW_MS) return "rejected";
     const [config, encrypted] = await Promise.all([port.get(delivery.networkId), port.key(delivery.networkId)]);
-    if (!config?.enabled || !encrypted) return "rejected";
+    if (!config?.enabled) return "rejected";
+    // Every card this path pays is paid by ADCode (2026-12-06): none to an account held in the
+    // earnings review, and none past the account's daily views or clicks, as for own cards.
+    if (await earningsHeld(deps.store.earningReviews, uid)) return "rejected";
+    if (config.provider === "house") {
+      // A house ad pays for views only; its click is the person's own business.
+      if (receipt.outcome !== "impression") return "rejected";
+      if (await paidReceiptAllowed(deps.store, await deps.store.getConfig(), uid, "impression", now) !== null) return "rejected";
+      return await port.settle(delivery.id, "impression", `house:${delivery.id}:impression`, now) ? "settled" : "duplicate";
+    }
+    if (!encrypted) return "rejected";
     const key = decryptAdNetworkKey(config.id, encrypted, keysFor(deps));
     if (isImpreziaChat(config)) {
       // Honor receipts for previously issued deliveries, without issuing any new provider
@@ -129,7 +170,7 @@ export async function handleAdNetworkAdmin(deps: AdNetworkDeps, adminUid: string
     if (method === "PUT") {
       const config = parseAdNetworkConfig(raw);
       if (!config) return response(400, { error: "invalid-network", message: "Check the network settings. Named providers support previews only; Imprezia needs provisioned inventory and zero payouts." });
-      if (config.enabled && (!keysFor(deps).length || !await port.key(config.id))) return response(409, { error: "key-required", message: "Save the connection disabled, then save its API key before enabling it." });
+      if (config.enabled && config.provider !== "house" && (!keysFor(deps).length || !await port.key(config.id))) return response(409, { error: "key-required", message: "Save the connection disabled, then save its API key before enabling it." });
       await port.put(config, adminUid, deps.clock.now());
       await deps.store.writeAudit({ adminUid, action: "ad-network-save", subjectUid: config.id, at: deps.clock.now() });
       return response(200, { ok: true });
@@ -209,6 +250,8 @@ export async function handleAdNetworkAdmin(deps: AdNetworkDeps, adminUid: string
   }
   if (match[2] === "test" && method === "POST") {
     if (config.provider === "imprezia" && !config.imprezia) return response(409, { error: "inventory-required", message: "Enter the app bundle or site domain provisioned by Imprezia Exchange before testing." });
+    // A house ad needs no provider: the test shows the card as written.
+    if (config.provider === "house" && config.house) return response(200, { ok: true, creative: { creativeId: "house-test", advertiser: config.house.advertiser, headline: config.house.headline, body: config.house.body || null, clickUrl: config.house.clickUrl, logoLight: config.house.logoLight, logoDark: config.house.logoDark, ttlMs: 0 }, readiness: "ready" });
     const encrypted = await port.key(id);
     if (!encrypted) return response(409, { error: "key-required" });
     try {

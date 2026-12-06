@@ -1,6 +1,6 @@
 /** Server-side ad network settings. Secrets never form part of this JSON. */
 import { isCountryCode } from "./regions.ts";
-export type AdNetworkProvider = "http-json" | "imprezia" | "beehiiv" | "zeekend";
+export type AdNetworkProvider = "http-json" | "imprezia" | "beehiiv" | "zeekend" | "house";
 export interface HttpAdNetworkConfig {
   serveUrl: string;
   method: "GET" | "POST";
@@ -43,7 +43,18 @@ export interface AdNetworkConfig {
    * places its cards may appear. Missing means an equal share everywhere. See networkMix.
    */
   mix?: NetworkMix;
+  /**
+   * A house ad (2026-12-06): ADCode's own card, written here, shown only when no advertiser and
+   * no other network fills the slot, and paid to the person from ADCode's side at
+   * viewPayoutMicros per view (at most HOUSE_MAX_VIEW_PAYOUT_MICROS; clicks pay nothing). No key.
+   */
+  house?: HouseAd;
 }
+
+export interface HouseAd { advertiser: string; headline: string; body: string; clickUrl: string; logoLight: string; logoDark: string }
+/** A tenth of a cent a view at most: house ads keep empty slots alive, they are not income. */
+export const HOUSE_MAX_VIEW_PAYOUT_MICROS = 1_000;
+export const HOUSE_DEFAULT_VIEW_PAYOUT_MICROS = 200;
 
 /** What a chat network pays a person per card, set on its connection. Missing: the defaults. */
 interface CardPayFields { payPerCardMicros?: string; paidCardsPerDay?: number }
@@ -228,8 +239,13 @@ export function parseAdNetworkConfig(raw: unknown): AdNetworkConfig | null {
 function parseConnection(raw: unknown): AdNetworkConfig | null {
   if (!record(raw) || typeof raw["id"] !== "string" || !AD_NETWORK_ID.test(raw["id"]) || typeof raw["name"] !== "string" || raw["name"].trim().length < 1 || raw["name"].length > 80 || typeof raw["enabled"] !== "boolean" || !Number.isInteger(raw["priority"]) || Number(raw["priority"]) < 0 || Number(raw["priority"]) > 100 || !micros(raw["viewPayoutMicros"]) || !micros(raw["clickPayoutMicros"])) return null;
   const provider = raw["provider"];
-  if (provider !== "http-json" && provider !== "imprezia" && provider !== "beehiiv" && provider !== "zeekend") return null;
+  if (provider !== "http-json" && provider !== "imprezia" && provider !== "beehiiv" && provider !== "zeekend" && provider !== "house") return null;
   const base: AdNetworkConfig = { id: raw["id"], name: raw["name"].trim(), provider, enabled: raw["enabled"], priority: Number(raw["priority"]), viewPayoutMicros: raw["viewPayoutMicros"], clickPayoutMicros: raw["clickPayoutMicros"] };
+  if (provider === "house") {
+    const house = parseHouseAd(raw["house"]);
+    if (house === null || raw["clickPayoutMicros"] !== "0" || BigInt(raw["viewPayoutMicros"] as string) > BigInt(HOUSE_MAX_VIEW_PAYOUT_MICROS)) return null;
+    return { ...base, house };
+  }
   // Named providers support non-billable previews only, except Imprezia Chat Ads.
   const chat = provider === "zeekend" || provider === "imprezia" && record(raw["imprezia"]) && raw["imprezia"]["kind"] === "chat";
   if (provider !== "http-json" && !chat && base.enabled) return null;
@@ -278,7 +294,15 @@ function parseConnection(raw: unknown): AdNetworkConfig | null {
   try { if (JSON.stringify(requestTemplate).length > 8000 || JSON.stringify(verifyTemplate).length > 8000) return null; } catch { return null; }
   return { ...base, http: { serveUrl: http["serveUrl"], verifyUrl: http["verifyUrl"], method: http["method"] as "GET" | "POST", authHeader: http["authHeader"], authPrefix: http["authPrefix"], requestTemplate, verifyTemplate, creativePath: http["creativePath"], verifiedPath: http["verifiedPath"], eventIdPath: http["eventIdPath"], fields: fields as unknown as HttpAdNetworkConfig["fields"] } };
 }
+const shortText = (raw: unknown, max: number, min = 1): raw is string => typeof raw === "string" && raw.trim().length >= min && raw.length <= max && !/[ -]/.test(raw);
+function parseHouseAd(raw: unknown): HouseAd | null {
+  if (!record(raw)) return null;
+  const { advertiser, headline, body = "", clickUrl, logoLight, logoDark = logoLight } = raw;
+  if (!shortText(advertiser, 40) || !shortText(headline, 80) || !shortText(body, 160, 0) || !publicHttpsUrl(clickUrl) || !publicHttpsUrl(logoLight) || !publicHttpsUrl(logoDark)) return null;
+  return { advertiser: advertiser.trim(), headline: headline.trim(), body: body.trim(), clickUrl, logoLight, logoDark };
+}
 export function adNetworkReadiness(config: AdNetworkConfig, keyConfigured: boolean): string {
+  if (config.provider === "house") return config.enabled ? "ready" : "disabled";
   if (config.provider === "zeekend" || config.provider === "imprezia" && config.imprezia?.kind === "chat") return !keyConfigured ? "key-required" : config.enabled ? "ready" : "disabled";
   if (config.provider === "imprezia" && !config.imprezia) return "inventory-required";
   if (config.provider === "imprezia") return keyConfigured ? "exchange-test-only" : "key-required";
