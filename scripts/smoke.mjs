@@ -845,6 +845,16 @@ checks.welcomeTourIsSkippable = await (async () => {
   }
   if (!open) return "the welcome tour never opened";
   const parts = await evaluate("(() => { const t = document.querySelector('dialog.welcome-tour'); return { dotField: !!t.querySelector('canvas.dot-field'), skip: !!t.querySelector('.welcome-tour-skip'), steps: t.querySelectorAll('.welcome-tour-dots li').length }; })()");
+  /*
+   * A fresh profile is somebody new, and somebody new gets a quiet first half hour with no
+   * corner cards (onboarding/calmStart.ts). The welcome recorded when it started; that record
+   * is checked, then moved back past the half hour so the corner cards checked below - the pin
+   * card, the sponsored-cards notice, the usage-signals notice - are offered as the tour closes,
+   * as they are for anybody whose quiet start is over.
+   */
+  const calmStartRecorded = (await evaluate(
+    "(() => { const key = 'adcode.welcome.firstAt.v1'; const at = Number(localStorage.getItem(key)); if (!Number.isFinite(at) || at <= 0) return false; localStorage.setItem(key, String(Date.now() - 31 * 60_000)); return true; })()",
+  )) === true;
   await evaluate("document.querySelector('dialog.welcome-tour .welcome-tour-skip')?.click(); true");
   let closed = false;
   let sheet = false;
@@ -853,7 +863,7 @@ checks.welcomeTourIsSkippable = await (async () => {
     sheet = (await evaluate("document.querySelector('dialog.onboarding')?.open === true")) === true;
     if (!(closed && sheet)) await sleep(125);
   }
-  return { ...parts, closes: closed, leadsToTheSheet: sheet };
+  return { ...parts, calmStartRecorded, closes: closed, leadsToTheSheet: sheet };
 })();
 
 checks.onboardingIsSkippable = await (async () => {
