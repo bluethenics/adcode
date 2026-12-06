@@ -3092,8 +3092,12 @@ export interface AdcodeApi {
      * Notes a screen the window showed that explains somebody leaving: the free-AI sign-in
      * card, or a limit card with its fixed kind. Sent only while Help improve ADCode is on;
      * the main process drops any other name or code.
+     *
+     * `feature_used` carries the id of a command the person ran themselves (a click or a key,
+     * never one the app ran on its own): the main process turns it into the feature it belongs
+     * to in the feature catalogue, and drops any command that belongs to none.
      */
-    record(name: "sign_in_needed" | "limit_reached", code?: string): void;
+    record(name: "sign_in_needed" | "limit_reached" | "feature_used", code?: string): void;
   };
   readonly referrals: {
     /** Your invite: link, who joined, what it earned. Null when invites are unavailable. */

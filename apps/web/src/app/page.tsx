@@ -1,5 +1,5 @@
 import { Icon } from "@/components/Icon";
-import { ArrowDown, ArrowUpRight } from "lucide";
+import { ArrowUpRight } from "lucide";
 import type { Metadata } from "next";
 import { StickyInstall } from "@/components/StickyInstall";
 import { LandingBidBuilder } from "@/components/LandingBidBuilder";
@@ -27,7 +27,9 @@ import { AsciiScene } from "@/components/ascii/AsciiScene";
 import { AdvertiseLink } from "@/components/advertisers/AdvertiseLink";
 import { EarlyAdvantage } from "@/components/advertisers/EarlyAdvantage";
 import { MatchOffer } from "@/components/advertisers/MatchOffer";
-import { SITE, SOURCE, WEB_VERSION_URL } from "@/lib/site";
+import { SITE, SOURCE } from "@/lib/site";
+import { HomeCtas } from "@/components/HomeCtas";
+import { readHeroLead } from "@/lib/siteHomeRead";
 import { AdvertiserQuote } from "@/components/advertisers/AdvertiserQuote";
 
 export const metadata: Metadata = pageMetadata({
@@ -38,7 +40,11 @@ export const metadata: Metadata = pageMetadata({
     "A full IDE with AI agents, real terminals and git - free forever. An occasional sponsored card funds it, and half of that ad revenue is credited to you.",
 });
 
-export default function Home() {
+/** The lead button is an admin choice (Admin > Analytics > Conversion), read at most once a minute. */
+export const revalidate = 60;
+
+export default async function Home() {
+  const lead = await readHeroLead();
   return (
     <div className="marketplace-home home-redesign">
       <JsonLd data={faqPage(FAQ)} />
@@ -52,7 +58,7 @@ export default function Home() {
               <p className="home-hero-label">The free AI code editor</p>
               <h1>Your next idea.<br /><span>Built with free AI.</span></h1>
               <p>An AI code editor with agents, a terminal, and Git. Start in your browser. Sponsored cards fund the tools, and you receive half of eligible ad revenue.</p>
-              <WebFirstActions />
+              <HomeCtas place="hero" lead={lead} />
               <ul className="hero-proof" aria-label="Start building online"><li>Free AI included</li><li>No download needed</li><li>No credit card</li></ul>
             </div>
           </div>
@@ -95,7 +101,7 @@ export default function Home() {
         <p className="marketplace-eyebrow">Your next chapter</p>
         <h2>Make something<br /><span>you&apos;ve been imagining.</span></h2>
         <p>A full editor. Free AI. Space to see what you can do.</p>
-        <WebFirstActions />
+        <HomeCtas place="closing" lead={lead} />
       </section>
       <section className="marketplace-bid" id="advertise">
         <div className="marketplace-wrap">
@@ -144,14 +150,4 @@ export default function Home() {
       <StickyInstall webFirst />
     </div>
   );
-}
-
-function WebFirstActions() {
-  return <div className="hero-install">
-    <div className="marketplace-hero-actions">
-      <a href={WEB_VERSION_URL} className="marketplace-primary">Open ADCode in browser <Icon node={ArrowUpRight} /></a>
-      <Link href="/versions" className="marketplace-secondary">Get the desktop app <Icon node={ArrowDown} /></Link>
-    </div>
-    <p className="hero-install-note">Build online, or use the desktop app for local projects.</p>
-  </div>;
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useReportWebVitals } from "next/web-vitals";
 import { analyticsChoice, analyticsPath, browserExcluded, flushWebsiteAnalytics, setAnalyticsChoice, touchWebsiteSession, trackWebsiteEvent, trackWebsiteVital, type AnalyticsChoice, type WebVitalName } from "@/lib/websiteAnalytics";
+import { WEB_VERSION_URL } from "@/lib/site";
 import "./websiteAnalytics.css";
 
 // Web Vitals describe the document load, not whichever client route is open later.
@@ -90,6 +91,8 @@ export function WebsiteAnalytics() {
         if (!["http:", "https:"].includes(target.protocol)) return;
         if (anchor.hasAttribute("download") || /\.(exe|msi|dmg|deb|rpm|appimage|zip|tar\.gz)$/i.test(target.pathname)) trackWebsiteEvent("download_click", 0, pathname);
         else if (target.origin === location.origin && (target.pathname === "/advertise" || target.pathname === "/advertisers" || target.hash === "#advertise" || target.pathname === "/portal" || target.pathname === "/portal/campaigns/new")) trackWebsiteEvent("advertise_click", 0, pathname);
+        // Any other way into the browser editor (the header, a docs page) counts as opening it.
+        else if (target.origin === new URL(WEB_VERSION_URL).origin) trackWebsiteEvent("web_app_open", 0, pathname);
         else if (target.origin !== location.origin) trackWebsiteEvent("outbound_click", 0, pathname);
       } catch { /* invalid link */ }
     };

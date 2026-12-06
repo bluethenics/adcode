@@ -118,7 +118,7 @@ export function parseRetentionEvents(raw: unknown): RetentionEvent[] | null {
 }
 
 /** A wrong clock must not put a first launch in 2030 or 1970, where it would sit in every cohort. */
-export function clampEvents(events: readonly RetentionEvent[], now: number): RetentionEvent[] {
+export function clampEvents<T extends { readonly at: number } = RetentionEvent>(events: readonly T[], now: number): T[] {
   const earliest = now - RETENTION_LIMITS.maxAgeMs;
   return events.map((event) => ({ ...event, at: Math.min(now, Math.max(earliest, event.at)) }));
 }
@@ -156,8 +156,11 @@ export interface RetentionTimeline {
   readonly events: readonly { readonly name: string; readonly code: string | null; readonly ms: number | null; readonly at: number }[];
 }
 
+/** A row as `record_retention_events` stores it: retention events, and activation events (activation.ts), which share the table and the rollup. */
+export interface StoredEvent { readonly name: string; readonly at: number; readonly code?: string; readonly ms?: number }
+
 export interface RetentionStore {
-  record(uid: string, now: number, events: readonly RetentionEvent[]): Promise<void>;
+  record(uid: string, now: number, events: readonly StoredEvent[]): Promise<void>;
   /** The cached summary, or null when the rollup has not built one yet. */
   summary(silentDays: number): Promise<RetentionSummary | null>;
   /** Folds new events and rebuilds every cached summary (the hourly job, on demand). */

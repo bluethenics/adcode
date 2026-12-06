@@ -58,7 +58,7 @@ export function HeroInstall({ source = "hero", advertise = true, tour, invite, s
    * button, and the advertiser pill is labelled for its audience and drawn in the money
    * colour, so each reader sees which one is theirs.
    */
-  const secondary = secondaryLink !== undefined ? (<a href={secondaryLink.href} className="marketplace-secondary">{secondaryLink.label} <Icon node={ArrowUpRight} /></a>) : tour !== undefined ? (
+  const secondary = secondaryLink !== undefined ? (<a href={secondaryLink.href} className="marketplace-secondary" data-tracked onClick={() => trackWebsiteEvent("web_app_open", 0, undefined, source)}>{secondaryLink.label} <Icon node={ArrowUpRight} /></a>) : tour !== undefined ? (
     <a href={tour} className="marketplace-secondary">See how it works</a>
   ) : advertise ? (
     <a href="/#advertise" className="marketplace-secondary" data-tracked onClick={trackAdvertise}>
@@ -227,7 +227,8 @@ function SendToDesktop({ source, advertise, invite, secondaryLink }: { source: s
         <a
           className="marketplace-secondary"
           href={secondaryLink?.href ?? (`mailto:?subject=${encodeURIComponent(SEND_SUBJECT)}&body=${encodeURIComponent(body)}`)}
-          onClick={() => { if (!secondaryLink) trackWebsiteEvent("send_to_desktop", 0, undefined, source); }}
+          data-tracked
+          onClick={() => trackWebsiteEvent(secondaryLink ? "web_app_open" : "send_to_desktop", 0, undefined, source)}
         >
           {secondaryLink?.label ?? "Email me the link"}
         </a>

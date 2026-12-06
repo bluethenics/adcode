@@ -23,6 +23,7 @@ import { readAdNetworkArtwork } from "./adNetworkArtwork.ts";
 import { relayImprezia } from "./impreziaProxy.ts";
 import { MANUAL_PAUSE_REASON, UNVERIFIED_CARD_MESSAGE, parseAdSafety, parseHoldRelease, readAdSafety } from "./adSafety.ts";
 import { adminOffer, isBonusOrder, parseAdvertiserOffer, publicOffer, readAdvertiserOffer } from "./advertiserOffer.ts";
+import { parseSiteHome, publicSiteHome, readSiteHome } from "./siteHome.ts";
 import { sponsoredNetworks } from "./sponsoredNetworks.ts";
 import { GRAVITY_ENABLED, GRAVITY_PRODUCTION, GRAVITY_REQUESTS_PER_MINUTE, parseGravityAdInput, requestGravityAds, type GravityDeps } from "./gravityAds.ts";
 import { ADTENTION_LIVE, ADTENTION_REQUESTS_PER_MINUTE, adtentionCardId, parseAdtentionLineInput, requestAdtentionLine, type AdtentionDeps } from "./adtentionAds.ts";
@@ -138,7 +139,8 @@ import { isSafeAssetKey } from "./assets.ts";
 import type { Clock, IdGen, Store } from "./store.ts";
 import { isAutomatedAgent, parseWebsiteEvents, summarizeWebsiteEvents, type WebsiteAnalyticsStore } from "./websiteAnalytics.ts";
 import { parseAppUsage, summarizeAppUsage, utcDay, type AppUsageStore } from "./appUsage.ts";
-import { RETENTION_LIMITS, SUMMARY_STALE_MS, UID, clampEvents, parseRetentionEvents, reasonFrom, silentDaysFrom, type RetentionEvent, type RetentionStore } from "./retention.ts";
+import { RETENTION_LIMITS, SUMMARY_STALE_MS, UID, clampEvents, parseRetentionEvents, reasonFrom, silentDaysFrom, type RetentionEvent, type RetentionStore, type StoredEvent } from "./retention.ts";
+import { parseActivationEvents, type ActivationEvent } from "./activation.ts";
 import { isApplicationStatus, parseProviderApplication, type ProviderApplicationStore } from "./providerApplications.ts";
 import { keyHint, parseProviderModels, submissionKeyId, type ProviderModelStore } from "./providerModels.ts";
 import { adNetworkEncryptionKeys, encryptAdNetworkKey } from "./adNetworkCrypto.ts";
@@ -583,6 +585,12 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         ...cors,
         "cache-control": "public, max-age=300, stale-while-revalidate=600",
       });
+      return;
+    }
+
+    // The home page's lead button (siteHome.ts): read by the page every minute, the live page when unknown.
+    if (path === "/v1/site-home" && req.method === "GET") {
+      send(res, 200, publicSiteHome(await readSiteHome(store.siteHome)), { ...cors, "cache-control": "public, max-age=60, stale-while-revalidate=30" });
       return;
     }
 
@@ -1085,7 +1093,9 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         send(res, 429, { error: "rate-limited" }, { ...cors, "retry-after": "60" }); return;
       }
       if (events.some(e => e.session !== events[0]!.session)) { send(res, 400, { error: "mixed sessions" }, cors); return; }
-      await options.websiteAnalytics.append(events);
+      // Where the visitor is, as the edge saw it (regions.ts): never a field the browser could fill.
+      const country = edgeCountry(req) ?? "";
+      await options.websiteAnalytics.append(events.map((event) => ({ ...event, country })));
       send(res, 200, { accepted: events.length }, { ...cors, "cache-control": "no-store" });
       return;
     }
@@ -1844,6 +1854,21 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       send(res, 404, { error: "not-found" }, cors);
       return;
     }
+    // The home page's lead button (siteHome.ts).
+    if (path === "/v1/admin/site-home" && req.method === "GET") {
+      send(res, 200, { home: await readSiteHome(store.siteHome) }, { ...cors, "cache-control": "no-store" });
+      return;
+    }
+    if (path === "/v1/admin/site-home" && (req.method === "PUT" || req.method === "POST")) {
+      const raw = await jsonBodyOr400();
+      if (raw === undefined) return;
+      const next = parseSiteHome(raw);
+      if (next === null) { send(res, 400, { error: "heroLead must be browser or desktop" }, cors); return; }
+      if (store.siteHome === undefined) { send(res, 503, { error: "the home page setting is not available on this server" }, cors); return; }
+      try { await store.siteHome.put(next, auth.uid, clock.now()); } catch { send(res, 503, { error: "Run migration 20261206170000_conversion_insights.sql, then save again." }, cors); return; }
+      send(res, 200, { home: await readSiteHome(store.siteHome) }, { ...cors, "cache-control": "no-store" });
+      return;
+    }
     // The first-deposit match switch (advertiserOffer.ts).
     if (path === "/v1/admin/advertiser-offer" && req.method === "GET") {
       send(res, 200, { offer: adminOffer(await readAdvertiserOffer(store.advertiserOffer), clock.now()) }, { ...cors, "cache-control": "no-store" });
@@ -2443,16 +2468,19 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       const hasMilestones = Array.isArray(body["milestones"]) && body["milestones"].length > 0;
       const items = hasMilestones ? parseMilestones(raw) : [];
       const events: RetentionEvent[] | null = body["events"] === undefined ? [] : parseRetentionEvents(body["events"]);
-      if (items === null || events === null || (items.length === 0 && events.length === 0)) {
+      // Activation events (activation.ts) ride under their own key, so an older service skips
+      // them rather than refusing the batch; this one checks them as strictly as the rest.
+      const activation: ActivationEvent[] | null = body["activation"] === undefined ? [] : parseActivationEvents(body["activation"]);
+      if (items === null || events === null || activation === null || (items.length === 0 && events.length === 0 && activation.length === 0)) {
         send(res, 400, { error: "malformed milestones" }, cors);
         return;
       }
       if (items.length > 0) await recordMilestones({ store, clock }, auth.uid, items);
       // Over the daily request budget the events are dropped, not refused: a refusal would
       // only make the editor send them again.
-      if (events.length > 0 && options.retention
+      if (events.length + activation.length > 0 && options.retention
         && await store.bumpRequestCount(`retention:${auth.uid}`, Math.floor(clock.now() / 86_400_000) * 86_400_000) <= RETENTION_LIMITS.requestsPerDay) {
-        await options.retention.record(auth.uid, clock.now(), clampEvents(events, clock.now()));
+        await options.retention.record(auth.uid, clock.now(), clampEvents<StoredEvent>([...events, ...activation], clock.now()));
       }
       send(res, 200, { ok: true }, cors);
       return;

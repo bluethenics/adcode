@@ -6,6 +6,8 @@
  *   GET  /v1/admin/insights/model?from&to&provider&model&upstream   one model, day by day, errors
  *   POST /v1/admin/insights/models/rebuild               recount today and yesterday now
  *   GET  /v1/admin/insights/website?days                 the website report, whole period
+ *   GET  /v1/admin/insights/conversion?days              the website conversion funnel (websiteConversion.ts)
+ *   GET  /v1/admin/insights/activation?days              desktop activation (activation.ts)
  *   GET  /v1/admin/insights/export?dataset&format&...    CSV or JSON, built here
  *
  * Everything reads summaries: the model figures come from a daily rollup refreshed every ten
@@ -33,6 +35,8 @@ import {
   buildModelDetail, buildModelRows, fillInsightDays, filterModelRows, insightDaysCsv, modelDetailCsv, modelInsightKey, modelRowsCsv,
   parseModelQuery, sortModelRows, type ModelIdentityKey, type RawModelDetail, type RawModelInsights,
 } from "./modelInsights.ts";
+import { conversionReport, type RawConversion } from "./websiteConversion.ts";
+import { activationDaysFrom, type ActivationSummary } from "./activation.ts";
 import { WEBSITE_TABLES, websiteCsv, websiteReportFromSummary, type RawWebsiteSummary, type WebsiteTable } from "./websiteInsights.ts";
 
 /** What the database answers. Each read returns null when its migration is not applied yet. */
@@ -40,6 +44,10 @@ export interface AdminInsightsStore {
   models(from: string, to: string): Promise<RawModelInsights | null>;
   model(from: string, to: string, model: ModelIdentityKey): Promise<RawModelDetail | null>;
   website(start: number, end: number): Promise<RawWebsiteSummary | null>;
+  /** `read_website_conversion` (migration 20261206170000); absent or null before it. */
+  conversion?(start: number, end: number): Promise<RawConversion | null>;
+  /** `read_activation_summary` (migration 20261206170000); absent or null before it. */
+  activation?(now: number, days: number): Promise<ActivationSummary | null>;
   rebuild(): Promise<boolean>;
 }
 
@@ -53,7 +61,8 @@ export interface AdminInsightsOptions {
 
 export function isAdminInsightsPath(path: string): boolean {
   return path === "/v1/admin/insights/models" || path === "/v1/admin/insights/model" || path === "/v1/admin/insights/models/rebuild" ||
-    path === "/v1/admin/insights/website" || path === "/v1/admin/insights/export";
+    path === "/v1/admin/insights/website" || path === "/v1/admin/insights/export" ||
+    path === "/v1/admin/insights/conversion" || path === "/v1/admin/insights/activation";
 }
 
 const DAY_MS = 86_400_000;
@@ -82,6 +91,7 @@ export function parseKeys(raw: string | null): Set<string> | null {
 }
 
 const MIGRATION_HINT = "Apply migration 20261120180100_admin_model_insights to the database, then reload.";
+const CONVERSION_HINT = "Apply migration 20261206170000_conversion_insights to the database, then reload.";
 
 export function createAdminInsightsHandler(options: AdminInsightsOptions): (request: Request) => Promise<Response | null> {
   const { store, clock, insights } = options;
@@ -142,6 +152,24 @@ export function createAdminInsightsHandler(options: AdminInsightsOptions): (requ
         if (raw === null) return fail(503, "insights-unavailable", MIGRATION_HINT);
         await audit("read-model-insight");
         return json(200, { range: rangeOf(r), key: modelInsightKey(id), ...id, modelName: raw.modelName, generatedAt: clock.now(), ...buildModelDetail(raw, r) });
+      }
+
+      if (url.pathname === "/v1/admin/insights/conversion") {
+        const days = parseDays(url.searchParams.get("days"));
+        const now = clock.now();
+        const { start, end } = websiteWindow(days, now);
+        const raw = insights.conversion === undefined ? null : await insights.conversion(start, now + 1);
+        if (raw === null) return fail(503, "insights-unavailable", CONVERSION_HINT);
+        await audit("read-website-conversion");
+        return json(200, { days, ...conversionReport(raw, start, end, now) });
+      }
+
+      if (url.pathname === "/v1/admin/insights/activation") {
+        const days = activationDaysFrom(url);
+        const summary = insights.activation === undefined ? null : await insights.activation(clock.now(), days);
+        if (summary === null) return fail(503, "insights-unavailable", CONVERSION_HINT);
+        await audit("read-activation");
+        return json(200, summary);
       }
 
       if (url.pathname === "/v1/admin/insights/website") {

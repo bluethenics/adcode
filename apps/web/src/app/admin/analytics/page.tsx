@@ -6,6 +6,7 @@ import { AdminShell, AdminTabs } from "@/components/AdminShell";
 import { GrowthPanel } from "@/components/GrowthPanel";
 import { FeatureUsePanel } from "@/components/FeatureUsePanel";
 import { AiUsagePanel } from "@/components/AiUsagePanel";
+import { ConversionPanel } from "@/components/ConversionPanel";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import { TimeChart } from "@/components/charts/TimeChart";
@@ -26,12 +27,14 @@ const TABS = [
   { id: "people", label: "People and ads" },
   { id: "ai", label: "AI models" },
   { id: "website", label: "Website" },
+  { id: "conversion", label: "Conversion" },
   { id: "features", label: "Desktop features" },
 ];
 const SUBTITLES: Record<string, string> = {
   people: "Who uses ADCode and how many ads it showed, with a post to share the numbers.",
   ai: "Requests, users, tokens, cost and revenue across the included models, for any range.",
   website: "How the website converts: traffic, install intent, top pages and page speed.",
+  conversion: "From landing page to button, account and campaign - by page, channel, country and day - and which home button leads.",
   features: "Which parts of the desktop app people use, from the editor's Help improve ADCode counts.",
 };
 
@@ -41,7 +44,7 @@ function AnalyticsBody() {
   return (
     <AdminShell title="Analytics" subtitle={SUBTITLES[tab] ?? ""}>
       <AdminTabs base="/admin/analytics" active={tab} tabs={TABS} />
-      {tab === "website" ? <Reports /> : tab === "features" ? <FeatureUsePanel /> : tab === "ai" ? <AiUsagePanel /> : <><GrowthPanel /><SourcesMoved /></>}
+      {tab === "website" ? <Reports /> : tab === "conversion" ? <ConversionPanel /> : tab === "features" ? <FeatureUsePanel /> : tab === "ai" ? <AiUsagePanel /> : <><GrowthPanel /><SourcesMoved /></>}
     </AdminShell>
   );
 }

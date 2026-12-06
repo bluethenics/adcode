@@ -133,6 +133,7 @@ import { createEarningReviewStore } from "./earningReviewStore.ts";
 import { createAdIntegrityStore } from "./adIntegrityStore.ts";
 import { createAdSafetyStore, createEarningHoldStore } from "./adSafetyStore.ts";
 import { createAdvertiserOfferStore } from "./advertiserOfferStore.ts";
+import { createSiteHomeStore } from "./siteHomeStore.ts";
 import { createAccountDeletionStore } from "./accountDeletionStore.ts";
 import { createTagflowStore } from "./tagflowStore.ts";
 import { createAiPlanCache } from "./aiPlanCache.ts";
@@ -1370,6 +1371,7 @@ export function createSupabaseStore(options: SupabaseStoreOptions = {}): Store {
     trafficSignals: createTrafficSignalStore(lazy),
     advertiserBehaviour: createAdvertiserBehaviourStore(lazy),
     advertiserOffer: createAdvertiserOfferStore(lazy),
+    siteHome: createSiteHomeStore(lazy),
     accountDeletion: createAccountDeletionStore(lazy),
     earningHolds: createEarningHoldStore(lazy),
     async getModelCatalog() {

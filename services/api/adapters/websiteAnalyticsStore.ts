@@ -4,11 +4,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 /**
  * Whether a Supabase error is about a column that a later migration adds.
  *
- * Migration 20261006120000 adds `placement` and 20261006180100 adds `occurred_at`. A web build
+ * Migration 20261006120000 adds `placement`, 20261006180100 adds `occurred_at` and 20261206170000 adds `country`. A web build
  * that runs before they are applied must still record events - without those two fields -
  * rather than lose every one of them.
  */
-const OPTIONAL = ["occurred_at", "placement"] as const;
+const OPTIONAL = ["occurred_at", "placement", "country"] as const;
 const missingColumn = (error: { message?: string } | null): (typeof OPTIONAL)[number] | undefined =>
   OPTIONAL.find((column) => (error?.message ?? "").includes(column));
 
@@ -46,7 +46,7 @@ export function createWebsiteAnalyticsStore(): WebsiteAnalyticsStore {
       // One row per id: the same id twice in a batch is a re-sent Web Vital, the later value
       // the current one - and Postgres refuses to upsert one row twice in a statement.
       const latest = [...new Map(events.map((event) => [event.id, event])).values()];
-      const rows = latest.map(({ receivedAt, occurredAt, ...event }) => ({ ...event, placement: event.placement ?? "", received_at: receivedAt, occurred_at: occurredAt }));
+      const rows = latest.map(({ receivedAt, occurredAt, ...event }) => ({ ...event, placement: event.placement ?? "", country: event.country || null, received_at: receivedAt, occurred_at: occurredAt }));
       // A Web Vital that changed (CLS grows, INP moves) arrives again under its first id, and
       // the newer value is the one that describes the visit.
       await write(rows.filter((row) => !WEB_VITALS.includes(row.name)), false);
@@ -80,6 +80,7 @@ export function createWebsiteAnalyticsStore(): WebsiteAnalyticsStore {
             receivedAt,
             occurredAt: row["occurred_at"] === null || row["occurred_at"] === undefined ? receivedAt : Number(row["occurred_at"]),
             placement: typeof row["placement"] === "string" ? row["placement"] : "",
+            country: typeof row["country"] === "string" ? row["country"] : "",
           });
         }
         if (!data || data.length < 1000) return { events, truncated: false };

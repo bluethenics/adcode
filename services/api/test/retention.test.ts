@@ -6,6 +6,7 @@ import {
   clampEvents,
   parseRetentionEvents,
   type RetentionEvent,
+  type StoredEvent,
   type RetentionStore,
   type RetentionSummary,
 } from "../src/retention.ts";
@@ -60,7 +61,7 @@ const SUMMARY: RetentionSummary = {
 };
 
 function memoryRetention() {
-  const recorded: { uid: string; now: number; events: readonly RetentionEvent[] }[] = [];
+  const recorded: { uid: string; now: number; events: readonly StoredEvent[] }[] = [];
   let built: RetentionSummary | null = null;
   const calls = { refresh: 0, churned: [] as unknown[] };
   const store: RetentionStore = {

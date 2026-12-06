@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AdminInsightsStore } from "../src/adminInsights.ts";
 import type { RawModelDetail, RawModelInsights } from "../src/modelInsights.ts";
 import type { RawWebsiteSummary } from "../src/websiteInsights.ts";
+import type { RawConversion } from "../src/websiteConversion.ts";
+import type { ActivationSummary } from "../src/activation.ts";
 
 /**
  * The admin insights reads, in Supabase (migration 20261120180100_admin_model_insights).
@@ -32,6 +34,8 @@ export function createAdminInsightsStore(): AdminInsightsStore {
     models: (from, to) => call<RawModelInsights>("read_ai_model_insights", { p_from: from, p_to: to }),
     model: (from, to, model) => call<RawModelDetail>("read_ai_model_insight", { p_from: from, p_to: to, p_provider: model.provider, p_model: model.modelId, p_upstream: model.upstreamModel }),
     website: (start, end) => call<RawWebsiteSummary>("read_website_analytics_summary", { p_start: start, p_end: end }),
+    conversion: (start, end) => call<RawConversion>("read_website_conversion", { p_start: start, p_end: end }),
+    activation: (now, days) => call<ActivationSummary>("read_activation_summary", { p_now: now, p_days: days }),
     async rebuild() {
       const { error } = await (await db()).rpc("refresh_ai_model_daily_recent");
       if (missingFunction(error)) return false;

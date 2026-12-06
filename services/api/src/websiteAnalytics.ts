@@ -1,5 +1,5 @@
 /** Website-only telemetry. Never accepts account identifiers or free-form content. */
-export const WEBSITE_EVENTS = ["page_view", "install_copy", "download_click", "send_to_desktop", "advertise_click", "sign_in", "sign_up", "advertiser_created", "campaign_created", "support_sent", "provider_applied", "provider_models_submitted", "outbound_click", "scroll_50", "scroll_90", "engagement", "js_error", "LCP", "CLS", "INP", "FCP", "TTFB"] as const;
+export const WEBSITE_EVENTS = ["page_view", "install_copy", "download_click", "send_to_desktop", "advertise_click", "web_app_open", "desktop_app_click", "sign_in", "sign_up", "advertiser_created", "campaign_created", "support_sent", "provider_applied", "provider_models_submitted", "outbound_click", "scroll_50", "scroll_90", "engagement", "js_error", "LCP", "CLS", "INP", "FCP", "TTFB"] as const;
 /** Page-speed metrics. CLS and INP can change during a visit, so a later report replaces an earlier one with the same id. */
 export const WEB_VITALS: readonly string[] = ["LCP", "CLS", "INP", "FCP", "TTFB"];
 export interface WebsiteEvent {
@@ -9,6 +9,8 @@ export interface WebsiteEvent {
   occurredAt: number;
   /** Which button on the page it came from ("hero", "closing"), or "" when it was not a button. */
   placement?: string;
+  /** The visitor's country as Cloudflare saw it, stamped by the API (never sent by the browser); "" when unknown. */
+  country?: string;
 }
 export interface WebsiteAnalyticsStore {
   append(events: WebsiteEvent[]): Promise<void>;

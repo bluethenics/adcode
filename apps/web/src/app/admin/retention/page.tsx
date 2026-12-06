@@ -3,7 +3,8 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AdminShell } from "@/components/AdminShell";
+import { AdminShell, AdminTabs } from "@/components/AdminShell";
+import { ActivationPanel } from "@/components/ActivationPanel";
 import { useAuth } from "@/components/AuthProvider";
 import { RefreshStamp } from "@/components/RefreshStamp";
 import { apiFetch, MESSAGES } from "@/lib/api";
@@ -22,6 +23,7 @@ import "@/components/retention.css";
  */
 
 const PAGE = 25;
+const RETENTION_TABS = [{ id: "retention", label: "Retention" }, { id: "activation", label: "Activation" }];
 const when = (at: number): string => new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const day = (at: number): string => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
@@ -59,8 +61,17 @@ function RetentionBody() {
   };
 
   const report = summary.value;
+  if (params.get("tab") === "activation") {
+    return (
+      <AdminShell title="Activation" subtitle="How far new installs get, how long the first steps take, which features they find and where they stop.">
+        <AdminTabs base="/admin/retention" active="activation" tabs={RETENTION_TABS} />
+        <ActivationPanel />
+      </AdminShell>
+    );
+  }
   return (
     <AdminShell title="Retention" subtitle="Who stops coming back, where new people drop, and the friction they hit before they left.">
+      <AdminTabs base="/admin/retention" active="retention" tabs={RETENTION_TABS} />
       <div className="retention-controls">
         <label>
           Churned means silent for

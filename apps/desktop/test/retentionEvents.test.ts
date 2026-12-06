@@ -134,4 +134,33 @@ describe("retention events from the editor", () => {
     expect(sentEvents().some((event) => event.name === "limit_reached" && event.code === "daily")).toBe(true);
     expect(sentEvents().some((event) => event.name === "crash")).toBe(false);
   }, 15_000);
+
+  it("sends activation under its own key: the platform, each kind once a launch, features by catalogue id", async () => {
+    writeFileSync(file(), JSON.stringify({ firstLaunchAt: 1, firstValueAt: 1, pending: [], firstLaunchSent: true, session: null }));
+    const { recordActivation } = await start();
+    recordActivation("model_connected", "key");
+    recordActivation("model_connected", "key");
+    recordActivation("agent_run", "cli.claude");
+    recordActivation("model_connected", "sk-live-123" as never);
+    mock.ipc.get("retention:record")?.({}, "feature_used", "ai.exportChatJson");
+    mock.ipc.get("retention:record")?.({}, "feature_used", "C:/Users/ana/notes.md");
+    const sentActivation = (): { name: string; code: string }[] =>
+      mock.bodies.flatMap((body) => (body["activation"] as { name: string; code: string }[] | undefined) ?? []);
+    await vi.waitFor(() => expect(sentActivation().some((event) => event.name === "feature_used")).toBe(true), { timeout: 8_000 });
+    await vi.waitFor(() => expect(sentActivation().length).toBe(4), { timeout: 8_000 });
+    expect(sentActivation().map((event) => `${event.name}:${event.code}`).sort()).toEqual(
+      ["agent_run:cli.claude", "feature_used:ai.exportchat", "model_connected:key", "platform:desktop"],
+    );
+    expect(JSON.stringify(mock.bodies)).not.toMatch(/sk-live|ana|notes/);
+  }, 15_000);
+
+  it("sends no activation while Help improve ADCode is off", async () => {
+    mock.settings = { "adcode.privacy.usageStats": false };
+    writeFileSync(file(), JSON.stringify({ firstLaunchAt: 1, firstValueAt: 1, pending: [{ name: "prompt_sent", at: Date.now() }], activation: [{ name: "agent_run", at: Date.now(), code: "parallel" }], firstLaunchSent: true, session: null }));
+    const { recordActivation } = await start();
+    recordActivation("model_connected", "key");
+    await vi.waitFor(() => expect(mock.bodies).toHaveLength(1), { timeout: 8_000 });
+    expect(mock.bodies[0]).toEqual({ milestones: [expect.objectContaining({ name: "prompt_sent" })] });
+    expect((JSON.parse(readFileSync(file(), "utf8")) as { activation: unknown[] }).activation).toEqual([]);
+  }, 15_000);
 });

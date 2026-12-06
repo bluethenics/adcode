@@ -140,7 +140,7 @@ import {
   type ProposedEditView,
 } from "../shared/api.ts";
 import { recordAgentEdit } from "./activity.ts";
-import { recordMilestone, recordRetention } from "./milestones.ts";
+import { recordActivation, recordMilestone, recordRetention } from "./milestones.ts";
 import { SLOW_FIRST_ANSWER_MS, cliFailureOf } from "@adcode/retention";
 import { collabRemoteTool, registerCollabToolHandler, collabFileChanged, collabIsJoined, onCollabModeChange } from "./collabIpc.ts";
 import { createKeychainStore } from "./keychain.ts";
@@ -1156,6 +1156,7 @@ export async function aiRunParallel(input: AiRunParallelInputView): Promise<AiRu
     })),
   });
   broadcast(CHANNELS.aiSessionsChanged);
+  if (!result.isError) recordActivation("agent_run", "parallel");
   return { ok: !result.isError, message: result.content.split("\n")[0] ?? "", parentId: parent.id };
 }
 
@@ -1784,6 +1785,8 @@ export async function setProviderKey(provider: string, key: string): Promise<AiS
   if (provider !== "tagflow" && provider.length > 0 && key.trim().length > 0) {
     await keys.set(provider, key.trim());
     invalidateChatAgents(provider);
+    // Activation: this person brought their own model - the kind only, never the key or the provider.
+    recordActivation("model_connected", "key");
   }
   return aiStatus();
 }
@@ -1867,15 +1870,21 @@ export async function aiQuickConnect(providerId: string, key: string, model: str
   const chosen = model?.trim() || quickModelFor(providerId);
   if (chosen === null || chosen.length === 0) return { ok: false, message: "ADCode does not know a model for that provider yet." };
 
+  // Activation: whether connecting their own model worked, as a kind - a key, or a model on this machine.
+  const connectKind = providerId === "ollama" ? "local" : "key";
   try {
     const provider = await buildProvider(providerId, trimmed);
     if (provider === null) return { ok: false, message: "ADCode has no address for that provider yet." };
 
     const check = createAgent({ provider, model: chosen, tools: [], runner: toolRunner() });
     for await (const event of check.send("Reply with the single word: ok")) {
-      if (event.kind === "error") return { ok: false, message: event.detail };
+      if (event.kind === "error") {
+        recordActivation("connect_failed", connectKind);
+        return { ok: false, message: event.detail };
+      }
     }
   } catch (error) {
+    recordActivation("connect_failed", connectKind);
     return { ok: false, message: error instanceof Error ? error.message : "that key was not accepted" };
   } finally {
     markAgentsForRebuild();
@@ -1885,6 +1894,7 @@ export async function aiQuickConnect(providerId: string, key: string, model: str
   await writeSetting("adcode.ai.provider", providerId);
   await writeSetting("adcode.ai.model", chosen);
   invalidateChatAgents();
+  recordActivation("model_connected", connectKind);
   return { ok: true, provider: providerId, model: chosen, status: await aiStatus() };
 }
 
@@ -2772,6 +2782,9 @@ async function runTurn(
     }
     recordMilestone("prompt_sent");
     recordRetention("ai_message");
+    // Activation: a turn handed to a CLI agent (Claude Code, Codex...) is an agent run of its own kind.
+    const agentCli = cliAgentFor(providerId);
+    if (agentCli !== undefined) recordActivation("agent_run", `cli.${agentCli.id}`);
 
     // Attachments ride this turn only. The session keeps names, not bytes: image
     // base64 in a session file would bloat history on disk and re-send stale

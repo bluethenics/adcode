@@ -6082,7 +6082,12 @@ const commands = createCommandRegistry({
   runEditorAction: (actionId) => editorHost.runAction(actionId),
   onUnknown: (id) => setStatus(`Nothing is bound to ${id} yet.`, 3000),
   // Plugin commands carry plugin ids, which may be private Studio drafts: counted under one name.
-  onRun: (id) => window.adcode.usageStats.record(id.startsWith("plugin.") ? "event:plugin_command_run" : `cmd:${id}`),
+  onRun: (id) => {
+    window.adcode.usageStats.record(id.startsWith("plugin.") ? "event:plugin_command_run" : `cmd:${id}`);
+    // Activation: a feature found by the person - only with a click or key behind it, so commands
+    // the app runs on its own at start-up or restore never count as somebody adopting a feature.
+    if (navigator.userActivation?.isActive === true && !id.startsWith("plugin.")) window.adcode.retention.record("feature_used", id);
+  },
 });
 
 /** The shell command that runs a file, by extension. */

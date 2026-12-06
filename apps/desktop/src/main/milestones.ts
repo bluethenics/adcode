@@ -20,15 +20,25 @@
  * event passes `LaunchBudget.admit`, which drops anything that is not a fixed name with a
  * fixed code, so no prompt, path, file or message can ride along.
  *
+ * Since 2.8.3 activation events go too (`@adcode/retention` activation.ts): which platform,
+ * whether the person connected their own model or ran an agent, and which features they found
+ * - fixed names with codes from fixed lists, once per name and code per launch, under the same
+ * switch. They travel under their own key, so a service that does not know them skips them.
+ *
  * §9 governs every failure: the worst outcome is that a milestone is not counted.
  */
 import { renameSync, writeFileSync } from "node:fs";
 import { readFile, writeFile, mkdir, rename, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { app, ipcMain } from "electron";
-import { LaunchBudget, MAX_EVENTS_PER_REQUEST, MAX_PENDING_EVENTS, VERSION, sanitizeEvent, type RetentionEvent, type RetentionEventName } from "@adcode/retention";
+import {
+  ActivationBudget, LaunchBudget, MAX_ACTIVATION_PER_REQUEST, MAX_EVENTS_PER_REQUEST, MAX_PENDING_ACTIVATION, MAX_PENDING_EVENTS, VERSION,
+  sanitizeActivation, sanitizeEvent, type ActivationEvent, type ActivationEventName, type RetentionEvent, type RetentionEventName,
+} from "@adcode/retention";
 import { CHANNELS } from "../shared/api.ts";
 import { isMilestone, newcomerHold, type FirstRunState, type MilestoneName } from "../shared/milestones.ts";
+import { FEATURE_COMMANDS } from "@adcode/help";
+import { commandFeatureIndex } from "@adcode/retention";
 import { USAGE_SETTING } from "./appUsage.ts";
 import { currentSettings, loadSettings, onSettingsChanged } from "./settings.ts";
 import { onWorkspaceRootChanged } from "./workspace.ts";
@@ -53,6 +63,8 @@ type MilestoneFile = { -readonly [K in keyof FirstRunState]: FirstRunState[K] } 
   pending: { name: MilestoneName; at: number }[];
   /** Retention events not sent yet. */
   events: RetentionEvent[];
+  /** Activation events not sent yet. */
+  activation: ActivationEvent[];
   /** Whether this install's first launch has been reported (or predates retention). */
   firstLaunchSent: boolean;
   session: SessionMark | null;
@@ -67,8 +79,10 @@ const HEARTBEAT_MS = 5 * 60_000;
  */
 let settingsReady = false;
 const early: [RetentionEventName, { code?: string; ms?: number; at: number }][] = [];
+const earlyActivation: [ActivationEventName, string][] = [];
 const retentionOn = (): boolean => settingsReady && currentSettings()[USAGE_SETTING] !== false;
 const budget = new LaunchBudget();
+const activationBudget = new ActivationBudget();
 let quittingForUpdate = false;
 
 function sessionMark(raw: unknown): SessionMark | null {
@@ -107,6 +121,9 @@ function load(): Promise<MilestoneFile> {
         events: Array.isArray(parsed.events)
           ? parsed.events.map(sanitizeEvent).filter((event): event is RetentionEvent => event !== null).slice(0, MAX_PENDING_EVENTS)
           : [],
+        activation: Array.isArray(parsed.activation)
+          ? parsed.activation.map(sanitizeActivation).filter((event): event is ActivationEvent => event !== null).slice(0, MAX_PENDING_ACTIVATION)
+          : [],
         // A file from before 2.6.3 belongs to an install whose first launch was long ago.
         firstLaunchSent: typeof parsed.firstLaunchSent === "boolean" ? parsed.firstLaunchSent : true,
         session: sessionMark(parsed.session),
@@ -114,7 +131,7 @@ function load(): Promise<MilestoneFile> {
     } catch {
       const now = Date.now();
       const welcomedBefore = await stat(join(app.getPath("userData"), "onboarding.json")).then(() => true, () => false);
-      state = { firstLaunchAt: now, firstValueAt: welcomedBefore ? now : null, pending: [], events: [], firstLaunchSent: welcomedBefore, session: null };
+      state = { firstLaunchAt: now, firstValueAt: welcomedBefore ? now : null, pending: [], events: [], activation: [], firstLaunchSent: welcomedBefore, session: null };
       await save();
     }
     return state;
@@ -164,9 +181,10 @@ function scheduleFlush(delay: number): void {
 async function flush(): Promise<void> {
   if (flushing) return;
   const current = await load();
-  if (settingsReady && !retentionOn()) current.events = [];
+  if (settingsReady && !retentionOn()) { current.events = []; current.activation = []; }
   const events = retentionOn() ? current.events.slice(0, MAX_EVENTS_PER_REQUEST) : [];
-  if (current.pending.length === 0 && events.length === 0) return;
+  const activation = retentionOn() ? current.activation.slice(0, MAX_ACTIVATION_PER_REQUEST) : [];
+  if (current.pending.length === 0 && events.length === 0 && activation.length === 0) return;
   flushing = true;
   const batch = current.pending.slice(0, MAX_PENDING);
   try {
@@ -181,7 +199,7 @@ async function flush(): Promise<void> {
     const response = await fetch(`${apiBaseUrl()}/milestones`, {
       method: "POST",
       headers: { authorization: `Bearer ${token.value}`, "content-type": "application/json" },
-      body: JSON.stringify({ ...(batch.length > 0 ? { milestones: batch } : {}), ...(events.length > 0 ? { events } : {}) }),
+      body: JSON.stringify({ ...(batch.length > 0 ? { milestones: batch } : {}), ...(events.length > 0 ? { events } : {}), ...(activation.length > 0 ? { activation } : {}) }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     // A 400 will never be accepted - an older service that does not know a name. Retrying
@@ -189,8 +207,9 @@ async function flush(): Promise<void> {
     if (!response.ok && response.status !== 400) throw new Error(`HTTP ${response.status}`);
     current.pending = current.pending.filter((item) => !batch.includes(item));
     current.events = current.events.filter((event) => !events.includes(event));
+    current.activation = current.activation.filter((event) => !activation.includes(event));
     await save();
-    if (current.events.length > 0) scheduleFlush(FLUSH_DELAY_MS);
+    if (current.events.length > 0 || current.activation.length > 0) scheduleFlush(FLUSH_DELAY_MS);
   } catch {
     scheduleFlush(RETRY_MS);
   } finally {
@@ -253,10 +272,35 @@ export function recordRetention(name: RetentionEventName, extra: { readonly code
   })().catch(() => undefined);
 }
 
+/**
+ * Note an activation event: a fixed name and a code from its list. Fire-and-forget; dropped
+ * while Help improve ADCode is off, when this launch already sent the same name and code, or
+ * when it is not exactly an activation event.
+ */
+export function recordActivation(name: ActivationEventName, code: string): void {
+  if (!settingsReady) {
+    if (earlyActivation.length < 20) earlyActivation.push([name, code]);
+    return;
+  }
+  if (!retentionOn()) return;
+  const event = activationBudget.admit({ name, at: Date.now(), code });
+  if (event === null) return;
+  void (async () => {
+    const current = await load();
+    if (current.activation.length < MAX_PENDING_ACTIVATION) current.activation.push(event);
+    await save();
+    scheduleFlush(FLUSH_DELAY_MS);
+  })().catch(() => undefined);
+}
+
 /** The updater is about to quit the app to install: this session ends as an update, not a quit. */
 export function noteQuittingForUpdate(): void {
   quittingForUpdate = true;
 }
+
+/** Which feature each catalogue command belongs to, built on first use. */
+let commandFeatures: ReadonlyMap<string, string> | null = null;
+const featureOfCommand = (): ReadonlyMap<string, string> => (commandFeatures ??= commandFeatureIndex(FEATURE_COMMANDS.children));
 
 /** Events the window may report: the screens it shows. Everything else is noted here, in main. */
 const FROM_WINDOW: ReadonlySet<string> = new Set(["sign_in_needed", "limit_reached"]);
@@ -269,8 +313,9 @@ async function startSession(): Promise<void> {
   await loadSettings().catch(() => undefined);
   settingsReady = true;
   const current = await load();
-  if (!retentionOn()) current.events = [];
+  if (!retentionOn()) { current.events = []; current.activation = []; }
   for (const [name, extra] of early.splice(0)) recordRetention(name, extra);
+  for (const [name, code] of earlyActivation.splice(0)) recordActivation(name, code);
   const now = Date.now();
   const previous = current.session;
   if (previous !== null && !previous.ended) {
@@ -283,6 +328,8 @@ async function startSession(): Promise<void> {
   const version = app.getVersion();
   recordRetention("session_start", VERSION.test(version) ? { code: version } : {});
   recordRetention("day_active");
+  // Which ADCode this is: the web version runs this same main process in a browser tab.
+  recordActivation("platform", process.env["ADCODE_BROWSER_HOST"] === "1" ? "web" : "desktop");
   current.session = { startedAt: now, beatAt: now, ended: false };
   await save();
   setInterval(() => {
@@ -297,12 +344,19 @@ export function registerMilestoneIpc(): void {
     if (isMilestone(name)) recordMilestone(name);
   });
   ipcMain.on(CHANNELS.retentionRecord, (_event, name: unknown, code: unknown) => {
+    if (name === "feature_used") {
+      // A command id from the window; only one the catalogue gives a feature is noted, as that feature.
+      const feature = typeof code === "string" ? featureOfCommand().get(code) : undefined;
+      if (feature !== undefined) recordActivation("feature_used", feature);
+      return;
+    }
     if (typeof name === "string" && FROM_WINDOW.has(name)) recordRetention(name as RetentionEventName, typeof code === "string" ? { code } : {});
   });
   // Off means off: what was noted and not sent is deleted at once.
   onSettingsChanged((values) => {
     if (values[USAGE_SETTING] !== false || state === null) return;
     state.events = [];
+    state.activation = [];
     void save();
   });
   onWorkspaceRootChanged((root) => {

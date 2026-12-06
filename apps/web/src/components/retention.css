@@ -48,3 +48,7 @@
 .retention-events li:is([data-kind="turn_failed"], [data-kind="cli_failed"], [data-kind="crash"], [data-kind="renderer_gone"], [data-kind="update_failed"], [data-kind="sign_in_failed"], [data-kind="no_api_key"], [data-kind="limit_reached"]) span { font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) { .retention-bar > span { transition: none; } }
+
+/* Admin > Analytics > Conversion: the home page's lead button. */
+.lead-choice { border: 0; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.lead-choice label { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
