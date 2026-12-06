@@ -31,7 +31,7 @@ export interface AdSafetySettings {
   readonly cardsNeedVerifiedEmail: boolean;
   /** Proof and traffic rules on card pay (adTraffic.ts, 2026-12-06): log-only until an administrator enforces them. */
   readonly traffic: TrafficSettings;
-  /** Desktop places turned off for everyone (adPlaces.ts, migration 20261206170000). Empty: all on. */
+  /** Desktop places turned off for everyone (adPlaces.ts, migration 20261206180000). Empty: all on. */
   readonly placesOff: readonly AdPlace[];
   readonly updatedAt: number | null;
   readonly updatedBy: string | null;

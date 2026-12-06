@@ -1804,7 +1804,7 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         // What the card traffic rules saw (adTraffic.ts); null before migration 20261206120000.
         store.trafficSignals?.summary(clock.now()).catch(() => null) ?? null,
       ]);
-      // What each desktop place showed (adPlaces.ts); null before migration 20261206170000.
+      // What each desktop place showed (adPlaces.ts); null before migration 20261206180000.
       const places = await (store.adPlaceViews?.summary(clock.now()).catch(() => null) ?? null);
       send(res, 200, {
         settings, alerts, breakers, holds, traffic, places,
@@ -1906,7 +1906,7 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       if (next === null) { send(res, 400, { error: "malformed ad safety settings" }, cors); return; }
       if (store.adSafety === undefined) { send(res, 503, { error: "ad safety settings are not available on this server" }, cors); return; }
       try { await store.adSafety.put(next, auth.uid, clock.now()); } catch {
-        const needed = ["20261126120000_ad_safety_settings.sql", ...(next.traffic === undefined ? [] : ["20261206120000_ad_traffic.sql"]), ...(next.placesOff === undefined ? [] : ["20261206170000_ad_places.sql"])];
+        const needed = ["20261126120000_ad_safety_settings.sql", ...(next.traffic === undefined ? [] : ["20261206120000_ad_traffic.sql"]), ...(next.placesOff === undefined ? [] : ["20261206180000_ad_places.sql"])];
         send(res, 503, { error: `Run migration${needed.length > 1 ? "s" : ""} ${needed.join(" and ")}, then save again.` }, cors);
         return;
       }
