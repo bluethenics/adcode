@@ -12,7 +12,6 @@ import { Partners } from "@/components/Partners";
 import { DocsShowcase } from "@/components/DocsShowcase";
 import { AboutUs } from "@/components/AboutUs";
 import { HomeMotion } from "@/components/HomeMotion";
-import { HeroDotField } from "@/components/HeroDotField";
 import Link from "@/components/IntentLink";
 import { HomeFaq } from "@/components/HomeFaq";
 import { Buck } from "@/components/buck/Buck";
@@ -29,6 +28,7 @@ import { EarlyAdvantage } from "@/components/advertisers/EarlyAdvantage";
 import { MatchOffer } from "@/components/advertisers/MatchOffer";
 import { SITE, SOURCE, WEB_VERSION_URL } from "@/lib/site";
 import { AdvertiserQuote } from "@/components/advertisers/AdvertiserQuote";
+import "./home-art.css";
 
 export const metadata: Metadata = pageMetadata({
   path: "/",
@@ -40,18 +40,16 @@ export const metadata: Metadata = pageMetadata({
 
 export default function Home() {
   return (
-    <div className="marketplace-home home-redesign">
+    <div className="marketplace-home home-redesign home-art">
       <JsonLd data={faqPage(FAQ)} />
       <HomeMotion />
       <a className="skip-link" href="#marketplace-main">Skip to content</a>
       <section className="marketplace-hero studio-hero" id="earn">
         <div className="marketplace-wrap" id="marketplace-main">
           <div className="studio-hero-top">
-            <HeroDotField />
             <div className="marketplace-hero-copy">
-              <p className="home-hero-label">The free AI code editor</p>
-              <h1>Your next idea.<br /><span>Built with free AI.</span></h1>
-              <p>An AI code editor with agents, a terminal, and Git. Start in your browser. Sponsored cards fund the tools, and you receive half of eligible ad revenue.</p>
+              <h1><span>Free AI coding.</span> <span>Ads pay for it.</span></h1>
+              <p>A code editor with agents, a terminal and Git, in your browser. Half of eligible ad revenue is credited to you.</p>
               <WebFirstActions />
               <ul className="hero-proof" aria-label="Start building online"><li>Free AI included</li><li>No download needed</li><li>No credit card</li></ul>
             </div>
@@ -63,24 +61,31 @@ export default function Home() {
       <ModeShowcase />
       <HomeNewFeatures />
       <FreePlan />
-      <section className="home-share marketplace-wrap" aria-labelledby="share-heading" data-home-reveal>
-        <div className="home-share-copy">
-          <p className="marketplace-eyebrow">A fairer exchange</p>
-          <h2 id="share-heading">Your attention.<br /><span>Your share.</span></h2>
-          <p>An occasional sponsored card keeps ADCode free. You receive half of eligible ad revenue, with a clear record of every credit.</p>
-          <Link className="home-text-link" href="/earn-while-you-code">How earnings work <Icon node={ArrowUpRight} /></Link>
-          <figure className="ascii-panel home-share-flow">
-            <AsciiScene scene="flow" label="A coin travels from an advertiser, through ADCode, to the developer who saw the card: half of every verified view is credited to the developer." />
-          </figure>
+      <section className="home-share home-split marketplace-wrap" aria-labelledby="share-heading" data-home-reveal>
+        <header className="home-split-head">
+          <h2 id="share-heading">Every sponsored view is split down the middle.</h2>
+          <p>An occasional sponsored card keeps ADCode free. Half of eligible ad revenue is credited to you, and every credit is on record.</p>
+        </header>
+        <div className="home-split-halves">
+          <div className="home-split-half home-split-yours">
+            <strong className="home-split-figure">50<span>%</span></strong>
+            <span className="home-split-who">Yours</span>
+            <p>Of eligible ad revenue, credited per verified view and listed in your Earnings.</p>
+          </div>
+          <div className="home-split-half">
+            <strong className="home-split-figure">50<span>%</span></strong>
+            <span className="home-split-who">ADCode&apos;s</span>
+            <p>Keeps the editor, its free AI and its servers running.</p>
+          </div>
         </div>
-        <div className="home-share-panel">
-          <Buck mood="idle" size={64} interactive greet="earning" hoverMood="earning" reactTo=".home-share-panel" label="Buck, with the coin you earn. Tap him." className="home-share-buck" />
-          <span className="home-share-caption">Built around a simple split</span>
-          <strong className="home-share-amount">50<span>%</span></strong>
-          <span className="home-share-label">of eligible ad revenue goes to you.</span>
-          <div className="home-share-bar" aria-hidden="true"><span /><span /></div>
-          <p>The other half keeps ADCode running. Earnings depend on eligible views and advertiser demand.</p>
+        <figure className="ascii-panel home-share-flow">
+          <AsciiScene scene="flow" label="A coin travels from an advertiser, through ADCode, to the developer who saw the card: half of every verified view is credited to the developer." />
+        </figure>
+        <div className="home-split-foot">
+          <Buck mood="idle" size={48} interactive greet="earning" hoverMood="earning" reactTo=".home-split-foot" label="Buck, with the coin you earn. Tap him." className="home-share-buck" />
+          <p>Earnings depend on eligible views and advertiser demand.</p>
           <LiveImpressionsCounter />
+          <Link className="home-text-link" href="/earn-while-you-code">How earnings work <Icon node={ArrowUpRight} /></Link>
         </div>
       </section>
       <details className="home-agent-details marketplace-wrap">
@@ -93,7 +98,7 @@ export default function Home() {
         <AsciiField />
         <Buck mood="greeting" size={96} interactive greet="dancing" hoverMood="proud" reactTo=".closing-cta" label="Buck, cheering you on. Tap him." />
         <p className="marketplace-eyebrow">Your next chapter</p>
-        <h2>Make something<br /><span>you&apos;ve been imagining.</span></h2>
+        <h2>Make the thing you keep imagining.</h2>
         <p>A full editor. Free AI. Space to see what you can do.</p>
         <WebFirstActions />
       </section>
