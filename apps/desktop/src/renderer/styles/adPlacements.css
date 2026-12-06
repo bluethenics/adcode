@@ -6,14 +6,14 @@
 :is(.chat-welcome-ad, .running-tray-ad, .vibe-rail-ad) { min-width: 0; }
 /* Empty, a spot takes no room and adds no gap to the layout around it. */
 :is(.chat-welcome-ad, .running-tray-ad, .vibe-rail-ad):empty { display: none; }
-.toast.toast-inline { width: 100%; max-width: 100%; box-shadow: none; }
+.toast.toast-inline { width: 100%; max-width: 100%; box-shadow: none; text-align: start; }
 
 /* New chat: under the welcome, at the width of the message box. */
 .chat-welcome-ad:has(> .toast) { width: min(560px, 100%); margin: 18px auto 0; }
 
 /* Running now: inside the open box, above its buttons, compact. */
 .running-tray-ad:has(> .toast) { margin: 8px 0; }
-.running-tray-ad .toast-sponsored { padding: 10px 10px 12px; border-radius: 12px; row-gap: 8px; column-gap: 10px; grid-template-columns: 32px minmax(0, 1fr) 24px; }
+.running-tray-ad .toast-sponsored { padding: 10px 10px 12px; border-radius: var(--radius-lg); row-gap: 8px; column-gap: 10px; grid-template-columns: 32px minmax(0, 1fr) 24px; }
 
 /* Sidebar footer: one line - logo, advertiser and headline, close - over the footer rows. */
 .vibe-rail-ad:has(> .toast) { margin: 0 0 8px; }
@@ -21,7 +21,7 @@
   grid-template-columns: 22px minmax(0, 1fr) 20px;
   grid-template-areas: "logo content close";
   padding: 6px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   row-gap: 0;
   column-gap: 8px;
 }
