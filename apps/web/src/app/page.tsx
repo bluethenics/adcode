@@ -59,7 +59,6 @@ export default function Home() {
         </div>
       </section>
       <ModeShowcase />
-      <HomeNewFeatures />
       <FreePlan />
       <section className="home-share home-split marketplace-wrap" aria-labelledby="share-heading" data-home-reveal>
         <header className="home-split-head">
@@ -90,7 +89,7 @@ export default function Home() {
       </section>
       <details className="home-agent-details marketplace-wrap">
         <summary><span><span className="marketplace-eyebrow">Explore at your own pace</span><strong>See the agents at work.</strong></span><span className="home-details-toggle" aria-hidden="true">+</span></summary>
-        <LiveAgentsShowcase /><LiveRecording />
+        <HomeNewFeatures /><LiveAgentsShowcase /><LiveRecording />
       </details>
       <AboutUs />
       <HomeFaq />
@@ -129,8 +128,8 @@ export default function Home() {
             </figure>
           </div>
           <EarlyAdvantage />
-          {/* Open from the start: the bid builder answers "what would it cost me", which is the question that brings an advertiser this far. */}
-          <details className="home-campaign-details" open>
+          {/* Folded, so the developer page stays short; its summary is the door, and the form is in the page for anyone who opens it. */}
+          <details className="home-campaign-details">
             <summary><span><strong>Create your first campaign</strong><span>Set your bid and preview your ad.</span></span><span className="home-details-toggle" aria-hidden="true">+</span></summary>
             <LandingBidBuilder />
             <section className="marketplace-principles" aria-label="How ADCode advertising works"><div className="marketplace-wrap"><p><span>01</span><strong>Verified attention</strong><small>Only a real, eligible view can bill.</small></p><p><span>02</span><strong>Second-price auction</strong><small>Win at your maximum; often pay less.</small></p><p><span>03</span><strong>Checked on submit</strong><small>Automated checks run before a card can serve.</small></p></div></section>
