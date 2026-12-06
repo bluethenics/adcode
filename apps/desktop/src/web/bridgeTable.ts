@@ -174,6 +174,7 @@ export const BRIDGE = [
   { path: "ai.refreshCliAgents", kind: "invoke", channel: CHANNELS.aiRefreshCliAgents },
   { path: "ai.cliAccounts", kind: "invoke", channel: CHANNELS.aiCliAccounts },
   { path: "ai.cliLimits", kind: "invoke", channel: CHANNELS.aiCliLimits },
+  { path: "ai.cliLimitsHistory", kind: "invoke", channel: CHANNELS.aiCliLimitsHistory },
   { path: "ai.addCliAccount", kind: "invoke", channel: CHANNELS.aiAddCliAccount },
   { path: "ai.useCliAccount", kind: "invoke", channel: CHANNELS.aiUseCliAccount },
   { path: "ai.renameCliAccount", kind: "invoke", channel: CHANNELS.aiRenameCliAccount },

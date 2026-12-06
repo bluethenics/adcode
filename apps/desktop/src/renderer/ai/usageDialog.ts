@@ -27,6 +27,12 @@ import { BUY_TOKENS_URL, UNLIMITED_REQUESTS_PER_MINUTE, aiPlanName, isFairUsePla
 import { openAudienceProfile } from "./audienceProfile.ts";
 import { formatTokens } from "../../shared/aiUsage.ts";
 import { renderCliUsage } from "./cliUsageView.ts";
+import { renderQuotaPanel } from "./quotaPanel.ts";
+import { usageSkeleton } from "./usageSkeleton.ts";
+import type { CliUsageView } from "../../shared/cliUsage.ts";
+import type { CliAccountLimits } from "../../shared/cliLimits.ts";
+import type { QuotaSample } from "../../shared/cliQuota.ts";
+import type { CliAccountView } from "../../shared/api.ts";
 import { chatSessions } from "./sessionList.ts";
 
 export type UsageView = UsageMetric | "limits" | "clis";
@@ -410,28 +416,59 @@ export function openUsageDialog(options: UsageDialogOptions = {}): Promise<void>
     async function refreshCli(force: boolean): Promise<void> {
       const mine = ++cliRequest;
       cliReading = true;
-      if (cliPanel.childElementCount === 0) cliPanel.replaceChildren(el("p", "usage-note", "Reading Claude Code and Codex history…"));
-      else cliPanel.querySelector<HTMLButtonElement>(".cli-usage-refresh")?.setAttribute("disabled", "");
+      // The first read draws placeholders; a refresh keeps the last figures and marks them busy.
+      const first = cliPanel.childElementCount === 0 || cliPanel.querySelector(":scope > .usage-skeleton, :scope > .cli-usage-failed") !== null;
+      if (first) cliPanel.replaceChildren(usageSkeleton("clis", "Reading Claude Code and Codex history"));
+      else {
+        cliPanel.setAttribute("aria-busy", "true");
+        const again = cliPanel.querySelector<HTMLButtonElement>(".cli-usage-refresh");
+        if (again !== null) { again.disabled = true; again.textContent = "Reading…"; }
+      }
+      // History is read from this computer; limits ask Anthropic and OpenAI. Neither waits on the other.
+      let reading: CliUsageView | null = null;
+      let live: { limits: readonly CliAccountLimits[] | null; accounts: readonly CliAccountView[] | undefined; samples: readonly QuotaSample[] } | null = null;
+      const draw = (): void => {
+        if (mine !== cliRequest || reading === null) return;
+        cliPanel.removeAttribute("aria-busy");
+        const limits = live?.limits ?? null;
+        cliPanel.replaceChildren(renderCliUsage(reading, {
+          refreshing: cliReading || live === null,
+          onRefresh: () => void refreshCli(true),
+          liveLimits: limits ?? [],
+          ...(live?.accounts === undefined ? {} : { accounts: live.accounts }),
+          quota: renderQuotaPanel({
+            limits: live === null ? null : limits,
+            failed: live !== null && limits === null,
+            samples: live?.samples ?? [],
+            accounts: live?.accounts ?? [],
+            now: Date.now(),
+            onRetry: () => void refreshCli(true),
+          }),
+        }));
+      };
+      const asking = Promise.all([
+        window.adcode.ai.cliLimits?.(force).then((value) => value, () => null) ?? Promise.resolve(null),
+        window.adcode.ai.cliAccounts?.().then((list) => list.accounts, () => undefined) ?? Promise.resolve(undefined),
+        window.adcode.ai.cliLimitsHistory?.().then((value) => value, () => []) ?? Promise.resolve([]),
+      ]).then(([limits, accounts, samples]) => {
+        if (mine !== cliRequest) return;
+        live = { limits, accounts, samples };
+        draw();
+      });
       try {
-        // History, live plan limits and the accounts' names together; limits never block the rest.
-        const [reading, liveLimits, accounts] = await Promise.all([
-          window.adcode.aiUsage.cli(RANGE_DAYS[range], force),
-          window.adcode.ai.cliLimits?.(force).catch(() => undefined) ?? Promise.resolve(undefined),
-          window.adcode.ai.cliAccounts?.().then((list) => list.accounts).catch(() => undefined) ?? Promise.resolve(undefined),
-        ]);
+        reading = await window.adcode.aiUsage.cli(RANGE_DAYS[range], force);
         if (mine !== cliRequest) return;
         cliReading = false;
-        cliPanel.replaceChildren(renderCliUsage(reading, {
-          refreshing: cliReading,
-          onRefresh: () => void refreshCli(true),
-          ...(liveLimits === undefined ? {} : { liveLimits }),
-          ...(accounts === undefined ? {} : { accounts }),
-        }));
+        draw();
       } catch {
         if (mine !== cliRequest) return;
         cliReading = false;
-        cliPanel.replaceChildren(el("p", "usage-note", "The coding CLIs' history could not be read."), button("Try again", "ad-btn ad-btn-tertiary", () => void refreshCli(true)));
+        cliPanel.removeAttribute("aria-busy");
+        const failed = el("div", "usage-empty cli-usage-failed");
+        failed.append(el("strong", "", "The coding CLIs' history could not be read"), el("p", "", "Nothing was changed. Try again, or check that Claude Code or Codex is installed."), button("Try again", "ad-btn ad-btn-tertiary", () => void refreshCli(true)));
+        cliPanel.replaceChildren(failed);
       }
+      await asking;
     }
     const scroller = el("div", "usage-scroll");
     scroller.append(toolbar, limits, cliPanel, body);
@@ -533,11 +570,19 @@ export function openUsageDialog(options: UsageDialogOptions = {}): Promise<void>
 
     async function refresh(): Promise<void> {
       const mine = ++request;
+      // A refresh keeps the figures on screen, dimmed, until the new ones arrive.
+      if (last !== null) body.setAttribute("aria-busy", "true");
       try {
         const current = await window.adcode.aiUsage.read(range, { project: filter.project, provider: filter.provider } satisfies UsageFilter);
         if (mine === request) paint(current);
       } catch {
-        if (mine === request) body.replaceChildren(el("p", "usage-note", "Usage could not be read."), button("Try again", "ad-btn ad-btn-tertiary", () => void refresh()));
+        if (mine === request) {
+          const failed = el("div", "usage-empty");
+          failed.append(el("strong", "", "Usage could not be read"), el("p", "", "Your history is safe on this computer. Try again in a moment."), button("Try again", "ad-btn ad-btn-tertiary", () => void refresh()));
+          body.replaceChildren(failed);
+        }
+      } finally {
+        if (mine === request) body.removeAttribute("aria-busy");
       }
     }
 
@@ -589,7 +634,7 @@ export function openUsageDialog(options: UsageDialogOptions = {}): Promise<void>
     dialog.showModal();
     paintControls();
     requestAnimationFrame(() => { slideRange(); slideView(); });
-    body.replaceChildren(el("p", "usage-note", "Loading…"));
+    body.replaceChildren(usageSkeleton("usage", "Counting your AI use"));
     void refresh();
     if (view === "clis") void refreshCli(false);
     void loadContext();

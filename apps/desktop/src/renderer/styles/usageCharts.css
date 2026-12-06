@@ -413,3 +413,105 @@
 .cli-usage-account-who { margin: 0; color: var(--text-secondary); font-size: var(--text-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cli-usage-account-used { margin: 2px 0 0; color: var(--text-tertiary); font-size: 11px; line-height: 1.5; }
 .cli-usage-account .connect-account-limits { margin-top: 2px; max-width: none; }
+
+/*
+ * Usage → Coding CLIs → Quota (quotaPanel.ts): every Claude Code and Codex plan together.
+ * The OpenCode-like system: the design system's tabs, select and card, hairlines, the accent
+ * for the figures and the line, tabular numbers, and colour only where something is running low.
+ */
+.quota { display: grid; gap: var(--space-3); container-type: inline-size; }
+.quota-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
+.quota-titles { display: grid; gap: 2px; }
+.quota-titles :is(.cli-usage-heading, .usage-panel-note) { margin: 0; }
+
+.quota-filters, .quota-segmented { display: inline-flex; width: auto; justify-self: start; }
+.quota .ad-tab { flex: 0 0 auto; min-height: 26px; padding: 0 10px; font-size: var(--text-xs); }
+.quota .ad-tab[aria-checked="true"] { background: var(--bg-elevated); color: var(--text-primary); box-shadow: var(--shadow-surface); }
+.quota .ad-tab:disabled { opacity: 0.4; cursor: default; }
+.quota-filter { display: inline-flex; align-items: center; gap: 6px; }
+.quota-filter-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--text-tertiary); }
+.quota-filter[aria-checked="true"] .quota-filter-dot { background: var(--accent); }
+.quota-filter-count { color: var(--text-tertiary); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.quota-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.quota-control { display: inline-flex; align-items: center; gap: 8px; }
+.quota-control-label { color: var(--text-tertiary); font-size: var(--text-xs); }
+.quota-select { width: auto; min-height: 28px; font-size: var(--text-xs); }
+
+.quota-card { display: grid; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius-panel); }
+.quota-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.quota-card-head strong { font: 600 var(--text-sm) var(--font-ui); }
+.quota-card-head span { color: var(--text-tertiary); font-size: var(--text-xs); }
+.quota-headline { display: flex; align-items: baseline; gap: 8px; }
+.quota-headline strong { font: 600 var(--text-2xl) var(--font-mono); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.quota-headline span { color: var(--text-tertiary); font-size: var(--text-sm); }
+.quota-forecast { margin: 0; color: var(--text-secondary); font-size: var(--text-xs); line-height: 1.5; }
+.quota-forecast[data-tone="warn"] { color: var(--warning); }
+
+.quota-chart { width: 100%; height: 210px; margin-top: var(--space-2); overflow: visible; color: var(--accent); }
+.quota-grid { stroke: var(--border-hairline); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.quota-grid-day { stroke-dasharray: 2 4; }
+.quota-axis { fill: var(--text-tertiary); font-size: 10.5px; font-family: var(--font-mono); }
+.quota-line { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.quota-area { opacity: 0.55; }
+.quota-projection { stroke-dasharray: 5 5; opacity: 0.6; }
+.quota-now { stroke: var(--border-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.quota-now-label { fill: var(--text-secondary); }
+.quota-dot { fill: currentColor; stroke: var(--bg-elevated); stroke-width: 2; }
+.quota-empty-dot { fill: var(--bg-elevated); stroke: var(--warning); stroke-width: 1.5; }
+.quota-empty-label { fill: var(--warning); font-size: 11px; font-weight: 600; font-family: var(--font-ui); }
+
+.quota-accounts { display: grid; margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.quota-account {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.2fr) minmax(80px, 2fr) 72px minmax(0, 2fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 6px 2px;
+  border-top: 1px solid var(--border-hairline);
+}
+.quota-account-name { display: grid; min-width: 0; }
+.quota-account-name :is(strong, small) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.quota-account-name strong { font-size: var(--text-sm); font-weight: 590; }
+.quota-account-name small { color: var(--text-tertiary); font-size: var(--text-xs); }
+.quota-meter { position: relative; height: 4px; overflow: hidden; border-radius: 999px; background: var(--bg-hover); }
+.quota-meter i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent); opacity: 0.85; }
+.quota-meter[data-level="mid"] i { background: var(--warning); opacity: 1; }
+.quota-meter[data-level="low"] i { background: var(--danger); opacity: 1; }
+.quota-account-left { font: 590 var(--text-xs) var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.quota-account-note { min-width: 0; overflow: hidden; color: var(--text-tertiary); font-size: var(--text-xs); white-space: nowrap; text-overflow: ellipsis; }
+.quota-account[data-warn="true"] .quota-account-note { color: var(--warning); }
+.quota-account[data-state] .quota-account-note { grid-column: 2 / -1; white-space: normal; }
+.quota-failed { justify-items: center; }
+
+@container (max-width: 640px) {
+  .quota-account { grid-template-columns: minmax(0, 1fr) 64px; }
+  .quota-meter { grid-column: 1 / -1; grid-row: 2; }
+  .quota-account-note { grid-column: 1 / -1; }
+}
+
+/* Loading: placeholders the shape of what is coming (usageSkeleton.ts), and a dimmed busy refresh. */
+.usage-skeleton { display: grid; gap: var(--space-3); padding: var(--space-2) 0; }
+.usage-skeleton-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-2); }
+.usage-skeleton-row { display: flex; gap: 6px; }
+.usage-skeleton-rows { display: grid; gap: 10px; }
+.usage-skeleton-block {
+  display: block;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: linear-gradient(90deg, transparent 0%, var(--bg-hover) 50%, transparent 100%) 0 0 / 200% 100%, var(--bg-hover);
+  animation: usage-skeleton-sheen 1.4s ease-in-out infinite;
+}
+.usage-skeleton-stat { height: 76px; }
+.usage-skeleton-chip { width: 88px; height: 28px; border-radius: var(--radius-sm); }
+.usage-skeleton-headline { width: 180px; height: 36px; }
+.usage-skeleton-chart { height: 180px; border-radius: var(--radius-panel); }
+.usage-skeleton-line { height: 12px; border-radius: var(--radius-sm); }
+.usage-skeleton-line:nth-child(2) { width: 82%; }
+.usage-skeleton-line:nth-child(3) { width: 64%; }
+.usage-skeleton-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@keyframes usage-skeleton-sheen { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .usage-skeleton-block { animation: none; } }
+:root[data-reduced-motion="true"] .usage-skeleton-block { animation: none; }
+:is(.usage-body, .usage-cli-panel)[aria-busy="true"] { opacity: 0.55; transition: opacity 160ms ease; pointer-events: none; }

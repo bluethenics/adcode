@@ -29,6 +29,8 @@ export interface CliUsageViewOptions {
   readonly liveLimits?: readonly CliAccountLimits[];
   /** Every account, for names and emails beside its figures. */
   readonly accounts?: readonly CliAccountView[];
+  /** Usage → Coding CLIs → Quota (quotaPanel.ts), drawn above everything else. */
+  readonly quota?: HTMLElement;
 }
 
 /**
@@ -217,10 +219,13 @@ export function renderCliUsage(view: CliUsageView, options: CliUsageViewOptions)
   refresh.title = "Read the CLIs' history again";
   head.append(titles, refresh);
   panel.append(head);
+  if (options.quota !== undefined) panel.append(options.quota);
   const accounts = accountsSection(view, options, now);
   if (accounts !== null) panel.append(accounts);
 
-  const limits = limitsSection(view, now);
+  // Codex's last-request figures repeat what the live Quota already shows once Codex answered.
+  const liveCodex = (options.liveLimits ?? []).some((one) => one.cli === "codex" && one.status === "ok");
+  const limits = liveCodex ? null : limitsSection(view, now);
   if (view.totals.requests === 0) {
     const anyFound = view.sources.some((source) => source.found);
     const empty = el("div", "usage-empty");

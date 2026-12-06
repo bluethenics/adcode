@@ -143,6 +143,7 @@ import type { AnalysedUsageView } from "./usageInsights.ts";
 import type { TagflowAllowanceView } from "./tagflow.ts";
 import type { TeamApi, TeamGitHubReadiness } from "./team.ts";
 import type { CliAccountLimits } from "./cliLimits.ts";
+import type { QuotaSample } from "./cliQuota.ts";
 
 export type { ActivityDelta };
 
@@ -900,6 +901,7 @@ export const CHANNELS = {
   aiRefreshCliAgents: "ai:refresh-cli-agents",
   aiCliAccounts: "ai:cli-accounts",
   aiCliLimits: "ai:cli-limits",
+  aiCliLimitsHistory: "ai:cli-limits-history",
   aiAddCliAccount: "ai:add-cli-account",
   aiUseCliAccount: "ai:use-cli-account",
   aiRenameCliAccount: "ai:rename-cli-account",
@@ -2625,6 +2627,8 @@ export interface AdcodeApi {
     cliAccounts(): Promise<CliAccountsView>;
     /** What is left of each account's plan, asked of Anthropic and OpenAI with that account's own sign-in (main/cliLimits.ts). */
     cliLimits(refresh?: boolean): Promise<readonly CliAccountLimits[]>;
+    /** The limit figures ADCode recorded each time it read them, kept 14 days on this computer (main/cliLimitsHistory.ts). */
+    cliLimitsHistory(): Promise<readonly QuotaSample[]>;
     /** A new, empty account folder for that CLI; sign in to it in a terminal next. Returns the new account's id. */
     addCliAccount(cli: "claude" | "codex", label: string): Promise<{ readonly id: string; readonly view: CliAccountsView }>;
     /** Run that CLI as this account from the next message on. */

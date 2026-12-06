@@ -180,6 +180,7 @@ const api: AdcodeApi = {
     refreshCliAgents: () => ipcRenderer.invoke(CHANNELS.aiRefreshCliAgents),
     cliAccounts: () => ipcRenderer.invoke(CHANNELS.aiCliAccounts),
     cliLimits: (refresh?: boolean) => ipcRenderer.invoke(CHANNELS.aiCliLimits, refresh === true),
+    cliLimitsHistory: () => ipcRenderer.invoke(CHANNELS.aiCliLimitsHistory),
     addCliAccount: (cli: string, label: string) => ipcRenderer.invoke(CHANNELS.aiAddCliAccount, cli, label),
     useCliAccount: (cli: string, id: string) => ipcRenderer.invoke(CHANNELS.aiUseCliAccount, cli, id),
     renameCliAccount: (id: string, label: string) => ipcRenderer.invoke(CHANNELS.aiRenameCliAccount, id, label),

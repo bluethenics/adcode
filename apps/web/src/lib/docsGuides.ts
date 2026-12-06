@@ -2101,6 +2101,8 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
     steps: [
       "Run AI: Show Claude Code and Codex Usage from the command palette (Ctrl+Shift+P), type /usage in the chat, or open Usage from the chat header and choose Coding CLIs.",
       "Pick a range at the top: Today, 7 days, 30 days or 90 days.",
+      "Start with Quota: every Claude Code and Codex plan together. Choose All, Claude Code or Codex, and the 5-hour or Weekly window. The big figure is what is left in total, 100% for each account (for example 259% of 500% left).",
+      "Read the chart: solid is what ADCode recorded, dashed is where it heads at the burn rate you pick (1, 3 or 6 hours) and the Future use you choose. If every plan would run out before a reset, it marks Empty and when. Switch to Drain rate to see points lost an hour, and read each account's own bar, reset and drain below.",
       "Read the four numbers first: the estimated API cost, total tokens, what the prompt cache saved, and how many requests and sessions that was.",
       "At the top, Your accounts shows each signed-in Claude Code and Codex account with what is left of its plan right now - the 5-hour and weekly windows, each with when it resets - and what it used in the range you picked.",
       "If you use Codex, Subscription limits also shows each window as Codex itself last recorded it, with how old that reading is.",
@@ -2112,6 +2114,7 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "The cost figure says what the same tokens would cost on an API key, so you can tell whether a subscription is paying for itself.",
       "See which model and which day used the most, and how much the prompt cache saved you.",
       "Codex's remaining allowance and reset time without opening another app.",
+      "Several Claude Code and Codex accounts at once: the total left, which one runs out first, and whether today's pace lasts until the resets.",
       "Nothing is uploaded: the history files are read on your computer and never changed.",
     ],
     betterThan:

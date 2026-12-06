@@ -21,6 +21,7 @@ import { isInsideWorkspace } from "./pathSafety.ts";
 import { clearAiUsage, readAiUsage } from "./aiUsage.ts";
 import { readCliUsage } from "./cliUsage.ts";
 import { readCliLimits } from "./cliLimits.ts";
+import { cliLimitsHistory, recordCliLimits } from "./cliLimitsHistory.ts";
 import { addCliAccount, cliAccountHomes, cliAccountTerminalEnv, cliAccountsView, removeCliAccount, renameCliAccount, useCliAccount } from "./cliAccounts.ts";
 import { forgetCliModels } from "./cliAgents.ts";
 import { readTagflowAllowance, submitTagflowFeedback, tagflowAudience } from "./tagflowAi.ts";
@@ -816,7 +817,13 @@ export function registerIpc(
   // Claude Code and Codex accounts. A change says so, so every model picker shows the new account's models.
   const accountsChanged = <T,>(view: T): T => { forgetCliModels(); broadcast(CHANNELS.aiProvidersChanged, null); return view; };
   ipcMain.handle(CHANNELS.aiCliAccounts, () => cliAccountsView());
-  ipcMain.handle(CHANNELS.aiCliLimits, (_event, refresh: unknown) => readCliLimits(refresh === true));
+  // Each reading is also recorded, for the Usage pop-up's quota curve (cliLimitsHistory.ts).
+  ipcMain.handle(CHANNELS.aiCliLimits, async (_event, refresh: unknown) => {
+    const limits = await readCliLimits(refresh === true);
+    void recordCliLimits(limits);
+    return limits;
+  });
+  ipcMain.handle(CHANNELS.aiCliLimitsHistory, () => cliLimitsHistory());
   ipcMain.handle(CHANNELS.aiAddCliAccount, async (_event, cli: unknown, label: unknown) => accountsChanged(await addCliAccount(cli, label)));
   ipcMain.handle(CHANNELS.aiUseCliAccount, async (_event, cli: unknown, id: unknown) => accountsChanged(await useCliAccount(cli, id)));
   ipcMain.handle(CHANNELS.aiRenameCliAccount, async (_event, id: unknown, label: unknown) => accountsChanged(await renameCliAccount(id, label)));
