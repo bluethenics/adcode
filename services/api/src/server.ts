@@ -28,11 +28,12 @@ import { GRAVITY_ENABLED, GRAVITY_PRODUCTION, GRAVITY_REQUESTS_PER_MINUTE, parse
 import { ADTENTION_LIVE, ADTENTION_REQUESTS_PER_MINUTE, adtentionCardId, parseAdtentionLineInput, requestAdtentionLine, type AdtentionDeps } from "./adtentionAds.ts";
 import { SPONSORED_CLICKS_PER_MINUTE, parseNetworkClick } from "./networkClicks.ts";
 import { checkClaim, createMemoryAdIntegrityStore, parseConversationId, withoutPausedNetworks } from "./adIntegrity.ts";
-import { creditNetworkImpression, parseNetworkImpression, sponsoredCardRate, withNetworkImpressions } from "./networkImpressions.ts";
-import { earningsHeld, isHeld, reviewAccount } from "./earningReview.ts";
+import { IMPREZIA_CARD_PREFIX, creditNetworkImpression, parseNetworkImpression, sponsoredCardRate, withNetworkImpressions } from "./networkImpressions.ts";
+import { HELD_MESSAGE, TOO_FAST_PER_DAY, earningsHeld, isHeld, reviewAccount } from "./earningReview.ts";
 import { handleDecideEarningReview, handleListEarningReviews } from "./earningReviewRoutes.ts";
 import { handleServe } from "./serve.ts";
-import { edgeCountry, requestRegionTag } from "./regions.ts";
+import { edgeCountry, edgeNetwork, requestRegionTag } from "./regions.ts";
+import { TRAFFIC_MESSAGE, assessTraffic, connectionHash, connectionOf } from "./adTraffic.ts";
 import { handleReceipts } from "./receipts.ts";
 import { handleBalance, handleLedger } from "./balance.ts";
 import { handleConversionQuote, handleConvertEarnings } from "./earningsConversionRoutes.ts";
@@ -304,7 +305,7 @@ export interface ApiOptions {
   adminConsole?: Pick<import("./adminConsole.ts").AdminConsoleOptions, "console" | "sendTest">;
   /** Admin analytics and per-model figures from summary tables (`adminInsights.ts`). Answered before the main router. */
   adminInsights?: import("./adminInsights.ts").AdminInsightsStore;
-  tagflow?: { modelMetadata?: boolean; priority?: import("./requestPriority.ts").RequestPriority; apiKey?: string; fetchImpl?: typeof fetch; country?: (request: Request) => string | undefined; workerSecrets?: WorkerSecrets; rateLimitWaitsMs?: readonly number[]; fallback?: boolean; identity?: AccountIdentity; emailProof?: import("./accountEmailProof.ts").AccountEmailProof; timeouts?: Partial<{ firstMs: number; idleMs: number; maxMs: number }>; encryptionKeys?: () => readonly string[]; salesOpen?: boolean };
+  tagflow?: { modelMetadata?: boolean; priority?: import("./requestPriority.ts").RequestPriority; apiKey?: string; fetchImpl?: typeof fetch; country?: (request: Request) => string | undefined; network?: (request: Request) => { asn?: number | null; org?: string | null } | null | undefined; workerSecrets?: WorkerSecrets; rateLimitWaitsMs?: readonly number[]; fallback?: boolean; identity?: AccountIdentity; emailProof?: import("./accountEmailProof.ts").AccountEmailProof; timeouts?: Partial<{ firstMs: number; idleMs: number; maxMs: number }>; encryptionKeys?: () => readonly string[]; salesOpen?: boolean };
   websiteAnalytics?: WebsiteAnalyticsStore;
   /** Desktop feature-use totals (appUsage.ts). Absent: the editor's reports are accepted and dropped. */
   appUsage?: AppUsageStore;
@@ -384,6 +385,9 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
   const payments = options.payments;
   const webhookSecret = options.webhookSecret ?? process.env["DODO_WEBHOOK_SECRET"];
   const siteOrigin = options.siteOrigin ?? "https://adcode.bluethenics.com";
+  // The key connections are hashed under (adTraffic.ts): its own secret when set, else the newest
+  // ad-network key, which the Worker already holds. Never an address in the database.
+  const trafficKey = (): string => process.env["AD_TRAFFIC_KEY"]?.trim() || ((options.adNetworks?.encryptionKeys ?? adNetworkEncryptionKeys)()[0] ?? "");
 
   /**
    * The origin a caller actually reached us on.
@@ -733,6 +737,12 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         send(res, 429, { error: "rate-limited" }, cors);
         return;
       }
+      // With card proof enforced, an Imprezia card counts only when the relay served it (adTraffic.ts):
+      // anybody can post to this route, and "Ads shown" should not be theirs to raise.
+      if (impression.network === "imprezia" && store.cardProofs !== undefined && (await readAdSafety(store.adSafety)).traffic.cardProof === "enforce") {
+        const proof = await store.cardProofs.proof("imprezia", impression.slotId.slice(IMPREZIA_CARD_PREFIX.length)).catch(() => undefined);
+        if (proof === null) { send(res, 200, { counted: false }, { ...cors, "cache-control": "no-store" }); return; }
+      }
       const counted = await impressions.record(impression, clock.now()).catch(() => false);
       send(res, 200, { counted }, { ...cors, "cache-control": "no-store" });
       return;
@@ -771,6 +781,13 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         // One line per ad answer, its shape only (impreziaAnswerSummary), readable with `wrangler tail`.
         log: (line) => console.log(`[imprezia] ${JSON.stringify(line)}`),
         allowedOrigins: [siteOrigin],
+        // The proof each card claim is checked against (adTraffic.ts): uuids relayed, to which connection.
+        ...(store.cardProofs === undefined ? {} : {
+          witness: async (uuids: readonly string[], ip: string | undefined) => {
+            const networkHash = connectionHash(connectionOf(ip), trafficKey());
+            if (networkHash !== null) await store.cardProofs!.witness({ network: "imprezia", uuids, networkHash, at: clock.now() });
+          },
+        }),
       }, {
         method: req.method ?? "GET",
         path: path.slice("/v1/imprezia".length) + url.search,
@@ -1752,15 +1769,17 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
     }
     // Ad safety (adSafety.ts): the switches, every network's breaker, recent alerts, and held earnings in one read.
     if (path === "/v1/admin/ad-safety" && req.method === "GET") {
-      const [settings, alerts, breakers, networks, holds] = await Promise.all([
+      const [settings, alerts, breakers, networks, holds, traffic] = await Promise.all([
         readAdSafety(store.adSafety),
         adIntegrity.listAlerts(50).catch(() => []),
         adIntegrity.breakers().catch(() => []),
         store.adNetworks?.list().catch(() => []) ?? [],
         store.earningHolds?.list(100).catch(() => null) ?? null,
+        // What the card traffic rules saw (adTraffic.ts); null before migration 20261206120000.
+        store.trafficSignals?.summary(clock.now()).catch(() => null) ?? null,
       ]);
       send(res, 200, {
-        settings, alerts, breakers, holds,
+        settings, alerts, breakers, holds, traffic,
         networks: networks.map((network) => ({ id: network.id, name: network.name, provider: network.provider, enabled: network.enabled })),
       }, { ...cors, "cache-control": "no-store" });
       return;
@@ -1843,7 +1862,7 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       const next = parseAdSafety(raw);
       if (next === null) { send(res, 400, { error: "malformed ad safety settings" }, cors); return; }
       if (store.adSafety === undefined) { send(res, 503, { error: "ad safety settings are not available on this server" }, cors); return; }
-      try { await store.adSafety.put(next, auth.uid, clock.now()); } catch { send(res, 503, { error: "Run migration 20261126120000_ad_safety_settings.sql, then save again." }, cors); return; }
+      try { await store.adSafety.put(next, auth.uid, clock.now()); } catch { send(res, 503, { error: next.traffic === undefined ? "Run migration 20261126120000_ad_safety_settings.sql, then save again." : "Run migrations 20261126120000_ad_safety_settings.sql and 20261206120000_ad_traffic.sql, then save again." }, cors); return; }
       send(res, 200, { settings: await readAdSafety(store.adSafety) }, { ...cors, "cache-control": "no-store" });
       return;
     }
@@ -2633,12 +2652,45 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       // Integrity guards (adIntegrity.ts): per-conversation volume, the 25-35 s timer signature, a per-account
       // daily ceiling, and a network whose breaker is open. Fails open on database errors, never on a corrupt breaker.
       const claimed = parseNetworkImpression(raw);
+      // Proof that the card was served, and signs of scripted or farmed traffic (adTraffic.ts).
+      // Log-only until an administrator enforces a rule in Ad safety.
+      let trafficReview = false;
+      if (claimed !== null) {
+        const safety = await readAdSafety(store.adSafety);
+        const ip = firstHeader(req.headers["cf-connecting-ip"]) ?? firstHeader(req.headers["x-forwarded-for"])?.split(",")[0]?.trim();
+        const verdict = await assessTraffic({
+          settings: safety.traffic,
+          ...(store.cardProofs === undefined ? {} : { proofs: store.cardProofs }),
+          ...(store.trafficSignals === undefined ? {} : { signals: store.trafficSignals }),
+          bump: (key, windowStart) => store.bumpRequestCount(key, windowStart),
+        }, {
+          uid: auth.uid,
+          network: claimed.network,
+          cardUuid: claimed.network === "imprezia" ? claimed.slotId.slice(IMPREZIA_CARD_PREFIX.length) : null,
+          networkHash: connectionHash(connectionOf(ip), trafficKey()),
+          userAgent: firstHeader(req.headers["user-agent"]) ?? null,
+          edge: edgeNetwork(req),
+          now,
+        });
+        trafficReview = verdict.review;
+        if (verdict.refuse && !verdict.review) { send(res, 200, { credited: false, reason: "traffic", message: TRAFFIC_MESSAGE }, { ...cors, "cache-control": "no-store" }); return; }
+      }
       if (claimed !== null) {
         const decision = await checkClaim(adIntegrity, {
           uid: auth.uid, network: claimed.network, conversation: parseConversationId(raw),
           country: firstHeader(req.headers["cf-ipcountry"]) ?? null, now,
         });
-        if (!decision.allow) { send(res, 200, { credited: false, reason: decision.reason, message: decision.message }, { ...cors, "cache-control": "no-store" }); return; }
+        if (!decision.allow) {
+          // A timer's beat or a conversation past its hourly cap counts toward the day's too-fast
+          // refusals, like the per-minute pace does, so a timer ends in the earnings review too.
+          if ((decision.reason === "timer-signature" || decision.reason === "conversation-hourly-cap") && store.earningReviews !== undefined) {
+            const dayStart = Math.floor(now / 86_400_000) * 86_400_000;
+            const refused = await store.bumpRequestCount(`card-too-fast:${auth.uid}`, dayStart).catch(() => 0);
+            if (refused === TOO_FAST_PER_DAY) await reviewAccount({ reviews: store.earningReviews, getUser: (id) => store.getUser(id), now }, auth.uid, { reasons: ["too-fast"] });
+          }
+          send(res, 200, { credited: false, reason: decision.reason, message: decision.message }, { ...cors, "cache-control": "no-store" });
+          return;
+        }
       }
       const reviews = store.earningReviews;
       // Held accounts earn nothing new; the day's first card (and the one past the custom-domain
@@ -2651,6 +2703,13 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
           { ...(cardsToday === undefined ? {} : { cardsToday }), ...(tooFast === true ? { reasons: ["too-fast" as const] } : {}) },
         )),
       };
+      // Too many earning accounts on one connection, enforced: this account joins the earnings
+      // review (which then refuses its cards) and this card pays nothing.
+      if (trafficReview) {
+        if (reviews !== undefined) await reviewAccount({ reviews, getUser: (id) => store.getUser(id), now }, auth.uid, { softReasons: ["shared-network"] });
+        send(res, 200, { credited: false, reason: "review", message: HELD_MESSAGE }, { ...cors, "cache-control": "no-store" });
+        return;
+      }
       const outcome = await creditNetworkImpression({
         adNetworks: store.adNetworks,
         bumpDailyCount: (key, dayStart) => store.bumpRequestCount(key, dayStart),

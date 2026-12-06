@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CREATIVE_REVIEWS, DEFAULT_AD_SAFETY, type AdSafetyStore, type CreativeReview, type EarningHold, type EarningHoldStore } from "../src/adSafety.ts";
+import { TRAFFIC_MODES, type TrafficMode, type TrafficSettings } from "../src/adTraffic.ts";
 
 /**
  * Ad safety in Postgres: the one-row `ad_safety_settings` (migration 20261126120000) and the
@@ -12,13 +13,35 @@ import { CREATIVE_REVIEWS, DEFAULT_AD_SAFETY, type AdSafetyStore, type CreativeR
 const check = (error: { message: string } | null, what: string): void => { if (error !== null) throw new Error(`Ad safety (${what}): ${error.message}`); };
 
 type SettingsRow = { creative_review: string; cards_need_verified: boolean; updated_at: number | string | null; updated_by: string | null };
+type TrafficRow = { card_proof: string; traffic_rules: string; shared_network_accounts: number | string };
+
+const mode = (value: unknown, fallback: TrafficMode): TrafficMode => TRAFFIC_MODES.includes(value as TrafficMode) ? value as TrafficMode : fallback;
+
+/** The traffic rules (migration 20261206120000), or the defaults on a database without their columns. */
+async function readTraffic(db: SupabaseClient): Promise<TrafficSettings> {
+  const fallback = DEFAULT_AD_SAFETY.traffic;
+  const { data, error } = await db.from("ad_safety_settings").select("card_proof,traffic_rules,shared_network_accounts").eq("id", 1).maybeSingle<TrafficRow>();
+  if (error !== null || data === null) return fallback;
+  const shared = Number(data.shared_network_accounts);
+  return {
+    cardProof: mode(data.card_proof, fallback.cardProof),
+    trafficRules: mode(data.traffic_rules, fallback.trafficRules),
+    sharedNetworkAccounts: Number.isInteger(shared) && shared >= 1 && shared <= 50 ? shared : fallback.sharedNetworkAccounts,
+  };
+}
 
 export function createAdSafetyStore(lazy: () => Promise<SupabaseClient>): AdSafetyStore {
   return {
     async get() {
-      const { data, error } = await (await lazy()).from("ad_safety_settings").select("creative_review,cards_need_verified,updated_at,updated_by").eq("id", 1).maybeSingle<SettingsRow>();
-      if (error !== null || data === null) return DEFAULT_AD_SAFETY;
+      const db = await lazy();
+      // Two reads, so a database without the traffic columns still answers the older switches.
+      const [{ data, error }, traffic] = await Promise.all([
+        db.from("ad_safety_settings").select("creative_review,cards_need_verified,updated_at,updated_by").eq("id", 1).maybeSingle<SettingsRow>(),
+        readTraffic(db).catch(() => DEFAULT_AD_SAFETY.traffic),
+      ]);
+      if (error !== null || data === null) return { ...DEFAULT_AD_SAFETY, traffic };
       return {
+        traffic,
         creativeReview: CREATIVE_REVIEWS.includes(data.creative_review as CreativeReview) ? data.creative_review as CreativeReview : DEFAULT_AD_SAFETY.creativeReview,
         cardsNeedVerifiedEmail: data.cards_need_verified !== false,
         updatedAt: data.updated_at === null ? null : Number(data.updated_at),
@@ -27,9 +50,11 @@ export function createAdSafetyStore(lazy: () => Promise<SupabaseClient>): AdSafe
     },
     async put(next, adminUid, now) {
       const db = await lazy();
-      const { error } = await db.from("ad_safety_settings").upsert({ id: 1, creative_review: next.creativeReview, cards_need_verified: next.cardsNeedVerifiedEmail, updated_at: now, updated_by: adminUid });
+      const traffic = next.traffic === undefined ? {} : { card_proof: next.traffic.cardProof, traffic_rules: next.traffic.trafficRules, shared_network_accounts: next.traffic.sharedNetworkAccounts };
+      const { error } = await db.from("ad_safety_settings").upsert({ id: 1, creative_review: next.creativeReview, cards_need_verified: next.cardsNeedVerifiedEmail, ...traffic, updated_at: now, updated_by: adminUid });
       check(error, "save settings");
-      const audit = await db.from("audit_log").insert({ admin_uid: adminUid, action: `ad-safety:${next.creativeReview}:${next.cardsNeedVerifiedEmail ? "verified-only" : "anyone"}`, subject_uid: "*", at: now });
+      const rules = next.traffic === undefined ? "" : `:proof-${next.traffic.cardProof}:rules-${next.traffic.trafficRules}:shared-${next.traffic.sharedNetworkAccounts}`;
+      const audit = await db.from("audit_log").insert({ admin_uid: adminUid, action: `ad-safety:${next.creativeReview}:${next.cardsNeedVerifiedEmail ? "verified-only" : "anyone"}${rules}`, subject_uid: "*", at: now });
       check(audit.error, "audit");
     },
   };

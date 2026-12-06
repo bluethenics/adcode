@@ -34,6 +34,7 @@ import { createMemoryNetworkImpressionStore } from "./networkImpressions.ts";
 import { createMemoryNetworkClickStore } from "./networkClicks.ts";
 import { createMemoryEarningReviewStore } from "./earningReview.ts";
 import { createMemoryAdSafetyStore, createMemoryEarningHoldStore } from "./adSafety.ts";
+import { createMemoryCardProofStore, createMemoryTrafficSignalStore } from "./adTraffic.ts";
 import { bonusOrderId, createMemoryAdvertiserOfferStore, isBonusOrder, matchFor } from "./advertiserOffer.ts";
 import type {
   ActivityDay,
@@ -168,6 +169,8 @@ export function createMemoryStore(): Store & { reset(): void } {
     networkClicks: createMemoryNetworkClickStore(),
     earningReviews,
     adSafety: createMemoryAdSafetyStore(),
+    cardProofs: createMemoryCardProofStore(),
+    trafficSignals: createMemoryTrafficSignalStore(),
     earningHolds: createMemoryEarningHoldStore(),
     advertiserOffer,
     reset() {

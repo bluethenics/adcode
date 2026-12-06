@@ -139,8 +139,9 @@ describe("handleServe", () => {
 
     const counts = new Map<string, number>();
     // Sweep the draw range without relying on luck or a fixed user assignment.
+    // One account per draw: the server gives one account one paid card per minimum gap (ownPace.ts).
     for (let draw = 0; draw < 300; draw += 1) {
-      const res = await handleServe({ ...deps(), random: () => draw / 300 }, "u-1", {
+      const res = await handleServe({ ...deps(), random: () => draw / 300 }, draw === 250 ? "u-1" : `u-${draw + 1000}`, {
         tags: ["lang:rust"], themeKind: "dark", count: 10,
       });
       expect(res.creatives).toHaveLength(1);
@@ -182,8 +183,8 @@ describe("handleServe", () => {
       });
     }
 
-    for (const draw of [0, 0.5, 0.999999]) {
-      const res = await handleServe({ ...deps(), random: () => draw }, "u-1", {
+    for (const [index, draw] of [0, 0.5, 0.999999].entries()) {
+      const res = await handleServe({ ...deps(), random: () => draw }, index === 0 ? "u-1" : `u-${index + 1}`, {
         tags: ["lang:rust"], themeKind: "dark", count: 10,
       });
       expect(res.creatives.map((card) => card.creativeId)).toEqual(["c-1"]);

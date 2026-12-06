@@ -17,17 +17,47 @@ import { apiFetch, MESSAGES } from "@/lib/api";
  *    Resume starts it again. The integrity guards open one on their own when traffic looks
  *    automated, and only a person closes it;
  *  - the alerts behind those pauses;
- *  - earnings held while a partner reviews them, released one account at a time or all at once.
+ *  - earnings held while a partner reviews them, released one account at a time or all at once;
+ *  - card proof and traffic rules (services/api adTraffic.ts, 2026-12-06): what they saw in the
+ *    last day and week, and whether each only counts or also refuses.
  */
 
 type CreativeReview = "auto" | "new-advertisers" | "all";
-interface Settings { creativeReview: CreativeReview; cardsNeedVerifiedEmail: boolean; updatedAt: number | null; updatedBy: string | null }
+type TrafficMode = "off" | "log" | "enforce";
+interface TrafficSettings { cardProof: TrafficMode; trafficRules: TrafficMode; sharedNetworkAccounts: number }
+interface TrafficSummary {
+  bySignal: Record<string, { last1d: number; last7d: number; enforced7d: number }>;
+  topAccounts: { uid: string; signals: number; last: number; kinds: string[] }[];
+  checked1d: number;
+  countedAt: number;
+}
+interface Settings { creativeReview: CreativeReview; cardsNeedVerifiedEmail: boolean; traffic?: TrafficSettings; updatedAt: number | null; updatedBy: string | null }
+type Draft = { creativeReview: CreativeReview; cardsNeedVerifiedEmail: boolean; traffic: TrafficSettings };
 interface Breaker { network: string; open: boolean; reason: string | null; openedAt: number | null }
 interface Alert { id: number; network: string; reason: string; details: Record<string, unknown>; at: number }
 interface Network { id: string; name: string; provider: string; enabled: boolean }
 interface Hold { uid: string; reason: string; heldMicros: string; sourceMicros: string; alreadySpentMicros: string; placedAt: number; placedBy: string; note: string | null }
 interface Holds { holds: Hold[]; accounts: number; heldMicros: string }
-interface Safety { settings: Settings; breakers: Breaker[]; alerts: Alert[]; networks: Network[]; holds: Holds | null }
+interface Safety { settings: Settings; breakers: Breaker[]; alerts: Alert[]; networks: Network[]; holds: Holds | null; traffic?: TrafficSummary | null }
+
+const DEFAULT_TRAFFIC: TrafficSettings = { cardProof: "log", trafficRules: "log", sharedNetworkAccounts: 3 };
+
+const MODES: { id: TrafficMode; label: string }[] = [
+  { id: "off", label: "Off" },
+  { id: "log", label: "Count only" },
+  { id: "enforce", label: "Refuse" },
+];
+
+/** Signals in the order a person reads them, with plain words (services/api adTraffic.ts SIGNAL_LABEL). */
+const SIGNALS: { id: string; label: string; rule: keyof Pick<TrafficSettings, "cardProof" | "trafficRules"> }[] = [
+  { id: "unproven", label: "Card ADCode never served", rule: "cardProof" },
+  { id: "other-network", label: "Card served to another connection", rule: "cardProof" },
+  { id: "automation", label: "Headless or driven browser", rule: "trafficRules" },
+  { id: "hosting", label: "Hosting or cloud network", rule: "trafficRules" },
+  { id: "shared-network", label: "Too many accounts on one connection", rule: "trafficRules" },
+];
+
+const draftOf = (settings: Settings): Draft => ({ creativeReview: settings.creativeReview, cardsNeedVerifiedEmail: settings.cardsNeedVerifiedEmail, traffic: settings.traffic ?? DEFAULT_TRAFFIC });
 
 const REVIEW_CHOICES: { id: CreativeReview; label: string; hint: string }[] = [
   { id: "new-advertisers", label: "Review a new advertiser's first ads", hint: "Recommended. Cards from an advertiser with none approved yet wait in Creatives; once one is approved, their next cards go live by themselves." },
@@ -47,7 +77,7 @@ const reasonLabel = (reason: string | null): string => (reason === null ? "" : R
 export function AdSafety() {
   const { token } = useAuth();
   const [data, setData] = useState<Safety | null>(null);
-  const [draft, setDraft] = useState<Pick<Settings, "creativeReview" | "cardsNeedVerifiedEmail"> | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -58,7 +88,7 @@ export function AdSafety() {
     const found = await apiFetch<Safety>({ path: "/admin/ad-safety", token: await token() });
     if (found.ok) {
       setData(found.value);
-      setDraft({ creativeReview: found.value.settings.creativeReview, cardsNeedVerifiedEmail: found.value.settings.cardsNeedVerifiedEmail });
+      setDraft(draftOf(found.value.settings));
     } else setError(MESSAGES[found.error]);
     setLoading(false);
   }, [token]);
@@ -83,7 +113,10 @@ export function AdSafety() {
   const paused = ids.filter((id) => breakerFor(id) !== undefined).length;
   const dayAgo = Date.now() - 86_400_000;
   const recentAlerts = data.alerts.filter((alert) => alert.at >= dayAgo).length;
-  const dirty = draft.creativeReview !== data.settings.creativeReview || draft.cardsNeedVerifiedEmail !== data.settings.cardsNeedVerifiedEmail;
+  const saved = draftOf(data.settings);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const traffic = data.traffic ?? null;
+  const flagged1d = traffic === null ? 0 : Object.values(traffic.bySignal).reduce((total, one) => total + one.last1d, 0);
 
   return (
     <>
@@ -93,6 +126,7 @@ export function AdSafety() {
       <AdminSummary items={[
         { label: "Networks paused", value: paused, hint: `of ${ids.length}`, ...(paused > 0 ? { tone: "warn" as const } : {}) },
         { label: "Alerts, last day", value: recentAlerts, hint: "From the integrity guards", ...(recentAlerts > 0 ? { tone: "warn" as const } : {}) },
+        { label: "Suspicious claims, last day", value: traffic === null ? "-" : flagged1d.toLocaleString(), hint: traffic === null ? "Run migration 20261206120000 to count them" : `of ${traffic.checked1d.toLocaleString()} card claims checked`, ...(flagged1d > 0 ? { tone: "warn" as const } : {}) },
         { label: "Earnings held", value: data.holds === null ? "-" : <span className="money">{money(data.holds.heldMicros)}</span>, hint: data.holds === null ? "Holds are not set up on this database" : `${data.holds.accounts.toLocaleString()} ${data.holds.accounts === 1 ? "account" : "accounts"}` },
       ]} />
 
@@ -115,9 +149,32 @@ export function AdSafety() {
             <small>Recommended. Anonymous accounts cost nothing to make, so paying them invites farms of fake accounts. Unverified people still see cards; they are told to confirm their email to earn.</small>
           </span>
         </label>
+        <h2>Card proof and traffic rules</h2>
+        <p className="muted">Checked on the server for every card a person claims. "Count only" pays the card and counts what the rule would have refused, so you can see a rule's effect for a week before turning it to "Refuse".</p>
+        <div className="adm-safety-rules">
+          <TrafficRule
+            title="Card proof"
+            hint="A card pays only when ADCode's own Imprezia relay served it in the last 30 minutes, to the same connection that claims it. Stops made-up and harvested card ids."
+            value={draft.traffic.cardProof}
+            onChange={(cardProof) => setDraft({ ...draft, traffic: { ...draft.traffic, cardProof } })}
+          />
+          <TrafficRule
+            title="Traffic rules"
+            hint="Headless or script-driven browsers, claims from hosting and cloud networks, and too many accounts earning from one connection. Refusing a crowded connection also puts the new account in Earnings review."
+            value={draft.traffic.trafficRules}
+            onChange={(trafficRules) => setDraft({ ...draft, traffic: { ...draft.traffic, trafficRules } })}
+          />
+          <label className="adm-safety-number">
+            <span><strong>Accounts one connection may earn on, per day</strong><small>Counted on the exact address (IPv6: its /64). Offices and shared homes may need more.</small></span>
+            <input type="number" min={1} max={50} value={draft.traffic.sharedNetworkAccounts} onChange={(event) => {
+              const value = Math.round(Number(event.target.value));
+              if (Number.isFinite(value) && value >= 1 && value <= 50) setDraft({ ...draft, traffic: { ...draft.traffic, sharedNetworkAccounts: value } });
+            }} />
+          </label>
+        </div>
         <div className="adm-row-actions">
           <button type="button" className="btn btn-small btn-primary" disabled={!dirty || busy === "settings"} onClick={() => void call("settings", "/admin/ad-safety", "POST", draft, "Saved. New ads and card claims follow these rules from now on.")}>Save</button>
-          {dirty && <button type="button" className="btn btn-small btn-outline" onClick={() => setDraft({ creativeReview: data.settings.creativeReview, cardsNeedVerifiedEmail: data.settings.cardsNeedVerifiedEmail })}>Undo changes</button>}
+          {dirty && <button type="button" className="btn btn-small btn-outline" onClick={() => setDraft(saved)}>Undo changes</button>}
           {data.settings.updatedAt !== null && <span className="muted">Last changed {when(data.settings.updatedAt)}{data.settings.updatedBy !== null ? ` by ${data.settings.updatedBy}` : ""}</span>}
         </div>
       </section>
@@ -153,6 +210,50 @@ export function AdSafety() {
               );
             })}
           </div>
+        )}
+      </section>
+
+      <section className="card adm-safety-section">
+        <h2>Suspicious traffic</h2>
+        {traffic === null ? <p className="muted">Not counted on this database yet. Run migration 20261206120000_ad_traffic.sql; until then no claim is checked against these rules.</p> : (
+          <>
+            <p className="muted">Counted {when(traffic.countedAt)}. A claim can show more than one signal.</p>
+            <table className="adm-table">
+              <thead><tr><th>Signal</th><th>Rule</th><th>Last day</th><th>Last 7 days</th><th>Refused, 7 days</th></tr></thead>
+              <tbody>
+                {SIGNALS.map((signal) => {
+                  const seen = traffic.bySignal[signal.id] ?? { last1d: 0, last7d: 0, enforced7d: 0 };
+                  return (
+                    <tr key={signal.id}>
+                      <td>{signal.label}</td>
+                      <td className="muted">{MODES.find((mode) => mode.id === data.settings.traffic?.[signal.rule])?.label ?? "Count only"}</td>
+                      <td>{seen.last1d.toLocaleString()}</td>
+                      <td>{seen.last7d.toLocaleString()}</td>
+                      <td>{seen.enforced7d.toLocaleString()}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {traffic.topAccounts.length > 0 && (
+              <>
+                <h3>Accounts with the most signals, last 7 days</h3>
+                <table className="adm-table">
+                  <thead><tr><th>Account</th><th>Signals</th><th>Kinds</th><th>Last</th></tr></thead>
+                  <tbody>
+                    {traffic.topAccounts.map((account) => (
+                      <tr key={account.uid}>
+                        <td className="mono"><a href={`/admin/people?q=${encodeURIComponent(account.uid)}`}>{account.uid}</a></td>
+                        <td>{account.signals.toLocaleString()}</td>
+                        <td className="muted">{account.kinds.map((kind) => SIGNALS.find((signal) => signal.id === kind)?.label ?? kind).join(", ")}</td>
+                        <td className="muted">{when(account.last)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+          </>
         )}
       </section>
 
@@ -200,5 +301,21 @@ export function AdSafety() {
         )}
       </section>
     </>
+  );
+}
+
+function TrafficRule({ title, hint, value, onChange }: { title: string; hint: string; value: TrafficMode; onChange: (mode: TrafficMode) => void }) {
+  return (
+    <div className="adm-safety-rule">
+      <span><strong>{title}</strong><small>{hint}</small></span>
+      <div className="adm-segmented" role="radiogroup" aria-label={title}>
+        {MODES.map((mode) => (
+          <label key={mode.id} data-on={value === mode.id}>
+            <input type="radio" name={`rule-${title}`} checked={value === mode.id} onChange={() => onChange(mode.id)} />
+            {mode.label}
+          </label>
+        ))}
+      </div>
+    </div>
   );
 }

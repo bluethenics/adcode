@@ -20,21 +20,28 @@
  * these defaults when the table is not there yet, so this code can ship before its migration.
  */
 
+import { DEFAULT_TRAFFIC_SETTINGS, parseTrafficSettings, type TrafficSettings } from "./adTraffic.ts";
+
 export type CreativeReview = "auto" | "new-advertisers" | "all";
 export const CREATIVE_REVIEWS: readonly CreativeReview[] = ["auto", "new-advertisers", "all"];
 
 export interface AdSafetySettings {
   readonly creativeReview: CreativeReview;
   readonly cardsNeedVerifiedEmail: boolean;
+  /** Proof and traffic rules on card pay (adTraffic.ts, 2026-12-06): log-only until an administrator enforces them. */
+  readonly traffic: TrafficSettings;
   readonly updatedAt: number | null;
   readonly updatedBy: string | null;
 }
 
-export const DEFAULT_AD_SAFETY: AdSafetySettings = { creativeReview: "new-advertisers", cardsNeedVerifiedEmail: true, updatedAt: null, updatedBy: null };
+export const DEFAULT_AD_SAFETY: AdSafetySettings = { creativeReview: "new-advertisers", cardsNeedVerifiedEmail: true, traffic: DEFAULT_TRAFFIC_SETTINGS, updatedAt: null, updatedBy: null };
+
+/** What an administrator saves. `traffic` absent keeps the saved traffic rules (a page from before them). */
+export type AdSafetyChange = Pick<AdSafetySettings, "creativeReview" | "cardsNeedVerifiedEmail"> & { readonly traffic?: TrafficSettings };
 
 export interface AdSafetyStore {
   get(): Promise<AdSafetySettings>;
-  put(next: Pick<AdSafetySettings, "creativeReview" | "cardsNeedVerifiedEmail">, adminUid: string, now: number): Promise<void>;
+  put(next: AdSafetyChange, adminUid: string, now: number): Promise<void>;
 }
 
 /** What the earn route answers an unverified account when only verified accounts are paid. */
@@ -44,11 +51,13 @@ export const UNVERIFIED_CARD_MESSAGE = "Confirm your email to earn from sponsore
 export const MANUAL_PAUSE_REASON = "manual";
 
 /** The settings an administrator sent, or null when anything in them is not one of the choices. */
-export function parseAdSafety(raw: unknown): Pick<AdSafetySettings, "creativeReview" | "cardsNeedVerifiedEmail"> | null {
+export function parseAdSafety(raw: unknown): AdSafetyChange | null {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
-  const { creativeReview, cardsNeedVerifiedEmail } = raw as Record<string, unknown>;
+  const { creativeReview, cardsNeedVerifiedEmail, traffic } = raw as Record<string, unknown>;
   if (!CREATIVE_REVIEWS.includes(creativeReview as CreativeReview) || typeof cardsNeedVerifiedEmail !== "boolean") return null;
-  return { creativeReview: creativeReview as CreativeReview, cardsNeedVerifiedEmail };
+  if (traffic === undefined) return { creativeReview: creativeReview as CreativeReview, cardsNeedVerifiedEmail };
+  const rules = parseTrafficSettings(traffic);
+  return rules === null ? null : { creativeReview: creativeReview as CreativeReview, cardsNeedVerifiedEmail, traffic: rules };
 }
 
 /** Whether a newly submitted card waits for an administrator, given the advertiser's history. */
@@ -68,7 +77,7 @@ export function createMemoryAdSafetyStore(initial: AdSafetySettings = DEFAULT_AD
   let current = initial;
   return {
     async get() { return current; },
-    async put(next, adminUid, now) { current = { ...next, updatedAt: now, updatedBy: adminUid }; },
+    async put(next, adminUid, now) { current = { ...next, traffic: next.traffic ?? current.traffic, updatedAt: now, updatedBy: adminUid }; },
   };
 }
 

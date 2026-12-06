@@ -728,6 +728,10 @@ export interface Store extends TagflowStore {
   adIntegrity?: import("./adIntegrity.ts").AdIntegrityStore;
   /** The administrator's ad safety switches (adSafety.ts). Absent: the defaults. */
   adSafety?: import("./adSafety.ts").AdSafetyStore;
+  /** Impression uuids the Imprezia relay relayed, the proof a card claim is checked against (adTraffic.ts). */
+  cardProofs?: import("./adTraffic.ts").CardProofStore;
+  /** Signals card claims showed, for Admin > Ad safety (adTraffic.ts). */
+  trafficSignals?: import("./adTraffic.ts").TrafficSignalStore;
   /** Earnings held while an ad partner reviews them (adSafety.ts). Absent: nothing is held here. */
   earningHolds?: import("./adSafety.ts").EarningHoldStore;
   /** The first-deposit match settings (advertiserOffer.ts). Absent: the offer is off. */

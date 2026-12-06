@@ -9,6 +9,7 @@ import { serveAdNetwork, type AdNetworkRuntime } from "./adNetworks.ts";
 import type { ServeRequestBody, ServeResponseBody, ServedCreative } from "./contract.ts";
 import type { Clock, IdGen, ServingConfig, Store } from "./store.ts";
 import { runAuction, type Candidate } from "./targeting.ts";
+import { paidServeAllowed } from "./ownPace.ts";
 
 export interface ServeDeps extends AdNetworkRuntime {
   store: Store;
@@ -48,9 +49,11 @@ export async function handleServe(
    * auction, and the auction never reads the queue - so they go out together rather
    * than as two sequential round trips.
    */
-  const [testCreativeId, campaigns] = await Promise.all([
+  const [testCreativeId, campaigns, paced] = await Promise.all([
     deps.store.takeTestServe(uid),
     deps.store.activeCampaignsFor(body.tags),
+    // One paid card per account per minimum gap, on the server (ownPace.ts, 2026-12-06).
+    paidServeAllowed(deps.store, effective, uid, deps.clock.now()),
   ]);
 
   if (testCreativeId !== null) {
@@ -88,6 +91,9 @@ export async function handleServe(
       };
     }
   }
+
+  // Asked again too soon: no card, from ADCode or a partner, until the gap has passed.
+  if (!paced) return { creatives: [] };
 
   /*
    * Spend and artwork per candidate, in one wave rather than two: the auction needs

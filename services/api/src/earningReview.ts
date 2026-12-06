@@ -33,7 +33,7 @@ interface AccountEmail { readonly email?: string | undefined }
 
 export type EarningReviewStatus = "review" | "cleared" | "blocked";
 
-export const REVIEW_REASONS = ["disposable-email", "duplicate-mailbox", "custom-domain-shared", "custom-domain-fast", "too-fast"] as const;
+export const REVIEW_REASONS = ["disposable-email", "duplicate-mailbox", "custom-domain-shared", "custom-domain-fast", "too-fast", "shared-network"] as const;
 export type ReviewReason = (typeof REVIEW_REASONS)[number];
 
 export interface EarningReviewRecord {
@@ -195,6 +195,7 @@ export const REASON_LABEL: Record<ReviewReason, string> = {
   "custom-domain-shared": `${CUSTOM_DOMAIN_SHARED_ACCOUNTS}+ accounts on one custom domain`,
   "custom-domain-fast": `Custom domain earning ${CUSTOM_DOMAIN_FAST_CARDS}+ cards in a day`,
   "too-fast": "Cards claimed faster than one screen shows them",
+  "shared-network": "Too many accounts earning from one connection",
 };
 
 /** What the account holder is told, wherever their earnings are refused. */
@@ -213,7 +214,7 @@ export interface ReviewDeps {
  * null when it is not (and was not) in review. Never throws: a failed check earns as before,
  * because a database hiccup must not hold honest people.
  */
-export async function reviewAccount(deps: ReviewDeps, uid: string, extra: { cardsToday?: number; reasons?: readonly ReviewReason[] } = {}): Promise<EarningReviewRecord | null> {
+export async function reviewAccount(deps: ReviewDeps, uid: string, extra: { cardsToday?: number; reasons?: readonly ReviewReason[]; softReasons?: readonly ReviewReason[] } = {}): Promise<EarningReviewRecord | null> {
   const reviews = deps.reviews;
   if (reviews === undefined) return null;
   try {
@@ -224,7 +225,10 @@ export async function reviewAccount(deps: ReviewDeps, uid: string, extra: { card
     const user = await deps.getUser(uid);
     const email = user?.email ?? null;
     const domain = emailDomain(email);
-    let reasons: ReviewReason[] = [...behaviour];
+    // Soft reasons (a shared connection) flag an account like identity does: never over an
+    // administrator's decision, unlike behaviour, which reopens one.
+    const soft = existing === null || existing.status === "review" ? extra.softReasons ?? [] : [];
+    let reasons: ReviewReason[] = [...behaviour, ...soft];
     if (domain !== null && (existing === null || existing.status === "review")) {
       const [signals, trusted] = await Promise.all([reviews.signals(email!), reviews.isTrustedDomain(domain)]);
       reasons = [...reasons, ...assessIdentity({ email, signals, trusted, ...(extra.cardsToday === undefined ? {} : { cardsToday: extra.cardsToday }) })];

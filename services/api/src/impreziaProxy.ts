@@ -3,6 +3,7 @@ import type { AdNetworkConfig, AdNetworkStore } from "./adNetworkConfig.ts";
 import { adNetworkEncryptionKeys, decryptAdNetworkKey } from "./adNetworkCrypto.ts";
 import { impreziaBaseUrl, impreziaKeyMode } from "./impreziaChatAds.ts";
 import { validImpreziaSdkPreview } from "./impreziaSdkPreview.ts";
+import { impressionUuids } from "./adTraffic.ts";
 
 /**
  * `/v1/imprezia/*` - the server-side relay Imprezia's SDK recommends for production.
@@ -41,6 +42,12 @@ export interface ImpreziaProxyDeps {
   readonly allowedOrigins?: readonly string[];
   /** Requests a minute from everybody together; past it the relay answers busy (2026-11-26 audit, finding 3). */
   readonly globalPerMinute?: number;
+  /**
+   * Hears the per-serve impression uuids of each ad answer it relayed, and the address it went
+   * to (adTraffic.ts): the proof a later card claim is checked against. A proof that could not
+   * be written never breaks the card.
+   */
+  readonly witness?: (uuids: readonly string[], ip: string | undefined) => Promise<void>;
 }
 
 /**
@@ -202,6 +209,13 @@ export async function relayImprezia(deps: ImpreziaProxyDeps, request: ImpreziaPr
         const line = impreziaAnswerSummary(path, upstream.status, text, impreziaKeyMode(key));
         if (line !== null) deps.log(line);
       } catch { /* a log line never breaks the card */ }
+    }
+    // A real serve, not an admin's preview: write down the uuids it minted (adTraffic.ts proof).
+    if (deps.witness !== undefined && !preview && upstream.status >= 200 && upstream.status < 300 && (path.startsWith("/v1/display") || path.startsWith("/v1/monetize/"))) {
+      try {
+        const uuids = impressionUuids(JSON.parse(text));
+        if (uuids.length > 0) await deps.witness(uuids, ip).catch(() => undefined);
+      } catch { /* not JSON, or no ad: nothing to prove */ }
     }
     return { status: upstream.status, contentType: upstream.headers.get("content-type") ?? "application/json", body: text };
   } catch {

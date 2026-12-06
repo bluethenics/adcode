@@ -40,6 +40,11 @@ export const handleApiRequest = createFetchHandler({
     priority: accountRequestPriority,
     emailProof: accountEmailProof,
     country: () => getCloudflareContext().cf?.country,
+    // The network the request came from, for the card traffic rules (services/api adTraffic.ts).
+    network: () => {
+      const cf = getCloudflareContext().cf as { asn?: unknown; asOrganization?: unknown } | undefined;
+      return { asn: typeof cf?.asn === "number" ? cf.asn : null, org: typeof cf?.asOrganization === "string" ? cf.asOrganization : null };
+    },
     // The project's public web API key - the one every browser that signs in already holds.
     // This is a public Firebase project identifier, also shipped in the desktop client.
     // Public Next build variables need not exist in the Worker's runtime environment.

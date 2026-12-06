@@ -14,7 +14,18 @@
 .adm-safety-alerts { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
 .adm-safety-section .adm-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .adm-safety-section .adm-table th, .adm-safety-section .adm-table td { padding: 8px 6px; border-bottom: 1px solid var(--hairline); text-align: left; }
+.adm-safety-rules { display: grid; gap: 10px; margin-bottom: 12px; }
+.adm-safety-rule, .adm-safety-number { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px; border: 1px solid var(--hairline); border-radius: 10px; }
+.adm-safety-rule > span, .adm-safety-number > span { display: grid; gap: 2px; min-width: 0; }
+.adm-safety-rule small, .adm-safety-number small { color: var(--muted); font-size: 13px; line-height: 1.45; }
+.adm-safety-number input { width: 72px; padding: 6px 8px; border: 1px solid var(--hairline); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
+.adm-segmented { display: inline-flex; flex-shrink: 0; padding: 2px; border: 1px solid var(--hairline); border-radius: 9px; }
+.adm-segmented label { padding: 5px 10px; border-radius: 7px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.adm-segmented label[data-on="true"] { background: color-mix(in srgb, var(--accent, #6d5efc) 14%, transparent); font-weight: 600; }
+.adm-segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.adm-safety-section h3 { margin: 16px 0 8px; font-size: 14px; }
 @media (max-width: 640px) {
+  .adm-safety-rule, .adm-safety-number { flex-direction: column; align-items: stretch; }
   .adm-safety-section { padding: 14px; }
   .adm-safety-section .adm-table { display: block; overflow-x: auto; }
 }

@@ -94,6 +94,18 @@ export function edgeCountry(req: EdgeCountryCarrier): string | null {
   return isCountryCode(code) ? code : null;
 }
 
+/**
+ * The network a request comes from, as the edge saw it (2026-12-06): Cloudflare's `request.cf.asn`
+ * and `asOrganization`, stamped by the fetch handler like the country. Only the Worker knows it;
+ * no header is consulted, because a caller could send any. Null off the edge.
+ */
+export const EDGE_NETWORK: unique symbol = Symbol.for("adcode.edgeNetwork");
+export interface EdgeNetwork { readonly asn: number | null; readonly org: string | null }
+export function edgeNetwork(req: object): EdgeNetwork | null {
+  const stamped = (req as { [EDGE_NETWORK]?: EdgeNetwork | null })[EDGE_NETWORK];
+  return stamped ?? null;
+}
+
 /** The countries a set of target tags names, in the order given. */
 export function regionsOf(tags: readonly string[]): string[] {
   return tags.filter(isRegionTag).map((tag) => tag.slice(REGION_PREFIX.length));

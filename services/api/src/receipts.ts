@@ -16,6 +16,11 @@ import type { Clock, IdGen, Store } from "./store.ts";
 import { checkReceipt, CLOCK_SKEW_MS, RECEIPT_UPLOAD_GRACE_MS } from "./plausibility.ts";
 import { userCreditMicros } from "./money.ts";
 import type { LedgerEntry } from "./ledger.ts";
+import { paidReceiptAllowed } from "./ownPace.ts";
+import { earningsHeld, reviewAccount } from "./earningReview.ts";
+
+/** Receipts refused for pace in a UTC day, at which the account goes into the earnings review. */
+export const OWN_REFUSED_FOR_REVIEW = 20;
 
 export interface ReceiptDeps extends AdNetworkRuntime {
   store: Store;
@@ -94,8 +99,24 @@ export async function handleReceipts(
      * so a replayed test receipt still cannot become a real one later.
      */
     const isTest = serve.test === true;
-    const cost = isTest ? 0n : serve.costMicros;
-    const credit = isTest ? 0n : userCreditMicros(cost, config.revSharePercent);
+    /*
+     * Past the account's daily views or clicks (ownPace.ts), or held in the earnings review: the
+     * receipt is kept, so it can never be paid later, but it is worth nothing - not to the person,
+     * and not charged to the advertiser.
+     */
+    const refused = isTest ? null
+      : (await earningsHeld(deps.store.earningReviews, uid)) ? "held"
+      : await paidReceiptAllowed(deps.store, config, uid, receipt.outcome === "click" ? "click" : "impression", now);
+    const worthless = isTest || refused !== null;
+    // An account that keeps going past its limits all day is not a person reading cards: look at it.
+    if (refused === "daily-cap" || refused === "click-cap") {
+      const refusedToday = await deps.store.bumpRequestCount(`own-refused:${uid}`, Math.floor(now / 86_400_000) * 86_400_000).catch(() => 0);
+      if (refusedToday === OWN_REFUSED_FOR_REVIEW && deps.store.earningReviews !== undefined) {
+        await reviewAccount({ reviews: deps.store.earningReviews, getUser: (id) => deps.store.getUser(id), now }, uid, { reasons: ["too-fast"] });
+      }
+    }
+    const cost = worthless ? 0n : serve.costMicros;
+    const credit = worthless ? 0n : userCreditMicros(cost, config.revSharePercent);
 
     /*
      * One serve settles at most once per outcome: one view and one click.
@@ -132,10 +153,10 @@ export async function handleReceipts(
       description: describeEntry(creative.advertiser, receipt),
     };
 
-    const created = isTest
+    const created = worthless
       ? await deps.store.createReceiptIfAbsent(receiptRecord)
       : await deps.store.settleReceipt({ receipt: receiptRecord, earning: entry });
-    deps.onResult?.({ creativeId: receipt.creativeId, status: !created ? "duplicate" : isTest ? "test" : "settled" });
+    deps.onResult?.({ creativeId: receipt.creativeId, status: !created ? "duplicate" : isTest ? "test" : refused !== null ? `refused-${refused}` : "settled", ...(refused === null ? {} : { reason: refused }) });
 
     acked.push(receipt.receiptId);
   }

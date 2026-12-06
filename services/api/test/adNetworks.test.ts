@@ -144,7 +144,8 @@ describe("external inventory and earnings", () => {
   it("makes bounded progress through a receipt backlog without sequential provider waits", async () => {
     await enable();
     const ids: string[] = [];
-    for (let index = 0; index < 5; index++) ids.push((await handleServe(deps(), "alice", request)).creatives[0]!.creativeId);
+    // A minute apart: one account gets one paid card per minimum gap (ownPace.ts).
+    for (let index = 0; index < 5; index++) { ids.push((await handleServe(deps(), "alice", request)).creatives[0]!.creativeId); now += 60_000; }
     now += 3_000;
     const wall = vi.spyOn(Date, "now").mockReturnValue(0);
     fetchImpl.mockImplementation(async (_input, init) => {

@@ -26,7 +26,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { createRequestHandler, type ApiOptions } from "./server.ts";
 import { createMemoryStore } from "./memoryStore.ts";
 import { createTagflowHandler } from "./tagflow.ts";
-import { EDGE_COUNTRY } from "./regions.ts";
+import { EDGE_COUNTRY, EDGE_NETWORK, type EdgeNetwork } from "./regions.ts";
 import { createAdminConsoleHandler } from "./adminConsole.ts";
 import { createAdminInsightsHandler } from "./adminInsights.ts";
 
@@ -152,6 +152,20 @@ export function createFetchHandler(
       let code: string | null = null;
       try { code = country(request) ?? null; } catch { code = null; }
       (req as unknown as { [EDGE_COUNTRY]?: string | null })[EDGE_COUNTRY] = code;
+    }
+    // And which network (request.cf.asn / asOrganization), for the card traffic rules (adTraffic.ts).
+    const network = options.tagflow?.network;
+    if (network !== undefined) {
+      let seen: EdgeNetwork | null = null;
+      try {
+        const raw = network(request);
+        if (raw !== undefined && raw !== null) {
+          const asn = typeof raw.asn === "number" && Number.isInteger(raw.asn) ? raw.asn : null;
+          const org = typeof raw.org === "string" ? raw.org.slice(0, 120) : null;
+          seen = asn === null && org === null ? null : { asn, org };
+        }
+      } catch { seen = null; }
+      (req as unknown as { [EDGE_NETWORK]?: EdgeNetwork | null })[EDGE_NETWORK] = seen;
     }
     const res = new ShimResponse();
 
