@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 /**
  * The monochrome charcoal theme, applied app-wide.
  *
- * Dark is OpenCode's neutral near-black (2 Dec 2026) with an off-white accent; light is warm paper with a
- * near-black accent; Midnight keeps its own identity. These assertions pin the
+ * Dark and Light are OpenCode's desktop theme (6 Dec 2026): #080808 window, #161616 panels, #242424
+ * raised, an off-white accent in Dark and a near-black one in Light; Midnight keeps its own identity. These assertions pin the
  * palette so a stray blue cannot creep back in, and pin the surfaces that
  * carry their own hardcoded colours (Monaco, xterm, theme-picker swatches).
  */
@@ -18,11 +18,15 @@ const source = (path: string): string =>
 describe("app-wide charcoal theme", () => {
   it("themes dark charcoal with an off-white accent", () => {
     const tokens = styles("tokens");
-    for (const hex of ["#161616", "#232323", "#ededed", "#a1a1a1", "#707070", "#282828", "#6fb98f", "#e0685c"]) {
+    for (const hex of ["#080808", "#161616", "#242424", "#fafafa", "#aeaeae", "#808080", "#282828", "#6bd586", "#f17471"]) {
       expect(tokens).toContain(hex);
     }
     // Accent-coloured text on accent fills stays readable.
-    expect(tokens).toContain("--text-on-accent: #0a0a0a");
+    expect(tokens).toContain("--text-on-accent: #080808");
+    // Blue only for focus and links, never the accent buttons fill with.
+    expect(tokens).toContain("--focus: #7698fd");
+    expect(tokens).not.toMatch(/--accent: #(?:8ab9f7|7698fd|a2bcff|3b5cf6)/);
+    expect(styles("professionalShell")).not.toContain("--accent:");
   });
 
   it("leaves no blue-era values anywhere in the token file", () => {
@@ -41,13 +45,13 @@ describe("app-wide charcoal theme", () => {
   it("paints Monaco and the terminal from the same palette", () => {
     const editor = source("../src/renderer/editor/editorHost.ts");
     expect(editor).toContain('"editor.background": "#161616"');
-    expect(editor).toContain('"editorCursor.foreground": "#ededed"');
+    expect(editor).toContain('"editorCursor.foreground": "#fafafa"');
     expect(editor).not.toContain("2f81f7");
     expect(editor).not.toContain("0d1117");
 
     const terminal = source("../src/renderer/terminal/terminalHost.ts");
     expect(terminal).toContain('background: "#161616"');
-    expect(terminal).toContain('cursor: "#ededed"');
+    expect(terminal).toContain('cursor: "#fafafa"');
     // Roomy rows, and a light palette where no ANSI colour vanishes on paper.
     expect(terminal).toContain("lineHeight: 1.5");
     expect(terminal).toContain('white: "#6f6c66"');
@@ -56,7 +60,7 @@ describe("app-wide charcoal theme", () => {
 
   it("previews the real palette in the theme picker", () => {
     const picker = source("../src/renderer/settings/themePicker.ts");
-    expect(picker).toContain('accent: "#ededed"');
+    expect(picker).toContain('accent: "#fafafa"');
     expect(picker).toContain('app: "#161616"');
     expect(picker).not.toContain("2f81f7");
   });

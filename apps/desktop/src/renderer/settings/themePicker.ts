@@ -29,22 +29,22 @@ interface Palette {
 
 const PALETTES: Record<string, Palette> = {
   light: {
-    chrome: "#efedea",
-    app: "#f4f2ee",
+    chrome: "#fafafa",
+    app: "#ffffff",
     editor: "#ffffff",
-    text: "#1d1c1a",
-    faint: "#a3a09a",
-    accent: "#26241f",
-    code: ["#af52de", "#26241f", "#3f8f62"],
+    text: "#161616",
+    faint: "#808080",
+    accent: "#161616",
+    code: ["#3b5cf6", "#161616", "#198b43"],
   },
   dark: {
-    chrome: "#0a0a0a",
+    chrome: "#080808",
     app: "#161616",
     editor: "#161616",
-    text: "#ededed",
-    faint: "#707070",
-    accent: "#ededed",
-    code: ["#bf5af2", "#ece9e2", "#6fb98f"],
+    text: "#fafafa",
+    faint: "#808080",
+    accent: "#fafafa",
+    code: ["#a2bcff", "#fafafa", "#6bd586"],
   },
   midnight: {
     chrome: "#131719",

@@ -2005,7 +2005,7 @@ export const DOC_SEED: readonly DocSeed[] = [
     slug: "appearance-theme",
     title: "Appearance",
     section: "Appearance",
-    description: "Warm light, a neutral near-black dark in the style of OpenCode, or true-black midnight. System follows your computer's appearance.",
+    description: "Light and Dark follow OpenCode's desktop theme - neutral greys, white cards on a near-white window or dark cards on a near-black one - or true-black Midnight. System follows your computer's appearance.",
     why: "Dark is easier at night, light is easier in daylight, and following the system means you never think about it.",
     how: "Light is the default for new installs. Choose Dark, Midnight, or System in Settings. Your explicit preference stays selected across modes.",
     keywords: ["Appearance"],

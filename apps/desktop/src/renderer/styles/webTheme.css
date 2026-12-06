@@ -36,8 +36,8 @@
 }
 
 :is(:root, body):is([data-surface="web"], [data-frame="web"]) {
-  --font-ui: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Space Grotesk", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-ui: "Inter", "Segoe UI Variable Text", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Inter", "Segoe UI Variable Display", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
   --web-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --web-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);

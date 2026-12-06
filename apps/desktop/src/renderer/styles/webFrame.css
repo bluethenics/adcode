@@ -28,7 +28,7 @@
   --web-rail: 60px;
   --web-tabs: 46px;
   --web-gap: 8px;
-  --web-radius: 14px;
+  --web-radius: 10px;
   --web-canvas: color-mix(in srgb, var(--bg-app) 78%, #000);
   --web-panel: color-mix(in srgb, var(--bg-app) 92%, var(--text-primary));
   --web-panel-raised: color-mix(in srgb, var(--bg-app) 86%, var(--text-primary));
@@ -1372,37 +1372,54 @@
  * with no blue tint. Earlier the same day Dark had been a cool charcoal (#18191c/#1f2024/#27282d).
  */
 :root[data-frame="web"][data-theme="dark"] {
+  /* OpenCode's desktop app, 6 December 2026: #080808 window, #161616 cards, #242424 raised. */
   --bg-app: #161616;
-  --bg-chrome: #0a0a0a;
-  --bg-elevated: #232323;
+  --bg-chrome: #080808;
+  --bg-elevated: #242424;
   --bg-editor: #161616;
   --bg-hover: rgb(255 255 255 / 0.05);
-  --bg-active: rgb(255 255 255 / 0.09);
-  --bg-selected: rgb(255 255 255 / 0.075);
-  --text-primary: #ededed;
-  --text-secondary: #a1a1a1;
-  --text-tertiary: #707070;
-  --text-on-accent: #0a0a0a;
-  --border-hairline: rgb(255 255 255 / 0.07);
+  --bg-active: rgb(255 255 255 / 0.08);
+  --bg-selected: rgb(255 255 255 / 0.14);
+  --text-primary: #fafafa;
+  --text-secondary: #aeaeae;
+  --text-tertiary: #808080;
+  --text-on-accent: #080808;
+  --border-hairline: rgb(255 255 255 / 0.08);
   --border-subtle: rgb(255 255 255 / 0.1);
-  --border-strong: rgb(255 255 255 / 0.17);
-  --accent: #ededed;
-  --shadow-floating: 0 20px 56px rgb(0 0 0 / 0.42), 0 2px 8px rgb(0 0 0 / 0.28);
-  --web-canvas: #0a0a0a;
+  --border-strong: rgb(255 255 255 / 0.2);
+  --accent: #fafafa;
+  --shadow-floating: 0 16px 48px -6px rgb(0 0 0 / 0.5), 0 6px 12px -2px rgb(0 0 0 / 0.3);
+  --web-canvas: #080808;
   --web-panel: #161616;
-  --web-panel-raised: #232323;
-  --web-line: rgb(255 255 255 / 0.07);
-  --web-line-strong: rgb(255 255 255 / 0.14);
+  --web-panel-raised: #242424;
+  --web-line: rgb(255 255 255 / 0.08);
+  --web-line-strong: rgb(255 255 255 / 0.2);
   --web-hover: rgb(255 255 255 / 0.05);
-  --web-selected: rgb(255 255 255 / 0.075);
-  --web-sheen: inset 0 1px 0 rgb(255 255 255 / 0.04);
-  --frame-plane: #0a0a0a;
+  --web-selected: rgb(255 255 255 / 0.14);
+  --web-sheen: none;
+  --frame-plane: #080808;
   --frame-sheet: #161616;
-  --glass: rgb(35 35 35 / 0.8);
-  --glass-strong: rgb(28 28 28 / 0.93);
+  --glass: rgb(36 36 36 / 0.86);
+  --glass-strong: rgb(36 36 36 / 0.96);
   --glass-edge: rgb(255 255 255 / 0.1);
   --glass-blur: blur(24px) saturate(160%);
   color-scheme: dark;
+}
+/* Light, OpenCode's way: a #fafafa window behind white cards, black hairlines at 8-20%. */
+:root[data-frame="web"][data-theme="light"] {
+  --web-canvas: #fafafa;
+  --web-panel: #ffffff;
+  --web-panel-raised: #fafafa;
+  --web-line: rgb(0 0 0 / 0.08);
+  --web-line-strong: rgb(0 0 0 / 0.2);
+  --web-hover: rgb(0 0 0 / 0.04);
+  --web-selected: rgb(0 0 0 / 0.08);
+  --web-sheen: none;
+  --frame-plane: #fafafa;
+  --frame-sheet: #ffffff;
+  --glass: rgb(255 255 255 / 0.86);
+  --glass-strong: rgb(255 255 255 / 0.96);
+  --glass-edge: rgb(0 0 0 / 0.1);
 }
 :root[data-frame="web"][data-theme="midnight"] {
   --bg-app: #161616;
@@ -1441,7 +1458,7 @@
   --frame-plane: var(--web-canvas);
   --frame-sheet: var(--bg-app);
   --frame-row: 30px;
-  --frame-radius: 10px;
+  --frame-radius: 8px;
   --glass: color-mix(in srgb, var(--bg-elevated) 80%, transparent);
   --glass-strong: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
   --glass-edge: var(--web-line);
@@ -1898,7 +1915,7 @@
   --phi-pad: 12px;
   --phi-pad-sm: 10px;
   --phi-pad-lg: 16px;
-  --phi-radius: 8px;
+  --phi-radius: 6px;
   --phi-gap: 6px;
   --phi-icon: 16px;
   --press: 120ms cubic-bezier(0.23, 1, 0.32, 1);

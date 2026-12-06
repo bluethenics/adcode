@@ -46,25 +46,27 @@ button {
 }
 
 :root {
-  /* Type - SF Pro on macOS, Inter elsewhere; SF Mono / JetBrains Mono for code. */
-  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, "Consolas", monospace;
+  /* Type - OpenCode's: Inter for the interface (Segoe UI Variable where Inter is not
+     installed), a mono face for code. OpenCode's own OpenMono is not ours to ship, so
+     code uses the self-hosted Geist Mono (webTheme.css). */
+  --font-ui: "Inter", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Geist Mono", "SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, "Consolas", monospace;
 
-  /* Scale: 11 / 13 / 15 / 17 / 22 / 28 */
+  /* Scale: 11 / 13 / 14 / 16 / 22 / 28 - OpenCode's 13 small, 14 base, 16 large. */
   --text-xs: 11px;
   --text-sm: 13px;
-  --text-md: 15px;
-  --text-lg: 17px;
+  --text-md: 14px;
+  --text-lg: 16px;
   --text-xl: 22px;
   --text-2xl: 28px;
 
-  /* Shape - continuous-curvature radii, not circles. */
+  /* Shape - OpenCode's small radii: 4 / 6 / 8, panels 8. */
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
-  --radius-panel: 6px;
-  --border-subtle: color-mix(in srgb, var(--text-primary) 14%, transparent);
-  --border-strong: color-mix(in srgb, var(--text-primary) 22%, transparent);
+  --radius-panel: 8px;
+  --border-subtle: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  --border-strong: color-mix(in srgb, var(--text-primary) 20%, transparent);
   --bg-workbench: var(--bg-app);
   --bg-panel: var(--bg-elevated);
   --shadow-surface: 0 1px 3px color-mix(in srgb, var(--text-primary) 5%, transparent);
@@ -82,7 +84,8 @@ button {
   --fill-primary: var(--accent);
   --fill-danger: var(--danger);
   --shadow-control: inset 0 1px 0 color-mix(in srgb, var(--text-primary) 7%, transparent), 0 2px 4px rgb(0 0 0 / 0.12);
-  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+  /* Blue is spent only on focus and links, as OpenCode does; buttons stay neutral. */
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent), 0 0 0 1px var(--focus);
 
   /* Motion */
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
@@ -95,31 +98,34 @@ button {
   --density-gap: 8px;
 
   /*
-   * Light palette: warm paper to match the dark side's charcoal. The accent is
-   * a warm near-black — off-white cannot carry a button on paper — so primary
-   * actions read as dark pills with white text, the inverse of dark mode.
+   * Light is OpenCode's light theme (its desktop app, 6 December 2026): neutral greys with no
+   * warmth, a near-white canvas behind white panels, black hairlines at 8-20%, and the accent
+   * is near-black, so a filled button is dark with white words.
    */
-  --bg-app: #f3f1ec;
-  --bg-chrome: #f3f1ec;
-  --bg-elevated: #fbfaf7;
+  --bg-app: #ffffff;
+  --bg-chrome: #fafafa;
+  --bg-elevated: #fafafa;
   --bg-editor: #ffffff;
-  --bg-hover: rgba(0, 0, 0, 0.04);
-  --bg-active: rgba(0, 0, 0, 0.08);
-  --bg-selected: rgba(35, 32, 28, 0.1);
+  --bg-hover: rgb(0 0 0 / 0.04);
+  --bg-active: rgb(0 0 0 / 0.07);
+  --bg-selected: rgb(0 0 0 / 0.08);
 
-  --text-primary: #24231f;
-  --text-secondary: #69665f;
-  --text-tertiary: #77736b;
-  --text-on-accent: #ffffff;
+  --text-primary: #161616;
+  --text-secondary: #5c5c5c;
+  --text-tertiary: #6e6e6e;
+  --text-on-accent: #fafafa;
 
-  --border-hairline: #ddd9d0;
-  --accent: #26241f;
-  --danger: #c24836;
-  --success: #3f8f62;
-  --warning: #b7791f;
+  --border-hairline: #e5e5e5;
+  --accent: #161616;
+  --focus: #3b5cf6;
+  --link: #3b5cf6;
+  --danger: #d92e3c;
+  --success: #198b43;
+  --warning: #8e7231;
 
-  --shadow-floating: 0 8px 24px rgb(36 35 31 / .12);
+  --shadow-floating: 0 16px 48px -6px rgb(0 0 0 / 0.08), 0 6px 12px -2px rgb(0 0 0 / 0.05), 0 0 0 1px rgb(0 0 0 / 0.08);
 }
+
 
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -128,60 +134,70 @@ button {
 :root[data-theme="light"] { color-scheme: light; }
 
 /*
- * Dark is OpenCode's palette, measured off its desktop app on 2 December 2026: a
- * near-black canvas (#0a0a0a), panels one step up (#161616), raised surfaces another
- * (#232323), neutral greys with no tint, hairline edges and an off-white accent.
- * Colour is spent only on meaning (green success, red errors, amber warnings).
+ * Dark is OpenCode's own theme, read off its desktop app on this machine on 6 December 2026:
+ * the window behind everything is #080808, every panel a #161616 card on it, raised surfaces
+ * (the composer, cards, menus) #242424 and a selected row a white wash that lands near #3a3a3a.
+ * Text is white at three strengths, hairlines white at 8-20%, and the accent is near-white, so
+ * a filled button is white with black words. Blue appears only on focus and links.
  * Midnight below is untouched.
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg-app: #161616;
-    --bg-chrome: rgba(10, 10, 10, 0.82);
-    --bg-elevated: #232323;
+    --bg-chrome: #080808;
+    --bg-elevated: #242424;
     --bg-editor: #161616;
-    --bg-hover: rgba(255, 255, 255, 0.06);
-    --bg-active: rgba(255, 255, 255, 0.12);
-    --bg-selected: rgba(236, 233, 226, 0.14);
+    --bg-hover: rgb(255 255 255 / 0.05);
+    --bg-active: rgb(255 255 255 / 0.08);
+    --bg-selected: rgb(255 255 255 / 0.14);
 
-    --text-primary: #ededed;
-    --text-secondary: #a1a1a1;
-    --text-tertiary: #707070;
-    --text-on-accent: #0a0a0a;
+    --text-primary: #fafafa;
+    --text-secondary: #aeaeae;
+    --text-tertiary: #808080;
+    --text-on-accent: #080808;
 
     --border-hairline: #282828;
-    --accent: #ededed;
-    --danger: #e0685c;
-    --success: #6fb98f;
-    --warning: #d9a03f;
+    --border-subtle: rgb(255 255 255 / 0.1);
+    --border-strong: rgb(255 255 255 / 0.2);
+    --accent: #fafafa;
+    --focus: #7698fd;
+    --link: #a2bcff;
+    --danger: #f17471;
+    --success: #6bd586;
+    --warning: #f2cf76;
 
-    --shadow-floating: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+    --shadow-surface: 0 1px 2px rgb(0 0 0 / 0.24);
+    --shadow-floating: 0 16px 48px -6px rgb(0 0 0 / 0.5), 0 6px 12px -2px rgb(0 0 0 / 0.3), 0 0 0 1px rgb(255 255 255 / 0.08);
   }
 }
 
 :root[data-theme="dark"] {
-  /* OpenCode's neutral steps (2 December 2026), matching the Vibe window (webFrame.css). */
   --bg-app: #161616;
-  --bg-chrome: rgba(10, 10, 10, 0.82);
-  --bg-elevated: #232323;
+  --bg-chrome: #080808;
+  --bg-elevated: #242424;
   --bg-editor: #161616;
-  --bg-hover: rgba(255, 255, 255, 0.06);
-  --bg-active: rgba(255, 255, 255, 0.12);
-  --bg-selected: rgba(236, 233, 226, 0.14);
+  --bg-hover: rgb(255 255 255 / 0.05);
+  --bg-active: rgb(255 255 255 / 0.08);
+  --bg-selected: rgb(255 255 255 / 0.14);
 
-  --text-primary: #ededed;
-  --text-secondary: #a1a1a1;
-  --text-tertiary: #707070;
-  --text-on-accent: #0a0a0a;
+  --text-primary: #fafafa;
+  --text-secondary: #aeaeae;
+  --text-tertiary: #808080;
+  --text-on-accent: #080808;
 
   --border-hairline: #282828;
-  --accent: #ededed;
-  --danger: #e0685c;
-  --success: #6fb98f;
-  --warning: #d9a03f;
+  --border-subtle: rgb(255 255 255 / 0.1);
+  --border-strong: rgb(255 255 255 / 0.2);
+  --accent: #fafafa;
+  --focus: #7698fd;
+  --link: #a2bcff;
+  --danger: #f17471;
+  --success: #6bd586;
+  --warning: #f2cf76;
 
-  --shadow-floating: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-surface: 0 1px 2px rgb(0 0 0 / 0.24);
+  --shadow-floating: 0 16px 48px -6px rgb(0 0 0 / 0.5), 0 6px 12px -2px rgb(0 0 0 / 0.3), 0 0 0 1px rgb(255 255 255 / 0.08);
 }
 
 /*
@@ -221,6 +237,8 @@ button {
 
   --border-hairline: rgba(255, 255, 255, 0.11);
   --accent: #f1f3f3;
+  --focus: #f1f3f3;
+  --link: #f1f3f3;
   --danger: #ff453a;
   --success: #30d158;
   --warning: #ffb340;
@@ -275,17 +293,17 @@ button {
   /* Light is the base, exactly as above - the dark value is not applied unconditionally,
      or a light window would take dark chrome the moment the setting was switched on. */
   :root {
-    --bg-chrome: #f6f6f8;
+    --bg-chrome: #fafafa;
   }
 
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg-chrome: #0a0a0a;
+      --bg-chrome: #080808;
     }
   }
 
   :root[data-theme="dark"] {
-    --bg-chrome: #0a0a0a;
+    --bg-chrome: #080808;
   }
 
   :root[data-theme="midnight"] {
@@ -311,17 +329,17 @@ button {
  * the compositor, stay. Light first, then the dark themes, each at a weight that outranks it.
  */
 :root[data-perf="lite"] {
-  --bg-chrome: #f6f6f8;
+  --bg-chrome: #fafafa;
 }
 
 @media (prefers-color-scheme: dark) {
   :root[data-perf="lite"]:not([data-theme="light"]) {
-    --bg-chrome: #0a0a0a;
+    --bg-chrome: #080808;
   }
 }
 
 :root[data-perf="lite"][data-theme="dark"] {
-  --bg-chrome: #0a0a0a;
+  --bg-chrome: #080808;
 }
 
 :root[data-perf="lite"][data-theme="midnight"] {

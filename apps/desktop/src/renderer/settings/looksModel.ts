@@ -165,9 +165,9 @@ export function withLook(looks: readonly Look[], look: Look): Look[] {
 /** Two colours for a look's swatch: its background and accent, from its colours or its theme setting. */
 export function lookSwatch(look: Pick<Look, "settings" | "theme">): { readonly background: string; readonly accent: string; readonly text: string } {
   const theme = String(look.settings["adcode.appearance.theme"] ?? "dark");
-  const base = theme === "light" ? { background: "#f4f2ee", accent: "#26241f", text: "#1d1c1a" }
+  const base = theme === "light" ? { background: "#ffffff", accent: "#161616", text: "#161616" }
     : theme === "midnight" ? { background: "#000000", accent: "#f1f3f3", text: "#f1f3f3" }
-      : { background: "#161616", accent: "#ededed", text: "#ededed" };
+      : { background: "#161616", accent: "#fafafa", text: "#fafafa" };
   const tokens = look.theme?.tokens ?? {};
   return {
     background: tokens["--bg-app"] ?? tokens["--bg-workbench"] ?? base.background,

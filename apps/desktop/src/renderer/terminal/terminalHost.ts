@@ -62,9 +62,9 @@ function forShell(text: string): string {
 const THEMES = {
   dark: {
     background: "#161616",
-    foreground: "#ededed",
-    cursor: "#ededed",
-    selectionBackground: "#ededed44",
+    foreground: "#fafafa",
+    cursor: "#fafafa",
+    selectionBackground: "#fafafa44",
     // `black` is lifted to visible charcoal: programs do print it, and pure
     // near-black on this ground is unreadable.
     black: "#3a3835",
@@ -92,10 +92,10 @@ const THEMES = {
    */
   light: {
     background: "#ffffff",
-    foreground: "#1d1c1a",
-    cursor: "#26241f",
-    selectionBackground: "#26241f33",
-    black: "#1d1c1a",
+    foreground: "#161616",
+    cursor: "#161616",
+    selectionBackground: "#16161633",
+    black: "#161616",
     red: "#c24836",
     green: "#2e7d4f",
     yellow: "#8a5a17",

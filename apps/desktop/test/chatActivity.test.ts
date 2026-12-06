@@ -94,7 +94,7 @@ describe("Agent Chat v2 wiring", () => {
       new URL("../src/renderer/styles/tokens.css", import.meta.url),
       "utf8",
     ).replace(/\r\n/g, "\n");
-    for (const token of ["#161616", "#0a0a0a", "#232323", "#ededed", "#a1a1a1", "#707070", "#282828", "#6fb98f"]) {
+    for (const token of ["#161616", "#080808", "#242424", "#fafafa", "#aeaeae", "#808080", "#282828", "#6bd586"]) {
       expect(tokens).toContain(token);
     }
     expect(styles).toContain("chat-caret-blink");

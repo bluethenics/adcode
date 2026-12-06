@@ -2041,7 +2041,7 @@ Access: `All Features → Welcome: what do you want to build?`; `Show welcome`.
 <!-- feature:adcode.appearance.theme -->
 ### Appearance
 
-Warm light, a neutral near-black dark in the style of OpenCode, or true-black midnight. System follows your computer's appearance.
+Light and Dark follow OpenCode's desktop theme - neutral greys, white cards on a near-white window or dark cards on a near-black one - or true-black Midnight. System follows your computer's appearance.
 
 Why use it: Dark is easier at night, light is easier in daylight, and following the system means you never think about it.
 

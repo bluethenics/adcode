@@ -97,6 +97,6 @@ describe("saved looks", () => {
 
   it("draws a swatch from the look's own colours, else its theme", () => {
     expect(lookSwatch(captureLook("", {}, WARM, 1)).background).toBe("#f6efe3");
-    expect(lookSwatch(captureLook("", { "adcode.appearance.theme": "light" }, null, 1)).background).toBe("#f4f2ee");
+    expect(lookSwatch(captureLook("", { "adcode.appearance.theme": "light" }, null, 1)).background).toBe("#ffffff");
   });
 });
