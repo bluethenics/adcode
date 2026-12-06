@@ -99,9 +99,8 @@ describe("the behaviour route", () => {
       },
     });
     const call = (token: string, path: string, body?: unknown) => handler(new Request(`https://site.test${path}`, {
-      method: body === undefined ? "GET" : "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      ...(body === undefined ? {} : { method: "POST", body: JSON.stringify(body) }),
     }));
     expect((await call("adv", "/v1/portal/advertiser", { name: "Acme" })).status).toBe(200);
     const campaign = (await (await call("adv", "/v1/portal/campaigns", { name: "Rust", cpmMicros: "8000000", budgetMicros: "50000000", targetTags: ["lang:rust"] })).json()) as { campaignId: string };
