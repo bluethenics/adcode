@@ -604,6 +604,54 @@ export async function handleAdminCampaigns(
   ));
 }
 
+/** One live campaign and its cards, for Admin > Ads > Active ads. */
+export interface ActiveAdView {
+  campaign: CampaignView;
+  advertiserId: string;
+  advertiserName: string;
+  advertiserSuspended: boolean;
+  leftMicros: string;
+  creatives: { creativeId: string; advertiser: string; headline: string; body: string | null; clickUrl: string; status: CreativeRecord["status"] }[];
+  /** Why a live campaign shows nothing right now; null while it can be shown. */
+  blocked: "no-approved-card" | "budget-spent" | "advertiser-suspended" | null;
+}
+
+/**
+ * Every campaign set live, across advertisers, with the cards that can be shown and what each
+ * has delivered. Newest first; one audited read.
+ */
+export async function handleAdminActiveAds(deps: AdminDeps, adminUid: string): Promise<{ countedAt: number; ads: ActiveAdView[] }> {
+  const now = deps.clock.now();
+  await deps.store.writeAudit({ adminUid, action: "read-active-ads", subjectUid: "*", at: now });
+  const ads: ActiveAdView[] = [];
+  for (const advertiser of await deps.store.listAdvertisers()) {
+    for (const campaign of await deps.store.campaignsForAdvertiser(advertiser.advertiserId)) {
+      if (campaign.status !== "active") continue;
+      const [stats, creatives] = await Promise.all([
+        deps.store.statsForCampaign(campaign.campaignId),
+        deps.store.creativesForCampaign(campaign.campaignId),
+      ]);
+      const left = campaign.budgetMicros - stats.spentMicros;
+      const suspended = advertiser.status === "suspended";
+      const approved = creatives.some((creative) => creative.status === "approved");
+      ads.push({
+        campaign: campaignView(campaign, stats),
+        advertiserId: advertiser.advertiserId,
+        advertiserName: advertiser.name,
+        advertiserSuspended: suspended,
+        leftMicros: (left > 0n ? left : 0n).toString(),
+        creatives: creatives.filter((creative) => creative.status !== "rejected").map((creative) => ({
+          creativeId: creative.creativeId, advertiser: creative.advertiser, headline: creative.headline,
+          body: creative.body, clickUrl: creative.clickUrl, status: creative.status,
+        })),
+        blocked: suspended ? "advertiser-suspended" : !approved ? "no-approved-card" : left <= 0n ? "budget-spent" : null,
+      });
+    }
+  }
+  ads.sort((a, b) => b.campaign.createdAt - a.campaign.createdAt);
+  return { countedAt: now, ads };
+}
+
 /**
  * Suspend or reinstate an advertiser.
  *

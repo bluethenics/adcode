@@ -126,6 +126,7 @@ describe("the admin rail", () => {
       "/admin/safety",
       "/admin/review",
       "/admin/money?tab=advertisers",
+      "/admin/money?tab=active",
       "/admin/money?tab=behaviour",
       "/admin/tools",
       "/admin/money",

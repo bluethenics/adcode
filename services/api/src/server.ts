@@ -54,6 +54,7 @@ import {
   CannotBanSelfError,
   handleListAdvertisers,
   handleAdminCampaigns,
+  handleAdminActiveAds,
   handleSetAdvertiserStatus,
   handlePublishNotice,
   handleRetractNotice,
@@ -1978,6 +1979,11 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         },
         cors,
       );
+      return;
+    }
+
+    if (path === "/v1/admin/active-ads" && req.method === "GET") {
+      send(res, 200, await handleAdminActiveAds({ store, clock }, auth.uid), { ...cors, "cache-control": "no-store" });
       return;
     }
 

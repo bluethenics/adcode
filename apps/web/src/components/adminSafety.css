@@ -112,3 +112,19 @@
   .adm-funnel li { grid-template-columns: 1fr 70px; }
   .adm-funnel-bar, .adm-funnel-time { grid-column: 1 / -1; }
 }
+
+/* Admin > Ads > Active ads: one card per live campaign. */
+.adm-active-ads { display: grid; gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.adm-active-ad { display: grid; gap: 12px; margin: 0; }
+.adm-active-ad[data-blocked] { opacity: 0.72; }
+.adm-active-ad-head { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.adm-active-ad-logo { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line, rgba(127, 127, 127, 0.25)); border-radius: 10px; font-weight: 700; }
+.adm-active-ad-title { display: grid; gap: 2px; min-width: 0; }
+.adm-active-ad-title strong, .adm-active-ad-title small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.adm-active-ad-state { padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, #22c55e 14%, transparent); color: #22c55e; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.adm-active-ad[data-blocked] .adm-active-ad-state { background: color-mix(in srgb, #f59e0b 14%, transparent); color: #f59e0b; }
+.adm-active-ad-body { margin: 0; color: var(--muted, inherit); font-size: 14px; line-height: 1.5; }
+.adm-active-ad-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; margin: 0; }
+.adm-active-ad-figures div { display: grid; gap: 2px; min-width: 0; }
+.adm-active-ad-figures dt { color: var(--muted, inherit); font-size: 12px; }
+.adm-active-ad-figures dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

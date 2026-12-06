@@ -10,11 +10,13 @@ import "@/components/adminSafety.css";
 import { PayoutCorridors } from "../_sections/PayoutCorridors";
 import { EarningReviews } from "../_sections/EarningReviews";
 import { AdvertiserBehaviour } from "../_sections/AdvertiserBehaviour";
+import { ActiveAds } from "../_sections/ActiveAds";
 
 const TABS = [
   { id: "payouts", label: "Payouts" },
   { id: "review", label: "Earnings review" },
   { id: "advertisers", label: "Advertisers" },
+  { id: "active", label: "Active ads" },
   { id: "behaviour", label: "Advertiser behaviour" },
   { id: "countries", label: "Countries" },
 ] as const;
@@ -33,6 +35,10 @@ const HEADS: Record<TabId, { title: string; subtitle: string }> = {
   advertisers: {
     title: "Advertisers",
     subtitle: "The first deposit match, then accounts, campaigns, balances, and delivery.",
+  },
+  active: {
+    title: "Active ads",
+    subtitle: "Every campaign set live, the cards it can show, what it has delivered, and why one shows nothing.",
   },
   behaviour: {
     title: "Advertiser behaviour",
@@ -64,6 +70,7 @@ function MoneyBody() {
       {tab === "payouts" && <Withdrawals key={q} initialQuery={q} />}
       {tab === "review" && <EarningReviews />}
       {tab === "advertisers" && <><AdvertiserOffer /><AdvertisersBody key={q} initialQuery={q} /></>}
+      {tab === "active" && <ActiveAds />}
       {tab === "behaviour" && <AdvertiserBehaviour />}
       {tab === "countries" && <PayoutCorridors />}
     </AdminShell>
