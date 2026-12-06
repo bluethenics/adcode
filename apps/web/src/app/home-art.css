@@ -184,3 +184,8 @@ body:has(.home-art) .marketplace-footer .footer-grid nav h2 {
   .home-art.home-redesign .home-split-half p { font-size: 13px; }
   .home-art.home-redesign .home-split-foot .home-text-link { margin-left: 0; }
 }
+
+/* The site's own "Pause animations" (components/ascii/SiteMotion.tsx) stops these too. */
+:root[data-motion="off"] .home-art.home-redesign .studio-hero h1 > span,
+:root[data-motion="off"] .home-art.home-redesign .studio-hero :is(.marketplace-hero-copy > p, .hero-install, .hero-proof),
+:root[data-motion="off"] .home-art.home-redesign .home-split .home-split-halves::before { animation: none; }
