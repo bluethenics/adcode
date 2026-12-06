@@ -46,8 +46,8 @@ button {
 }
 
 :root {
-  /* Type - OpenCode's: Inter for the interface (Segoe UI Variable where Inter is not
-     installed), a mono face for code. OpenCode's own OpenMono is not ours to ship, so
+  /* Type - OpenCode's: Inter for the interface (self-hosted, public/fonts/inter.woff2,
+     declared in webTheme.css), a mono face for code. OpenCode's own OpenMono is not ours to ship, so
      code uses the self-hosted Geist Mono (webTheme.css). */
   --font-ui: "Inter", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: "Geist Mono", "SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, "Consolas", monospace;

@@ -67,8 +67,8 @@ export const CODE_FONT_SETTING = "adcode.appearance.codeFont";
 export const CODE_FONT_CUSTOM_SETTING = "adcode.appearance.codeFontCustom";
 
 /** ADCode's own stacks, as in styles/tokens.css: what every choice falls back to. */
-export const DEFAULT_UI_FONT = `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif`;
-export const DEFAULT_CODE_FONT = `"SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, Consolas, monospace`;
+export const DEFAULT_UI_FONT = `"Inter", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif`;
+export const DEFAULT_CODE_FONT = `"Geist Mono", "SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, Consolas, monospace`;
 
 /**
  * Font names a person typed, made safe for a CSS font-family list: each name quoted, and
@@ -93,7 +93,7 @@ export function fontStack(choice: unknown, custom: unknown, fallback: string): s
 
 /**
  * What the window's --font-ui / --font-mono should be set to, or null to leave the stylesheet's
- * own: Default must keep each look's fonts (the Vibe frame's Manrope and Geist Mono included),
+ * own: Default must keep each look's fonts (Inter and Geist Mono included),
  * so only a chosen font is written over them.
  */
 export function fontOverride(choice: unknown, custom: unknown, fallback: string): string | null {

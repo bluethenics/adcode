@@ -11,8 +11,15 @@
  * is the web build, `data-frame` is any window wearing the frame (see `surface.ts`).
  */
 
-/* ── Type: the site's three faces, self-hosted (the CSP allows fonts from 'self' only) ─── */
+/* ── Type: Inter (OpenCode's interface face) and the site's three faces, self-hosted (the CSP allows fonts from 'self' only) ─── */
 
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 @font-face {
   font-family: "Manrope";
   src: url("/fonts/manrope.woff2") format("woff2");

@@ -66,18 +66,19 @@ const CRITICAL_CSS = [
   // crawlers, but a normal visit goes from a plain background straight to sign-in or the app.
   ".web-gate-splash .web-splash{animation:web-splash-in .4s ease 3s both}",
   "@keyframes web-splash-in{from{opacity:0}}",
+  "@font-face{font-family:'Inter';src:url('/fonts/inter.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}",
   // The three faces, declared here so the splash's first paint is already in them (the files are preloaded with the page).
   "@font-face{font-family:'Manrope';src:url('/fonts/manrope.woff2') format('woff2');font-weight:200 800;font-style:normal;font-display:swap}",
   "@font-face{font-family:'Space Grotesk';src:url('/fonts/space-grotesk.woff2') format('woff2');font-weight:300 700;font-style:normal;font-display:swap}",
   "@font-face{font-family:'Geist Mono';src:url('/fonts/geist-mono.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}",
-  ".web-splash{display:grid;box-sizing:border-box;max-width:600px;justify-items:center;gap:20px;padding:32px 24px;font-family:'Manrope',ui-sans-serif,system-ui,sans-serif;font-size:15px;font-weight:400;line-height:1.5;color:#ebe8e1;text-align:center;letter-spacing:.005em}",
+  ".web-splash{display:grid;box-sizing:border-box;max-width:600px;justify-items:center;gap:20px;padding:32px 24px;font-family:'Inter',ui-sans-serif,system-ui,sans-serif;font-size:15px;font-weight:400;line-height:1.5;color:#ebe8e1;text-align:center;letter-spacing:.005em}",
   // The mark: the lightest sweep, with the heaviest laid over it and revealed by a travelling band.
   ".web-splash-mark{position:relative;width:100%;max-width:440px}",
   ".web-splash-mark pre{margin:0;white-space:pre;font-family:'Geist Mono',ui-monospace,monospace;font-size:min(9px,calc((100vw - 64px)/45));font-weight:400;line-height:1;color:#8f8c85;text-align:left}",
   ".web-splash-mark pre+pre{position:absolute;inset:0;color:#ece9e2;-webkit-mask-image:linear-gradient(100deg,transparent 36%,#000 50%,transparent 64%);mask-image:linear-gradient(100deg,transparent 36%,#000 50%,transparent 64%);-webkit-mask-size:300% 100%;mask-size:300% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:150% 0;mask-position:150% 0;animation:web-splash-sweep 4.8s linear infinite}",
   "@keyframes web-splash-sweep{from{-webkit-mask-position:150% 0;mask-position:150% 0}to{-webkit-mask-position:-150% 0;mask-position:-150% 0}}",
   ".web-splash-copy{display:grid;justify-items:center;gap:10px;max-width:46ch}",
-  ".web-splash h1{margin:0;font-family:'Space Grotesk','Manrope',sans-serif;font-size:clamp(24px,3.4vw,30px);font-weight:500;line-height:1.15;letter-spacing:-0.03em;text-wrap:balance}",
+  ".web-splash h1{margin:0;font-family:'Inter',sans-serif;font-size:clamp(24px,3.4vw,30px);font-weight:500;line-height:1.15;letter-spacing:-0.03em;text-wrap:balance}",
   ".web-splash p{margin:0;color:#8f8c85;font-size:14px;line-height:1.6;text-wrap:pretty}",
   ".web-splash nav{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;font-size:13.5px}",
   ".web-splash a{color:#b2d8bd;text-underline-offset:4px}",
@@ -90,8 +91,8 @@ const CRITICAL_CSS = [
 
 const SPLASH = WEB_APP_SPLASH;
 
-/** The app's three faces, fetched with the page so text never reflows into them later. */
-const FONT_PRELOADS = ["manrope", "space-grotesk", "geist-mono"]
+/** The app's two faces (Inter, Geist Mono), fetched with the page so text never reflows into them later. */
+const FONT_PRELOADS = ["inter", "geist-mono"]
   .map((name) => `    <link rel="preload" href="/fonts/${name}.woff2" as="font" type="font/woff2" crossorigin />`)
   .join("\n");
 
