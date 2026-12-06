@@ -183,8 +183,24 @@ export function createPluginsPage(deps: PluginsPageDeps): PluginsPage {
   const entryFor = (key: string): BrowseEntry | null => currentEntries().find((entry) => entry.key === key) ?? null;
   const viewFor = (entry: BrowseEntry): InstalledPluginView | null => (entry.installed === null ? null : installed.find((one) => one.manifest.id === entry.installed!.manifest.id) ?? null);
 
+  /**
+   * A click anywhere on a plugin's card or row opens its details, as the name does, except on
+   * the card's own controls (Install, Update, the on switch). Keyboard users keep the name
+   * button, so the card itself takes no tab stop.
+   */
+  function opensDetail(element: HTMLElement, key: string): void {
+    element.classList.add("community-opens-detail");
+    element.addEventListener("click", (event) => {
+      const target = event.target as Element | null;
+      if (target?.closest("button, a, input, label, select, textarea, [role='switch']") !== null) return;
+      if ((window.getSelection()?.toString() ?? "").length > 0) return;
+      openDetail(key);
+    });
+  }
+
   function entryCard(entry: BrowseEntry): HTMLElement {
     const card = el("article", "community-card community-plugin-card");
+    opensDetail(card, entry.key);
     card.dataset["source"] = entry.source.kind;
     const top = el("div", "community-card-top");
     const names = el("div", "community-card-names");
@@ -553,6 +569,7 @@ export function createPluginsPage(deps: PluginsPageDeps): PluginsPage {
       const names = el("div", "community-card-names");
       const from = sourceOf(plugin);
       const key = entryKey(from, plugin.manifest.id);
+      opensDetail(row, key);
       names.append(
         button(plugin.manifest.name, "community-card-title", () => openDetail(key)),
         el("span", "community-card-by", `v${plugin.manifest.version}${plugin.pinned ? " (kept)" : ""} · ${describeContributions(plugin.manifest.contributes)} · ${from.label}`),
