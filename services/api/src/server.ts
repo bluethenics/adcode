@@ -2405,7 +2405,7 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       // only where Cloudflare places the connection, and the tag lives for this auction only.
       const region = requestRegionTag(firstHeader(req.headers["cf-ipcountry"]));
       const tags = region === null ? body.tags : [...body.tags, region];
-      send(res, 200, await handleServe({ store, clock, ids, ...options.adNetworks, assetOrigin: requestOrigin(req), trackClick: trackClick(requestOrigin(req)) }, auth.uid, { ...body, tags }, config), cors);
+      send(res, 200, await handleServe({ store, clock, ids, ...options.adNetworks, assetOrigin: requestOrigin(req), trackClick: trackClick(siteOrigin) }, auth.uid, { ...body, tags }, config), cors);
       return;
     }
 
