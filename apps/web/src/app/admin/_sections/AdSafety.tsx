@@ -133,7 +133,7 @@ export function AdSafety() {
   const traffic = data.traffic ?? null;
   const places = data.places ?? null;
   const placesChanged = JSON.stringify(draft.placesOff) !== JSON.stringify(saved.placesOff);
-  // Sent only when changed, so the other switches still save on a database without migration 20261206170000.
+  // Sent only when changed, so the other switches still save on a database without migration 20261206180000.
   const { placesOff: _placesOff, ...withoutPlaces } = draft;
   const body = placesChanged ? draft : withoutPlaces;
   const flagged1d = traffic === null ? 0 : Object.values(traffic.bySignal).reduce((total, one) => total + one.last1d, 0);
@@ -218,7 +218,7 @@ export function AdSafety() {
             })}
           </tbody>
         </table>
-        <p className="muted">{places === null ? "Not counted on this database yet. Run migration 20261206170000_ad_places.sql; until then every place stays on and nothing is counted." : `As reported by the app, counted ${when(places.countedAt)}. What a place showed, not what it paid: payment follows the usual card rules.`}</p>
+        <p className="muted">{places === null ? "Not counted on this database yet. Run migration 20261206180000_ad_places.sql; until then every place stays on and nothing is counted." : `As reported by the app, counted ${when(places.countedAt)}. What a place showed, not what it paid: payment follows the usual card rules.`}</p>
         <div className="adm-row-actions">
           <button type="button" className="btn btn-small btn-primary" disabled={!dirty || busy === "settings"} onClick={() => void call("settings", "/admin/ad-safety", "POST", body, "Saved. New ads and card claims follow these rules from now on.")}>Save</button>
           {dirty && <button type="button" className="btn btn-small btn-outline" onClick={() => setDraft(saved)}>Undo changes</button>}

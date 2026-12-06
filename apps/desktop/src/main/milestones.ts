@@ -20,7 +20,7 @@
  * event passes `LaunchBudget.admit`, which drops anything that is not a fixed name with a
  * fixed code, so no prompt, path, file or message can ride along.
  *
- * Since 2.8.3 activation events go too (`@adcode/retention` activation.ts): which platform,
+ * Since 2.9.0 activation events go too (`@adcode/retention` activation.ts): which platform,
  * whether the person connected their own model or ran an agent, and which features they found
  * - fixed names with codes from fixed lists, once per name and code per launch, under the same
  * switch. They travel under their own key, so a service that does not know them skips them.

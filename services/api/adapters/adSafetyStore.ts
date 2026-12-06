@@ -31,7 +31,7 @@ async function readTraffic(db: SupabaseClient): Promise<TrafficSettings> {
   };
 }
 
-/** The places turned off (migration 20261206170000), or none on a database without the column. */
+/** The places turned off (migration 20261206180000), or none on a database without the column. */
 async function readPlacesOff(db: SupabaseClient): Promise<readonly AdPlace[]> {
   const { data, error } = await db.from("ad_safety_settings").select("places_off").eq("id", 1).maybeSingle<{ places_off: unknown }>();
   if (error !== null || data === null) return [];

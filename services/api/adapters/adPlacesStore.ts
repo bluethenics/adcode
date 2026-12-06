@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { AD_PLACES, isAdPlace, type AdPlaceFigures, type AdPlaceViewStore } from "../src/adPlaces.ts";
 
 /**
- * Where placed cards were shown, in Postgres (migration 20261206170000, services/api/src/adPlaces.ts).
+ * Where placed cards were shown, in Postgres (migration 20261206180000, services/api/src/adPlaces.ts).
  * Every call throws on a database error; the callers fail open.
  */
 export function createAdPlaceViewStore(lazy: () => Promise<SupabaseClient>): AdPlaceViewStore {

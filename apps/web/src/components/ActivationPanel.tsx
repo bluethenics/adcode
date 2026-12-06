@@ -79,7 +79,7 @@ export function ActivationView({ report }: { report: ActivationSummary }) {
   ];
   return <>
     <div className="admin-tiles">{tiles.map((tile) => <div className="admin-tile" key={tile.label}><strong>{tile.value}</strong><span>{tile.label}</span></div>)}</div>
-    {base === 0 && <p className="lede">No new installs on a version that sends activation events yet. They start with the first desktop release after 2.8.2.</p>}
+    {base === 0 && <p className="lede">No new installs on a version that sends activation events yet. They start with ADCode 2.9.0.</p>}
     <p className="lede">{report.platforms.map((row) => `${n(row.users)} on the ${label(ACTIVATION_LABELS, row.code).toLowerCase()}`).join(", ") || "No platform reported yet"}; {n(report.activeUsers)} accounts on such versions were seen in the window.</p>
     <div className="retention-grid">
       <section className="website-analytics-card retention-funnel" aria-labelledby="activation-funnel">
