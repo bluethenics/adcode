@@ -187,7 +187,7 @@ export function renderQuotaPanel(options: QuotaPanelOptions): HTMLElement {
 
     if (summary.counts.all === 0) {
       const empty = el("div", "usage-empty");
-      empty.append(el("strong", "", "No Claude Code or Codex sign-in yet"), el("p", "", "Sign in to Claude Code or Codex from Connect a model, and what is left of each plan shows here."));
+      empty.append(el("strong", "", "No Claude Code or Codex plan signed in"), el("p", "", options.limits.length === 0 ? "Sign in to Claude Code or Codex from Connect a model, and what is left of each plan shows here." : "The accounts below have no subscription sign-in. Sign in from Connect a model, then press Refresh."));
       host.replaceChildren(head, empty);
       return;
     }
