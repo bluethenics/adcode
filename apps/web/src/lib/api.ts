@@ -49,6 +49,7 @@ export type ApiError =
   | "invalid-amount"
   | "exceeds-unspent"
   | "budget-limit"
+  | "bad-country"
   | "offline"
   | "bad-request"
   | "server-error";
@@ -73,6 +74,7 @@ const KNOWN: ReadonlySet<string> = new Set<ApiError>([
   "invalid-amount",
   "exceeds-unspent",
   "budget-limit",
+  "bad-country",
 ]);
 
 function classify(status: number, body: unknown): ApiError {
@@ -109,6 +111,7 @@ export const MESSAGES: Record<ApiError, string> = {
   "invalid-amount": "That amount can't be paid out. Use whole cents, at or above the minimum.",
   "exceeds-unspent": "That's more than the campaign has left unspent. Credits it has already spent can't move.",
   "budget-limit": "That would take the other campaign past the largest budget a campaign can carry.",
+  "bad-country": "That billing country isn't one we can charge in. Use its two-letter code, such as US, GB (United Kingdom) or DE.",
   "provider-unavailable": "The payment provider didn't respond. Try again shortly.",
   offline: "Couldn't reach the server. Check your connection.",
   "bad-request": "Something in that form wasn't accepted. Check the fields and retry.",

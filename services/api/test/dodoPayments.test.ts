@@ -53,6 +53,28 @@ describe("Dodo Checkout Sessions adapter", () => {
       metadata: { orderId: "ord-1" },
     });
   });
+
+  it("logs why a checkout was refused, without the customer's details", async () => {
+    process.env["DODO_API_KEY"] = "test_replacement_key";
+    process.env["DODO_PRODUCT_ID"] = "pdt_credits";
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ code: "INVALID_REQUEST_BODY", message: "billing@acme.test: bad country" }, { status: 422 })));
+    const request = {
+      orderId: "ord-1", advertiserId: "adv-1", advertiserName: "Acme", advertiserEmail: "billing@acme.test", billingCountry: "GB",
+      amountMicros: 50_000_000n, returnUrl: "https://adcode.dev/r", cancelUrl: "https://adcode.dev/c",
+    };
+    try {
+      expect(await createDodoProvider().createCheckout(request)).toBeNull();
+      expect(warn).toHaveBeenCalledWith("Dodo checkout refused", { product: "advertiser", status: 422, code: "INVALID_REQUEST_BODY", country: "GB" });
+      expect(JSON.stringify(warn.mock.calls)).not.toContain("acme.test");
+
+      vi.stubGlobal("fetch", vi.fn(async () => { throw Object.assign(new Error("timed out"), { name: "TimeoutError" }); }));
+      expect(await createDodoProvider().createCheckout(request)).toBeNull();
+      expect(warn).toHaveBeenLastCalledWith("Dodo checkout unavailable", { product: "advertiser", reason: "timeout" });
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });
 
 

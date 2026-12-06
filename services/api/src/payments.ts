@@ -10,6 +10,7 @@
  * balance moves when the signed webhook arrives, and nowhere else. Crediting on a
  * "checkout created" response would credit people who never paid.
  */
+import { isCountryCode } from "./regions.ts";
 
 export interface CheckoutRequest {
   orderId: string;
@@ -32,9 +33,28 @@ export interface CheckoutRequest {
 /** A plan paid once a year: its own Dodo product, priced at the plan's yearlyCents. */
 export type YearlyPlanProduct = "plan-monthly-year" | "plan-pro-year" | "plan-max-year";
 
-/** Two uppercase letters. Anything else is refused rather than sent on to the provider. */
+/**
+ * Codes people type that are not ISO 3166-1 alpha-2, mapped to the one they mean.
+ *
+ * "UK" is the common one: it is the United Kingdom's everyday abbreviation, but its ISO code is
+ * GB. On 5 December 2026 a new advertiser's first four checkouts failed in under a second because
+ * the provider refused "UK"; they were told "the payment provider didn't respond" each time and
+ * finally paid as "US". EL is the EU's own code for Greece, which ISO spells GR.
+ */
+const COUNTRY_ALIASES: Readonly<Record<string, string>> = { UK: "GB", EL: "GR" };
+
+/**
+ * A billing country as the provider accepts it: a real ISO 3166-1 alpha-2 code.
+ *
+ * Case and surrounding space are forgiven, and a known alias is mapped ("UK" to "GB"). Any other
+ * two letters that are not a country are refused here, where the caller can be told which field
+ * is wrong, rather than sent on to the provider, which refuses them with no reason we can show.
+ */
 export function parseCountry(raw: unknown): string | null {
-  return typeof raw === "string" && /^[A-Z]{2}$/.test(raw) ? raw : null;
+  if (typeof raw !== "string") return null;
+  const typed = raw.trim().toUpperCase();
+  const code = COUNTRY_ALIASES[typed] ?? typed;
+  return isCountryCode(code) ? code : null;
 }
 
 export interface CheckoutSession {
