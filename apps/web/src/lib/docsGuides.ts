@@ -279,6 +279,7 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "In each partner's Edit form, User pay sets what a person earns per card and how many cards a day pay. The daily count is shared by all partners, so splitting the traffic never pays more cards a day than one partner did.",
       "For a documented ad-serving API, choose Generic JSON API: enter its HTTPS serve and event-verification URLs (same origin), authentication header and prefix, request templates and response field mappings, and the payout per verified view and click. Save it disabled, save its API key, Test the preview, then enable it. Direct campaigns always come first.",
       "For beehiiv, supply the publication ID and offer ID, save the API key, and test the newsletter content preview. It supplies newsletter content, not desktop delivery or verified earnings.",
+      "Under Ads > Ad safety, Places in the app has a switch for each of the four places in the desktop app where a due card may appear (new chat, the Running now box, the Vibe sidebar footer, after a long terminal command), beside the views, clicks and accounts the app reported for each in the last day and week. Untick a place and press Save: within about 20 minutes every app stops drawing cards there, and its cards appear in the corner instead. Apps older than 2.9.0 have no places and ignore it.",
       "Gravity is set up outside this panel. Sign up at Gravity, copy the key from its Settings, and store it as a secret on the website's Worker: run wrangler secret put GRAVITY_API_KEY in apps/web. In Gravity's dashboard, under Placements, make two placements of type below_response named adcode-desktop-chat-below-answer and adcode-web-chat-below-answer. Until ADCode is approved by Gravity and its code is switched to production, Gravity serves test ads that earn nothing.",
     ],
     benefits: [
@@ -3353,6 +3354,7 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "No extra cards: the same Frequency, daily cap, minimum gap and calm start apply as in the corner.",
       "Each place waits at least 10 minutes between cards (30 in the terminal), and only something you did with your own mouse or keyboard counts.",
       "The card is counted and paid exactly as before - half of what it earns is yours.",
+      "If a place turns out to be in the way, ADCode can switch it off for everyone without an app update; its cards go back to the corner.",
     ],
     betterThan:
       "Ad-supported tools usually add ad slots to earn more, so more places means more ads. Here a place only changes where a card that was already due appears; how often is still the Frequency you chose, counted on your computer, and Off still means off.",

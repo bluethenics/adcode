@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CREATIVE_REVIEWS, DEFAULT_AD_SAFETY, type AdSafetyStore, type CreativeReview, type EarningHold, type EarningHoldStore } from "../src/adSafety.ts";
 import { TRAFFIC_MODES, type TrafficMode, type TrafficSettings } from "../src/adTraffic.ts";
+import { parsePlacesOff, type AdPlace } from "../src/adPlaces.ts";
 
 /**
  * Ad safety in Postgres: the one-row `ad_safety_settings` (migration 20261126120000) and the
@@ -30,18 +31,27 @@ async function readTraffic(db: SupabaseClient): Promise<TrafficSettings> {
   };
 }
 
+/** The places turned off (migration 20261206170000), or none on a database without the column. */
+async function readPlacesOff(db: SupabaseClient): Promise<readonly AdPlace[]> {
+  const { data, error } = await db.from("ad_safety_settings").select("places_off").eq("id", 1).maybeSingle<{ places_off: unknown }>();
+  if (error !== null || data === null) return [];
+  return parsePlacesOff(data.places_off) ?? [];
+}
+
 export function createAdSafetyStore(lazy: () => Promise<SupabaseClient>): AdSafetyStore {
   return {
     async get() {
       const db = await lazy();
       // Two reads, so a database without the traffic columns still answers the older switches.
-      const [{ data, error }, traffic] = await Promise.all([
+      const [{ data, error }, traffic, placesOff] = await Promise.all([
         db.from("ad_safety_settings").select("creative_review,cards_need_verified,updated_at,updated_by").eq("id", 1).maybeSingle<SettingsRow>(),
         readTraffic(db).catch(() => DEFAULT_AD_SAFETY.traffic),
+        readPlacesOff(db).catch(() => DEFAULT_AD_SAFETY.placesOff),
       ]);
-      if (error !== null || data === null) return { ...DEFAULT_AD_SAFETY, traffic };
+      if (error !== null || data === null) return { ...DEFAULT_AD_SAFETY, traffic, placesOff };
       return {
         traffic,
+        placesOff,
         creativeReview: CREATIVE_REVIEWS.includes(data.creative_review as CreativeReview) ? data.creative_review as CreativeReview : DEFAULT_AD_SAFETY.creativeReview,
         cardsNeedVerifiedEmail: data.cards_need_verified !== false,
         updatedAt: data.updated_at === null ? null : Number(data.updated_at),
@@ -51,9 +61,11 @@ export function createAdSafetyStore(lazy: () => Promise<SupabaseClient>): AdSafe
     async put(next, adminUid, now) {
       const db = await lazy();
       const traffic = next.traffic === undefined ? {} : { card_proof: next.traffic.cardProof, traffic_rules: next.traffic.trafficRules, shared_network_accounts: next.traffic.sharedNetworkAccounts };
-      const { error } = await db.from("ad_safety_settings").upsert({ id: 1, creative_review: next.creativeReview, cards_need_verified: next.cardsNeedVerifiedEmail, ...traffic, updated_at: now, updated_by: adminUid });
+      const places = next.placesOff === undefined ? {} : { places_off: [...next.placesOff] };
+      const { error } = await db.from("ad_safety_settings").upsert({ id: 1, creative_review: next.creativeReview, cards_need_verified: next.cardsNeedVerifiedEmail, ...traffic, ...places, updated_at: now, updated_by: adminUid });
       check(error, "save settings");
-      const rules = next.traffic === undefined ? "" : `:proof-${next.traffic.cardProof}:rules-${next.traffic.trafficRules}:shared-${next.traffic.sharedNetworkAccounts}`;
+      const rules = (next.traffic === undefined ? "" : `:proof-${next.traffic.cardProof}:rules-${next.traffic.trafficRules}:shared-${next.traffic.sharedNetworkAccounts}`)
+        + (next.placesOff === undefined ? "" : `:places-off-${next.placesOff.length === 0 ? "none" : next.placesOff.join("+")}`);
       const audit = await db.from("audit_log").insert({ admin_uid: adminUid, action: `ad-safety:${next.creativeReview}:${next.cardsNeedVerifiedEmail ? "verified-only" : "anyone"}${rules}`, subject_uid: "*", at: now });
       check(audit.error, "audit");
     },

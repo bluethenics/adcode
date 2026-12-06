@@ -732,6 +732,8 @@ export interface Store extends TagflowStore {
   cardProofs?: import("./adTraffic.ts").CardProofStore;
   /** Signals card claims showed, for Admin > Ad safety (adTraffic.ts). */
   trafficSignals?: import("./adTraffic.ts").TrafficSignalStore;
+  /** Where in the desktop app placed cards were shown, for Admin > Ad safety (adPlaces.ts). */
+  adPlaceViews?: import("./adPlaces.ts").AdPlaceViewStore;
   /** Advertisers' changes and the rows their funnel is read from (advertiserBehaviour.ts). */
   advertiserBehaviour?: import("./advertiserBehaviour.ts").AdvertiserBehaviourStore;
   /** Earnings held while an ad partner reviews them (adSafety.ts). Absent: nothing is held here. */

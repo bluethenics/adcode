@@ -48,6 +48,8 @@ function routes(): string[] {
 const PUBLIC = new Set([
   "GET /v1/health", "GET /v1/impressions", "GET /v1/stats", "GET /v1/status", "GET /v1/models/overrides", "GET /v1/demand", "GET /v1/advertiser-offer", "GET /v1/site-info",
   "GET /v1/releases", "GET /v1/posts", "GET /v1/posts/x", "GET /v1/invite/x", "GET /v1/ai/tagflow/config",
+  // Which in-app ad places are off for everyone (adPlaces.ts): no account data, read before sign-in.
+  "GET /v1/ads/places",
   "POST /v1/status/subscribe", "POST /v1/status/confirm", "GET /v1/status/unsubscribe", "POST /v1/status/unsubscribe",
   "GET /v1/email/unsubscribe", "POST /v1/email/unsubscribe", "POST /v1/email/webhook", "POST /v1/webhooks/dodo",
   "GET /v1/sponsored/networks", "POST /v1/sponsored/impression", "POST /v1/sponsored/clicks", "POST /v1/website-events",

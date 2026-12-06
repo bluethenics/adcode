@@ -92,7 +92,7 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
   "ads.networks": {
     added: "2026-10-25",
     actions: [command("ads.openNetworks", "Open ad network settings")],
-    keywords: ["ad networks", "provider api key", "imprezia", "zeekend", "gravity", "gravity api key", "gravity placement", "adtention", "adtention publisher id", "ad clicks", "click-through rate", "ctr", "clicks per network", "traffic split", "network mix", "divide ad traffic", "share of slots", "beehiiv", "click payout", "view payout", "advertising inventory"],
+    keywords: ["ad networks", "ad places switch", "turn off an ad place", "views per ad place", "provider api key", "imprezia", "zeekend", "gravity", "gravity api key", "gravity placement", "adtention", "adtention publisher id", "ad clicks", "click-through rate", "ctr", "clicks per network", "traffic split", "network mix", "divide ad traffic", "share of slots", "beehiiv", "click payout", "view payout", "advertising inventory"],
   },
   "workbench.modes": {
     actions: [command("workspace.vibe", "Vibe"), command("workspace.code", "Code"), command("workspace.project", "Project"), command("workspace.tasks", "AI tasks"), command("workspace.preview", "Preview")],
@@ -410,7 +410,7 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
   "ads.placements": {
     added: "2026-12-06",
     actions: [command("ads.placements", "Choose how often cards appear")],
-    keywords: ["where ads appear", "ad placement", "ad in new chat", "ad in sidebar", "ad in terminal", "running now ad", "sponsored card in chat list", "card after command", "ad location", "move the ad", "fewer ads", "ad in the corner"],
+    keywords: ["where ads appear", "ad placement", "ad in new chat", "ad in sidebar", "ad in terminal", "running now ad", "sponsored card in chat list", "card after command", "ad location", "move the ad", "fewer ads", "ad in the corner", "place turned off", "no ad in this place"],
   },
   "ads.convertEarnings": {
     added: "2026-11-19",

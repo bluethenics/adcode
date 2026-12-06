@@ -19,6 +19,8 @@
 .adm-safety-rule > span, .adm-safety-number > span { display: grid; gap: 2px; min-width: 0; }
 .adm-safety-rule small, .adm-safety-number small { color: var(--muted); font-size: 13px; line-height: 1.45; }
 .adm-safety-number input { width: 72px; padding: 6px 8px; border: 1px solid var(--hairline); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
+.adm-safety-place-switch { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.adm-safety-places td:not(:first-child) { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .adm-segmented { display: inline-flex; flex-shrink: 0; padding: 2px; border: 1px solid var(--hairline); border-radius: 9px; }
 .adm-segmented label { padding: 5px 10px; border-radius: 7px; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .adm-segmented label[data-on="true"] { background: color-mix(in srgb, var(--accent, #6d5efc) 14%, transparent); font-weight: 600; }

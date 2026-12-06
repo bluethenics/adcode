@@ -22,6 +22,7 @@ import { handleAdNetworkAdmin, servesTestCards, type AdNetworkRuntime } from "./
 import { readAdNetworkArtwork } from "./adNetworkArtwork.ts";
 import { relayImprezia } from "./impreziaProxy.ts";
 import { MANUAL_PAUSE_REASON, UNVERIFIED_CARD_MESSAGE, parseAdSafety, parseHoldRelease, readAdSafety } from "./adSafety.ts";
+import { placeViewRows, type AdPlacesAnswer } from "./adPlaces.ts";
 import { adminOffer, isBonusOrder, parseAdvertiserOffer, publicOffer, readAdvertiserOffer } from "./advertiserOffer.ts";
 import { sponsoredNetworks } from "./sponsoredNetworks.ts";
 import { GRAVITY_ENABLED, GRAVITY_PRODUCTION, GRAVITY_REQUESTS_PER_MINUTE, parseGravityAdInput, requestGravityAds, type GravityDeps } from "./gravityAds.ts";
@@ -567,6 +568,18 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         ...cors,
         "cache-control": "public, max-age=60, stale-while-revalidate=30",
       });
+      return;
+    }
+
+    /*
+     * GET /v1/ads/places - the desktop places an administrator turned off (adPlaces.ts).
+     * Public: whether the new-chat screen may ask for a card is not about any account. A route
+     * of its own because the desktop's /v1/config parser refuses unknown keys; an app from
+     * before this route gets a 404 here and keeps every place on.
+     */
+    if (path === "/v1/ads/places" && req.method === "GET") {
+      const answer: AdPlacesAnswer = { off: (await readAdSafety(store.adSafety)).placesOff };
+      send(res, 200, answer, { ...cors, "cache-control": "public, max-age=60" });
       return;
     }
 
@@ -1781,8 +1794,10 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         // What the card traffic rules saw (adTraffic.ts); null before migration 20261206120000.
         store.trafficSignals?.summary(clock.now()).catch(() => null) ?? null,
       ]);
+      // What each desktop place showed (adPlaces.ts); null before migration 20261206170000.
+      const places = await (store.adPlaceViews?.summary(clock.now()).catch(() => null) ?? null);
       send(res, 200, {
-        settings, alerts, breakers, holds, traffic,
+        settings, alerts, breakers, holds, traffic, places,
         networks: networks.map((network) => ({ id: network.id, name: network.name, provider: network.provider, enabled: network.enabled })),
       }, { ...cors, "cache-control": "no-store" });
       return;
@@ -1865,7 +1880,11 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       const next = parseAdSafety(raw);
       if (next === null) { send(res, 400, { error: "malformed ad safety settings" }, cors); return; }
       if (store.adSafety === undefined) { send(res, 503, { error: "ad safety settings are not available on this server" }, cors); return; }
-      try { await store.adSafety.put(next, auth.uid, clock.now()); } catch { send(res, 503, { error: next.traffic === undefined ? "Run migration 20261126120000_ad_safety_settings.sql, then save again." : "Run migrations 20261126120000_ad_safety_settings.sql and 20261206120000_ad_traffic.sql, then save again." }, cors); return; }
+      try { await store.adSafety.put(next, auth.uid, clock.now()); } catch {
+        const needed = ["20261126120000_ad_safety_settings.sql", ...(next.traffic === undefined ? [] : ["20261206120000_ad_traffic.sql"]), ...(next.placesOff === undefined ? [] : ["20261206170000_ad_places.sql"])];
+        send(res, 503, { error: `Run migration${needed.length > 1 ? "s" : ""} ${needed.join(" and ")}, then save again.` }, cors);
+        return;
+      }
       send(res, 200, { settings: await readAdSafety(store.adSafety) }, { ...cors, "cache-control": "no-store" });
       return;
     }
@@ -2361,10 +2380,15 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         send(res, 400, { error: "malformed receipts request" }, cors);
         return;
       }
-      send(res, 200, await handleReceipts({
+      const settled = await handleReceipts({
         store, clock, ids, ...options.adNetworks,
         onResult: (result) => console.info("[ads:receipt]", JSON.stringify(result)),
-      }, auth.uid, body), cors);
+      }, auth.uid, body);
+      // Where each placed card was shown (adPlaces.ts), after settlement and outside it: a
+      // failure here never costs a receipt.
+      const placed = placeViewRows(auth.uid, body.receipts.filter((receipt) => settled.acked.includes(receipt.receiptId)), clock.now());
+      if (placed.length > 0 && store.adPlaceViews !== undefined) await store.adPlaceViews.record(placed).catch(() => undefined);
+      send(res, 200, settled, cors);
       return;
     }
 

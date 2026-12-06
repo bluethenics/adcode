@@ -202,6 +202,11 @@ export interface Receipt {
   readonly dwellMs: number;
   readonly themeKind: ThemeKind;
   readonly outcome: Outcome;
+  /**
+   * Where in the app the card was drawn (the desktop's AD_PLACEMENTS), absent for the corner.
+   * The server keeps it for Admin's per-place figures and drops a value it does not know.
+   */
+  readonly placement?: string;
 }
 
 export interface Balance {
