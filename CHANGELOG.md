@@ -3,11 +3,17 @@
 All notable changes to ADCode. Dates are the date the version was prepared; a version is
 only public once its installers are attached to a GitHub release.
 
-## 2.8.2 — 2026-12-04
+## 2.9.0 — 2026-12-06
 
 - **Every chat on your phone.** Phone link lists the chats from every folder this computer works in, a group per folder: the folder open on the computer first, then the one used most recently, newest chat first. Fold a folder away, or press its + to start a chat there.
 - **Work in several folders at once.** A new chat on the phone starts in the folder you pick, without changing what the computer has open, and each chat keeps working in its own folder - even when the computer opens another project mid-reply - so chats in different projects run side by side.
 - **Free models first.** The model picker lists free models first, with a Free badge. Chips show only Free, Reasoning or New models (on Favourites, Free lists every free model you have), and a menu sorts by Name, Cheapest, Newest or Largest context. The phone's model list puts free models first too.
+- **Usage, redesigned.** Your models are one aligned table, and Quota shows what is left of every Claude Code and Codex plan, with placeholders while it loads and a clear note when an account has no plan sign-in.
+- **OpenCode's look.** OpenCode's desktop theme in both ADCode windows, with the Inter typeface shipped inside the app so every computer shows the same text. Sponsored cards follow the theme's quieter style.
+- **More ways to earn.** When no advertiser card is due, ADCode's own cards fill the slot and pay a small amount per view, and a due card can appear in the place you just used - under a new chat, inside the Running now box, at the foot of the chat list, or after a long terminal command - instead of the corner.
+- **Fairer earnings.** Ad views and clicks are checked on ADCode's servers, which keeps fake traffic from diluting what honest viewers earn and what advertisers pay for.
+- Click anywhere on a plugin card, or an installed plugin's row, to open its details.
+- With Help improve ADCode on, the app also says which features you found and whether connecting your own model worked - fixed names only, never keys, prompts or file contents. Turn it off in Settings at any time.
 - The web version's Phone link loads without errors.
 
 ## 2.8.1 — 2026-12-04
