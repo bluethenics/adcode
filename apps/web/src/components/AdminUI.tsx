@@ -73,17 +73,28 @@ export function AdminWorkspace({ compose, children, editor = false }: {
 }
 
 /** A row of headline figures at the top of a page: what is in this list, at a glance. */
-export function AdminSummary({ items }: { items: { label: string; value: ReactNode; hint?: ReactNode; tone?: "warn" | "ok" | "bad" }[] }) {
+/**
+ * Headline figures. `countedAt` is when they were read (2026-12-06): a figure without a time
+ * reads as live, and an admin acting on a number needs to know how old it is.
+ */
+export function AdminSummary({ items, countedAt }: { items: { label: string; value: ReactNode; hint?: ReactNode; tone?: "warn" | "ok" | "bad" }[]; countedAt?: number | null }) {
   return (
-    <dl className="adm-summary">
-      {items.map((item) => (
-        <div key={item.label} data-tone={item.tone}>
-          <dt>{item.label}</dt>
-          <dd>{item.value}</dd>
-          {item.hint !== undefined && <p>{item.hint}</p>}
-        </div>
-      ))}
-    </dl>
+    <>
+      <dl className="adm-summary">
+        {items.map((item) => (
+          <div key={item.label} data-tone={item.tone}>
+            <dt>{item.label}</dt>
+            <dd>{item.value}</dd>
+            {item.hint !== undefined && <p>{item.hint}</p>}
+          </div>
+        ))}
+      </dl>
+      {countedAt !== undefined && countedAt !== null && (
+        <p className="adm-summary-stamp">
+          Counted at <time dateTime={new Date(countedAt).toISOString()}>{new Date(countedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</time>
+        </p>
+      )}
+    </>
   );
 }
 

@@ -23,6 +23,7 @@ export function AdvertisersBody({ initialQuery = "" }: { initialQuery?: string }
   const { token } = useAuth();
   const [rows, setRows] = useState<AdvertiserRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [countedAt, setCountedAt] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState(initialQuery);
@@ -33,7 +34,7 @@ export function AdvertisersBody({ initialQuery = "" }: { initialQuery?: string }
       path: "/admin/advertisers",
       token: await token(),
     });
-    if (found.ok) setRows(found.value.advertisers);
+    if (found.ok) { setRows(found.value.advertisers); setCountedAt(Date.now()); }
     else setError(MESSAGES[found.error]);
     setLoading(false);
   }, [token]);
@@ -88,7 +89,7 @@ export function AdvertisersBody({ initialQuery = "" }: { initialQuery?: string }
         moderation one. Pause those explicitly if that&apos;s what you mean.
       </HelpNote>
 
-      <AdminSummary items={[
+      <AdminSummary countedAt={countedAt} items={[
         { label: "Advertisers", value: rows.length },
         { label: "Active", value: rows.filter((row) => row.status !== "suspended").length },
         { label: "Suspended", value: rows.filter((row) => row.status === "suspended").length },

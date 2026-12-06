@@ -46,6 +46,7 @@ export function EarningReviews() {
   const [filter, setFilter] = useState<Status>("review");
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [countedAt, setCountedAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -53,7 +54,7 @@ export function EarningReviews() {
     setLoading(true);
     setError(null);
     const found = await apiFetch<{ reviews: ReviewRow[] }>({ path: `/admin/earning-reviews?status=${filter}`, token: await token() });
-    if (found.ok) setRows(found.value.reviews);
+    if (found.ok) { setRows(found.value.reviews); setCountedAt(Date.now()); }
     else setError(MESSAGES[found.error]);
     setLoading(false);
   }, [filter, token]);
@@ -96,7 +97,7 @@ export function EarningReviews() {
       </div>
 
       {filter === "review" && !loading && (
-        <AdminSummary items={[
+        <AdminSummary countedAt={countedAt} items={[
           { label: "Held", value: rows.length, hint: rows.length === 1 ? "account" : "accounts", ...(rows.length > 0 ? { tone: "warn" as const } : {}) },
           { label: "Their balances", value: <span className="money">{money(heldMicros.toString())}</span>, hint: "Cannot convert or pay out while held" },
           { label: "Domains", value: domains.size, hint: "Trust one to clear all of its people" },

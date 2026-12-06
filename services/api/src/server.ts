@@ -1484,16 +1484,17 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
     if (path === "/v1/admin/growth" && req.method === "GET") {
       const now = clock.now();
       await store.writeAudit({ adminUid: auth.uid, action: "read-growth", subjectUid: "*", at: now });
-      const [stats, previous, network] = await Promise.all([
+      const [stats, previous] = await Promise.all([
         store.growthStats(now), store.growthDayBaseline?.(now - 86400000).catch(() => null) ?? Promise.resolve(null),
-        // Zeekend's cards count as ads shown too; a store without the table answers without them.
-        store.networkImpressions?.summary(now).catch(() => null) ?? Promise.resolve(null),
       ]);
       // Postgres counts these in the background (20261204130000): "As of" is when it did, and
       // the stored baseline is a day before that.
       const countedAt = stats.countedAt ?? now;
+      // Partner cards count as ads shown too, over the same windows as the figures they join
+      // (2026-12-06: their 1, 7 and 30 days ended at "now" while the rest ended up to ten minutes
+      // earlier). Yesterday's total is today's less the day before the count.
+      const network = await (store.networkImpressions?.summary(countedAt).catch(() => null) ?? Promise.resolve(null));
       send(res, 200, { ...growthToWire(withNetworkImpressions(stats, network)), asOf: countedAt, dayComparison: { asOf: countedAt - 86400000,
-        // Yesterday's figure counts Zeekend's cards as of then, so the day-on-day change compares like with like.
         previous: previous === null ? null : { ...previous, adsShown: previous.adsShown + (network === null ? 0 : Math.max(0, network.total - network.last1d)), creditedMicros: previous.creditedMicros.toString(), paidOutMicros: previous.paidOutMicros?.toString() ?? null },
       } }, { ...cors, "cache-control": "no-store" });
       return;

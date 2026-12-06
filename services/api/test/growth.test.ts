@@ -320,4 +320,26 @@ describe("the admin growth route", () => {
     const body = await (await handler(new Request("https://site.test/v1/admin/growth", { headers: { authorization: "Bearer owner" } }))).json();
     expect(body).toMatchObject({ asOf: counted, dayComparison: { asOf: counted - DAY } });
   });
+  it("counts partner cards over the same windows as the cached figures they join", async () => {
+    const store = createMemoryStore();
+    const counted = NOW - 7 * 60_000;
+    const live = store.growthStats.bind(store);
+    store.growthStats = async (now) => ({ ...(await live(now)), countedAt: counted });
+    store.growthDayBaseline = async () => ({ developers: 0, active1d: 0, active7d: 0, active30d: 0, returning7d: 0, adsShown: 10, creditedMicros: 0n, paidOutMicros: 0n });
+    const asked: number[] = [];
+    store.networkImpressions = {
+      ...store.networkImpressions!,
+      async summary(now) { asked.push(now); return { total: 50, last1d: 5, last7d: 20, last30d: 40, daily: {} }; },
+    };
+    await store.addAdmin({ email: "owner@site.test", addedBy: "setup", addedAt: 0 });
+    const handler = createFetchHandler({
+      store,
+      clock: { now: () => NOW },
+      verifier: { async verify(token) { return token === "owner" ? { uid: "owner", claims: { email: "owner@site.test", email_verified: true } } : null; } },
+    });
+    const body = await (await handler(new Request("https://site.test/v1/admin/growth", { headers: { authorization: "Bearer owner" } }))).json();
+    expect(asked).toEqual([counted]);
+    // A day before the count there were 50 - 5 partner cards, on top of the stored baseline's 10.
+    expect(body).toMatchObject({ dayComparison: { previous: { adsShown: 55 } } });
+  });
 });

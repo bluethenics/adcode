@@ -79,6 +79,7 @@ export function AdSafety() {
   const [data, setData] = useState<Safety | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [loading, setLoading] = useState(true);
+  const [countedAt, setCountedAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -87,6 +88,7 @@ export function AdSafety() {
     setError(null);
     const found = await apiFetch<Safety>({ path: "/admin/ad-safety", token: await token() });
     if (found.ok) {
+      setCountedAt(Date.now());
       setData(found.value);
       setDraft(draftOf(found.value.settings));
     } else setError(MESSAGES[found.error]);
@@ -123,7 +125,7 @@ export function AdSafety() {
       {error !== null && <div className="notice" data-tone="error" role="alert">{error}</div>}
       {notice !== null && <div className="notice" data-tone="success" role="status">{notice}</div>}
 
-      <AdminSummary items={[
+      <AdminSummary countedAt={countedAt} items={[
         { label: "Networks paused", value: paused, hint: `of ${ids.length}`, ...(paused > 0 ? { tone: "warn" as const } : {}) },
         { label: "Alerts, last day", value: recentAlerts, hint: "From the integrity guards", ...(recentAlerts > 0 ? { tone: "warn" as const } : {}) },
         { label: "Suspicious claims, last day", value: traffic === null ? "-" : flagged1d.toLocaleString(), hint: traffic === null ? "Run migration 20261206120000 to count them" : `of ${traffic.checked1d.toLocaleString()} card claims checked`, ...(flagged1d > 0 ? { tone: "warn" as const } : {}) },

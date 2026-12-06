@@ -68,6 +68,7 @@ export function ReportsBody({ initialQuery = "" }: { initialQuery?: string }) {
   const { token } = useAuth();
   const [rows, setRows] = useState<ReportRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [countedAt, setCountedAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -90,7 +91,7 @@ export function ReportsBody({ initialQuery = "" }: { initialQuery?: string }) {
       path: "/admin/reports?limit=100",
       token: await token(),
     });
-    if (found.ok) { setRows(found.value.rows); setRepliedAt(found.value.repliedAt ?? {}); }
+    if (found.ok) { setRows(found.value.rows); setRepliedAt(found.value.repliedAt ?? {}); setCountedAt(Date.now()); }
     else setError(MESSAGES[found.error]);
     setLoading(false);
   }, [token]);
@@ -227,7 +228,7 @@ export function ReportsBody({ initialQuery = "" }: { initialQuery?: string }) {
         </div>
       )}
 
-      <AdminSummary items={[
+      <AdminSummary countedAt={countedAt} items={[
         { label: "Open", value: openCount, hint: "Not marked done", ...(openCount > 0 ? { tone: "warn" as const } : {}) },
         { label: "In progress", value: inProgress, hint: "Being looked at" },
         { label: "Open bugs", value: openBugs, hint: "Of the open ones" },

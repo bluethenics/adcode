@@ -52,6 +52,7 @@ export function Withdrawals({ initialQuery = "" }: { initialQuery?: string }) {
   const [filter, setFilter] = useState<Filter>("requested");
   const [query, setQuery] = useState(initialQuery);
   const [loading, setLoading] = useState(true);
+  const [countedAt, setCountedAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
 
@@ -62,7 +63,7 @@ export function Withdrawals({ initialQuery = "" }: { initialQuery?: string }) {
       ? "/admin/withdrawals?limit=100"
       : `/admin/withdrawals?status=${filter}&limit=100`;
     const found = await apiFetch<{ rows: AdminWithdrawalView[] }>({ path, token: await token() });
-    if (found.ok) setRows(found.value.rows);
+    if (found.ok) { setRows(found.value.rows); setCountedAt(Date.now()); }
     else setError(MESSAGES[found.error]);
     setLoading(false);
   }, [filter, token]);
@@ -112,7 +113,7 @@ export function Withdrawals({ initialQuery = "" }: { initialQuery?: string }) {
       </div>
 
       {(filter === "requested" || filter === "approved") && !loading && (
-        <AdminSummary items={[
+        <AdminSummary countedAt={countedAt} items={[
           { label: filter === "requested" ? "To review" : "To send", value: inQueue.length, hint: inQueue.length === 1 ? "request" : "requests", ...(inQueue.length > 0 ? { tone: "warn" as const } : {}) },
           { label: "Held for them", value: <span className="money">{money(held.toString())}</span>, hint: "Released if rejected or failed" },
           { label: "Oldest waiting", value: inQueue.length === 0 ? "—" : when(Math.min(...inQueue.map((row) => row.createdAt))), hint: "Answer the oldest first" },

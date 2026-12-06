@@ -1319,6 +1319,15 @@ a.adm-queue:active {
   line-height: 1.45;
 }
 
+/* When the figures above were read; the summary's bottom margin moves below it. */
+.adm-summary:has(+ .adm-summary-stamp) { margin-bottom: 6px; }
+.adm-summary-stamp {
+  margin: 0 0 18px;
+  color: var(--faint);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
 .adm-summary > div[data-tone="warn"] { border-color: color-mix(in srgb, var(--adm-warn) 45%, var(--hairline)); }
 .adm-summary > div[data-tone="warn"] dd { color: var(--adm-warn); }
 .adm-summary > div[data-tone="ok"] dd { color: var(--adm-ok); }
