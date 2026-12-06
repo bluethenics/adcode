@@ -156,7 +156,7 @@ try {
       return result.result?.result?.value;
     } finally { clearTimeout(timer); pending.delete(request); }
   }
-  for (let attempt = 0; attempt < 100; attempt++) { if (await evaluate("Boolean(window.adcode?.updates && document.body.dataset.sessionReady === 'true')")) break; await sleep(300); }
+  for (let attempt = 0; attempt < 100; attempt++) { if (await evaluate("Boolean(window.adcode?.updates && document.body?.dataset.sessionReady === 'true')")) break; await sleep(300); }
   const info = await evaluate("window.adcode.app.info()");
   report("actualBaselineVersion", info?.version === baselineVersion);
   if (!checks.actualBaselineVersion) throw new Error("The installed baseline version is wrong.");
