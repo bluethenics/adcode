@@ -35,6 +35,7 @@ import { createMemoryNetworkClickStore } from "./networkClicks.ts";
 import { createMemoryEarningReviewStore } from "./earningReview.ts";
 import { createMemoryAdSafetyStore, createMemoryEarningHoldStore } from "./adSafety.ts";
 import { createMemoryCardProofStore, createMemoryTrafficSignalStore } from "./adTraffic.ts";
+import { createMemoryAdvertiserBehaviourStore } from "./advertiserBehaviour.ts";
 import { bonusOrderId, createMemoryAdvertiserOfferStore, isBonusOrder, matchFor } from "./advertiserOffer.ts";
 import type {
   ActivityDay,
@@ -171,6 +172,15 @@ export function createMemoryStore(): Store & { reset(): void } {
     adSafety: createMemoryAdSafetyStore(),
     cardProofs: createMemoryCardProofStore(),
     trafficSignals: createMemoryTrafficSignalStore(),
+    advertiserBehaviour: createMemoryAdvertiserBehaviourStore(() => {
+      const owner = new Map([...campaigns.values()].map((campaign) => [campaign.campaignId, campaign.advertiserId]));
+      return {
+        advertisers: [...advertisers.values()].map((row) => ({ advertiserId: row.advertiserId, createdAt: row.createdAt, suspended: row.status === "suspended" })),
+        campaigns: [...campaigns.values()].map((row) => ({ advertiserId: row.advertiserId, createdAt: row.createdAt, status: row.status, cpmMicros: row.cpmMicros, budgetMicros: row.budgetMicros, tags: row.targetTags.length, spentMicros: spend.get(row.campaignId) ?? 0n })),
+        creatives: [...creatives.values()].flatMap((row) => { const advertiserId = owner.get(row.campaignId); return advertiserId === undefined ? [] : [{ advertiserId, status: row.status }]; }),
+        orders: [...creditOrders.values()].filter((row) => !isBonusOrder(row.orderId)).map((row) => ({ advertiserId: row.advertiserId, createdAt: row.createdAt, status: row.status, amountMicros: row.amountMicros })),
+      };
+    }),
     earningHolds: createMemoryEarningHoldStore(),
     advertiserOffer,
     reset() {

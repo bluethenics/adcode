@@ -185,6 +185,8 @@ An invite page remembers its code in this browser's local storage for 30 days, s
 
 The signed-in areas — the dashboard, advertiser portal, and admin panel — use a session cookie strictly to keep you signed in.
 
+In the advertiser portal we record, against the advertiser account, when a campaign is paused, set live again or ended, when budget is moved between campaigns, and the reason you tap when you pause, if you choose one. We count these across advertisers to see what makes campaigns stop. They are not shared with anyone.
+
 ## Optional product emails
 
 Product updates (new releases and new docs), project ideas, and reminders after time away are optional. So are status emails, which tell you when free AI has an outage and when it is fixed, and model emails, which tell you when a new free model arrives and how the included models have been performing. They are three separate checkboxes in [your dashboard](/dashboard#email-preferences), and all start unchecked. A verified account email is required, and creating an account does not subscribe you to any of them.

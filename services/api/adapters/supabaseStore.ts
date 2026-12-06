@@ -128,6 +128,7 @@ import { DEFAULT_REFERRAL_CONFIG, type AttributionRecord } from "../src/store.ts
 import { createAdNetworkStore } from "./adNetworkStore.ts";
 import { createNetworkClickStore, createNetworkImpressionStore } from "./networkImpressionStore.ts";
 import { createCardProofStore, createTrafficSignalStore } from "./adTrafficStore.ts";
+import { createAdvertiserBehaviourStore } from "./advertiserBehaviourStore.ts";
 import { createEarningReviewStore } from "./earningReviewStore.ts";
 import { createAdIntegrityStore } from "./adIntegrityStore.ts";
 import { createAdSafetyStore, createEarningHoldStore } from "./adSafetyStore.ts";
@@ -1367,6 +1368,7 @@ export function createSupabaseStore(options: SupabaseStoreOptions = {}): Store {
     adSafety: createAdSafetyStore(lazy),
     cardProofs: createCardProofStore(lazy),
     trafficSignals: createTrafficSignalStore(lazy),
+    advertiserBehaviour: createAdvertiserBehaviourStore(lazy),
     advertiserOffer: createAdvertiserOfferStore(lazy),
     accountDeletion: createAccountDeletionStore(lazy),
     earningHolds: createEarningHoldStore(lazy),

@@ -16,6 +16,8 @@ import { SignInCard } from "@/components/SignInCard";
 import { apiFetch, MESSAGES, type CampaignView, type CreativeView } from "@/lib/api";
 import { calendar, campaignState, ctr, dollarsFromMicros, domainOf, seriesTotals } from "@/lib/portalModel";
 import { REGION_PREFIX } from "@adcode/api/src/regions.ts";
+import { STOP_REASONS, STOP_REASON_LABEL, type StopReason } from "@adcode/api/src/advertiserBehaviour.ts";
+import "@/components/advertisers/portal/stopReason.css";
 import { CreativeForm } from "./CreativeForm";
 
 export default function CampaignPage() {
@@ -205,20 +207,26 @@ function Banner({ tone, children, action }: { tone: "ok" | "warn" | "info"; chil
   );
 }
 
-/** Pause or set live: the one control between a funded campaign and serving. */
+/**
+ * Pause or set live: the one control between a funded campaign and serving. Pausing asks why,
+ * one tap from a short list or none (advertiserBehaviour.ts), so ADCode learns what stops
+ * campaigns without a survey.
+ */
 function StatusControl({ campaign }: { campaign: CampaignView }) {
   const portal = usePortal();
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (campaign.status !== "active" && campaign.status !== "paused") return null;
   const next = campaign.status === "active" ? "paused" : "active";
 
-  const run = async () => {
+  const run = async (reason: StopReason | null = null) => {
     if (busy) return;
     setBusy(true);
     setError(null);
-    const res = await apiFetch<CampaignView>({ path: `/portal/campaigns/${encodeURIComponent(campaign.campaignId)}/status`, token: await portal.token(), method: "POST", body: { status: next } });
+    const res = await apiFetch<CampaignView>({ path: `/portal/campaigns/${encodeURIComponent(campaign.campaignId)}/status`, token: await portal.token(), method: "POST", body: reason === null ? { status: next } : { status: next, reason } });
     setBusy(false);
+    setAsking(false);
     if (!res.ok) {
       setError(MESSAGES[res.error]);
       return;
@@ -228,10 +236,25 @@ function StatusControl({ campaign }: { campaign: CampaignView }) {
 
   return (
     <div className="ap-status-control">
-      <button type="button" className={next === "active" ? "ap-btn ap-btn-primary" : "ap-btn"} disabled={busy} onClick={() => void run()}>
-        <Icon node={next === "active" ? Play : Pause} />
-        {busy ? "Working…" : next === "active" ? "Set live" : "Pause"}
-      </button>
+      {asking ? (
+        <div className="ap-stop-reason" role="group" aria-label="Why pause this campaign?">
+          <p>Why pause it? <span>Optional, it helps us improve.</span></p>
+          <div className="ap-stop-reason-chips">
+            {STOP_REASONS.map((reason) => (
+              <button key={reason} type="button" className="ap-btn" disabled={busy} onClick={() => void run(reason)}>{STOP_REASON_LABEL[reason]}</button>
+            ))}
+          </div>
+          <div className="ap-stop-reason-actions">
+            <button type="button" className="ap-btn" disabled={busy} onClick={() => void run(null)}>{busy ? "Pausing…" : "Just pause"}</button>
+            <button type="button" className="ap-link" disabled={busy} onClick={() => setAsking(false)}>Keep it live</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className={next === "active" ? "ap-btn ap-btn-primary" : "ap-btn"} disabled={busy} onClick={() => (next === "paused" ? setAsking(true) : void run())}>
+          <Icon node={next === "active" ? Play : Pause} />
+          {busy ? "Working…" : next === "active" ? "Set live" : "Pause"}
+        </button>
+      )}
       {error !== null && <p className="ap-field-error" role="alert">{error}</p>}
     </div>
   );

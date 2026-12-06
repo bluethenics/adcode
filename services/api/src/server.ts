@@ -34,6 +34,7 @@ import { handleDecideEarningReview, handleListEarningReviews } from "./earningRe
 import { handleServe } from "./serve.ts";
 import { edgeCountry, edgeNetwork, requestRegionTag } from "./regions.ts";
 import { TRAFFIC_MESSAGE, assessTraffic, connectionHash, connectionOf } from "./adTraffic.ts";
+import { isStopReason, summarizeAdvertiserBehaviour } from "./advertiserBehaviour.ts";
 import { handleReceipts } from "./receipts.ts";
 import { handleBalance, handleLedger } from "./balance.ts";
 import { handleConversionQuote, handleConvertEarnings } from "./earningsConversionRoutes.ts";
@@ -1942,6 +1943,26 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       return;
     }
 
+    // What advertisers did and decided (advertiserBehaviour.ts): the funnel, checkouts, the
+    // rates and budgets they chose, and what they changed afterwards, over 7 to 365 days.
+    if (path === "/v1/admin/advertiser-behaviour" && req.method === "GET") {
+      const now = clock.now();
+      const asked = Number(url.searchParams.get("days") ?? 90);
+      const days = Number.isInteger(asked) && asked >= 7 && asked <= 365 ? asked : 90;
+      if (store.advertiserBehaviour === undefined) {
+        send(res, 503, { error: "unavailable" }, { ...cors, "cache-control": "no-store" });
+        return;
+      }
+      await store.writeAudit({ adminUid: auth.uid, action: "read-advertiser-behaviour", subjectUid: "*", at: now });
+      const rows = await store.advertiserBehaviour.rows(now - days * 86_400_000).catch(() => null);
+      if (rows === null) {
+        send(res, 503, { error: "not-ready", message: "Run migration 20261206150000_advertiser_events.sql to count advertiser behaviour." }, { ...cors, "cache-control": "no-store" });
+        return;
+      }
+      send(res, 200, summarizeAdvertiserBehaviour(rows, now, days), { ...cors, "cache-control": "no-store" });
+      return;
+    }
+
     if (path === "/v1/admin/advertisers" && req.method === "GET") {
       const advertisers = await handleListAdvertisers({ store, clock }, auth.uid);
       // Money is bigint in the store and a decimal string on the wire, as everywhere.
@@ -2548,6 +2569,8 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         send(res, 400, { error: "malformed status" }, cors);
         return;
       }
+      // Why it stopped, one tap from a fixed list; anything else is no answer, never an error.
+      const reason = (raw as Record<string, unknown>)["reason"];
 
       settle(
         await setCampaignStatus(
@@ -2555,6 +2578,7 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
           auth.uid,
           decodeURIComponent(campaignStatus[1] ?? ""),
           next,
+          isStopReason(reason) ? reason : null,
         ),
       );
       return;

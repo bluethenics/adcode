@@ -95,3 +95,20 @@
   .adm-life-counts, .adm-life-actions { grid-column: 2; justify-content: flex-start; }
   .adm-life-backfill { flex-direction: column; align-items: flex-start; }
 }
+
+/* Admin > Money > Advertiser behaviour (app/admin/_sections/AdvertiserBehaviour.tsx). */
+.adm-behaviour-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 14px; }
+.adm-behaviour-head p { margin: 0; }
+.adm-funnel { display: grid; gap: 6px; margin: 8px 0 12px; padding: 0; list-style: none; }
+.adm-funnel li { display: grid; grid-template-columns: minmax(150px, 1.2fr) 2fr 90px 90px; align-items: center; gap: 12px; padding: 6px 8px; border-radius: 8px; font-size: 13px; }
+.adm-funnel li[data-drop] { background: color-mix(in srgb, var(--warn, #c98a12) 10%, transparent); }
+.adm-funnel-bar { height: 8px; border-radius: 999px; background: var(--hairline); overflow: hidden; }
+.adm-funnel-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent, #6d5efc); }
+.adm-funnel-count { font-variant-numeric: tabular-nums; text-align: right; }
+.adm-funnel-count small, .adm-funnel-time { color: var(--faint); font-variant-numeric: tabular-nums; }
+.adm-funnel-time { text-align: right; }
+@media (max-width: 640px) {
+  .adm-behaviour-head { flex-direction: column; align-items: stretch; }
+  .adm-funnel li { grid-template-columns: 1fr 70px; }
+  .adm-funnel-bar, .adm-funnel-time { grid-column: 1 / -1; }
+}

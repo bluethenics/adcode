@@ -103,6 +103,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { href: "/admin/safety", label: "Ad safety", hint: "Pause a network, review new advertisers, release held earnings", icon: "shield" },
       { href: "/admin/review", label: "Creatives", hint: "Ads waiting on a decision", tab: "creatives", icon: "doc", badge: (c) => c.creativesWaiting },
       { href: "/admin/money?tab=advertisers", label: "Advertisers", hint: "Funding, campaigns, delivery", tab: "advertisers", icon: "card" },
+      { href: "/admin/money?tab=behaviour", label: "Advertiser behaviour", hint: "Funnel, drop-off, checkouts, choices, why campaigns stop", tab: "behaviour", icon: "chart" },
       { href: "/admin/tools", label: "Test delivery", hint: "Show a test ad, no money moves", icon: "wrench" },
     ],
   },

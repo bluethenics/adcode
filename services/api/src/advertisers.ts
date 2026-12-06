@@ -32,6 +32,7 @@ import type {
 } from "./store.ts";
 import { assetKey, assetUrl, isDataUrl, parseDataUrl } from "./assets.ts";
 import { creativeNeedsReview, readAdSafety } from "./adSafety.ts";
+import { noteAdvertiserEvent, type StopReason } from "./advertiserBehaviour.ts";
 
 export interface AdvertiserDeps {
   store: Store;
@@ -218,6 +219,8 @@ export async function setCampaignStatus(
   uid: string,
   campaignId: string,
   next: "active" | "paused" | "ended",
+  /** Why it was paused or ended, when the advertiser said (advertiserBehaviour.ts). */
+  reason: StopReason | null = null,
 ): Promise<Outcome<CampaignView>> {
   const owned = await ownedCampaign(deps, uid, campaignId);
   if (!owned.ok) return owned;
@@ -244,6 +247,14 @@ export async function setCampaignStatus(
   });
   if (!transition.ok) return fail(transition.reason);
   const updated = transition.campaign;
+  await noteAdvertiserEvent(deps.store.advertiserBehaviour, {
+    advertiserId: campaign.advertiserId,
+    campaignId,
+    kind: next === "active" ? "campaign-resumed" : next === "paused" ? "campaign-paused" : "campaign-ended",
+    reason: next === "active" ? null : reason,
+    amountMicros: null,
+    at: deps.clock.now(),
+  });
 
   return ok(campaignView(updated, await deps.store.statsForCampaign(campaignId)));
 }
@@ -281,6 +292,14 @@ export async function moveCampaignBudget(
     maxBudgetMicros: ADVERTISER_LIMITS.maxBudgetMicros,
   });
   if (!moved.ok) return fail(moved.reason);
+  await noteAdvertiserEvent(deps.store.advertiserBehaviour, {
+    advertiserId: from.value.advertiser.advertiserId,
+    campaignId: body.fromCampaignId,
+    kind: "budget-moved",
+    reason: null,
+    amountMicros: BigInt(body.amountMicros),
+    at: deps.clock.now(),
+  });
 
   const [fromStats, toStats] = await Promise.all([
     deps.store.statsForCampaign(body.fromCampaignId),
