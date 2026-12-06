@@ -977,7 +977,8 @@ checks.adPartnerNoticeTells = await (async () => {
          const actions = card.querySelector('.pin-card-actions');
          return {
            title: card.querySelector('.pin-card-title')?.textContent ?? null,
-           namesZeekendOnly: /Zeekend, our only ad partner/.test(body?.textContent ?? '') && !/Imprezia/.test(body?.textContent ?? ''),
+           // Since v2 the notice names no partner (the list changes without a release); it links to the privacy page that does.
+           namesNoPartnerAndLinksTheList: !/Zeekend|Imprezia|ADtention|Gravity/.test(body?.textContent ?? '') && /privacy#sponsored-cards/.test(body?.querySelector('a')?.getAttribute('href') ?? ''),
            disclosureFirst: body !== null && actions !== null && (body.compareDocumentPosition(actions) & 4) === 4,
            offersTurnOff: card.querySelector('.pin-card-never')?.textContent === 'Turn off',
          };
@@ -8428,7 +8429,7 @@ const requiredEvidence = {
   accountBannedScreen: ["askedBanned", "found", "open", "coversWindow", "topmost", "saysBanned", "explains", "appealsToSupport", "escapeKeepsIt", "unbanLifts"],
   projectWindows: ["opened", "newWindow", "showsItsOwnFiles", "mainKnowsItsFolder", "titledByProject", "notTheFirstProject", "firstUntouched"],
   usageSignalsNoticeTells: ["saysAccountLinked", "saysNeverCode", "disclosureFirst", "offersTurnOff", "dismissed"],
-  adPartnerNoticeTells: ["namesZeekendOnly", "disclosureFirst", "offersTurnOff", "bothOnByDefault", "dismissed"],
+  adPartnerNoticeTells: ["namesNoPartnerAndLinksTheList", "disclosureFirst", "offersTurnOff", "bothOnByDefault", "dismissed"],
 };
 const failed = Object.entries(checks).filter(
   ([name, value]) =>
