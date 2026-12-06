@@ -498,6 +498,41 @@ export interface SponsoredToast {
   readonly body: string | null;
   readonly logoDataUrl: string | null;
   readonly autoDismissMs: number;
+  /** Where the person just did something, when a card was due right then (AD_PLACEMENTS). */
+  readonly placement?: AdPlacement;
+}
+
+/**
+ * Places in the app where ADCode's own card can appear, each tied to something the person just
+ * did (2026-12-06). A place never asks for a card of its own: it tells the ad client the moment
+ * is a natural pause, and the client runs its usual decision (Ads on, frequency, calm start,
+ * focus, do not disturb, daily cap, minimum gap). If that says a card is due, the card is drawn
+ * in the place instead of the corner. So the frequency the person chose still sets how often.
+ */
+export const AD_PLACEMENTS = ["new-chat", "running-now", "sidebar", "terminal"] as const;
+export type AdPlacement = (typeof AD_PLACEMENTS)[number];
+export const isAdPlacement = (value: unknown): value is AdPlacement => typeof value === "string" && (AD_PLACEMENTS as readonly string[]).includes(value);
+/** The least time between two cards in one place, on top of the frequency's own gap. */
+export const AD_PLACEMENT_COOLDOWN_MS: Readonly<Record<AdPlacement, number>> = {
+  "new-chat": 10 * 60_000,
+  "running-now": 10 * 60_000,
+  sidebar: 15 * 60_000,
+  terminal: 30 * 60_000,
+};
+/**
+ * Whether a place may ask the ad client for a tick now (main/ads.ts notePlacementReady): not
+ * while a card is up or a tick runs, not before the frequency's own next slot, and not within
+ * the place's cooldown. Whether a card then shows is still the service's own decision.
+ */
+export function placementMayAsk(input: {
+  placement: AdPlacement;
+  now: number;
+  busy: boolean;
+  nextSlotAt: number;
+  lastAskedAt: number | undefined;
+}): boolean {
+  if (input.busy || input.nextSlotAt > input.now) return false;
+  return input.lastAskedAt === undefined || input.now - input.lastAskedAt >= AD_PLACEMENT_COOLDOWN_MS[input.placement];
 }
 
 /**
@@ -781,6 +816,7 @@ export const CHANNELS = {
   adAdtentionLine: "ads:adtention-line",
   adAdtentionOpen: "ads:adtention-open",
   adPainted: "ads:painted",
+  adPlacementReady: "ads:placement-ready",
   adDismissed: "ads:dismissed",
   adClicked: "ads:clicked",
   adSuppressionChanged: "ads:suppression",
@@ -3125,6 +3161,8 @@ export interface AdcodeApi {
      * impression may be reported; the renderer is the only place that knows it.
      */
     painted(creativeId: string): void;
+    /** The person just did something in this place: a natural moment for a card that is due. */
+    placementReady(placement: AdPlacement): void;
     dismissed(creativeId: string): void;
     clicked(creativeId: string): void;
     /**

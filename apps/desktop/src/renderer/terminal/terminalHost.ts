@@ -203,10 +203,33 @@ export async function createTerminalHost(
     rows: terminal.rows,
   });
 
+  /*
+   * A long command the person ran has finished: they typed it, it printed for at least
+   * LONG_COMMAND_MS, then went quiet for QUIET_MS. That pause is a natural moment for a card
+   * that is due (AD_PLACEMENTS "terminal"); the ad client still decides, and at most one every
+   * 30 minutes. Nothing typed is read beyond "a line was submitted".
+   */
+  const LONG_COMMAND_MS = 20_000;
+  const QUIET_MS = 3_000;
+  const typedLines = createCommandLineReader();
+  let commandStartedAt: number | null = null;
+  let quietTimer: number | null = null;
+  const noteOutput = (): void => {
+    if (commandStartedAt === null) return;
+    if (quietTimer !== null) window.clearTimeout(quietTimer);
+    const lastOutputAt = Date.now();
+    quietTimer = window.setTimeout(() => {
+      quietTimer = null;
+      if (commandStartedAt !== null && lastOutputAt - commandStartedAt >= LONG_COMMAND_MS) window.adcode.ads.placementReady("terminal");
+      commandStartedAt = null;
+    }, QUIET_MS);
+  };
+
   const offData = window.adcode.terminal.onData((incomingId, data) => {
     if (incomingId === id) {
       terminal.write(data);
       options.onOutput?.(data);
+      noteOutput();
     }
   });
 
@@ -228,6 +251,8 @@ export async function createTerminalHost(
   terminal.onData((data) => {
     window.adcode.terminal.write(id, data);
     options.onUserInput?.(data);
+    const typed = typedLines.push(data);
+    if (typed !== null && typed.trim().length > 0) commandStartedAt = Date.now();
 
     if (!agentDetection || options.onAgent === undefined) return;
 
@@ -288,6 +313,7 @@ export async function createTerminalHost(
   return {
     dispose() {
       offData();
+      if (quietTimer !== null) window.clearTimeout(quietTimer);
       offExit();
       window.adcode.terminal.dispose(id);
       terminal.dispose();

@@ -104,7 +104,10 @@ export function createRunningNowTray(deps: RunningNowDeps): RunningNowTray {
   parallel.prepend(createIcon(Rows3));
   const stopAll = button("Stop all", "running-tray-tool running-tray-stop-all");
   footer.append(parallel, limit, stopAll);
-  panel.append(headline, list, empty, notice, footer);
+  // Where a due card is drawn when the person opens this box (notifications.ts placementHost).
+  const adSpot = make("div", "running-tray-ad");
+  adSpot.dataset["adPlacement"] = "running-now";
+  panel.append(headline, list, empty, notice, adSpot, footer);
   tray.append(pill, panel);
 
   let rows: readonly RunningRow[] = [];
@@ -140,7 +143,11 @@ export function createRunningNowTray(deps: RunningNowDeps): RunningNowTray {
     if (!visible && timer !== null) { window.clearInterval(timer); timer = null; }
   }
 
-  pill.addEventListener("click", () => setOpen(!open));
+  pill.addEventListener("click", (event) => {
+    setOpen(!open);
+    // Opening the box to check on agents is a natural pause for a card that is due.
+    if (open && event.isTrusted) window.adcode.ads.placementReady("running-now");
+  });
   tray.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && open) { event.stopPropagation(); setOpen(false); pill.focus(); }
   });

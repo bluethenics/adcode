@@ -2308,6 +2308,17 @@ How to use it: The switch is still in Settings > Ads (Sponsored notifications fr
 
 Access: `All Features → Sponsored notifications from ADCode's ad partner`; `Turn on or off`; `Settings`.
 
+<!-- feature:ads.placements -->
+### Where sponsored cards appear
+
+When a sponsored card is due anyway, it can appear in the place you just used - under a new chat, inside the Running now box, at the foot of the chat list, or after a long terminal command - instead of the corner.
+
+Why use it: A card that lands while you are typing is in the way; one that appears at a pause you made - a fresh chat, a check on your running agents, a command that just finished - is easier to glance at and easier to ignore. It does not add cards: your Frequency still decides how often one may appear.
+
+How to use it: Nothing to set up: it follows Sponsored messages and Frequency in Settings > Ads. Four places can hold a card: the empty screen of a new chat (after you press + New or run New Conversation), the Running now box when you open it, one compact line at the foot of the Vibe sidebar after you pick a chat there, and the corner after a terminal command you typed printed for at least 20 seconds and then went quiet. A place only asks; the card shows only if one was due by your Frequency and every usual rule passes - Ads on, not in the first minute after launch, the window in front, no debug session, do not disturb off, under the day's cap and past the minimum gap. Each place asks at most once every 10 minutes (15 for the sidebar, 30 for the terminal), never while another card is up, and only after something you did with your own mouse or keyboard. If the place is no longer on screen when the card arrives, it appears in the corner as before. The card, its dismiss and visit buttons, its timer and how it is counted and paid are the same as in the corner. To stop cards in every place, set Frequency to Off or switch Sponsored messages off.
+
+Access: `All Features → Where sponsored cards appear`; `Choose how often cards appear`.
+
 <!-- feature:ads.withdrawEarnings -->
 ### Withdraw earnings on the website
 

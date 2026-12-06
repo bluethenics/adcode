@@ -78,7 +78,7 @@ import {
   toggleBreakpoint,
 } from "./debug.ts";
 import { partnerConversationId } from "./partnerNotification.ts";
-import { type ChatImportScanOptions, CHANNELS, EDIT_COMMANDS, type EditCommand, IDE_VIEW_COMMANDS, type IdeView, type PreviewStatus, type RuntimeCheckView } from "../shared/api.ts";
+import { type ChatImportScanOptions, CHANNELS, isAdPlacement, EDIT_COMMANDS, type EditCommand, IDE_VIEW_COMMANDS, type IdeView, type PreviewStatus, type RuntimeCheckView } from "../shared/api.ts";
 import { lightSession, sessionsDelta } from "../shared/sessionDelta.ts";
 import { downloadUrlFor, installCommandFor, runtimeById, runtimeFor } from "../shared/runtimes.ts";
 import {
@@ -1489,6 +1489,9 @@ export function registerIpc(
 
   ipcMain.on(CHANNELS.adPainted, (_event, creativeId: unknown) => {
     if (isString(creativeId)) ads.notePainted(creativeId);
+  });
+  ipcMain.on(CHANNELS.adPlacementReady, (_event, placement: unknown) => {
+    if (isAdPlacement(placement)) ads.notePlacementReady(placement);
   });
 
   ipcMain.on(CHANNELS.adPartnerImpression, (_event, slotId: unknown, conversationId?: unknown) => {

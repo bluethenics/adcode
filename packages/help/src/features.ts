@@ -407,6 +407,11 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
     actions: [command("view.earnings", "Open")],
     keywords: ["ads", "money", "balance", "ledger"],
   },
+  "ads.placements": {
+    added: "2026-12-06",
+    actions: [command("ads.placements", "Choose how often cards appear")],
+    keywords: ["where ads appear", "ad placement", "ad in new chat", "ad in sidebar", "ad in terminal", "running now ad", "sponsored card in chat list", "card after command", "ad location", "move the ad", "fewer ads", "ad in the corner"],
+  },
   "ads.convertEarnings": {
     added: "2026-11-19",
     actions: [command("ads.convertEarnings", "Convert earnings to AI credits")],

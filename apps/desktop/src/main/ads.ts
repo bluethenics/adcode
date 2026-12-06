@@ -30,7 +30,7 @@ import {
   type ThemeKind,
   type TokenProvider,
 } from "@adcode/ads";
-import { CHANNELS, type EarningsSnapshot, type SponsoredToast } from "../shared/api.ts";
+import { CHANNELS, placementMayAsk, type AdPlacement, type EarningsSnapshot, type SponsoredToast } from "../shared/api.ts";
 import { DiskFileStore, FetchHttpTransport, SystemClock, toDataUrl } from "./adPorts.ts";
 import { currentSettings, onSettingsChanged } from "./settings.ts";
 import { apiBaseUrl, apiOrigin, createBackendTokens } from "./backend.ts";
@@ -118,6 +118,8 @@ interface AdRuntime {
   start(): Promise<void>;
   stop(): void;
   notePainted(creativeId: string): void;
+  /** A place in the app is at a natural pause (AD_PLACEMENTS): show a due card there. */
+  notePlacementReady(placement: AdPlacement): void;
   /** The partner frame's answer for a slot it took: `empty` gives the slot back. */
   notePartnerResult(id: string, outcome: "shown" | "empty"): void;
   /** A partner counted an impression of this card on screen: claim its payout for this account. */
@@ -234,6 +236,12 @@ export function createAdRuntime(): AdRuntime {
   let watchdog: NodeJS.Timeout | null = null;
   /** The window holding the live card, by id. See `toastTarget`. */
   let toastWindowId: number | null = null;
+  /** The place a tick was asked for from (notePlacementReady), while that tick runs. */
+  let askingPlacement: AdPlacement | null = null;
+  /** The place the live card is drawn in; null for the corner. */
+  let livePlacement: AdPlacement | null = null;
+  /** When each place last asked and was answered with a tick. */
+  const placementAskedAt = new Map<AdPlacement, number>();
 
   /**
    * The `NotificationSink` the ad client writes into. Everything it produces crosses to
@@ -243,6 +251,7 @@ export function createAdRuntime(): AdRuntime {
     show(notification: SponsoredNotification): NotificationHandle {
       liveCreativeId = notification.creativeId;
       clickUrl = notification.clickUrl;
+      livePlacement = askingPlacement;
       toastWindowId = toastTarget()?.id ?? null;
       armWatchdog(notification);
 
@@ -255,6 +264,7 @@ export function createAdRuntime(): AdRuntime {
           liveCreativeId = null;
           clickUrl = null;
           toastWindowId = null;
+          livePlacement = null;
         },
       };
     },
@@ -307,6 +317,7 @@ export function createAdRuntime(): AdRuntime {
       body: notification.body,
       logoDataUrl,
       autoDismissMs: notification.autoDismissMs,
+      ...(livePlacement === null ? {} : { placement: livePlacement }),
     };
 
     // Sent to the window chosen at `show`, so a theme update reaches the card it updates
@@ -395,6 +406,8 @@ export function createAdRuntime(): AdRuntime {
   });
 
   let timer: NodeJS.Timeout | null = null;
+  /** A scheduled or place-asked tick is running: the other waits, so two never pick a card at once. */
+  let tickRunning = false;
   let stopped = false;
 
   /**
@@ -410,9 +423,12 @@ export function createAdRuntime(): AdRuntime {
     timer = setTimeout(() => {
       timer = null;
       if (partnerRetryAt !== null && clock.now() >= partnerRetryAt) partnerRetryAt = null;
+      // A place-asked tick is running; its finally schedules the next one.
+      if (tickRunning) return;
       // A banned account is served and paid nothing (the server refuses both); asking anyway
       // would only be a stream of 403s. The tick keeps its cadence, so an unban resumes it.
       if (isAccountBanned()) { schedule(); return; }
+      tickRunning = true;
       void service
         .tick()
         .then(async () => {
@@ -420,7 +436,10 @@ export function createAdRuntime(): AdRuntime {
           await pushEarnings();
         })
         .catch((error: unknown) => debug("tick failed", String(error)))
-        .finally(schedule);
+        .finally(() => {
+          tickRunning = false;
+          schedule();
+        });
     }, delay);
     // Node keeps the process alive for pending timers; an ad tick must never be the
     // reason the app refuses to quit.
@@ -613,6 +632,31 @@ export function createAdRuntime(): AdRuntime {
 
     notePainted(creativeId: string): void {
       if (creativeId === liveCreativeId) service.onPainted();
+    },
+
+    /*
+     * A place in the app at a natural pause. Nothing here decides whether a card shows: the
+     * service's own decision does, exactly as on the regular tick (Ads on, frequency, calm
+     * start, focus, do not disturb, daily cap, minimum gap). This only asks it sooner, and at
+     * most once per place per AD_PLACEMENT_COOLDOWN_MS, and never while a card is up.
+     */
+    notePlacementReady(placement: AdPlacement): void {
+      const now = clock.now();
+      if (stopped || isAccountBanned()) return;
+      const busy = tickRunning || askingPlacement !== null || liveCreativeId !== null;
+      if (!placementMayAsk({ placement, now, busy, nextSlotAt: service.nextSlotAt(), lastAskedAt: placementAskedAt.get(placement) })) return;
+      placementAskedAt.set(placement, now);
+      askingPlacement = placement;
+      tickRunning = true;
+      if (timer !== null) { clearTimeout(timer); timer = null; }
+      void service.tick()
+        .then(() => pushEarnings())
+        .catch((error: unknown) => debug("placement tick failed", String(error)))
+        .finally(() => {
+          askingPlacement = null;
+          tickRunning = false;
+          schedule();
+        });
     },
 
     noteDismissed(creativeId: string): void {

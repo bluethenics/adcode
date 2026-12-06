@@ -441,6 +441,7 @@ export const BRIDGE = [
   { path: "ads.openAdtentionLine", kind: "send", channel: CHANNELS.adAdtentionOpen },
   { path: "ads.onEarnings", kind: "subscribe", channel: CHANNELS.earningsChanged },
   { path: "ads.painted", kind: "send", channel: CHANNELS.adPainted },
+  { path: "ads.placementReady", kind: "send", channel: CHANNELS.adPlacementReady },
   { path: "ads.dismissed", kind: "send", channel: CHANNELS.adDismissed },
   { path: "ads.clicked", kind: "send", channel: CHANNELS.adClicked },
   { path: "ads.refreshEarnings", kind: "invoke", channel: CHANNELS.adRefreshEarnings },

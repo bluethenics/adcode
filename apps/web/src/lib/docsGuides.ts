@@ -3336,6 +3336,25 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "Frequency capping in ordinary ad software protects the advertiser's spend, not your attention. These caps protect you, they are enforced locally where you can verify them, and no server response can widen them.",
   },
 
+  "ads-placements": {
+    steps: [
+      "Keep Sponsored messages on and pick a Frequency in Settings > Ads (or run Ads: Where Sponsored Cards Appear from the command palette). Nothing else needs setting up.",
+      "Start a new chat with + New or New Conversation. If a card is due, it appears under the welcome on the empty chat, at the width of the message box.",
+      "Open the Running now box at the top right. A due card sits inside it, above its buttons, while you check on your agents.",
+      "Pick a chat in the Vibe sidebar. A due card shows as one line at the foot of the list - logo, advertiser and headline - with a close button.",
+      "Run a long command in the terminal. When a command you typed has printed for 20 seconds or more and then gone quiet, a due card appears in the corner.",
+      "Dismiss a card with its close button, or open it with Visit site. Set Frequency to Off to stop cards everywhere.",
+    ],
+    benefits: [
+      "Cards arrive at pauses you made, not in the middle of typing.",
+      "No extra cards: the same Frequency, daily cap, minimum gap and calm start apply as in the corner.",
+      "Each place waits at least 10 minutes between cards (30 in the terminal), and only something you did with your own mouse or keyboard counts.",
+      "The card is counted and paid exactly as before - half of what it earns is yours.",
+    ],
+    betterThan:
+      "Ad-supported tools usually add ad slots to earn more, so more places means more ads. Here a place only changes where a card that was already due appears; how often is still the Frequency you chose, counted on your computer, and Off still means off.",
+  },
+
   /* ── Updates ─────────────────────────────────────────────────────────── */
 
   "updates-auto": {

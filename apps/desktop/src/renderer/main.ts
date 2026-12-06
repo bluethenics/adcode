@@ -19,6 +19,7 @@ import { calmRemaining, holdUntilCalm, inCalmStart, markFirstWelcome } from "./o
 import "./styles/webTheme.css";
 import "./styles/workbench.css";
 import "./styles/notifications.css";
+import "./styles/adPlacements.css";
 import "./styles/settings.css";
 import "./styles/ai.css";
 import "./styles/panels.css";
@@ -6579,6 +6580,8 @@ function registerCommands(): void {
   document.addEventListener(OPEN_CREDIT_CONVERSION_EVENT, openCreditConversion);
   add("ads.withdrawEarnings", "Earnings: Withdraw on the Website", () => void window.open(WITHDRAW_URL, "_blank", "noopener,noreferrer"));
   // Pay per card depends on the country (2026-11-25); the earnings card shows this person's own rate.
+  // Where cards appear follows Frequency: the way in is that setting (AD_PLACEMENTS).
+  add("ads.placements", "Ads: Where Sponsored Cards Appear", () => openSetting("adcode.ads.frequency"));
   add("ads.payPerCard", "Earnings: Pay per Card Where I Am", () => openPrimaryPopup("earnings", earningsShell, earningsActivity, "keyboard"));
   add("invite.open", "Invite & Earn", () => openInvite("keyboard"));
   add(
@@ -6681,12 +6684,13 @@ function registerCommands(): void {
   add("ai.complete", "Suggest Code with AI", () =>
     editorHost.triggerInlineCompletion(),
   );
-  add("ai.newConversation", "New Conversation", () => chat.newConversation());
+  // Run by the person (palette or shortcut), so it is a natural pause for a due card (AD_PLACEMENTS).
+  add("ai.newConversation", "New Conversation", () => { chat.newConversation(); window.adcode.ads.placementReady("new-chat"); });
   add("ai.forkConversation", "AI: Fork This Conversation", () => chat.forkConversation());
   add("ai.showConversations", "AI: Show Working Chats", () => chat.showConversations());
   // Several agents at once: start a batch, and see every agent working in one place.
   add("ai.runParallel", "AI: Run in Parallel", () => { showChatSurface(); chat.openRunParallel(); });
-  add("ai.runningNow", "AI: Show Running Now", () => { showChatSurface(); chat.showRunningNow(); });
+  add("ai.runningNow", "AI: Show Running Now", () => { showChatSurface(); chat.showRunningNow(); window.adcode.ads.placementReady("running-now"); });
   // File claims live on Running now's rows: each working chat lists the files it holds.
   add("ai.showFileClaims", "AI: Show Files Agents Are Editing", () => { showChatSurface(); chat.showRunningNow(); });
   add("ai.team", "Set Up AI Team", () => chat.openTeamSetup());

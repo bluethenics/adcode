@@ -13,6 +13,7 @@ const NOOP_RUNTIME: AdRuntime = {
   start: async () => undefined,
   stop: () => undefined,
   notePainted: () => undefined,
+  notePlacementReady: () => undefined,
   notePartnerResult: () => undefined,
   notePartnerImpression: async () => undefined,
   noteDismissed: () => undefined,

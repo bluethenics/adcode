@@ -451,7 +451,15 @@ export function createVibeSidebar(deps: VibeSidebarDeps): VibeSidebar {
     main.append(brand, head, projectLabel, projectCard, conversations);
     const panelFooter = document.createElement("div");
     panelFooter.className = "vibe-rail-footer web-sidebar-footer";
-    panelFooter.append(usage, links, promo);
+    // A one-line card above the footer rows, when the person opens a chat from the list and a
+    // card is due (notifications.ts placementHost, AD_PLACEMENTS).
+    const adSpot = document.createElement("div");
+    adSpot.className = "vibe-rail-ad";
+    adSpot.dataset["adPlacement"] = "sidebar";
+    panelFooter.append(adSpot, usage, links, promo);
+    conversations.addEventListener("click", (event) => {
+      if (event.isTrusted && (event.target as Element | null)?.closest("button, a, [role='button'], [role='option']") !== null) window.adcode.ads.placementReady("sidebar");
+    });
     panel.append(main, panelFooter);
 
     // Controls that lived in the desktop title bar and status bar move to the rail: the account

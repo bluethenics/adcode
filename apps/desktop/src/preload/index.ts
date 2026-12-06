@@ -475,6 +475,7 @@ const api: AdcodeApi = {
     openAdtentionLine: (impressionId) => ipcRenderer.send(CHANNELS.adAdtentionOpen, impressionId),
     onEarnings: (listener) => subscribe(CHANNELS.earningsChanged, listener),
     painted: (creativeId) => ipcRenderer.send(CHANNELS.adPainted, creativeId),
+    placementReady: (placement) => ipcRenderer.send(CHANNELS.adPlacementReady, placement),
     dismissed: (creativeId) => ipcRenderer.send(CHANNELS.adDismissed, creativeId),
     clicked: (creativeId) => ipcRenderer.send(CHANNELS.adClicked, creativeId),
     refreshEarnings: () => ipcRenderer.invoke(CHANNELS.adRefreshEarnings),

@@ -835,7 +835,9 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
   resetButton.textContent = "+ New";
   resetButton.title = "Start a new conversation - the current one is kept in History";
   resetButton.setAttribute("aria-label", "Start a new conversation");
-  resetButton.addEventListener("click", () => {
+  resetButton.addEventListener("click", (event) => {
+    // A new chat the person asked for is a natural pause for a card that is due (AD_PLACEMENTS).
+    if (event.isTrusted) window.adcode.ads.placementReady("new-chat");
     resumeGeneration += 1;
     leaveShownChat();
     window.adcode.ai.reset();
@@ -4336,7 +4338,11 @@ export function createChatWidget(deps: ChatWidgetDeps): ChatWidget {
    */
   const welcomeField = createDotField({ pitch: 9, mood: "calm" });
   welcomeField.element.classList.add("chat-welcome-field");
-  welcome.append(welcomeField.element, welcomeBuck.element, welcomeTitle, welcomeText, welcomeStreak, setupSteps, welcomeImport);
+  // Where a due card is drawn when the person starts a new chat (notifications.ts placementHost).
+  const welcomeAd = document.createElement("div");
+  welcomeAd.className = "chat-welcome-ad";
+  welcomeAd.dataset["adPlacement"] = "new-chat";
+  welcome.append(welcomeField.element, welcomeBuck.element, welcomeTitle, welcomeText, welcomeStreak, setupSteps, welcomeImport, welcomeAd);
   // A canvas field is too short to show anything along a 12px edge, so this one is CSS:
   // a dotted line with a bright band sweeping along it (dotDetails.css).
   const busyDots = document.createElement("span");

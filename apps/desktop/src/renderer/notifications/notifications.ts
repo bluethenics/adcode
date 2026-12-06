@@ -59,6 +59,19 @@ export interface NotificationCentre {
  * The timeout stays as a floor, not a schedule: `transitionend` never fires if the element
  * is display-none by then, or if the exit resolves to no change at all.
  */
+/**
+ * The element a place draws its card in: `[data-ad-placement="…"]`, whose surroundings are on
+ * screen. The spot itself is display:none while empty (adPlacements.css), so its parent is what
+ * has to be visible. The terminal has none, so its card keeps the corner. Null means the corner.
+ */
+function placementHost(placement: SponsoredToast["placement"]): HTMLElement | null {
+  if (placement === undefined) return null;
+  const spot = document.querySelector<HTMLElement>(`[data-ad-placement="${placement}"]`);
+  const around = spot?.parentElement ?? null;
+  if (spot === null || around === null || around.getClientRects().length === 0 || spot.closest("[hidden], [inert]") !== null) return null;
+  return spot;
+}
+
 function removeAfterExit(element: HTMLElement): void {
   let done = false;
   const finish = (): void => {
@@ -355,6 +368,13 @@ export function createNotificationCentre(host: HTMLElement): NotificationCentre 
 
       const card = document.createElement("article");
       card.className = "toast toast-sponsored";
+      // Drawn in the place the person just used, when that place is on screen (AD_PLACEMENTS);
+      // otherwise in the corner as always. Same card, same timers, same impression rules.
+      const spot = placementHost(toast.placement);
+      if (spot !== null) {
+        card.classList.add("toast-inline");
+        card.dataset["placement"] = toast.placement!;
+      }
       card.dataset["state"] = "entering";
       card.style.willChange = "transform, opacity";
       card.setAttribute("role", "complementary");
@@ -447,10 +467,10 @@ export function createNotificationCentre(host: HTMLElement): NotificationCentre 
       // §1's 8s auto-dismiss, with the timer pausing on hover.
       const { arm, clearTimer } = dismissTimer(card, toast.creativeId, toast.autoDismissMs);
 
-      // Always the notification layer, which is on the right in both windows. Vibe used to
-      // park the card in its left sidebar; it now sits top-right there (vibeSidebar.css),
-      // clear of the composer, like every other notification in that window.
-      host.append(card);
+      // The notification layer, on the right in both windows, unless a place asked for it.
+      // Vibe used to park the card in its left sidebar; it now sits top-right there
+      // (vibeSidebar.css), clear of the composer, like every other notification in that window.
+      (spot ?? host).append(card);
 
       // Lay the card out at its offscreen start position, then give the transition
       // something to animate from. Without the flush the browser coalesces both states
