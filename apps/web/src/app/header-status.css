@@ -22,7 +22,7 @@
   height: 34px;
   padding: 0 10px;
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   color: var(--muted);
   background: transparent;
   font: 500 11.5px/1 var(--font-body), sans-serif;
@@ -98,7 +98,7 @@
   width: 364px;
   max-height: min(560px, calc(100dvh - 104px));
   border: 1px solid var(--hairline);
-  border-radius: 10px;
+  border-radius: 15px;
   /*
    * Opaque on purpose. 2% transparency is invisible as a material but not as a
    * problem: the hero's 100px heading showed through this panel as grey ghost text
@@ -437,7 +437,7 @@
   height: 34px;
   padding: 0 12px;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill);
+  border-radius: 999px;
   color: var(--text);
   font: 500 11.5px/1 var(--font-body), sans-serif;
   letter-spacing: -.005em;

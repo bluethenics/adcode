@@ -5,7 +5,7 @@
   --auth-accent: light-dark(#346c52, #a2c9ab);
   --auth-ease: cubic-bezier(.22, 1, .36, 1);
   width: 100%; max-width: 1000px; margin: 0 auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  border: 1px solid var(--hairline); border-radius: 12px; background: var(--surface);
+  border: 1px solid var(--hairline); border-radius: 22px; background: var(--surface);
   box-shadow: 0 24px 80px -40px light-dark(#26251e38, #0009);
 }
 .auth-upgrade .auth-context {
@@ -89,7 +89,7 @@
 }
 @media (max-width: 720px) {
   .auth-screen { padding-block: 24px; min-height: calc(100svh - 68px); }
-  .auth-card.auth-workspace.auth-upgrade { grid-template-columns: minmax(0, 1fr); max-width: 480px; border-radius: 10px; }
+  .auth-card.auth-workspace.auth-upgrade { grid-template-columns: minmax(0, 1fr); max-width: 480px; border-radius: 16px; }
   .auth-screen .auth-upgrade .auth-context, .auth-upgrade .auth-context { padding: 20px 24px; display: grid; grid-template-columns: minmax(0, 1fr) 120px; align-items: center; gap: 12px; border-right: 0; border-bottom: 1px solid var(--hairline); }
   .auth-screen .auth-upgrade .auth-brand, .auth-upgrade .auth-brand { display: flex; }
   .auth-upgrade .auth-brand-caption, .auth-upgrade .auth-context-list, .auth-upgrade .auth-context-note { display: none; }
@@ -190,7 +190,7 @@ body:has(.done-page:not([data-overlay])) .buck-guide { display: none; }
 }
 
 /* A banned account, on every signed-in page (components/BannedAccount.tsx). */
-.banned-account { max-width: 560px; margin-inline: auto; padding: clamp(24px, 4vw, 40px); border: 1px solid var(--border-strong, rgba(127,127,127,.25)); border-radius: var(--radius-card, 10px); background: var(--surface, transparent); display: grid; gap: 14px; }
+.banned-account { max-width: 560px; margin-inline: auto; padding: clamp(24px, 4vw, 40px); border: 1px solid var(--border-strong, rgba(127,127,127,.25)); border-radius: var(--radius-card, 18px); background: var(--surface, transparent); display: grid; gap: 14px; }
 .banned-account h1 { margin: 0; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.2; }
 .banned-account p { margin: 0; line-height: 1.55; }
 .banned-account-kept, .banned-account-id { color: var(--muted, inherit); font-size: var(--fs-small, 14px); }

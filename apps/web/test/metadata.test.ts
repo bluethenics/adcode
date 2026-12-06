@@ -31,7 +31,7 @@ import { url } from "../src/lib/site";
 // next/font is a build-time transform; outside the compiler the loaders are not functions.
 vi.mock("next/font/google", () => {
   const font = () => ({ variable: "", className: "", style: {} });
-  return { Inter: font, Geist_Mono: font };
+  return { Space_Grotesk: font, Manrope: font, Geist_Mono: font };
 });
 
 beforeEach(() => {

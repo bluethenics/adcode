@@ -49,7 +49,7 @@
   place-items: center;
   padding: clamp(14px, 2.4vw, 28px);
   border: 1px solid var(--hairline);
-  border-radius: var(--radius-panel, 12px);
+  border-radius: var(--radius-panel, 24px);
   background:
     radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, var(--money) 9%, transparent), transparent 62%),
     color-mix(in srgb, var(--card) 70%, var(--surface));
@@ -93,7 +93,7 @@
 .ascii-terminal {
   margin: 0;
   border: 1px solid var(--hairline);
-  border-radius: 10px;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--card) 82%, var(--surface));
   overflow: hidden;
 }
@@ -148,7 +148,7 @@
   font-size: clamp(12px, 1.15vw, 14.5px);
   line-height: 1.55;
   border: 1px solid var(--hairline);
-  border-radius: 10px;
+  border-radius: 16px;
   overflow: hidden;
   background: color-mix(in srgb, var(--card) 82%, var(--surface));
 }
@@ -209,5 +209,5 @@
 .motion-switch span:first-child { font-family: var(--ascii-font); color: var(--money); }
 
 /* The 404's donut (app/not-found.tsx). */
-.notfound-donut { max-width: 520px; margin: 40px auto 0; padding: 18px; border: 1px solid var(--hairline); border-radius: 10px; color: var(--money); }
+.notfound-donut { max-width: 520px; margin: 40px auto 0; padding: 18px; border: 1px solid var(--hairline); border-radius: 20px; color: var(--money); }
 .notfound-donut .ascii { --ascii-max: 12px; justify-content: center; }
