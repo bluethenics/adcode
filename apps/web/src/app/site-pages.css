@@ -9,7 +9,7 @@
 :where(.table-scroll):focus-visible { outline: 2px solid var(--text); outline-offset: 4px; }
 /* Markdown tables (lib/markdown.ts): a wide one keeps readable columns and scrolls in its own
    box on a narrow screen, instead of the prose's break-anywhere rule splitting words in half. */
-.prose .table-scroll { margin: 22px 0; border: 1px solid var(--hairline); border-radius: 12px; background: var(--surface); }
+.prose .table-scroll { margin: 22px 0; border: 1px solid var(--hairline); border-radius: 8px; background: var(--surface); }
 .prose .table-scroll > table { display: table; width: 100%; min-width: 640px; margin: 0; overflow: visible; }
 .prose .table-scroll :is(th, td) { overflow-wrap: normal; word-break: normal; vertical-align: top; line-height: 1.5; }
 .prose .table-scroll thead th { color: var(--faint); font-size: 12px; font-weight: 650; white-space: nowrap; }
@@ -34,7 +34,7 @@
 .marketplace-nav .glass-portal-button { border: 0; background: transparent; color: var(--muted); padding: 8px 10px; box-shadow: none; }
 .marketplace-nav .glass-portal-button i { display: none; }
 .marketplace-nav .nav-download { display: inline-flex; align-items: center; justify-content: center; padding-inline: 18px; border-radius: 8px; background: var(--text); color: var(--surface); font-size: 12px; }
-.marketplace-nav .glass-mobile-sheet { width: min(320px, calc(100vw - 40px)); max-height: calc(100dvh - 100px); overflow-y: auto; overscroll-behavior: contain; border-radius: 12px; }
+.marketplace-nav .glass-mobile-sheet { width: min(320px, calc(100vw - 40px)); max-height: calc(100dvh - 100px); overflow-y: auto; overscroll-behavior: contain; border-radius: 8px; }
 .marketplace-nav .glass-mobile-sheet > a,
 .marketplace-nav .glass-mobile-sheet > button { display: flex; align-items: center; justify-content: flex-start; min-height: 44px; }
 .marketplace-nav .glass-mobile-sheet .nav-mobile-only,
@@ -59,7 +59,7 @@
 .landing .prose :is(p, li) { font-size: 15px; line-height: 1.9; }
 .landing-compare { margin-top: 64px; }
 .landing-compare > h2, .landing-faq > h2 { margin-bottom: 24px; font-size: clamp(24px, 3vw, 32px); line-height: 1.25; font-weight: 500; letter-spacing: -.035em; }
-.landing-compare .table-scroll { border: 1px solid var(--hairline); border-radius: 12px; background: var(--surface); }
+.landing-compare .table-scroll { border: 1px solid var(--hairline); border-radius: 8px; background: var(--surface); }
 .landing-table { min-width: 620px; font-size: 14px; }
 .landing-table :is(th, td) { padding: 20px; line-height: 1.75; }
 .landing-table thead th { background: var(--card); font-size: 10px; font-weight: 500; }
@@ -71,11 +71,11 @@
 .landing-table--overview td:last-child { color: var(--muted); background: transparent; }
 .landing-table--overview th a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 4px; }
 .comparison-scroll-note { display: none; color: var(--faint); font-size: 12px; line-height: 1.7; margin-bottom: 12px; }
-.landing-honest { margin-top: 26px; padding: clamp(20px, 3vw, 30px); border-radius: 12px; background: var(--card); }
+.landing-honest { margin-top: 26px; padding: clamp(20px, 3vw, 30px); border-radius: 8px; background: var(--card); }
 .landing-honest p { line-height: 1.85; }
 .landing-compare + .landing-index { margin-top: 64px; }
 .landing-index { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.landing-index-card { display: flex; flex-direction: column; padding: clamp(22px, 3vw, 32px); border-radius: 12px; background: var(--card); box-shadow: none; }
+.landing-index-card { display: flex; flex-direction: column; padding: clamp(22px, 3vw, 32px); border-radius: 8px; background: var(--card); box-shadow: none; }
 .landing-index-card h2 { max-width: 28ch; margin-bottom: 14px; font-size: clamp(20px, 2.4vw, 26px); line-height: 1.3; font-weight: 500; letter-spacing: -.035em; }
 .landing-index-card p { margin-bottom: 26px; font-size: 14px; line-height: 1.8; }
 .landing-index-card > span { margin-top: auto; color: var(--text); font: 500 12px/1.7 var(--font-body); }
@@ -83,7 +83,7 @@
 .landing-faq dl > div { padding-block: 24px; }
 .landing-faq dt { font-weight: 550; line-height: 1.6; }
 .landing-faq dd { line-height: 1.85; }
-.landing-cta { margin-top: 64px; padding: clamp(24px, 4vw, 40px); border-radius: 14px; background: var(--card); }
+.landing-cta { margin-top: 64px; padding: clamp(24px, 4vw, 40px); border-radius: 8px; background: var(--card); }
 .landing-cta h2 { font-size: 28px; font-weight: 500; letter-spacing: -.035em; }
 .landing-cta p { max-width: 58ch; line-height: 1.8; }
 .landing-cta-actions { margin-top: 24px; gap: 12px; }
@@ -109,7 +109,7 @@
 .public-glass-hero h1 { font-size: clamp(38px, 6vw, 72px); line-height: 1.12; font-weight: 500; letter-spacing: -.05em; }
 .public-glass-hero p { margin-top: 20px; font-size: 16px; line-height: 1.85; }
 .public-glass-hero > small { line-height: 1.8; }
-.public-glass-page :is(.glass-card, .versions-install) { min-width: 0; border-radius: 12px; box-shadow: none; }
+.public-glass-page :is(.glass-card, .versions-install) { min-width: 0; border-radius: 8px; box-shadow: none; }
 .public-glass-page .versions-install { padding: clamp(20px, 3vw, 32px); }
 .public-glass-page .hero-install { width: 100%; max-width: 100%; min-width: 0; }
 .public-glass-page .marketplace-hero-actions { min-width: 0; max-width: 100%; }
@@ -129,7 +129,7 @@
 
 /* Documentation: a quieter reading surface, with a deliberate mobile navigation toggle. */
 .docs-stage { padding: 32px var(--site-gutter) 72px; }
-.docs-frame { max-width: 1200px; border-radius: 14px; box-shadow: none; background: var(--surface); }
+.docs-frame { max-width: 1200px; border-radius: 8px; box-shadow: none; background: var(--surface); }
 .docs-topbar { top: 78px; min-height: 58px; background: var(--card); backdrop-filter: none; }
 .docs-frame-body { grid-template-columns: 242px minmax(0, 1fr); }
 .docs-frame .docs-sidebar { top: 136px; max-height: calc(100dvh - 156px); padding: 20px 16px; }
@@ -160,7 +160,7 @@
 :is(.app-content, .admin-content) :is(.field, .glass-field) > :is(input, select, textarea) { max-width: 100%; min-width: 0; }
 .auth-card.auth-workspace { max-width: min(960px, calc(100% - var(--site-gutter) * 2)); }
 .auth-screen .auth-card.auth-workspace { min-width: 0; }
-.support-form { margin-top: 26px; padding: clamp(20px, 3vw, 36px); border-radius: 12px; box-shadow: none; }
+.support-form { margin-top: 26px; padding: clamp(20px, 3vw, 36px); border-radius: 8px; box-shadow: none; }
 .support-form-head p { color: var(--muted); font-size: 13px; line-height: 1.8; }
 .support-form-head h2 { font-size: clamp(28px, 3.5vw, 38px); line-height: 1.2; font-weight: 500; }
 .support-form .glass-field > span { flex-wrap: wrap; gap: 6px 12px; }
@@ -270,9 +270,9 @@
   .docs-start-actions { flex-direction: column; align-items: stretch; }
   .docs-start-actions > a { justify-content: center; min-height: 44px; }
   .docs-search-hint { flex-wrap: wrap; gap: 8px; }
-  .auth-card.auth-workspace { max-width: calc(100% - 32px); border-radius: 12px; }
+  .auth-card.auth-workspace { max-width: calc(100% - 32px); border-radius: 8px; }
   .auth-form-panel { padding: 24px 20px; }
-  .website-consent { left: 16px; bottom: 16px; width: calc(100% - 32px); padding: 18px; border-radius: 12px; }
+  .website-consent { left: 16px; bottom: 16px; width: calc(100% - 32px); padding: 18px; border-radius: 8px; }
   .website-consent > div { flex-wrap: wrap; }
   .website-consent button { min-height: 44px; flex: 1; }
 }
@@ -296,7 +296,7 @@
 }
 
 /* Cancelling a plan, above the support form: the request people made most. */
-.support-cancel { margin-top: 26px; padding: clamp(20px, 3vw, 32px); border: 1px solid var(--line, rgba(127,127,127,.25)); border-radius: 12px; }
+.support-cancel { margin-top: 26px; padding: clamp(20px, 3vw, 32px); border: 1px solid var(--line, rgba(127,127,127,.25)); border-radius: 8px; }
 .support-cancel h2 { margin: 0 0 12px; font-size: 18px; }
 .support-cancel ol { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 6px; line-height: 1.6; }
 .support-cancel p { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.7; }

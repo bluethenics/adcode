@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk, Manrope, Geist_Mono } from "next/font/google";
+import { Inter, Geist_Mono } from "next/font/google";
 import { SITE, VERIFICATION } from "@/lib/site";
 import { ALTERNATE_TYPES, SHARE_IMAGE } from "@/lib/seo";
 import { Nav } from "@/components/Nav";
@@ -25,20 +25,15 @@ import "./ascii.css";
 import "./advertise.css";
 
 /*
- * Space Grotesk gives headings their character, Manrope keeps body copy easy to read,
- * and Geist Mono carries code and numbers. Loading them once in the root layout makes
- * the same typography available throughout the website through the existing variables.
+ * OpenCode's desktop type: Inter for headings, body copy and controls, and a mono face for
+ * code and numbers (Geist Mono stands in for OpenCode's own OpenMono, which is not ours to ship).
+ * redesign.css points --font-display at the same Inter, so headings differ by weight and
+ * tracking rather than by a second family.
  *
  * next/font downloads and self-hosts the files at build time, so the browser makes no
  * request to Google. Omitting weight preserves each font's variable weight range.
  */
-const display = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-display",
-  display: "swap",
-});
-
-const body = Manrope({
+const body = Inter({
   subsets: ["latin"],
   variable: "--font-body",
   display: "swap",
@@ -130,7 +125,7 @@ export const viewport: Viewport = {
  */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable} ${mono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${body.variable} ${mono.variable}`}>
       <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><script dangerouslySetInnerHTML={{ __html: STALE_DEPLOY_SCRIPT }} /><script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} /></head>
       <body>
         <JsonLd data={organisation()} />

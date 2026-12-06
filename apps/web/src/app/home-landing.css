@@ -43,7 +43,7 @@ body:has(.home-redesign) .marketplace-footer .marketplace-wrap { width: min(100%
 .marketplace-nav[data-home="true"] .appearance-trigger > span,
 .marketplace-nav[data-home="true"] .appearance-trigger > svg:last-child { display: none; }
 .marketplace-nav[data-home="true"] .nav-download { padding-inline: 18px; background: var(--brand-solid); color: var(--brand-contrast); font-size: 12px; }
-.marketplace-nav[data-home="true"] .glass-mobile-sheet { border-radius: 12px; }
+.marketplace-nav[data-home="true"] .glass-mobile-sheet { border-radius: 8px; }
 .marketplace-nav[data-home="true"] .glass-mobile-sheet > a { justify-content: flex-start; min-height: 44px; }
 .marketplace-nav[data-home="true"] .glass-mobile-sheet .glass-auth-control { display: inline-flex; }
 
@@ -65,7 +65,7 @@ body:has(.home-redesign) .marketplace-footer .marketplace-wrap { width: min(100%
 .home-redesign .hero-proof li::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: var(--faint); }
 .home-redesign .hero-proof li:first-child::before { display: none; }
 .home-redesign .showcase-stage {
-  padding: clamp(12px, 2.2vw, 28px); border: 1px solid var(--hairline); border-radius: 18px;
+  padding: clamp(12px, 2.2vw, 28px); border: 1px solid var(--hairline); border-radius: 10px;
   background-color: var(--control);
   background-image: linear-gradient(var(--hairline) 1px, transparent 1px), linear-gradient(90deg, var(--hairline) 1px, transparent 1px);
   background-size: 28px 28px;
@@ -108,7 +108,7 @@ body:has(.home-redesign) .marketplace-footer .marketplace-wrap { width: min(100%
 .home-redesign .modes-copy ul { gap: 14px; margin-top: 24px; }
 .home-redesign .modes-copy li { font-size: 14px; line-height: 1.8; padding-left: 18px; color: var(--muted); }
 .home-redesign .modes-copy li::before { width: 4px; height: 4px; background: var(--brand); top: .7em; }
-.home-redesign .modes-stage { padding: 18px; border-radius: 14px; background: var(--control); border: 1px solid var(--hairline); }
+.home-redesign .modes-stage { padding: 18px; border-radius: 8px; background: var(--control); border: 1px solid var(--hairline); }
 .home-redesign .modes-stage .mw { box-shadow: 0 6px 20px light-dark(#17223815, #0003); }
 
 /* Detailed allowances are available on demand instead of four dense cards. */
@@ -135,7 +135,7 @@ body:has(.home-redesign) .marketplace-footer .marketplace-wrap { width: min(100%
 .home-share h2 { margin: 18px 0 0; }
 .home-share h2 > span { color: var(--muted); }
 .home-share-copy > p:not(.marketplace-eyebrow) { max-width: 40ch; margin: 23px 0 15px; color: var(--muted); font-size: 14px; line-height: 1.85; }
-.home-share-panel { padding: 36px; border: 1px solid var(--hairline); border-radius: 16px; background: var(--card); }
+.home-share-panel { padding: 36px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--card); }
 .home-share-caption { display: block; color: var(--faint); font: 12px/1.7 var(--font-mono), monospace; letter-spacing: .06em; }
 .home-share-amount { display: block; margin: 25px 0 5px; color: var(--brand); font: 500 clamp(76px, 8vw, 108px)/1 var(--font-display), sans-serif; letter-spacing: -.075em; font-variant-numeric: tabular-nums; }
 .home-share-amount > span { font-size: .5em; margin-left: 3px; }
@@ -169,7 +169,7 @@ body:has(.home-redesign) .marketplace-footer .marketplace-wrap { width: min(100%
 .home-redesign .marketplace-faq-list summary { min-height: 72px; padding-block: 24px; }
 .home-redesign .marketplace-faq-list summary h3 { font-size: 15px; font-weight: 500; line-height: 1.6; }
 .home-redesign .marketplace-faq-list details p { font-size: 14px; line-height: 1.85; padding-bottom: 25px; }
-.home-redesign .closing-cta { position: relative; padding: 78px 30px; margin-bottom: var(--home-space); border: 1px solid var(--hairline); border-radius: 18px; background: var(--card); overflow: hidden; }
+.home-redesign .closing-cta { position: relative; padding: 78px 30px; margin-bottom: var(--home-space); border: 1px solid var(--hairline); border-radius: 10px; background: var(--card); overflow: hidden; }
 .home-redesign .closing-cta::before { content: ""; position: absolute; top: 0; left: calc(50% - 36px); width: 72px; height: 3px; background: var(--brand); }
 .home-redesign .closing-cta h2 { margin: 20px 0; font-size: clamp(34px, 4.4vw, 54px); letter-spacing: -.05em; }
 .home-redesign .closing-cta h2 span { color: var(--muted); }
@@ -187,7 +187,7 @@ body:has(.home-redesign) .marketplace-footer .marketplace-wrap { width: min(100%
 .home-campaign-details { margin-top: 38px; border-top: 1px solid var(--hairline); }
 .home-redesign .home-campaign-details > summary { padding-block: 23px; }
 .home-redesign .home-campaign-details > summary strong { font-size: 16px; }
-.home-redesign .home-campaign-details .landing-bid-form { margin-top: 12px; max-width: 760px; background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; box-shadow: none; }
+.home-redesign .home-campaign-details .landing-bid-form { margin-top: 12px; max-width: 760px; background: var(--surface); border: 1px solid var(--hairline); border-radius: 8px; box-shadow: none; }
 .home-redesign .home-campaign-details .bid-form-head { display: none; }
 .home-redesign .marketplace-principles { margin-top: 30px; background: transparent; border: 0; }
 .home-redesign .marketplace-principles .marketplace-wrap { width: 100%; padding-block: 22px; }
@@ -223,7 +223,7 @@ body:has(.home-redesign) .footer-grid { padding-block: 48px; gap: 40px; }
 body:has(.home-redesign) .footer-grid nav h2 { margin-bottom: 20px; color: var(--muted); font: 500 10px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; }
 body:has(.home-redesign) .footer-grid nav a { padding-block: 5px; font-size: 11px; line-height: 1.7; }
 body:has(.home-redesign) .footer-base { font-size: 9px; padding-block: 24px; }
-.home-redesign .sticky-install { width: min(600px, calc(100% - 32px)); border-color: var(--hairline); background: var(--card); color: var(--text); box-shadow: var(--panel-shadow); backdrop-filter: none; border-radius: 12px; }
+.home-redesign .sticky-install { width: min(600px, calc(100% - 32px)); border-color: var(--hairline); background: var(--card); color: var(--text); box-shadow: var(--panel-shadow); backdrop-filter: none; border-radius: 8px; }
 .home-redesign .sticky-install-cta { background: var(--brand-solid); color: var(--brand-contrast); border-radius: 8px; }
 .home-redesign .sticky-install-cta small { color: var(--brand-contrast); opacity: .85; }
 
@@ -388,7 +388,7 @@ body:has(.home-redesign) .website-consent :where(a, button):focus-visible {
   .home-redesign .hero-proof { font-size: 12px; gap: 8px 12px; margin-top: 18px; }
   .home-redesign .marketplace-hero-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: 100%; max-width: 360px; margin-inline: auto; }
   .home-redesign :is(.marketplace-primary, .marketplace-secondary) { width: 100%; min-width: 0; min-height: 50px; justify-content: center; padding-inline: 20px; white-space: normal; }
-  .home-redesign .showcase-stage { padding: 10px; border-radius: 12px; background-size: 20px 20px; }
+  .home-redesign .showcase-stage { padding: 10px; border-radius: 8px; background-size: 20px 20px; }
   .home-redesign .showcase-images { border-radius: 6px; }
   .home-redesign .app-showcase figcaption { flex-direction: column; gap: 5px; font-size: 12px; padding: 14px 1px; }
   .home-demo-heading { padding: 4px 2px 12px; }
