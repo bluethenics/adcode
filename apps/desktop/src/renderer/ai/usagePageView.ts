@@ -390,7 +390,20 @@ function figure(label: string, value: string): HTMLElement {
   return box;
 }
 
-/** One model the person used: the headline figures, and the rest a click away. */
+/** The model table's columns, once above the rows (2026-12-06: each card used to repeat them). */
+const MODEL_COLUMNS = ["Requests", "Tokens", "Per request", "From cache", "Speed"] as const;
+
+function cell(label: (typeof MODEL_COLUMNS)[number], value: string, muted = false): HTMLElement {
+  const box = html("span", "usage-model-cell", value);
+  box.dataset["label"] = label;
+  if (muted) box.dataset["muted"] = "true";
+  return box;
+}
+
+/**
+ * One model the person used, as a table row: name, share and the headline figures in columns
+ * that line up from model to model, and the rest a click away.
+ */
 function modelCard(model: UsagePageModel, slot: number, cost: boolean, deps: UsagePageDeps): HTMLElement {
   const key = modelKey(model);
   const card = html("li", `usage-model-card ${seriesClass(slot)}`);
@@ -401,8 +414,10 @@ function modelCard(model: UsagePageModel, slot: number, cost: boolean, deps: Usa
   const name = html("div", "usage-model-title");
   const label = html("strong", "", model.model);
   label.title = `${model.model} · ${deps.nameOf(model.provider)}`;
-  name.append(html("i", "usage-swatch"), label, html("span", "", deps.nameOf(model.provider)));
   const share = cost ? model.costShare : model.tokenShare;
+  const sub = html("span", "usage-model-sub");
+  sub.append(html("span", "", deps.nameOf(model.provider)), html("span", "usage-model-percent", `${percent(share)} of ${cost ? "cost" : "tokens"}`));
+  name.append(html("i", "usage-swatch"), label, sub);
   const money = html("span", "usage-model-cost", model.costMicros === null ? "No price" : `${formatUsageCost(model.costMicros)}${model.costPartial ? "+" : ""}`);
   const track = html("span", "usage-share-track usage-model-share");
   track.setAttribute("aria-hidden", "true");
@@ -411,17 +426,20 @@ function modelCard(model: UsagePageModel, slot: number, cost: boolean, deps: Usa
   track.append(fill);
   const chevron = html("span", "usage-model-chevron");
   chevron.setAttribute("aria-hidden", "true");
-  const figures = html("div", "usage-model-figures");
   const cacheRate = model.inputTokens === 0 ? 0 : model.cachedTokens / model.inputTokens;
-  figures.append(
-    figure("Requests", model.requests.toLocaleString()),
-    figure("Tokens", `${model.estimated ? "≈ " : ""}${formatTokens(model.tokens)}`),
-    figure("Per request", model.costPerRequestMicros === null ? "No price" : formatUsageCost(model.costPerRequestMicros)),
-    figure("Share", percent(share)),
-    figure("From cache", percent(cacheRate)),
-    figure("Speed", model.tokensPerSecond === null ? "Not timed yet" : `${model.tokensPerSecond.toLocaleString()} tok/s`),
+  const title = html("div", "usage-model-name");
+  title.append(name, track);
+  head.append(
+    title,
+    cell("Requests", model.requests.toLocaleString()),
+    cell("Tokens", `${model.estimated ? "≈ " : ""}${formatTokens(model.tokens)}`),
+    cell("Per request", model.costPerRequestMicros === null ? "—" : formatUsageCost(model.costPerRequestMicros), model.costPerRequestMicros === null),
+    cell("From cache", percent(cacheRate)),
+    cell("Speed", model.tokensPerSecond === null ? "—" : `${model.tokensPerSecond.toLocaleString()} tok/s`, model.tokensPerSecond === null),
+    money,
+    chevron,
   );
-  head.append(name, money, chevron, track, figures);
+  head.setAttribute("aria-label", `${model.model}, ${deps.nameOf(model.provider)}: ${money.textContent ?? ""}, ${model.requests.toLocaleString()} requests. ${open ? "Hide" : "Show"} details`);
   const details = html("div", "usage-model-details");
   details.hidden = !open;
   details.append(
@@ -446,8 +464,13 @@ function modelCard(model: UsagePageModel, slot: number, cost: boolean, deps: Usa
 function modelsPanel(page: UsagePageView, deps: UsagePageDeps): HTMLElement {
   const cost = deps.metric === "cost" && page.totals.costMicros !== null;
   const sorted = byCost(page.models);
+  const table = html("div", "usage-model-table");
+  const columns = html("div", "usage-model-columns");
+  columns.setAttribute("aria-hidden", "true");
+  columns.append(html("span", "", "Model"), ...MODEL_COLUMNS.map((label) => html("span", "", label)), html("span", "", cost ? "Cost" : "Price"), html("span", ""));
   const list = html("ul", "usage-model-cards");
   list.setAttribute("aria-label", "Your models");
+  table.append(columns, list);
   // Each model keeps the colour it has in the breakdown table, whatever the order here.
   for (const model of sorted) list.append(modelCard(model, page.models.indexOf(model), cost, deps));
   stagger(list.children);
@@ -457,7 +480,7 @@ function modelsPanel(page: UsagePageView, deps: UsagePageDeps): HTMLElement {
     : html("p", "usage-speed-line", slowest === null
       ? `Fastest: ${fastest.model}, ${(fastest.tokensPerSecond ?? 0).toLocaleString()} tokens a second, a whole answer in ${formatDuration(fastest.averageResponseMs)}.`
       : `Fastest: ${fastest.model} at ${(fastest.tokensPerSecond ?? 0).toLocaleString()} tokens a second. Slowest: ${slowest.model} at ${(slowest.tokensPerSecond ?? 0).toLocaleString()}.`);
-  return section("Your models", "Every model you used in this period, most expensive first. Select one for its details.", speed, list);
+  return section("Your models", "Every model you used in this period, most expensive first. Select one for its details.", speed, table);
 }
 
 function whatIfPanel(page: UsagePageView, deps: UsagePageDeps): HTMLElement {
@@ -591,7 +614,10 @@ export function usagePageTabs(page: UsagePageView, deps: UsagePageDeps, activity
     slide();
   }
   choose(deps.state.section, false);
-  root.append(nav, note, ...panels.values());
+  // The tabs and what the open one holds share a row, so the content starts higher.
+  const sectionsHead = html("div", "usage-sections-head");
+  sectionsHead.append(nav, note);
+  root.append(sectionsHead, ...panels.values());
   if (deps.enter) {
     // Once, on arrival: the totals count up to their real figures.
     for (const value of root.querySelectorAll<HTMLElement>(".usage-hero-value, .usage-tile-value")) countUp(value);
