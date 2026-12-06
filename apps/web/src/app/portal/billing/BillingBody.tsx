@@ -12,6 +12,7 @@ import { money, dollarsToMicros } from "@/components/money";
 import { campaignState } from "@/lib/portalModel";
 import { offerDollars, offerTerms, parseAdvertiserOffer, type AdvertiserOfferView } from "@/lib/advertiserOffer";
 import { offerHeadline } from "@/components/advertisers/MatchOffer";
+import { billingCountryCode, BILLING_COUNTRY_HINT } from "@/lib/billingCountry";
 import NumberFlow from "@number-flow/react";
 
 /** The match as this advertiser stands with it (GET /v1/portal/offer). */
@@ -81,11 +82,13 @@ export function BillingBody() {
     if (BigInt(micros) < 1_000_000n) return setError("The minimum payment is $1.00.");
     if (BigInt(micros) % 10_000n !== 0n) return setError("Amounts are charged in whole cents.");
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("Enter the email address for your receipt.");
-    if (!/^[A-Z]{2}$/.test(country)) return setError("Use your two-letter billing country, such as US or DE.");
+    const billingCountry = billingCountryCode(country);
+    if (!/^[A-Z]{2}$/.test(billingCountry)) return setError(BILLING_COUNTRY_HINT);
+    if (billingCountry !== country) setCountry(billingCountry);
 
     setBusy(true);
     setError(null);
-    const session = await apiFetch<CheckoutView>({ path: "/portal/checkout", token: await portal.token(), method: "POST", body: { amountMicros: micros, billingCountry: country, email: email.trim() } });
+    const session = await apiFetch<CheckoutView>({ path: "/portal/checkout", token: await portal.token(), method: "POST", body: { amountMicros: micros, billingCountry, email: email.trim() } });
     if (!session.ok) {
       setBusy(false);
       setError(MESSAGES[session.error]);
@@ -158,15 +161,16 @@ export function BillingBody() {
             <input id="b-email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div className="field ap-field-short">
-            <label htmlFor="b-country">Country</label>
-            <input id="b-country" className="input" maxLength={2} autoComplete="country" value={country} onChange={(e) => setCountry(e.target.value.toUpperCase())} />
+            <label htmlFor="b-country">Country code</label>
+            <input id="b-country" className="input" maxLength={2} autoComplete="country" value={country} aria-describedby="b-country-hint" onChange={(e) => setCountry(e.target.value.toUpperCase())} />
+            <span id="b-country-hint" className="field-hint">Two letters: US, GB for the UK, DE</span>
           </div>
         </div>
         <button type="submit" className="ap-btn ap-btn-primary ap-btn-large" disabled={busy}>
           {busy ? "Opening checkout…" : `Continue to payment`}<Icon node={ArrowRight} />
         </button>
         <p className="field-hint ap-pay-note">
-          <Icon node={Lock} />Checkout by Dodo Payments, charged in your local currency. Credits are added after a signed payment confirmation, usually within seconds.
+          <Icon node={Lock} />Checkout by Dodo Payments, charged in US dollars. Credits are added after a signed payment confirmation, usually within seconds.
         </p>
       </form>
     </>

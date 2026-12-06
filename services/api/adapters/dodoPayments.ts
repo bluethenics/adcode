@@ -22,6 +22,16 @@ function baseUrl(): string {
     ? "https://live.dodopayments.com"
     : "https://test.dodopayments.com";
 }
+/** Dodo's machine-readable error code from a refusal, if it sent one: a short word, nothing personal. */
+async function refusalCode(response: Response): Promise<string | null> {
+  try {
+    const body = (await response.json()) as Record<string, unknown>;
+    const code = body["code"];
+    return typeof code === "string" && /^[A-Za-z0-9_.-]{1,64}$/.test(code) ? code : null;
+  } catch {
+    return null;
+  }
+}
 function productId(product: NonNullable<CheckoutRequest["product"]>): string | undefined {
   return ({ advertiser: process.env["DODO_PRODUCT_ID"], "ai-tokens": process.env["DODO_AI_PRODUCT_ID"], "ai-wallet": process.env["DODO_WALLET_PRODUCT_ID"],
     "plan-weekly": process.env["DODO_PLAN_WEEKLY_ID"], "plan-monthly": process.env["DODO_PLAN_MONTHLY_ID"], "plan-pro": process.env["DODO_PLAN_PRO_ID"], "plan-max": process.env["DODO_PLAN_MAX_ID"], "plan-unlimited": process.env["DODO_PLAN_UNLIMITED_ID"],
@@ -124,15 +134,25 @@ export function createDodoProvider(): PaymentProvider {
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
 
-        if (!response.ok) return null;
+        if (!response.ok) {
+          // Without this line a refused checkout left no trace: on 5 December 2026 four of a new
+          // advertiser's checkouts failed in under a second and nothing said why. Status, Dodo's
+          // error code and the country only - never the message, which can quote the customer.
+          console.warn("Dodo checkout refused", { product: request.product ?? "advertiser", status: response.status, code: await refusalCode(response), country: request.billingCountry });
+          return null;
+        }
 
         const parsed = (await response.json()) as Record<string, unknown>;
         const sessionId = parsed["session_id"];
         const checkoutUrl = parsed["checkout_url"];
 
-        if (typeof sessionId !== "string" || typeof checkoutUrl !== "string") return null;
+        if (typeof sessionId !== "string" || typeof checkoutUrl !== "string") {
+          console.warn("Dodo checkout answer unreadable", { product: request.product ?? "advertiser" });
+          return null;
+        }
         return { sessionId, checkoutUrl };
-      } catch {
+      } catch (error) {
+        console.warn("Dodo checkout unavailable", { product: request.product ?? "advertiser", reason: error instanceof Error && error.name === "TimeoutError" ? "timeout" : "network" });
         return null;
       }
     },

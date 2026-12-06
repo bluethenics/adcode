@@ -14,6 +14,7 @@ import {
   type CreativeView,
 } from "@/lib/api";
 import { signupRefBody } from "@/lib/invite";
+import { billingCountryCode, BILLING_COUNTRY_HINT } from "@/lib/billingCountry";
 import { campaignNumbers, formatUsdMicros } from "@/lib/campaignPricing";
 import { AdPreviewMark } from "./AdPreviewMark";
 import { trackWebsiteEvent, trackWebsiteEventOnce } from "@/lib/websiteAnalytics";
@@ -68,7 +69,7 @@ export function LandingBidBuilder() {
     } catch {
       return "Use a complete https destination URL.";
     }
-    if (!/^[A-Za-z]{2}$/.test(country.trim())) return "Enter your two-letter billing country, such as US or IN.";
+    if (!/^[A-Z]{2}$/.test(billingCountryCode(country))) return BILLING_COUNTRY_HINT;
     if (numbers === null) return "Bid at least $1.00 and choose one or more 500-impression blocks.";
     if (audience === "selected" && tags.length === 0) return "Select at least one developer context, or choose everyone.";
     return null;
@@ -162,7 +163,7 @@ export function LandingBidBuilder() {
       method: "POST",
       body: {
         amountMicros: numbers.budgetMicros.toString(),
-        billingCountry: country.trim().toUpperCase(),
+        billingCountry: billingCountryCode(country),
         email: email.trim(),
       },
     });
@@ -212,7 +213,7 @@ export function LandingBidBuilder() {
           <label className="bid-field bid-field-wide"><span>Ad line <b>{headline.length} / 60</b></span><input maxLength={60} placeholder="Build, ship, and debug faster." value={headline} onChange={(event) => setHeadline(event.target.value)} /></label>
           <label className="bid-field bid-field-wide"><span>Destination URL</span><input type="url" placeholder="https://company.com/developers" value={clickUrl} onChange={(event) => setClickUrl(event.target.value)} /></label>
           <label className="bid-field"><span>Company <b>optional</b></span><input maxLength={40} placeholder="Acme" value={company} onChange={(event) => setCompany(event.target.value)} /></label>
-          <label className="bid-field"><span>Billing country</span><input maxLength={2} placeholder="US" value={country} onChange={(event) => setCountry(event.target.value.toUpperCase())} /></label>
+          <label className="bid-field"><span>Billing country code (GB for the UK)</span><input maxLength={2} placeholder="US" value={country} onChange={(event) => setCountry(event.target.value.toUpperCase())} /></label>
         </div>
 
         <LogoDrop label="Brand icon (optional)" hint="PNG, JPEG, or WebP. Square works best." value={logo} onChange={setLogo} />

@@ -109,4 +109,27 @@ describe("createCreditCheckout", () => {
       }),
     ).toEqual({ ok: false, status: 400, error: "malformed checkout" });
   });
+
+  // The provider refuses a code it does not know, and the advertiser was then told it "didn't
+  // respond" - four times in two minutes, on a first deposit.
+  it("sends the United Kingdom as GB, however it was typed", async () => {
+    for (const [index, typed] of ["UK", "uk", " GB ", "gb"].entries()) {
+      providerRequest = null;
+      const result = await createCreditCheckout({ ...deps(), ids: { next: () => `ord-${index}` } }, "u-1", { amountMicros: "50000000", billingCountry: typed, email: "billing@acme.test" });
+      expect(result.ok).toBe(true);
+      expect(providerRequest).toMatchObject({ billingCountry: "GB" });
+      expect(await store.getCreditOrder(`ord-${index}`)).toMatchObject({ billingCountry: "GB" });
+    }
+  });
+
+  it("names the country field when it is not a real country, and asks the provider nothing", async () => {
+    for (const typed of ["ZZ", "U", "USA", "", 7, null]) {
+      providerRequest = null;
+      expect(
+        await createCreditCheckout(deps(), "u-1", { amountMicros: "50000000", billingCountry: typed, email: "billing@acme.test" }),
+      ).toEqual({ ok: false, status: 400, error: "bad-country" });
+      expect(providerRequest).toBeNull();
+    }
+    expect(await store.getCreditOrder("ord-1")).toBeNull();
+  });
 });

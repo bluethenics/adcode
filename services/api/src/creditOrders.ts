@@ -19,6 +19,9 @@ export type CreditCheckoutOutcome =
   | { ok: true; value: { orderId: string; sessionId: string; checkoutUrl: string } }
   | { ok: false; status: 400 | 404 | 502; error: string };
 
+/** Answered when the billing country is not one the provider accepts, so the form can say which field. */
+export const BAD_COUNTRY = "bad-country";
+
 /**
  * How long an unpaid order stays in the portal before it is written off.
  *
@@ -36,9 +39,8 @@ export async function createCreditCheckout(
 ): Promise<CreditCheckoutOutcome> {
   const amountMicros = parseFundingAmount(body.amountMicros);
   const billingCountry = parseCountry(body.billingCountry);
-  if (amountMicros === null || billingCountry === null) {
-    return { ok: false, status: 400, error: "malformed checkout" };
-  }
+  if (amountMicros === null) return { ok: false, status: 400, error: "malformed checkout" };
+  if (billingCountry === null) return { ok: false, status: 400, error: BAD_COUNTRY };
 
   const advertiser = await deps.store.advertiserForOwner(uid);
   if (advertiser === null) return { ok: false, status: 404, error: "advertiser-not-found" };
