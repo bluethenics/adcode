@@ -209,7 +209,7 @@ finds features with `adcode_features`, runs their commands and changes their set
 | Earnings | `account.earnings` | dedicated tool | `adcode_action` app: earnings reads ad earnings and AI credits; `view.earnings` opens the card. Also adcode_action: commands `view.earnings` |
 | Invite & earn | `account.invite` | adcode_action | adcode_action: commands `invite.open` |
 | Signing in | `account.signIn` | adcode_action | adcode_action: commands `account.open` |
-| A banned account | `account.banned` | adcode_action | adcode_action: commands `account.checkStanding` |
+| A banned or suspended account | `account.banned` | adcode_action | adcode_action: commands `account.checkStanding` |
 | Deleting your account | `account.delete` | adcode_action | adcode_action: commands `account.delete` |
 | Selecting and moving files | `gestures.multiSelect` | adcode_action | adcode_action: commands `view.explorer`, `file.new`, `file.open`, `file.save`, `file.saveAs`, `file.saveAll`, `file.revert`, `editor.close`, `editor.closeAll`, `editor.splitRight`, `editor.mergePanels`, `editor.insertTemplate`, `workspace.open`, `workspace.openRecent`, `workspace.openRecentAt` (arg: a folder path), `workspace.clearRecents`, `workspace.close` |
 | Image preview | `workbench.imagePreview` | adcode_action | adcode_action: commands `file.openImage` |
