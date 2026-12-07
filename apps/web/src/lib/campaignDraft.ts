@@ -12,6 +12,12 @@
  */
 export const DRAFT_KEY = "adcode-campaign-draft";
 
+/**
+ * Where "New campaign like this" (a campaign's Audience tab) puts a draft it replaces, so the
+ * builder can offer it back instead of losing it.
+ */
+export const DRAFT_SET_ASIDE_KEY = "adcode-campaign-draft-set-aside";
+
 const TAG = /^(lang|fw|tool|platform):[a-z]+$/;
 const COUNTRY = /^[A-Z]{2}$/;
 

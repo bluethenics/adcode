@@ -1,5 +1,5 @@
 /**
- * Advertiser API keys: minted on /portal/settings, used as `Authorization: Bearer adcadv_...`.
+ * Advertiser API keys: minted on /portal/api, used as `Authorization: Bearer adcadv_...`.
  *
  * - The secret is 32 random bytes. Only its SHA-256 is stored; a key with that much entropy needs
  *   no slow hash, and a lookup by hash means the secret is never compared byte by byte in a query.

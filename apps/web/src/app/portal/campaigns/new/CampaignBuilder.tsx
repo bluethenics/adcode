@@ -27,7 +27,7 @@ import { fetchDemand, type DemandView } from "@/lib/demand";
 import { ECONOMICS, cpmMicrosToBlockMicros } from "@/lib/site";
 import { trackWebsiteEvent } from "@/lib/websiteAnalytics";
 // Shared with the advertiser page, which seeds this draft from what a visitor picked there.
-import { DRAFT_KEY } from "@/lib/campaignDraft";
+import { DRAFT_KEY, DRAFT_SET_ASIDE_KEY } from "@/lib/campaignDraft";
 
 /**
  * New campaign, as four short steps: who sees it, the ad, the budget, then a review.
@@ -97,7 +97,15 @@ const STEPS: readonly { step: Step; label: string }[] = [
 
 function readDraft(): Draft {
   try {
-    const saved = sessionStorage.getItem(DRAFT_KEY);
+    return parseDraft(sessionStorage.getItem(DRAFT_KEY));
+  } catch {
+    return EMPTY;
+  }
+}
+
+/** A saved draft, checked: too many ads trimmed, and a question from another step replaced. */
+function parseDraft(saved: string | null): Draft {
+  try {
     if (saved === null) return EMPTY;
     const parsed = JSON.parse(saved) as Partial<Draft>;
     const ads = Array.isArray(parsed.ads) && parsed.ads.length > 0 ? parsed.ads.slice(0, MAX_ADS) : EMPTY.ads;
@@ -303,6 +311,15 @@ export function CampaignBuilder() {
     setRestored(true);
     const params = new URLSearchParams(globalThis.location.search);
     if (params.get("from") === "campaign") {
+      // The draft this one replaced, if it held anything, stays one click away.
+      try {
+        const aside = sessionStorage.getItem(DRAFT_SET_ASIDE_KEY);
+        sessionStorage.removeItem(DRAFT_SET_ASIDE_KEY);
+        const earlier = parseDraft(aside);
+        discarded.current = aside !== null && hasAnswers(earlier) ? earlier : null;
+      } catch {
+        discarded.current = null;
+      }
       setNotice("copied");
       params.delete("from");
       const rest = params.toString();
@@ -387,7 +404,8 @@ export function CampaignBuilder() {
     if (advance.current !== null) clearTimeout(advance.current);
     advance.current = null;
     setShownError(null);
-    setNotice(null);
+    // Moving on clears the line at the top, except an offer to go back to a set-aside campaign.
+    setNotice((current) => (current === "copied" && discarded.current !== null ? current : null));
     if (step === 4) setToReview(false);
     setDraft((current) => ({ ...current, step, question: question ?? entryQuestion(current, step) }));
     // Each question is a new screen: start it at the top, with focus on its heading.
@@ -629,12 +647,16 @@ export function CampaignBuilder() {
           <Icon node={notice === "cleared" ? RotateCcw : History} />
           <p>
             {notice === "resumed" && "Picked up where you left off. Your answers were kept in this tab."}
-            {notice === "copied" && "Started from your campaign: same audience and destination. Change anything before you launch."}
+            {notice === "copied" && (discarded.current === null
+              ? "Started from your campaign: same audience and destination. Change anything before you launch."
+              : "Started from your campaign: same audience and destination. The campaign you were building is set aside.")}
             {notice === "cleared" && "Started over with an empty campaign."}
           </p>
           <div className="ap-draft-note-actions">
             {notice === "cleared" ? (
               <button ref={noticeAction} type="button" className="ap-link" onClick={undoStartOver}>Undo</button>
+            ) : notice === "copied" && discarded.current !== null ? (
+              <button ref={noticeAction} type="button" className="ap-link" onClick={undoStartOver}>Go back to it</button>
             ) : (
               <button ref={noticeAction} type="button" className="ap-link" onClick={startOver} disabled={launching !== null}>Start over</button>
             )}

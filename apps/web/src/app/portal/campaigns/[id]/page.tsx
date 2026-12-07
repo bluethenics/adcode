@@ -15,7 +15,7 @@ import { PortalTabs, readTab, writeTab } from "@/components/advertisers/portal/P
 import { countryName, regionSummary } from "@/components/advertisers/portal/RegionPicker";
 import { SignInCard } from "@/components/SignInCard";
 import { apiFetch, MESSAGES, type CampaignView, type CreativeView } from "@/lib/api";
-import { DRAFT_KEY, seedCampaignDraft } from "@/lib/campaignDraft";
+import { DRAFT_KEY, DRAFT_SET_ASIDE_KEY, seedCampaignDraft } from "@/lib/campaignDraft";
 import { calendar, campaignState, ctr, dollarsFromMicros, domainOf, seriesTotals } from "@/lib/portalModel";
 import { cpmMicrosToBlockMicros } from "@/lib/site";
 import { REGION_PREFIX } from "@adcode/api/src/regions.ts";
@@ -108,7 +108,15 @@ export default function CampaignPage() {
 
   /* Starts the builder with this campaign's audience and destination, for a new budget or a new message. */
   const likeThis = () => {
-    sessionStorage.removeItem(DRAFT_KEY);
+    try {
+      // A half-built campaign is set aside, not lost: the builder offers it back.
+      const earlier = sessionStorage.getItem(DRAFT_KEY);
+      if (earlier === null) sessionStorage.removeItem(DRAFT_SET_ASIDE_KEY);
+      else sessionStorage.setItem(DRAFT_SET_ASIDE_KEY, earlier);
+      sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // Storage blocked: the builder opens with what the seed could write, or empty.
+    }
     seedCampaignDraft({
       audience: contexts.length === 0 ? "everyone" : "stack",
       tags: contexts,

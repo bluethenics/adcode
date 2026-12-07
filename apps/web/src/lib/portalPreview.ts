@@ -92,6 +92,10 @@ export function portalPreviewResponse(preview: PortalPreview, path: string): { o
     return { ok: true, value: view };
   }
   if (bare === "/portal/campaigns") return { ok: true, value: campaigns(preview) };
+  // Refer and earn (ReferAdvertiser.tsx): a made-up invite link, with the default rates (store.ts DEFAULT_REFERRAL_CONFIG).
+  if (bare === "/referrals") {
+    return { ok: true, value: { code: "tracewell", link: "https://adcode.bluethenics.com/i/tracewell", showName: true, inviterPreview: "Maya", claimed: false, invitedBy: null, canClaim: false, claimEndsAt: 0, people: { claimed: 0, seen: 0, cameBack: 0 }, advertisers: 0, earnedMicros: "0", last30Micros: "0", rates: { userPercent: 10, advertiserPercent: 5, windowDays: 365 } } };
+  }
   if (bare === "/portal/series") return { ok: true, value: series(preview, Number(new URLSearchParams(path.split("?")[1] ?? "").get("days") ?? 30)) };
   const cards = /^\/portal\/campaigns\/([^/]+)\/creatives$/.exec(bare);
   if (cards !== null) return { ok: true, value: creatives(cards[1] ?? "") };

@@ -8,7 +8,7 @@ import { PortalError, PortalSkeleton, usePortal } from "@/components/advertisers
 const STEPS = [
   { title: "Share your link", body: "Send it to a company whose product developers use. It is your ADCode invite, pointed at advertising." },
   { title: "They advertise", body: "They build and fund a campaign through your link, the same way you did." },
-  { title: "You get a share", body: "A part of what they spend lands in your ADCode balance through the daily settlement, for the window shown with your link." },
+  { title: "You get a share", body: "A share of what they spend is paid to your ADCode balance, for the period shown with your link." },
 ] as const;
 
 /**
@@ -28,7 +28,7 @@ export default function PortalRefer() {
       <header className="ap-page-head">
         <div>
           <h1>Refer and earn</h1>
-          <p>Know another company that sells to developers? Bring them to ADCode and get a share of what they spend.</p>
+          <p>Your ADCode invite link works for advertisers too. Bring a company to ADCode and you get a share of what it spends.</p>
         </div>
       </header>
 
