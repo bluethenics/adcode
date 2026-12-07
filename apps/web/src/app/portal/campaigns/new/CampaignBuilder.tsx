@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Globe, Layers, MapPin, Pencil, Plus, Users, X } from "lucide";
+import { ArrowLeft, ArrowRight, Check, Coins, Globe, Layers, MapPin, Pencil, PencilLine, Plus, TrendingUp, Users, X } from "lucide";
 import { useAuth } from "@/components/AuthProvider";
 import { Icon } from "@/components/Icon";
 import { LogoDrop, imageToSquarePng } from "@/components/LogoDrop";
@@ -23,7 +23,8 @@ import { apiFetch, MESSAGES, type AdvertiserView, type CampaignView, type Creati
 import { signupRefBody } from "@/lib/invite";
 import { previewNetworkStats } from "@/lib/portalPreview";
 import { compact, defaultCampaignName, domainOf, estimateReach, isHttpsUrl, range } from "@/lib/portalModel";
-import { ECONOMICS } from "@/lib/site";
+import { fetchDemand, type DemandView } from "@/lib/demand";
+import { ECONOMICS, cpmMicrosToBlockMicros } from "@/lib/site";
 import { trackWebsiteEvent } from "@/lib/websiteAnalytics";
 // Shared with the advertiser page, which seeds this draft from what a visitor picked there.
 import { DRAFT_KEY } from "@/lib/campaignDraft";
@@ -66,6 +67,8 @@ interface Draft {
   budget: string;
   bid: string;
   name: string;
+  /** The question on screen, so a reload or the trip through sign-in comes back to it. */
+  question: Question | null;
 }
 
 const EMPTY: Draft = {
@@ -82,6 +85,7 @@ const EMPTY: Draft = {
   budget: "100",
   bid: FLOOR.toFixed(2),
   name: "",
+  question: null,
 };
 
 const STEPS: readonly { step: Step; label: string }[] = [
@@ -97,7 +101,10 @@ function readDraft(): Draft {
     if (saved === null) return EMPTY;
     const parsed = JSON.parse(saved) as Partial<Draft>;
     const ads = Array.isArray(parsed.ads) && parsed.ads.length > 0 ? parsed.ads.slice(0, MAX_ADS) : EMPTY.ads;
-    return { ...EMPTY, ...parsed, ads };
+    const draft: Draft = { ...EMPTY, ...parsed, ads };
+    // A question from another step (the advertiser page moves the step on) is not kept.
+    const kept = draft.question !== null && quizQuestions(draft, draft.step).includes(draft.question);
+    return { ...draft, question: kept ? draft.question : entryQuestion(draft, draft.step) };
   } catch {
     return EMPTY;
   }
@@ -112,29 +119,112 @@ function writeDraft(draft: Draft | null): void {
   }
 }
 
+/*
+ * The builder is a questionnaire: one question on screen at a time, grouped under the four
+ * steps of the stepper. Questions with a fixed set of answers are multiple choice and move
+ * on by themselves; the rest (a list to pick from, an address, a name, a logo, the message)
+ * wait for Next. Which questions are asked depends on the answers so far.
+ */
+export type Question = "audience" | "tags" | "where" | "regions" | "url" | "brand" | "logo" | "message" | "budget" | "bid";
+
+type QuizDraft = Pick<Draft, "audience" | "tags" | "where" | "regions" | "url" | "brand" | "logo" | "ads" | "budget" | "bid">;
+
+/** The questions of one step, in order, for the answers given so far. Step 4 (review) asks none. */
+export function quizQuestions(draft: Pick<Draft, "audience" | "where">, step: Step = 1): Question[] {
+  if (step === 1) {
+    return [
+      "audience",
+      ...(draft.audience === "stack" ? (["tags"] as const) : []),
+      "where",
+      ...(draft.where === "regions" ? (["regions"] as const) : []),
+    ];
+  }
+  if (step === 2) return ["url", "brand", "logo", "message"];
+  if (step === 3) return ["budget", "bid"];
+  return [];
+}
+
+/** The step a question belongs to. */
+export function stepOf(question: Question): Step {
+  if (question === "audience" || question === "tags" || question === "where" || question === "regions") return 1;
+  if (question === "budget" || question === "bid") return 3;
+  return 2;
+}
+
+/** What stops one question from moving on, in words, or null when it can. */
+export function quizProblem(draft: QuizDraft, question: Question): string | null {
+  switch (question) {
+    case "audience":
+      return draft.audience === null ? "Choose who should see your ad." : null;
+    case "tags":
+      return draft.tags.length === 0 ? "Pick at least one language, framework, tool or platform." : null;
+    case "where":
+      return null; // Worldwide is the default, so this always has an answer.
+    case "regions":
+      return draft.regions.length === 0 ? "Pick at least one country or region, or go back and choose worldwide." : null;
+    case "url":
+      return isHttpsUrl(draft.url) ? null : "Enter the full https address people should land on.";
+    case "brand":
+      return draft.brand.trim().length === 0 ? "Add the brand name developers will see on the card." : null;
+    case "logo":
+      return draft.logo === null ? "Add a logo. The card has a space for it and looks broken without one." : null;
+    case "message": {
+      const short = draft.ads.findIndex((ad) => ad.headline.trim().length < 3);
+      if (short === -1) return null;
+      return draft.ads.length === 1 ? "Write your message, at least three characters." : `Ad ${short + 1} needs a message, at least three characters.`;
+    }
+    case "budget": {
+      const budget = dollarsToMicros(draft.budget);
+      if (budget === null || BigInt(budget) < 1_000_000n) return "The smallest budget is $1.";
+      if (BigInt(budget) > 100_000_000_000n) return "The largest budget one campaign can carry is $100,000.";
+      return null;
+    }
+    case "bid": {
+      const bid = dollarsToMicros(draft.bid);
+      if (bid === null || BigInt(bid) < ECONOMICS.floorBlockMicros) return `The lowest bid is $${FLOOR.toFixed(2)} per 500 views.`;
+      if (BigInt(bid) > 50_000_000n) return "The highest bid is $50 per 500 views.";
+      return null;
+    }
+  }
+}
+
+/** The first question of a step still waiting for an answer, or null when the step is complete. */
+export function openQuestion(draft: QuizDraft, step: Step): Question | null {
+  return quizQuestions(draft, step).find((question) => quizProblem(draft, question) !== null) ?? null;
+}
+
 /** What stops each step from continuing, in words, or null when it can. */
 function problem(draft: Draft, step: Step): string | null {
-  if (step === 1) {
-    if (draft.audience === null) return "Choose who should see your ad.";
-    if (draft.audience === "stack" && draft.tags.length === 0) return "Pick at least one language, framework, tool or platform.";
-    if (draft.where === "regions" && draft.regions.length === 0) return "Pick at least one country or region, or choose worldwide.";
-  }
-  if (step === 2) {
-    if (!isHttpsUrl(draft.url)) return "Enter the full https address people should land on.";
-    if (draft.brand.trim().length === 0) return "Add the brand name developers will see on the card.";
-    if (draft.logo === null) return "Add a logo. The card has a space for it and looks broken without one.";
-    const short = draft.ads.findIndex((ad) => ad.headline.trim().length < 3);
-    if (short !== -1) return draft.ads.length === 1 ? "Write your message, at least three characters." : `Ad ${short + 1} needs a message, at least three characters.`;
-  }
-  if (step === 3) {
-    const budget = dollarsToMicros(draft.budget);
-    const bid = dollarsToMicros(draft.bid);
-    if (budget === null || BigInt(budget) < 1_000_000n) return "The smallest budget is $1.";
-    if (BigInt(budget) > 100_000_000_000n) return "The largest budget one campaign can carry is $100,000.";
-    if (bid === null || BigInt(bid) < ECONOMICS.floorBlockMicros) return `The lowest bid is $${FLOOR.toFixed(2)} per 500 views.`;
-    if (BigInt(bid) > 50_000_000n) return "The highest bid is $50 per 500 views.";
-  }
-  return null;
+  const open = openQuestion(draft, step);
+  return open === null ? null : quizProblem(draft, open);
+}
+
+/** Where a step opens: its first unanswered question, or its first question when all are answered. */
+function entryQuestion(draft: Draft, step: Step): Question | null {
+  return openQuestion(draft, step) ?? quizQuestions(draft, step)[0] ?? null;
+}
+
+/** One answer to a multiple-choice question: a large radio that shows its tick, then moves on. */
+function QuizChoice({ checked, icon, title, body, onPick }: { checked: boolean; icon: Parameters<typeof Icon>[0]["node"]; title: string; body: string; onPick: () => void }) {
+  return (
+    <button type="button" role="radio" aria-checked={checked} className="ap-choice" onClick={onPick}>
+      <span className="ap-choice-icon"><Icon node={icon} /></span>
+      <span className="ap-choice-text"><strong>{title}</strong><span>{body}</span></span>
+      <span className="ap-choice-go" aria-hidden="true"><Icon node={checked ? Check : ArrowRight} /></span>
+    </button>
+  );
+}
+
+/** "Question 2 of 4", with a bar per question. */
+function QuizProgress({ at, count }: { at: number; count: number }) {
+  return (
+    <div className="ap-quiz-progress">
+      <span>Question {at + 1} of {count}</span>
+      <ol aria-hidden="true">
+        {Array.from({ length: count }, (_, index) => <li key={index} data-state={index < at ? "done" : index === at ? "current" : "todo"} />)}
+      </ol>
+    </div>
+  );
 }
 
 export function CampaignBuilder() {
@@ -153,6 +243,11 @@ export function CampaignBuilder() {
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [needSignIn, setNeedSignIn] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const advance = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // "Another amount" and "Set my own maximum" open a field instead of answering.
+  const [budgetOwnPicked, setBudgetOwn] = useState(false);
+  const [bidOwnPicked, setBidOwn] = useState(false);
+  useEffect(() => () => { if (advance.current !== null) clearTimeout(advance.current); }, []);
 
   useEffect(() => {
     setDraft(readDraft());
@@ -227,23 +322,31 @@ export function CampaignBuilder() {
     dismissSite();
   }, [dismissSite]);
 
-  const go = useCallback((step: Step) => {
+  /** Shows a step at `question`, or where that step opens: its first unanswered question. */
+  const go = useCallback((step: Step, question?: Question) => {
+    if (advance.current !== null) clearTimeout(advance.current);
+    advance.current = null;
     setShownError(null);
-    setDraft((current) => ({ ...current, step }));
-    // Each step is a new screen: start it at the top, with focus on its heading.
+    setDraft((current) => ({ ...current, step, question: question ?? entryQuestion(current, step) }));
+    // Each question is a new screen: start it at the top, with focus on its heading.
     requestAnimationFrame(() => {
       heading.current?.focus({ preventScroll: true });
       globalThis.scrollTo({ top: 0, behavior: "smooth" });
     });
   }, []);
 
-  const next = (from: Step) => {
-    const blocking = problem(draft, from);
-    if (blocking !== null) {
-      setShownError(blocking);
-      return;
-    }
-    go((from + 1) as Step);
+  /**
+   * Settles the address: adds https:// when it was left off, guesses a brand from the domain
+   * when there is none yet, and starts reading the site. Answers the settled address.
+   */
+  const settleUrl = (): string => {
+    const current = draftNow.current;
+    const url = current.url.trim();
+    const fixed = url.length > 0 && !/^[a-z]+:\/\//i.test(url) ? `https://${url}` : url;
+    const brand = current.brand.trim() === "" && isHttpsUrl(fixed) ? titleFromDomain(domainOf(fixed)) : current.brand;
+    if (fixed !== current.url || brand !== current.brand) update({ url: fixed, brand });
+    if (isHttpsUrl(fixed)) void site.scan(fixed);
+    return fixed;
   };
 
   /** Steps already passed can be revisited from the stepper; later ones cannot be skipped to. */
@@ -348,6 +451,69 @@ export function CampaignBuilder() {
     }
   }, [auth.user, launch, launching, needSignIn]);
 
+  /*
+   * One question on screen at a time. A multiple-choice answer moves on by itself; anything
+   * typed, uploaded or picked from a list waits for Next. The questions that follow depend on
+   * the answers, so step 1 can ask from 2 to 4.
+   */
+  const question: Question | null = draft.step === 4 ? null : draft.question ?? entryQuestion(draft, draft.step);
+  const questions = quizQuestions(draft, draft.step);
+  const questionAt = question === null ? 0 : Math.max(0, questions.indexOf(question));
+  /** Where Next leads from `from`, for these answers: the next question, or the next step. */
+  const onwards = (from: Question, answers: Draft) => {
+    const list = quizQuestions(answers, stepOf(from));
+    const following = list[list.indexOf(from) + 1];
+    if (following !== undefined) go(stepOf(from), following);
+    else go((stepOf(from) + 1) as Step);
+  };
+  const forward = () => {
+    if (question === null) return;
+    // An address typed without https:// is fixed before it is judged.
+    const answers = question === "url" ? { ...draft, url: settleUrl() } : draft;
+    const blocking = quizProblem(answers, question);
+    if (blocking !== null) {
+      setShownError(blocking);
+      return;
+    }
+    onwards(question, answers);
+  };
+  const backward = (): (() => void) | undefined => {
+    if (question === null) return undefined;
+    if (questionAt > 0) return () => go(draft.step, questions[questionAt - 1]);
+    if (draft.step === 1) return undefined;
+    const before = (draft.step - 1) as Step;
+    return () => go(before, quizQuestions(draft, before).at(-1));
+  };
+  /** A multiple-choice answer: record it, let the tick land, then move on if it is complete. */
+  const answer = (patch: Partial<Draft>) => {
+    update(patch);
+    const answered = { ...draftNow.current, ...patch };
+    const from = question;
+    if (from === null) return;
+    if (advance.current !== null) clearTimeout(advance.current);
+    // Long enough to see the tick land on the choice, short enough to feel like one motion.
+    advance.current = setTimeout(() => {
+      advance.current = null;
+      if (quizProblem(answered, from) === null) onwards(from, answered);
+    }, 280);
+  };
+  const demand = useDemand();
+  /** What slots clear at now, in dollars per 500 views, when that is above the floor. */
+  const going = demand === null ? null : (() => {
+    const cents = Math.ceil(Number(cpmMicrosToBlockMicros(BigInt(demand.clearingCpmMicros))) / 10_000);
+    return cents / 100 > FLOOR ? cents / 100 : null;
+  })();
+  const budgetOwn = budgetOwnPicked || !(BUDGETS as readonly string[]).includes(draft.budget);
+  const bidOwn = bidOwnPicked || !(Number(draft.bid) === FLOOR || (going !== null && Number(draft.bid) === going));
+  /** One budget answer's reach at the bid chosen so far. */
+  const viewsFor = (amount: string): string => {
+    const micros = dollarsToMicros(amount);
+    if (micros === null || bidMicros === null || quizProblem(draft, "bid") !== null) return "Choose your bid next.";
+    const reach = estimateReach(BigInt(micros), BigInt(bidMicros), { yours, network: stats });
+    return `About ${range(reach.viewsLow, reach.viewsHigh)} verified views.`;
+  };
+  const nextLabel = questionAt < questions.length - 1 ? "Next question" : draft.step === 1 ? "Continue to your ad" : draft.step === 2 ? "Continue to budget" : "Review campaign";
+
   if (!restored) return <div className="ap-skeleton" aria-busy="true"><i className="ap-sk-title" /><i className="ap-sk-panel" /></div>;
 
   const step = draft.step;
@@ -374,148 +540,182 @@ export function CampaignBuilder() {
 
       {step === 1 && (
         <div className="ap-step ap-step-split">
-          <div>
-            <h1 ref={heading} tabIndex={-1}>New campaign</h1>
-            <p className="ap-step-lede">Who should see your ad?</p>
-            <div className="ap-choices" role="radiogroup" aria-label="Audience">
-              <button type="button" role="radio" aria-checked={draft.audience === "everyone"} className="ap-choice" onClick={() => update({ audience: "everyone", tags: [] })}>
-                <span className="ap-choice-icon"><Icon node={Users} /></span>
-                <span className="ap-choice-text">
-                  <strong>Every developer</strong>
-                  <span>{stats === null ? "Your card rotates in front of everyone writing code in ADCode." : `All ${compact(stats.developers)} developers on ADCode, in every language.`}</span>
-                </span>
-                <span className="ap-choice-go" aria-hidden="true"><Icon node={draft.audience === "everyone" ? Check : ArrowRight} /></span>
-              </button>
-              <button type="button" role="radio" aria-checked={draft.audience === "stack"} className="ap-choice" onClick={() => update({ audience: "stack" })}>
-                <span className="ap-choice-icon"><Icon node={Layers} /></span>
-                <span className="ap-choice-text">
-                  <strong>Developers in your stack</strong>
-                  <span>Only people working in the languages, frameworks and tools you pick. Matched on their device, no code leaves it.</span>
-                </span>
-                <span className="ap-choice-go" aria-hidden="true"><Icon node={draft.audience === "stack" ? Check : ArrowRight} /></span>
-              </button>
-            </div>
-            {draft.audience === "stack" && (
-              <div className="ap-tags">
-                <TagPicker selected={draft.tags} onChange={(tags) => update({ tags })} />
-              </div>
-            )}
+          <div className="ap-quiz" key={question}>
+            <QuizProgress at={questionAt} count={questions.length} />
 
-            {draft.audience !== null && (
+            {question === "audience" && (
               <>
-                <p className="ap-step-lede ap-step-lede-next">Where in the world?</p>
-                <div className="ap-choices ap-choices-row" role="radiogroup" aria-label="Region">
-                  <button type="button" role="radio" aria-checked={draft.where === "world"} className="ap-choice ap-choice-small" onClick={() => update({ where: "world" })}>
-                    <span className="ap-choice-icon"><Icon node={Globe} /></span>
-                    <span className="ap-choice-text"><strong>Worldwide</strong><span>Every country ADCode is used in.</span></span>
-                  </button>
-                  <button type="button" role="radio" aria-checked={draft.where === "regions"} className="ap-choice ap-choice-small" onClick={() => update({ where: "regions" })}>
-                    <span className="ap-choice-icon"><Icon node={MapPin} /></span>
-                    <span className="ap-choice-text"><strong>Chosen countries</strong><span>Only developers connecting from the regions you sell in.</span></span>
-                  </button>
+                <h1 ref={heading} tabIndex={-1} className="ap-quiz-q">Who should see your ad?</h1>
+                <p className="ap-step-lede">Pick one. You can change it before you launch.</p>
+                <div className="ap-choices" role="radiogroup" aria-label="Who should see your ad?">
+                  <QuizChoice
+                    checked={draft.audience === "everyone"}
+                    icon={Users}
+                    title="Every developer"
+                    body={stats === null ? "Your card rotates in front of everyone writing code in ADCode." : `All ${compact(stats.developers)} developers on ADCode, in every language.`}
+                    onPick={() => answer({ audience: "everyone", tags: [] })}
+                  />
+                  <QuizChoice
+                    checked={draft.audience === "stack"}
+                    icon={Layers}
+                    title="Developers in your stack"
+                    body="Only people working in the languages, frameworks and tools you pick. Matched on their device, no code leaves it."
+                    onPick={() => answer({ audience: "stack" })}
+                  />
                 </div>
-                {draft.where === "regions" && <RegionPicker selected={draft.regions} onChange={(regions) => update({ regions })} />}
-                <StepActions error={shownError} onNext={() => next(1)} />
               </>
             )}
-            {draft.audience === null && shownError !== null && <p className="ap-field-error" role="alert">{shownError}</p>}
+
+            {question === "tags" && (
+              <>
+                <h1 ref={heading} tabIndex={-1} className="ap-quiz-q">Which stack is your product for?</h1>
+                <p className="ap-step-lede">Pick every language, framework, tool or platform that fits. Your card shows to developers working in any of them.</p>
+                <div className="ap-tags">
+                  <TagPicker selected={draft.tags} onChange={(tags) => update({ tags })} emptyHint="Pick at least one. To reach everyone instead, go back and choose Every developer." />
+                </div>
+              </>
+            )}
+
+            {question === "where" && (
+              <>
+                <h1 ref={heading} tabIndex={-1} className="ap-quiz-q">Where in the world?</h1>
+                <p className="ap-step-lede">Pick one.</p>
+                <div className="ap-choices" role="radiogroup" aria-label="Where in the world?">
+                  <QuizChoice checked={draft.where === "world"} icon={Globe} title="Worldwide" body="Every country ADCode is used in." onPick={() => answer({ where: "world", regions: [] })} />
+                  <QuizChoice checked={draft.where === "regions"} icon={MapPin} title="Chosen countries" body="Only developers connecting from the regions you sell in." onPick={() => answer({ where: "regions" })} />
+                </div>
+              </>
+            )}
+
+            {question === "regions" && (
+              <>
+                <h1 ref={heading} tabIndex={-1} className="ap-quiz-q">Which countries do you sell in?</h1>
+                <p className="ap-step-lede">Pick at least one. Developers elsewhere won&apos;t see this campaign.</p>
+                <RegionPicker selected={draft.regions} onChange={(regions) => update({ regions })} />
+              </>
+            )}
+
+            <StepActions error={shownError} onBack={backward()} onNext={forward} nextLabel={nextLabel} />
           </div>
           <LiveReach />
         </div>
       )}
 
-      {step === 2 && (
+      {step === 2 && question !== null && (
         <div className="ap-step ap-step-form">
-          <div className="ap-form">
-            <h1 ref={heading} tabIndex={-1}>Your ad</h1>
-            <p className="ap-step-lede">Where it sends people, and what it says.</p>
+          <div className="ap-form ap-quiz" key={question}>
+            <QuizProgress at={questionAt} count={questions.length} />
 
-            <div className="field">
-              <label htmlFor="ap-url">Destination URL</label>
-              <input
-                id="ap-url"
-                className="input"
-                type="url"
-                inputMode="url"
-                autoComplete="url"
-                placeholder="https://yourproduct.com/developers"
-                value={draft.url}
-                onChange={(event) => update({ url: event.target.value })}
-                onBlur={() => {
-                  const url = draft.url.trim();
-                  const fixed = url.length > 0 && !/^[a-z]+:\/\//i.test(url) ? `https://${url}` : url;
-                  update({ url: fixed, brand: draft.brand.trim() === "" && isHttpsUrl(fixed) ? titleFromDomain(domainOf(fixed)) : draft.brand });
-                  if (isHttpsUrl(fixed)) void site.scan(fixed);
-                }}
-                onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); } }}
-              />
-              <span className="field-hint">Where people go when they click your card. We read your name, logo and a first line from the page; change anything.</span>
-              <SiteScan state={site.state} onUndo={undoSite} />
-            </div>
-
-            <div className="field">
-              <label htmlFor="ap-brand">Brand name</label>
-              <input id="ap-brand" className="input" maxLength={LIMITS.brand} placeholder="Your product" value={draft.brand} onChange={(event) => update({ brand: event.target.value })} />
-              <span className="field-hint">Shown on the card, and the name of your advertiser account.</span>
-            </div>
-
-            <LogoDrop label="Logo" hint="Square works best. Resized here, nothing to host." value={draft.logo} onChange={(logo) => update({ logo })} />
-
-            <div className="ap-ads">
-              {draft.ads.length > 1 && (
-                <div className="ap-ad-tabs" role="tablist" aria-label="Ads in this campaign">
-                  {draft.ads.map((_, index) => (
-                    <button key={index} type="button" role="tab" aria-selected={index === Math.min(editing, draft.ads.length - 1)} onClick={() => setEditing(index)}>
-                      Ad {index + 1}
-                    </button>
-                  ))}
+            {question === "url" && (
+              <>
+                <h1 ref={heading} tabIndex={-1} className="ap-quiz-q">Where should a click take people?</h1>
+                <p className="ap-step-lede">The page your card links to. We read your name, logo and a first line from it, and you can change any of them.</p>
+                <div className="field">
+                  <label htmlFor="ap-url">Destination URL</label>
+                  <input
+                    id="ap-url"
+                    className="input"
+                    type="url"
+                    inputMode="url"
+                    autoComplete="url"
+                    placeholder="https://yourproduct.com/developers"
+                    value={draft.url}
+                    onChange={(event) => update({ url: event.target.value })}
+                    onBlur={() => settleUrl()}
+                    onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); forward(); } }}
+                  />
+                  <SiteScan state={site.state} onUndo={undoSite} />
                 </div>
-              )}
-              <div className="field">
-                <label htmlFor="ap-headline">{draft.ads.length > 1 ? `Message for ad ${Math.min(editing, draft.ads.length - 1) + 1}` : "Your message"}</label>
-                <input id="ap-headline" className="input" maxLength={LIMITS.headline} placeholder="Find the line that broke prod" value={ad.headline} onChange={(event) => setAd({ headline: event.target.value })} />
-                <span className="field-hint">{ad.headline.length}/{LIMITS.headline}. The card is small, so shorter reads better.</span>
-              </div>
-              <div className="field">
-                <label htmlFor="ap-body">Supporting line <small>optional</small></label>
-                <input id="ap-body" className="input" maxLength={LIMITS.body} placeholder="Free for small teams" value={ad.body} onChange={(event) => setAd({ body: event.target.value })} />
-              </div>
-              <div className="ap-ad-actions">
-                {draft.ads.length < MAX_ADS && (
-                  <button
-                    type="button"
-                    className="ap-link"
-                    onClick={() => {
-                      update({ ads: [...draft.ads, { headline: "", body: "" }] });
-                      setEditing(draft.ads.length);
-                    }}
-                  >
-                    <Icon node={Plus} />Add another version
-                  </button>
-                )}
-                {draft.ads.length > 1 && (
-                  <button
-                    type="button"
-                    className="ap-link ap-link-quiet"
-                    onClick={() => {
-                      const at = Math.min(editing, draft.ads.length - 1);
-                      update({ ads: draft.ads.filter((_, index) => index !== at) });
-                      setEditing(Math.max(0, at - 1));
-                    }}
-                  >
-                    <Icon node={X} />Remove this version
-                  </button>
-                )}
-              </div>
-              <p className="field-hint">Versions share your budget and rotate, so you can see which message gets clicked.</p>
-            </div>
+              </>
+            )}
 
-            <details className="ap-more">
-              <summary>Different logo for dark themes</summary>
-              <LogoDrop label="Logo for dark themes" hint="Only needed if your logo disappears on a dark background." value={draft.darkLogo} onChange={(darkLogo) => update({ darkLogo })} />
-            </details>
+            {question === "brand" && (
+              <>
+                <h1 ref={heading} tabIndex={-1} className="ap-quiz-q">What is your product called?</h1>
+                <p className="ap-step-lede">Shown on the card, and the name of your advertiser account.</p>
+                <div className="field">
+                  <label htmlFor="ap-brand">Brand name</label>
+                  <input
+                    id="ap-brand"
+                    className="input"
+                    maxLength={LIMITS.brand}
+                    placeholder="Your product"
+                    value={draft.brand}
+                    onChange={(event) => update({ brand: event.target.value })}
+                    onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); forward(); } }}
+                  />
+                </div>
+              </>
+            )}
 
-            <StepActions error={shownError} onBack={() => go(1)} onNext={() => next(2)} />
+            {question === "logo" && (
+              <>
+                <h1 ref={heading} tabIndex={-1} className="ap-quiz-q">Add your logo</h1>
+                <p className="ap-step-lede">Square works best. It is resized here, so there is nothing to host.</p>
+                <LogoDrop label="Logo" hint="PNG, JPG, SVG or WebP." value={draft.logo} onChange={(logo) => update({ logo })} />
+                <details className="ap-more">
+                  <summary>Different logo for dark themes</summary>
+                  <LogoDrop label="Logo for dark themes" hint="Only needed if your logo disappears on a dark background." value={draft.darkLogo} onChange={(darkLogo) => update({ darkLogo })} />
+                </details>
+              </>
+            )}
+
+            {question === "message" && (
+              <>
+                <h1 ref={heading} tabIndex={-1} className="ap-quiz-q">What should your card say?</h1>
+                <p className="ap-step-lede">One short line developers read in a glance. The preview shows it at its real size.</p>
+                <div className="ap-ads">
+                  {draft.ads.length > 1 && (
+                    <div className="ap-ad-tabs" role="tablist" aria-label="Ads in this campaign">
+                      {draft.ads.map((_, index) => (
+                        <button key={index} type="button" role="tab" aria-selected={index === Math.min(editing, draft.ads.length - 1)} onClick={() => setEditing(index)}>
+                          Ad {index + 1}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="field">
+                    <label htmlFor="ap-headline">{draft.ads.length > 1 ? `Message for ad ${Math.min(editing, draft.ads.length - 1) + 1}` : "Your message"}</label>
+                    <input id="ap-headline" className="input" maxLength={LIMITS.headline} placeholder="Find the line that broke prod" value={ad.headline} onChange={(event) => setAd({ headline: event.target.value })} />
+                    <span className="field-hint">{ad.headline.length}/{LIMITS.headline}. The card is small, so shorter reads better.</span>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="ap-body">Supporting line <small>optional</small></label>
+                    <input id="ap-body" className="input" maxLength={LIMITS.body} placeholder="Free for small teams" value={ad.body} onChange={(event) => setAd({ body: event.target.value })} />
+                  </div>
+                  <div className="ap-ad-actions">
+                    {draft.ads.length < MAX_ADS && (
+                      <button
+                        type="button"
+                        className="ap-link"
+                        onClick={() => {
+                          update({ ads: [...draft.ads, { headline: "", body: "" }] });
+                          setEditing(draft.ads.length);
+                        }}
+                      >
+                        <Icon node={Plus} />Add another version
+                      </button>
+                    )}
+                    {draft.ads.length > 1 && (
+                      <button
+                        type="button"
+                        className="ap-link ap-link-quiet"
+                        onClick={() => {
+                          const at = Math.min(editing, draft.ads.length - 1);
+                          update({ ads: draft.ads.filter((_, index) => index !== at) });
+                          setEditing(Math.max(0, at - 1));
+                        }}
+                      >
+                        <Icon node={X} />Remove this version
+                      </button>
+                    )}
+                  </div>
+                  <p className="field-hint">Versions share your budget and rotate, so you can see which message gets clicked.</p>
+                </div>
+              </>
+            )}
+
+            <StepActions error={shownError} onBack={backward()} onNext={forward} nextLabel={nextLabel} />
           </div>
           <aside className="ap-live-preview" aria-label="Live preview">
             <h2>Live preview</h2>
@@ -527,49 +727,94 @@ export function CampaignBuilder() {
         </div>
       )}
 
-      {step === 3 && (
+      {step === 3 && question !== null && (
         <div className="ap-step ap-step-form">
-          <div className="ap-form">
-            <h1 ref={heading} tabIndex={-1}>Budget</h1>
-            <p className="ap-step-lede">The most this campaign can spend. It stops the moment the budget is used.</p>
+          <div className="ap-form ap-quiz" key={question}>
+            <QuizProgress at={questionAt} count={questions.length} />
 
-            <fieldset className="ap-budget">
-              <legend>Total budget</legend>
-              <div className="ap-presets" role="group" aria-label="Budget shortcuts">
-                {BUDGETS.map((amount) => (
-                  <button key={amount} type="button" aria-pressed={Number(draft.budget) === Number(amount)} onClick={() => update({ budget: amount })}>
-                    ${amount}
-                  </button>
-                ))}
-              </div>
-              <div className="ap-money">
-                <span aria-hidden="true">$</span>
-                <input aria-label="Total budget in dollars" className="input" inputMode="decimal" value={draft.budget} onChange={(event) => update({ budget: event.target.value.replace(/^\$/, "") })} />
-              </div>
-            </fieldset>
+            {question === "budget" && (
+              <>
+                <h1 ref={heading} tabIndex={-1} className="ap-quiz-q">How much do you want to spend in total?</h1>
+                <p className="ap-step-lede">The campaign stops the moment this is used. Nothing is charged until you add credits.</p>
+                <div className="ap-choices" role="radiogroup" aria-label="How much do you want to spend in total?">
+                  {BUDGETS.map((amount) => (
+                    <QuizChoice
+                      key={amount}
+                      checked={!budgetOwn && draft.budget === amount}
+                      icon={Coins}
+                      title={`$${amount}`}
+                      body={viewsFor(amount)}
+                      onPick={() => { setBudgetOwn(false); answer({ budget: amount }); }}
+                    />
+                  ))}
+                  <QuizChoice
+                    checked={budgetOwn}
+                    icon={PencilLine}
+                    title="Another amount"
+                    body="Anything from $1 to $100,000."
+                    onPick={() => { setBudgetOwn(true); requestAnimationFrame(() => document.getElementById("ap-budget")?.focus()); }}
+                  />
+                </div>
+                {budgetOwn && (
+                  <div className="field ap-quiz-own">
+                    <label htmlFor="ap-budget">Total budget</label>
+                    <div className="ap-money">
+                      <span aria-hidden="true">$</span>
+                      <input id="ap-budget" className="input" inputMode="decimal" value={draft.budget} onChange={(event) => update({ budget: event.target.value.replace(/^\$/, "") })} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); forward(); } }} />
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
 
-            <div className="field">
-              <label htmlFor="ap-bid">Maximum bid per 500 verified views</label>
-              <div className="ap-money">
-                <span aria-hidden="true">$</span>
-                <input id="ap-bid" className="input" inputMode="decimal" value={draft.bid} onChange={(event) => update({ bid: event.target.value.replace(/^\$/, "") })} />
-              </div>
-              <span className="field-hint">The floor is ${FLOOR.toFixed(2)}. Each slot is a second-price auction, so you often pay less than this.</span>
-            </div>
-            <ClearingPrice />
+            {question === "bid" && (
+              <>
+                <h1 ref={heading} tabIndex={-1} className="ap-quiz-q">What is the most you will pay per 500 views?</h1>
+                <p className="ap-step-lede">Every slot is a second-price auction, so you often pay less than this.</p>
+                <div className="ap-choices" role="radiogroup" aria-label="What is the most you will pay per 500 views?">
+                  <QuizChoice
+                    checked={!bidOwn && Number(draft.bid) === FLOOR}
+                    icon={Coins}
+                    title={`$${FLOOR.toFixed(2)}, the lowest bid`}
+                    body="The cheapest views. When demand is high, you win fewer slots."
+                    onPick={() => { setBidOwn(false); answer({ bid: FLOOR.toFixed(2) }); }}
+                  />
+                  {going !== null && (
+                    <QuizChoice
+                      checked={!bidOwn && Number(draft.bid) === going}
+                      icon={TrendingUp}
+                      title={`$${going.toFixed(2)}, what slots clear at now`}
+                      body="Keeps your card in rotation while other advertisers bid."
+                      onPick={() => { setBidOwn(false); answer({ bid: going.toFixed(2) }); }}
+                    />
+                  )}
+                  <QuizChoice
+                    checked={bidOwn}
+                    icon={PencilLine}
+                    title="Set my own maximum"
+                    body={`From $${FLOOR.toFixed(2)} to $50 per 500 views.`}
+                    onPick={() => { setBidOwn(true); requestAnimationFrame(() => document.getElementById("ap-bid")?.focus()); }}
+                  />
+                </div>
+                {bidOwn && (
+                  <div className="field ap-quiz-own">
+                    <label htmlFor="ap-bid">Maximum bid per 500 verified views</label>
+                    <div className="ap-money">
+                      <span aria-hidden="true">$</span>
+                      <input id="ap-bid" className="input" inputMode="decimal" value={draft.bid} onChange={(event) => update({ bid: event.target.value.replace(/^\$/, "") })} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); forward(); } }} />
+                    </div>
+                  </div>
+                )}
+                <ClearingPrice />
+              </>
+            )}
 
-            <div className="field">
-              <label htmlFor="ap-name">Campaign name <small>optional</small></label>
-              <input id="ap-name" className="input" maxLength={80} placeholder={defaultCampaignName(draft.brand.trim() || "Your brand")} value={draft.name} onChange={(event) => update({ name: event.target.value })} />
-              <span className="field-hint">Only you see this.</span>
-            </div>
-
-            <StepActions error={shownError} onBack={() => go(2)} onNext={() => next(3)} nextLabel="Review campaign" />
+            <StepActions error={shownError} onBack={backward()} onNext={forward} nextLabel={nextLabel} />
           </div>
           <aside className="ap-live-preview ap-estimate-side" aria-label="What this budget buys">
             <h2>What it buys</h2>
             {estimate === null ? (
-              <p>Enter a budget and a bid to see the range.</p>
+              <p>Choose a budget and a bid to see the range.</p>
             ) : (
               <>
                 <strong>{range(estimate.viewsLow, estimate.viewsHigh)}</strong>
@@ -622,6 +867,12 @@ export function CampaignBuilder() {
             </dl>
           )}
 
+          <div className="field ap-review-name">
+            <label htmlFor="ap-name">Campaign name <small>optional</small></label>
+            <input id="ap-name" className="input" maxLength={80} placeholder={defaultCampaignName(draft.brand.trim() || "Your brand")} value={draft.name} onChange={(event) => update({ name: event.target.value })} disabled={launching !== null} />
+            <span className="field-hint">Only you see this.</span>
+          </div>
+
           {launchError !== null && <div className="ap-banner" data-tone="error" role="alert"><p>{launchError}</p></div>}
           <FundingNote budgetMicros={dollarsToMicros(draft.budget)} />
 
@@ -639,7 +890,7 @@ export function CampaignBuilder() {
   );
 }
 
-function StepActions({ error, onBack, onNext, nextLabel = "Continue" }: { error: string | null; onBack?: () => void; onNext: () => void; nextLabel?: string }) {
+function StepActions({ error, onBack, onNext, nextLabel = "Continue" }: { error: string | null; onBack?: (() => void) | undefined; onNext: () => void; nextLabel?: string }) {
   return (
     <div className="ap-step-actions">
       {error !== null && <p className="ap-field-error" role="alert">{error}</p>}
@@ -681,4 +932,17 @@ function FundingNote({ budgetMicros }: { budgetMicros: string | null }) {
 function titleFromDomain(domain: string): string {
   const name = domain.split(".")[0] ?? "";
   return name.length === 0 ? "" : name.slice(0, 1).toUpperCase() + name.slice(1, LIMITS.brand);
+}
+
+/** The auction's clearing price, refreshed each minute; null until `/v1/demand` answers. */
+function useDemand(): DemandView | null {
+  const [demand, setDemand] = useState<DemandView | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const load = () => void fetchDemand(controller.signal).then((next) => { if (next !== null) setDemand(next); });
+    load();
+    const timer = setInterval(load, 60_000);
+    return () => { controller.abort(); clearInterval(timer); };
+  }, []);
+  return demand;
 }

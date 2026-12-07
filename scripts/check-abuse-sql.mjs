@@ -54,6 +54,9 @@ assert.equal((await db.query("select count(*)::int as n from cron.job where jobn
 // Running it twice is harmless.
 await db.exec(mig("20261207120000_account_abuse.sql"));
 assert.equal((await db.query("select count(*)::int as n from cron.job where jobname = 'abuse-scan'")).rows[0].n, 1, "rerun keeps one schedule");
+// The overview that counts every open flag (20261207130000), twice to show it reruns.
+await db.exec(mig("20261207130000_abuse_overview_totals.sql"));
+await db.exec(mig("20261207130000_abuse_overview_totals.sql"));
 
 const NOW = Date.parse("2026-12-07T12:00:00Z"), HOUR = 3_600_000, DAY = 24 * HOUR;
 const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
@@ -168,6 +171,13 @@ assert.ok(overview.byConnection.some((g) => g.connection === C1 && g.accounts ==
 assert.ok(overview.actions.some((a) => a.action === "block-domain" && a.subjectDomain === "farm.example" && a.affected === 9 && a.actorEmail === "boss@adminco.example"));
 assert.equal(overview.settings.auto_ban, false);
 assert.ok(overview.flags.every((f) => typeof f.reason === "string" && f.lastAt > 0));
+// Totals count every open flag, and the accounts not suspended come first.
+const truth = await one(`select count(distinct uid)::int as flagged, count(distinct uid) filter (where not exists (select 1 from public.account_bans b where b.uid = f.uid))::int as free
+  from public.abuse_flags f where status = 'open' and last_at > $1`, [NOW + 6 * HOUR - 7 * DAY]);
+assert.deepEqual(overview.totals, { flaggedAccounts: truth.flagged, unsuspended: truth.free });
+const firstBanned = overview.flags.findIndex((f) => f.banned);
+assert.ok(firstBanned === -1 || overview.flags.slice(firstBanned).every((f) => f.banned), "not suspended first");
+assert.ok(truth.free > 0 && truth.flagged > truth.free, "the fixture has both kinds");
 // Unblocking can lift the bans the block placed, and only those.
 assert.equal((await one("select public.abuse_unblock_domain('farm.example', 'boss', $1, true) as n", [NOW + 7 * HOUR])).n, 9);
 assert.equal((await one("select count(*)::int as n from public.account_bans")).n, 1, "the separate ban on small2 stays");

@@ -427,6 +427,11 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
     actions: [command("ads.payPerCard", "See my pay per card")],
     keywords: ["pay per card", "how much per ad", "ad rate", "rate per card", "pay by country", "country rate", "earn per ad", "cpm", "how much do i earn", "zeekend pay", "0.002", "why is my rate different"],
   },
+  "ads.advertise": {
+    added: "2026-12-07",
+    actions: [command("ads.advertise", "Start a campaign on the website")],
+    keywords: ["advertise", "advertise on adcode", "create a campaign", "new campaign", "sponsored card for my product", "buy ads", "ads for developers", "developer advertising", "promote my product", "campaign builder", "ad budget", "bid per 500 views", "target developers", "target a stack", "target countries", "first deposit match"],
+  },
   "ads.advertiserApi": {
     added: "2026-12-06",
     actions: [command("ads.advertiserApi", "Open the advertiser API docs")],

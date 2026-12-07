@@ -23,6 +23,100 @@ interface DocGuide {
 }
 
 export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
+  "editing-cursor-blinking": {
+    steps: [
+      "Open Settings (Ctrl+,) and choose Editing.",
+      "Find Cursor blinking and pick Blink (the default), Fade or Solid.",
+      "Click into any file: the cursor changes straight away. Solid never moves, which also keeps screen recordings calm.",
+    ],
+    benefits: [
+      "A still cursor stops the steady flicker some people find tiring over a long session.",
+      "Fade keeps the cursor easy to find without the hard on-off blink.",
+      "Recordings and screenshots show the cursor every time, not on half the frames.",
+    ],
+    betterThan: "Most editors bury this in a settings file under a name like cursorBlinking. Here it is one row with three named choices, and it applies the moment you pick one.",
+  },
+  "editing-font-ligatures": {
+    steps: [
+      "Open Settings (Ctrl+,) and choose Editing.",
+      "Switch Font ligatures off to draw every character separately, or on (the default) to join pairs like => and != into one symbol.",
+      "Look at any code with arrows or comparisons: it redraws at once. The file itself still holds exactly the characters you typed.",
+    ],
+    benefits: [
+      "Joined arrows and comparisons read as one idea at a glance.",
+      "Off shows every character exactly as typed - useful when you are learning, teaching or hunting a typo.",
+      "Only the drawing changes, so turning it on or off can never alter a file.",
+    ],
+    betterThan: "In many editors ligatures mean hand-editing a settings file. Here it is one switch in Settings, it applies at once, and it can never change what is saved in a file.",
+  },
+  "editing-line-numbers": {
+    steps: [
+      "Open Settings (Ctrl+,) and choose Editing.",
+      "Set Line numbers to On (every line's number), Relative (distance from the line your cursor is on) or Off.",
+      "To jump to a line, press Ctrl+G and type its number: it always uses the real line number, whichever display you chose.",
+    ],
+    benefits: [
+      "On matches the line numbers in error messages and stack traces.",
+      "Relative makes Vim-style moves easy: the number beside a line is how far to jump.",
+      "Off gives prose and notes the full width of the window.",
+    ],
+    betterThan: "The same three choices other editors offer, without a settings file - and Go to Line keeps working with real numbers even when you show relative ones, so the two never disagree.",
+  },
+  "editing-tab-size": {
+    steps: [
+      "Open Settings (Ctrl+,) and choose Editing.",
+      "Set Tab size to 2, 4 (the default) or 8 spaces.",
+      "Make a new file and press Tab: it indents by the size you chose.",
+      "Open an existing project: files that are already indented keep the size they use, so nothing is re-indented behind your back.",
+    ],
+    benefits: [
+      "New files start with the indentation your projects use, so there is nothing to fix later.",
+      "Someone else's project keeps its own style when you open it.",
+    ],
+    betterThan: "Editors that apply one tab size everywhere quietly re-indent lines you touch in other people's code. ADCode uses your size only where a file has no indentation of its own yet.",
+  },
+  "ai-carry-on-stalled": {
+    steps: [
+      "It is on from the start: open Settings, choose AI, and find Carry on when a reply stops mid-promise to see or change it.",
+      "Give the assistant a task as usual. If its reply ends with a promise such as \"Now I'll run the tests\" but nothing runs, ADCode asks it to carry on, and the chat shows a line saying so.",
+      "It nudges at most twice per message, never in a side chat, and never while something is running or the assistant has asked you a question.",
+      "Switch it off if you want every turn to stop exactly where the assistant ended it.",
+    ],
+    benefits: [
+      "You come back to finished work instead of a reply that stopped at \"next I will...\".",
+      "Each nudge is shown in the chat, so you always know why the assistant kept going.",
+      "The limit of two per message means it can never loop.",
+    ],
+    betterThan: "In most AI editors a reply that ends mid-promise just ends, and you have to notice and type \"continue\" yourself. ADCode spots it and carries on, visibly and at most twice, and one switch turns it off.",
+  },
+  "ai-done-sound": {
+    steps: [
+      "Open Settings, choose Assistant, and switch on Play a sound when the assistant finishes. It is off until you do.",
+      "Give the assistant a longer task and look at something else.",
+      "When a task that took more than about twelve seconds finishes - or any task that finishes while ADCode is not the window in front - a short, soft chime plays.",
+      "A quick answer you are watching makes no sound. A task that stops with an error shows a card instead of chiming. The chime follows your computer's volume.",
+    ],
+    benefits: [
+      "You can work on something else and hear when the assistant is done, instead of checking back.",
+      "Quick answers stay silent, so it never chimes at you while you are watching.",
+      "Off by default, so nobody is surprised by sound.",
+    ],
+    betterThan: "Most AI editors either stay silent or pop a system notification for every reply. ADCode plays one quiet chime only for the waits worth announcing - long tasks, or ones that finish while you are elsewhere.",
+  },
+  "appearance-motion": {
+    steps: [
+      "Open Settings (Ctrl+,) and choose Appearance.",
+      "Set Motion to Follow system (your computer's reduce-motion setting decides), Reduce, or Full.",
+      "Reduce keeps the window still: messages appear at once, mascots stop moving, and live windows show the finished code instead of typing it out.",
+      "Full keeps every animation even when your computer asks for less.",
+    ],
+    benefits: [
+      "If movement makes you feel unwell or distracts you, one setting stills the whole window.",
+      "Follow system means a computer already set to reduce motion needs nothing more.",
+      "Nothing is hidden when motion is reduced - changes simply appear without animating.",
+    ],
+    betterThan: "Many apps ignore the system's reduce-motion setting or only honour part of it. ADCode follows it everywhere by default, and lets you override it either way from one row.",
+  },
   "workbench-agent-flow": {
     steps: [
       "Open ADCode, choose Agents on the left rail, then the Flow tab. In the IDE window, run Agents: Agent Flow from the command palette (Ctrl+Shift+P).",
@@ -143,6 +237,7 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "Find the long conversation with the decisions in it, or the oldest task still open, without scrolling.",
       "The chats you return to every day stay in one place however the rest are sorted.",
     ],
+    betterThan: "Most AI chat lists only ever sort by most recent, so an important conversation sinks as soon as you start a few new ones. Here you choose the order, and pinned chats stay at the top whatever it is.",
   },
   "ai-switch-chats": {
     steps: [
@@ -270,17 +365,17 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
   "ads-networks": {
     steps: [
       "Open Ad network settings from the Feature library, or visit /admin/ad-networks on the ADCode website. Sign in with an administrator account.",
-      "To go live with a chat partner, paste its production key into its panel at the top of the page (Zeekend's pub_live_ key, Imprezia's production publisher key) and press Save key and go live. ADCode creates the connection if there is none, encrypts the key and turns delivery on at once. Test and sandbox keys are refused there; a connection holding one serves test cards that pay nobody.",
+      "To go live with a chat partner, paste its production key into its panel at the top of the page (Imprezia's production publisher key; Zeekend's delivery has been off since 25 November 2026) and press Save key and go live. ADCode creates the connection if there is none, encrypts the key and turns delivery on at once. Test and sandbox keys are refused there; a connection holding one serves test cards that pay nobody.",
       "Under Traffic split, give each live partner a share from 0 to 100. The panel shows what part of the slots each one is asked first for: 60 and 40 send six slots in ten to the first partner and four to the second. A share of 0 keeps a partner as a backup that is asked only when the other has no card.",
       "Tick where each partner's cards may appear: the ad box above the chat (Imprezia shows a 320x50 banner there), under AI replies, and sponsored notifications. Sponsored notifications ask no partner at the moment, so that box has no effect for now. Press Save split; new slots use it within a minute.",
       "Read the Seen, 24 h and Seen, 7 days figures beside each partner: how many of its cards people actually saw, and that partner's part of the day's cards. If a partner's part is far below its share, it is not filling its slots and the other partner is covering them.",
       "Read Clicks, 7 days beside them: how many of that partner's cards people clicked, and the click-through rate (clicks as a share of cards seen). Only a real click counts, once per card; a click in the first moment after a card appears is treated as a slip and counts nothing. Clicks are counts for you, never pay. They appear once the database has migration 20261129121000.",
-      "ADtention and Gravity have their own panel above Traffic split, because both are set up with a server secret rather than here. For ADtention, run wrangler secret put ADTENTION_PUBLISHER_ID in apps/web. The panel says whether it is in test mode or live, whether the publisher id is set, and how many lines were served and clicked. In test mode ADtention is never called: administrators see a line marked as a test in the chat's working row and nobody else sees anything. Going live is a change to ADCode's code, after ADtention approves multi-tenant mode; until then every ADCode user shares one 15-second window and few lines earn.",
+      "ADtention and Gravity have their own panel above Traffic split, because both are set up with a server secret rather than here. For ADtention, run wrangler secret put ADTENTION_PUBLISHER_ID in apps/web. The panel says whether it is live, whether the publisher id is set, and how many lines were served and clicked. ADtention has been live since 3 December 2026: everybody sees its real lines except administrators, who always see a line marked as a test so staff never make billable views. Until ADtention approves multi-tenant mode every ADCode user shares one 15-second window, so few lines fill. Its lines pay users nothing.",
       "In each partner's Edit form, User pay sets what a person earns per card and how many cards a day pay. The daily count is shared by all partners, so splitting the traffic never pays more cards a day than one partner did.",
       "For a documented ad-serving API, choose Generic JSON API: enter its HTTPS serve and event-verification URLs (same origin), authentication header and prefix, request templates and response field mappings, and the payout per verified view and click. Save it disabled, save its API key, Test the preview, then enable it. Direct campaigns always come first.",
       "For beehiiv, supply the publication ID and offer ID, save the API key, and test the newsletter content preview. It supplies newsletter content, not desktop delivery or verified earnings.",
       "Under Ads > Ad safety, Places in the app has a switch for each of the four places in the desktop app where a due card may appear (new chat, the Running now box, the Vibe sidebar footer, after a long terminal command), beside the views, clicks and accounts the app reported for each in the last day and week. Untick a place and press Save: within about 20 minutes every app stops drawing cards there, and its cards appear in the corner instead. Apps older than 2.9.0 have no places and ignore it.",
-      "Gravity is set up outside this panel. Sign up at Gravity, copy the key from its Settings, and store it as a secret on the website's Worker: run wrangler secret put GRAVITY_API_KEY in apps/web. In Gravity's dashboard, under Placements, make two placements of type below_response named adcode-desktop-chat-below-answer and adcode-web-chat-below-answer. Until ADCode is approved by Gravity and its code is switched to production, Gravity serves test ads that earn nothing.",
+      "Gravity has been switched off in ADCode's code since 3 December 2026 and serves nothing. If it is switched back on, it is set up outside this panel: sign up at Gravity, copy the key from its Settings, and store it as a secret on the website's Worker: run wrangler secret put GRAVITY_API_KEY in apps/web. In Gravity's dashboard, under Placements, make two placements of type below_response named adcode-desktop-chat-below-answer and adcode-web-chat-below-answer. Until ADCode is approved by Gravity and its code is switched to production, Gravity serves test ads that earn nothing.",
     ],
     benefits: [
       "No dependence on one network: if a partner slows down, runs out of ads or is switched off, the other fills its slots straight away.",
@@ -291,6 +386,29 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
     ],
     betterThan:
       "Most ad setups hard-wire one network, or send every slot to every network at once and keep whichever answers, which multiplies requests and lowers each network's fill rate. Here each slot asks one partner first, by the share you set, and falls back only when it has to, so each network sees its fair part of real traffic, and you can see the split working in the same panel.",
+  },
+  "ads-advertise": {
+    steps: [
+      "Open adcode.bluethenics.com/advertisers and press Start a campaign. You do not need an account yet: the whole campaign is built first, and you sign in only to launch it.",
+      "Who should see your ad? Pick Every developer, or Developers in your stack. A choice moves on by itself; the bar above the question shows how many are left.",
+      "If you picked your stack, tick the languages, frameworks, tools or platforms your product is for, then press Next question. Your card shows to developers working in any of them, matched on their own device - no code leaves it.",
+      "Where in the world? Pick Worldwide, or Chosen countries and then tick the regions or countries you sell in.",
+      "Where should a click take people? Type your page's address and press Enter. ADCode reads your product name, logo and a first line from the page; anything it fills, you can change, and Undo takes it all back.",
+      "Check your brand name, add your logo (square works best; open Different logo for dark themes only if yours disappears on a dark background), then write what the card should say. The live preview beside it is the card at its real size. Add another version to rotate up to three messages under the same budget and see which gets clicked.",
+      "How much do you want to spend in total? Pick $25, $100, $250 or $500 - each shows about how many verified views it buys - or Another amount for anything from $1 to $100,000.",
+      "What is the most you will pay per 500 views? Pick the lowest bid, what slots are clearing at now (shown when it is above the lowest bid), or Set my own maximum up to $50. Each slot is a second-price auction, so you often pay less than your maximum.",
+      "Review the campaign: brand, link, budget, audience, countries, and the views and clicks it should buy. Give it a name if you like - only you see it.",
+      "Press Sign in to launch (or Launch campaign if you are signed in). The campaign and its cards are saved at once; it starts serving when your balance covers the budget, and your first deposit is matched. A new advertiser's first cards are looked at by a person, usually within a day, and go live by themselves once approved.",
+      "Follow views, clicks and spend in the advertiser dashboard at /portal, where you can also pause, add cards, and make API keys for your own code or an AI agent.",
+    ],
+    benefits: [
+      "You pay only for views ADCode has verified on its server, from $1 per 500, so a budget is not spent on bots or cards nobody saw.",
+      "Developers see your card in the editor they code in, matched to the stack they are working in - not in a feed they scroll past.",
+      "One question at a time, with the answers that need nothing typed as single taps: a first campaign takes a few minutes, and nothing is charged until you add credits.",
+      "The budget is a hard ceiling: the campaign stops the moment it is spent, and the second-price auction means your bid is a maximum, not a price.",
+      "The draft is kept in your browser tab, so a reload or signing in midway loses nothing.",
+    ],
+    betterThan: "Developer ad networks usually start at a monthly minimum, sell impressions you cannot verify, and target by the website someone happened to visit. ADCode starts at $1, counts a view only when its own server has checked it, and targets the language and tools a developer has open right now - matched on their device, so nothing about their code is sent to you or to ADCode. It is honest about the trade-off too: ADCode's audience is smaller than a big ad network's, so it suits products made for developers, not every brand.",
   },
   "ads-advertiser-api": {
     steps: [
@@ -1074,16 +1192,16 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
     steps: [
       "From ADCode 2.5.1 it is on, unless you switched sponsored messages off. The app says so once in a card at the bottom right that says what is sent, with Turn off, Settings and OK.",
       "To turn it off or back on, open Settings, choose Ads, and switch Sponsored cards under AI replies. Sponsored messages must be on as well.",
-      "Ask the assistant something, in the desktop app or the web version. When it finishes answering, ADCode offers that exchange to one of its ad partners, once. ADCode's administrators decide which partner is asked first; if it has no card, the next partner may fill the slot. Today the partner is Imprezia. Gravity, being tested, is asked differently: the moment you send a message, at the same time as the assistant starts answering, so the answer never waits; when Gravity has a card it takes the slot and no other partner is asked.",
+      "Ask the assistant something, in the desktop app or the web version. When it finishes answering, ADCode offers that exchange to one of its ad partners, once. ADCode's administrators decide which partner is asked first; if it has no card, the next partner may fill the slot. Today the partner is Imprezia.",
       "The card sits in a box just above the message box. Imprezia's is a small banner, chosen without sending your message. It stays until the next finished reply brings a new card; the same exchange is never offered again, and nothing is ever asked in your name that you did not write. Clicking it opens your browser; the editor itself never navigates.",
       "Every partner card you are shown credits your earnings once, at the rate for the country you are in (Earnings shows yours), at most three a minute, and up to a daily number counted across all partners. In the web version only the tab you are using earns; more tabs do not earn more.",
       "A card stays at least 20 seconds, and does not change while your pointer is on it, so you can read it before the next one arrives. A click in the first moment after a card appears opens nothing, so a card that slides in under your pointer is never opened by mistake.",
-      "ADtention, being tested, can show one line labelled Sponsored in the row that says the assistant is thinking, with an Open button. It is chosen from one category word (web, devops, data and so on) worked out on your computer from your message and your project's top-level file names, and only that word is sent: never your message, files or account. It shows only while that row is on screen and no other ad is, goes when the answer is done, and during testing only ADCode's administrators see it.",
+      "ADtention, live since 3 December 2026, can show one line labelled Sponsored in the row that says the assistant is thinking, with an Open button. It is chosen from one category word (web, devops, data and so on) worked out on your computer from your message and your project's top-level file names, and only that word is sent: never your message, files or account. It shows only while that row is on screen and no other ad is, goes when the answer is done, and does not add to your earnings. ADCode's administrators see a line marked as a test instead.",
       "On your phone, with Phone link on, a card can appear under the computer's reply in the same way.",
       "To stop, switch it off in the same place. The next reply sends nothing.",
     ],
     benefits: [
-      "One card per finished reply at most, from one partner: never two ads stacked, never the same exchange offered twice. While a Gravity card shows, no other sponsored card or notification does.",
+      "One card per finished reply at most, from one partner: never two ads stacked, never the same exchange offered twice.",
       "Nothing else from your project is sent: no other files, file paths or project names. The privacy page lists each current partner and exactly what it receives.",
       "The card is a separate, walled-off page from adcode.bluethenics.com, so the ad partner and its measurement partners cannot reach your files or the editor.",
       "No API key ships in the app: the administrator saves each partner's key on ADCode's server and can switch any partner off at once.",
@@ -1309,6 +1427,7 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "The first thing you see ADCode do is build what you asked for, not a stack of pop-ups.",
       "Theme, ad frequency and account wait in Settings instead of standing between you and a first result.",
     ],
+    betterThan: "Many editors open on a settings wizard or a welcome page full of links, and you configure before you build anything. ADCode opens on an empty chat and builds the first thing you ask for, and keeps pop-ups away for your first half hour.",
   },
 
   "ai-inline-completion": {
@@ -3179,6 +3298,7 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "You see at a glance how far you are from a withdrawal, measured against the minimum the server actually applies.",
       "A month of fraction-of-a-cent cards reads as a chart and thirty lines, not thousands of identical rows - and every row is still one click away.",
       "When an account has more entries than the page loads at once, totals that reach further back carry a + to say they are at least that much, instead of quietly showing less.",
+      "Every paid card is checked on ADCode's server first - served to you through ADCode, not claimed by a script, a hosting network or a crowd of accounts on one connection - so fake traffic cannot dilute what honest viewers earn.",
     ],
     betterThan:
       "A balance figure on any platform is only as trustworthy as the promise not to change it. An append-only ledger removes the need for trust entirely - the balance is the rows.",
@@ -3248,8 +3368,9 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
     steps: [
       "Open Earnings: the Earnings row in the Vibe sidebar, or Earnings: Pay per Card Where I Am in the command palette. On the website and in the web version, open your dashboard.",
       "Read the Pay per card line: what one sponsored card pays you now, in the country you are in, and how many cards a day pay - for example \"$0.0045 a card in United Kingdom, up to 300 a day\".",
-      "Keep working as usual. Each card you are shown pays that rate once Zeekend counts it as seen, and the balance above the line rises with it.",
+      "Keep working as usual. Each card you are shown pays that rate once ADCode's server counts it as seen, and the balance above the line rises with it.",
       "If you travel or your connection moves to another country, the rate follows within a few minutes. Cards already paid keep what they paid.",
+      "When no advertiser or partner card is due, ADCode may fill the slot with one of its own cards. It looks and counts like any sponsored card, pays a smaller fixed amount per view, and pays nothing for a click.",
     ],
     benefits: [
       "You see the rate you are actually paid, not an average written for everyone.",

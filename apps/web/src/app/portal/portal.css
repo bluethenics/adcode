@@ -501,3 +501,27 @@
 .logo-drop[data-filled] .logo-drop-preview { animation: logo-settle .5s cubic-bezier(.34, 1.56, .64, 1) both; }
 @keyframes logo-settle { from { opacity: 0; transform: scale(.7) rotate(-6deg); } }
 @media (prefers-reduced-motion: reduce) { .logo-drop[data-filled] .logo-drop-preview { animation: none; } }
+
+/* ── New campaign, step 1: one question at a time ───────────────────── */
+.ap-quiz { animation: ap-quiz-in 380ms var(--ap-ease) both; }
+@keyframes ap-quiz-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+.ap-quiz-progress { display: grid; gap: 10px; margin-bottom: 28px; color: var(--muted); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ap-quiz-progress ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; max-width: 320px; margin: 0; padding: 0; list-style: none; }
+.ap-quiz-progress li { height: 4px; border-radius: 4px; background: var(--ap-edge); transition: background-color 240ms var(--ap-ease); }
+.ap-quiz-progress li[data-state="done"] { background: var(--muted); }
+.ap-quiz-progress li[data-state="current"] { background: var(--text); }
+.ap .ap-quiz-q { font: 600 clamp(26px, 3.2vw, 36px)/1.15 var(--font-display); letter-spacing: -.03em; text-wrap: balance; }
+.ap .ap-quiz-q:focus { outline: none; }
+.ap .ap-quiz-q:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; border-radius: 4px; }
+.ap-quiz .ap-tags { margin-top: 0; }
+/* On one column the question comes first; the audience figure follows it. */
+@media (max-width: 960px) {
+  .ap-step-split > .ap-quiz + .ap-reach { order: 0; padding-top: 12px; }
+}
+/* The field "Another amount" and "Set my own maximum" open, under their choices. */
+.ap-quiz-own { margin-top: 16px; animation: ap-quiz-in 280ms var(--ap-ease) both; }
+.ap-quiz .ap-choices + .adv-clearing { margin-top: 20px; }
+.ap-review-name { max-width: 420px; margin: 8px 0 20px; }
+@media (prefers-reduced-motion: reduce) { .ap-quiz, .ap-quiz-own { animation: none; } }
+/* One column: the question comes first, the preview and the estimate follow it. */
+@media (max-width: 1180px) { .ap-step-form > .ap-quiz + .ap-live-preview { order: 0; } }

@@ -33,7 +33,7 @@ interface ConnectionGroup { connection: string; accounts: number; banned: number
 interface Ban { uid: string; email: string | null; until: number | null; reason: string; source: "admin" | "domain" | "auto"; domain: string | null; bannedBy: string; bannedByEmail: string | null; bannedAt: number }
 interface Blocked { domain: string; until: number | null; reason: string; blockedBy: string; blockedByEmail: string | null; blockedAt: number; accounts: number }
 interface Action { id: number; at: number; actor: string; actorEmail: string | null; action: string; subjectUid: string | null; subjectEmail: string | null; subjectDomain: string | null; reason: string | null; until: number | null; affected: number }
-interface Overview { settings: Settings; flags: Flag[]; byDomain: DomainGroup[]; byConnection: ConnectionGroup[]; bans: Ban[]; domains: Blocked[]; actions: Action[]; countedAt: number }
+interface Overview { settings: Settings; totals?: { flaggedAccounts: number; unsuspended: number }; flags: Flag[]; byDomain: DomainGroup[]; byConnection: ConnectionGroup[]; bans: Ban[]; domains: Blocked[]; actions: Action[]; countedAt: number }
 type SettingsDraft = Omit<Settings, "updatedAt" | "updatedBy" | "lastScanAt" | "lastScan">;
 
 const KIND_LABEL: Record<Kind, string> = {
@@ -156,6 +156,9 @@ export function AbuseGuard() {
   const openAccounts = [...flagsByUid.keys()];
   const unbannedFlagged = openAccounts.filter((uid) => !(flagsByUid.get(uid) ?? []).some((flag) => flag.banned));
   const dirty = JSON.stringify(draft) !== JSON.stringify(pickSettings(data.settings));
+  // The list carries at most 1,000 flags; the totals count all of them.
+  const flaggedTotal = data.totals?.flaggedAccounts ?? openAccounts.length;
+  const unsuspendedTotal = data.totals?.unsuspended ?? unbannedFlagged.length;
 
   return (
     <>
@@ -163,7 +166,7 @@ export function AbuseGuard() {
       {notice !== null && <div className="notice" data-tone="ok" role="status">{notice}</div>}
 
       <AdminSummary countedAt={data.countedAt} items={[
-        { label: "Flagged accounts", value: openAccounts.length, hint: `${unbannedFlagged.length} not suspended`, ...(unbannedFlagged.length > 0 ? { tone: "warn" as const } : {}) },
+        { label: "Flagged accounts", value: flaggedTotal, hint: `${unsuspendedTotal} not suspended`, ...(unsuspendedTotal > 0 ? { tone: "warn" as const } : {}) },
         { label: "Suspended now", value: data.bans.length, hint: `${data.bans.filter((ban) => ban.until === null).length} until lifted` },
         { label: "Blocked domains", value: data.domains.length, hint: "New sign-ups refused" },
         { label: "Automatic bans", value: data.settings.autoBan ? "On" : "Off", hint: data.settings.lastScanAt === null ? "Not scanned yet" : `Last scan ${when(data.settings.lastScanAt)}`, ...(data.settings.autoBan ? { tone: "ok" as const } : {}) },
@@ -254,6 +257,9 @@ export function AbuseGuard() {
         )}
 
         <h2>Flagged accounts</h2>
+        {flaggedTotal > Math.min(openAccounts.length, 200) && (
+          <p className="muted">Showing {Math.min(openAccounts.length, 200).toLocaleString()} of {flaggedTotal.toLocaleString()}, those not suspended first. Use the domain and connection rows above to act on a whole group.</p>
+        )}
         {openAccounts.length === 0 ? <p className="muted">No account is flagged. New ones appear here after the next scan.</p> : (
           <div className="adm-stack-list">
             {openAccounts.slice(0, 200).map((uid) => {

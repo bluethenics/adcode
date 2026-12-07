@@ -32,9 +32,12 @@ const GROUPS: readonly { prefix: string; label: string }[] = [
 export function TagPicker({
   selected,
   onChange,
+  emptyHint = "Nothing selected: your ad reaches everyone. That's a valid choice, not an error.",
 }: {
   selected: string[];
   onChange: (next: string[]) => void;
+  /** What an empty selection means where this picker is used. */
+  emptyHint?: string;
 }) {
   const toggle = (tag: string) => {
     onChange(selected.includes(tag) ? selected.filter((t) => t !== tag) : [...selected, tag]);
@@ -44,7 +47,7 @@ export function TagPicker({
     <>
       <p className="field-hint">
         {selected.length === 0
-          ? "Nothing selected: your ad reaches everyone. That's a valid choice, not an error."
+          ? emptyHint
           : `${selected.length} selected. Your ad reaches developers with any of these open.`}
       </p>
 

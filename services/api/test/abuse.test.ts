@@ -101,6 +101,9 @@ describe("standing and the refusal", () => {
     expect(overview.flags[0]!.evidence).toEqual({ accounts24h: 7 });
     expect(overview.actions).toEqual([]);
     expect(overview.countedAt).toBe(NOW);
+    // A database from before the totals counts what it listed.
+    expect(overview.totals).toEqual({ flaggedAccounts: 1, unsuspended: 1 });
+    expect(overviewFromJson({ totals: { flaggedAccounts: 2476, unsuspended: "3" }, flags: [] }, NOW).totals).toEqual({ flaggedAccounts: 2476, unsuspended: 3 });
   });
 });
 
@@ -117,6 +120,7 @@ describe("detection", () => {
     expect(overview.flags.filter((f) => f.kind === "domain-burst").map((f) => f.uid).sort()).toEqual(["farm1", "farm2", "farm3", "farm4", "farm5", "farm6"]);
     expect(overview.flags.find((f) => f.uid === "farm1")?.evidence).toEqual({ accounts24h: 6, accounts7d: 6, verified7d: 6 });
     expect(overview.byDomain).toEqual([expect.objectContaining({ domain: "farm.example", accounts: 6, banned: 0, blocked: false, publicMailbox: false })]);
+    expect(overview.totals).toEqual({ flaggedAccounts: 6, unsuspended: 6 });
     expect(overview.bans).toEqual([]);
 
     await abuse.putSettings({ ...DEFAULT_ABUSE_SETTINGS, autoBan: true, autoBanHours: 24 }, "boss", NOW);
@@ -141,12 +145,26 @@ describe("detection", () => {
     const overview = await abuse.overview(NOW);
     expect(overview.flags.some((f) => f.uid === "boss")).toBe(false);
     expect(overview.byConnection[0]).toMatchObject({ accounts: 5, banned: 5 });
+    expect(overview.totals).toEqual({ flaggedAccounts: 5, unsuspended: 0 });
     expect(overview.byConnection[0]!.connection).toMatch(/^[0-9a-f]{32}$/);
     expect(JSON.stringify(overview)).not.toContain("203.0.113.7");
 
     expect(await abuse.unban("n2", "boss", NOW + 1)).toBe(true);
     await abuse.scan(NOW + 2);
     expect((await abuse.standing("n2", "gmail.com", NOW + 3)).ban).toBeNull();
+  });
+});
+
+describe("the overview", () => {
+  it("lists accounts still waiting for a decision before suspended ones, and counts all of them", async () => {
+    const { store, abuse } = await world();
+    for (let i = 1; i <= 6; i += 1) await store.putUser({ uid: `farm${i}`, status: "active", createdAt: NOW - i * HOUR, email: `f${i}@farm.example`, emailVerified: true });
+    await abuse.scan(NOW);
+    await abuse.ban({ uids: ["farm1", "farm2", "farm3", "farm4"], until: null, reason: "farm", source: "admin", domain: null, actor: "boss", now: NOW });
+    const overview = await abuse.overview(NOW);
+    expect(overview.flags.slice(0, 2).map((f) => f.banned)).toEqual([false, false]);
+    expect(overview.flags.slice(2).every((f) => f.banned)).toBe(true);
+    expect(overview.totals).toEqual({ flaggedAccounts: 6, unsuspended: 2 });
   });
 });
 

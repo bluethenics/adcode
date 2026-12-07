@@ -152,6 +152,8 @@ export interface AbuseActionRow {
 }
 export interface AbuseOverview {
   readonly settings: AbuseSettings;
+  /** Over every open flag of the last 7 days, while `flags` lists at most 1,000 of them. */
+  readonly totals: { readonly flaggedAccounts: number; readonly unsuspended: number };
   readonly flags: readonly AbuseFlagRow[];
   readonly byDomain: readonly AbuseDomainGroup[];
   readonly byConnection: readonly AbuseConnectionGroup[];
@@ -488,8 +490,10 @@ export function createMemoryAbuseStore(users: () => Iterable<MemoryUser>, isAdmi
       return result;
     },
     async overview(now) {
-      const open = [...flags.values()].filter((flag) => flag.status === "open" && flag.lastAt > now - 7 * DAY).sort((a, b) => b.lastAt - a.lastAt);
       const isBanned = (uid: string): boolean => { const ban = bans.get(uid); return ban !== undefined && live(ban.until, now); };
+      // Accounts still waiting for a decision first, then the newest.
+      const open = [...flags.values()].filter((flag) => flag.status === "open" && flag.lastAt > now - 7 * DAY)
+        .sort((a, b) => Number(isBanned(a.uid)) - Number(isBanned(b.uid)) || b.lastAt - a.lastAt);
       const rows: AbuseFlagRow[] = open.map((flag) => {
         const user = byUid(flag.uid);
         return { ...flag, domain: flag.domain ?? emailDomain(user?.email), email: user?.email ?? null, signedUpAt: user === undefined ? null : signedUpAt(user), verified: user?.emailVerified === true, banned: isBanned(flag.uid) };
@@ -502,9 +506,11 @@ export function createMemoryAbuseStore(users: () => Iterable<MemoryUser>, isAdmi
           return { key, list, accounts: accounts.size, banned: [...accounts].filter(isBanned).length, kinds: [...new Set(list.map((row) => row.kind))], lastAt: Math.max(...list.map((row) => row.lastAt)) };
         }).sort((a, b) => b.accounts - a.accounts);
       };
+      const flagged = new Set(rows.map((row) => row.uid));
       return {
         settings,
-        flags: rows,
+        totals: { flaggedAccounts: flagged.size, unsuspended: [...flagged].filter((uid) => !isBanned(uid)).length },
+        flags: rows.slice(0, 1000),
         byDomain: group((row) => row.domain).map(({ key, list: _list, ...rest }) => ({ ...rest, domain: key, blocked: [...blocks.entries()].some(([name, entry]) => domainUnder(key, name) && live(entry.until, now)), publicMailbox: isPublicMailbox(key) })),
         byConnection: group((row) => row.connection).map(({ key, list, ...rest }) => ({ ...rest, connection: key, domains: new Set(list.map((row) => row.domain)).size })),
         bans: [...bans.entries()].filter(([, ban]) => live(ban.until, now)).map(([uid, ban]) => ({ uid, email: emailOf(uid), ...ban, bannedByEmail: emailOf(ban.bannedBy) })).sort((a, b) => b.bannedAt - a.bannedAt),

@@ -6718,6 +6718,7 @@ function registerCommands(): void {
   add("ai.upgradePlan", "AI: Upgrade Plan", () => void window.open(BUY_TOKENS_URL, "_blank", "noopener"));
   add("ads.openNetworks", "Ads: Open Network Settings", () => void window.open("https://adcode.bluethenics.com/admin/ad-networks", "_blank", "noopener"));
   add("ads.advertiserApi", "Ads: Advertiser API and MCP Docs", () => void window.open("https://adcode.bluethenics.com/advertisers/api", "_blank", "noopener"));
+  add("ads.advertise", "Ads: Advertise Your Product on ADCode", () => void window.open("https://adcode.bluethenics.com/advertisers", "_blank", "noopener"));
   add("ai.showCacheSavings", "AI: Show Prompt Cache Savings", () => void openUsageDialog({ view: "tokens", showConversations: () => chat.showConversations(), openChat: (id) => chat.openConversation(id) }));
   add("ai.delegate", "AI: Split a Task Across Helpers", () => { showChatSurface(); chat.draft("/helpers "); });
   // Task agents: the chat makes one with create_agent once the person names the model.

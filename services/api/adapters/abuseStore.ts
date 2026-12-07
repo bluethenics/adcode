@@ -60,9 +60,7 @@ export function standingFromJson(value: unknown): AccountStanding {
 export function overviewFromJson(value: unknown, now: number): AbuseOverview {
   const o = isRecord(value) ? value : {};
   const list = (key: string): Json[] => (Array.isArray(o[key]) ? (o[key] as unknown[]).filter(isRecord) : []);
-  return {
-    settings: settingsFromRow(o["settings"]),
-    flags: list("flags").flatMap((f) => {
+  const flags = list("flags").flatMap((f) => {
       const [kind] = kinds([f["kind"]]);
       if (kind === undefined) return [];
       return [{
@@ -70,7 +68,16 @@ export function overviewFromJson(value: unknown, now: number): AbuseOverview {
         evidence: counts(f["evidence"]), firstAt: num(f["firstAt"]), lastAt: num(f["lastAt"]), email: str(f["email"]),
         signedUpAt: numOrNull(f["signedUpAt"]), verified: f["verified"] === true, banned: f["banned"] === true,
       }];
-    }),
+  });
+  // A database from before 20261207130000 sends no totals: count the listed flags instead.
+  const totals = isRecord(o["totals"]) ? o["totals"] : null;
+  const listed = new Set(flags.map((flag) => flag.uid));
+  return {
+    settings: settingsFromRow(o["settings"]),
+    totals: totals !== null
+      ? { flaggedAccounts: num(totals["flaggedAccounts"]), unsuspended: num(totals["unsuspended"]) }
+      : { flaggedAccounts: listed.size, unsuspended: [...listed].filter((uid) => !flags.some((flag) => flag.uid === uid && flag.banned)).length },
+    flags,
     byDomain: list("byDomain").map((g) => ({
       domain: String(g["domain"]), accounts: num(g["accounts"]), banned: num(g["banned"]), kinds: kinds(g["kinds"]), lastAt: num(g["lastAt"]),
       blocked: g["blocked"] === true, publicMailbox: g["publicMailbox"] === true,
