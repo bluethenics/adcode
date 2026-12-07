@@ -47,6 +47,8 @@
 }
 .adv-stage-card { position: absolute; right: -28px; bottom: 26px; width: 380px; max-width: calc(100% - 24px); filter: drop-shadow(0 22px 44px light-dark(#25231c3d, #000a)); }
 .adv-stage-card[data-phase="leaving"] .toast-desktop { animation: adv-card-out 520ms var(--adv-ease) both; }
+/* With scripts on, the card waits until it knows the site theme, so a light page never flashes a dark card. */
+@media (scripting: enabled) { .adv-stage-card:not([data-ready]) { visibility: hidden; } }
 @keyframes adv-card-out { to { opacity: 0; transform: translate3d(24px, 0, 0); } }
 /* The moment it bills: shown at four seconds on screen. */
 .adv-stage-count {
@@ -346,8 +348,12 @@
 }
 
 /* ── Narrower screens ───────────────────────────────────────────────── */
-@media (max-width: 1100px) and (min-width: 901px) {
-  .adv-stage-card { right: -8px; }
+/* Below 1100px the picture is too narrow for the card to hang over its corner: the card
+   sits under it instead, overlapping its lower edge, and the caption runs full width. */
+@media (max-width: 1100px) {
+  .adv-stage-card { position: relative; right: auto; bottom: auto; width: auto; max-width: none; margin: -44px 10px 0 auto; display: flex; justify-content: flex-end; }
+  .adv-stage-count { right: auto; left: 0; }
+  .adv-stage > figcaption { max-width: none; }
 }
 @media (max-width: 1100px) {
   .adv-tabs-offer { display: none; }
@@ -358,7 +364,6 @@
   .adv-hero, .adv-launch, .adv-pricing, .adv-faq, .adv-play, .adv-target, .adv-trust-scenes { grid-template-columns: minmax(0, 1fr); }
   .adv-faq-side, .adv-target-map { position: static; }
   .adv-play-fields { padding-top: 0; }
-  .adv-stage-card { right: 12px; bottom: 18px; }
   .adv-network-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .adv-format-facts { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .adv-format-facts li { padding: 20px 0 0; border-left: 0; border-top: 1px solid var(--hairline); }
@@ -367,7 +372,6 @@
 }
 @media (max-width: 640px) {
   .adv-wrap { width: calc(100% - 32px); }
-  .adv-stage > figcaption { max-width: none; }
   .adv-page { --adv-tabs-top: 70px; --adv-under-tabs: 128px; }
   .adv-tabs-inner { gap: 8px; padding: 4px; border-radius: 14px; }
   .adv-tabs-list a { padding: 8px 10px; font-size: 13px; }
@@ -381,9 +385,6 @@
   .adv-hero-title { font-size: clamp(36px, 10vw, 46px); }
   .adv-hero-lede { font-size: 15.5px; }
   .adv-actions > a { flex: 1 1 auto; justify-content: center; }
-  /* On a phone the card sits under the picture, overlapping its edge, instead of covering it. */
-  .adv-stage-card { position: relative; right: auto; bottom: auto; width: auto; max-width: none; margin: -44px 10px 0 auto; display: flex; justify-content: flex-end; }
-  .adv-stage-count { right: auto; left: 0; }
   .adv-network-figures { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .adv-network-figures > div { padding: 18px 0 0; border-left: 0; border-top: 1px solid var(--hairline); }
   .adv-network-figures > div:first-child { padding-top: 0; border-top: 0; }

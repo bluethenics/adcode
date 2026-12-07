@@ -28,7 +28,8 @@ export function HeroStage() {
   const [run, setRun] = useState(0);
   const [phase, setPhase] = useState<"showing" | "counted" | "leaving">("showing");
   const [playing, setPlaying] = useState(false);
-  const [theme, setTheme] = useState<PreviewTheme>("dark");
+  // Unknown until the browser says which theme the site is in; the card waits for it.
+  const [theme, setTheme] = useState<PreviewTheme | null>(null);
 
   // The card follows the site's theme, as the screenshot does.
   useEffect(() => {
@@ -95,7 +96,7 @@ export function HeroStage() {
         {/* eslint-disable-next-line @next/next/no-img-element -- a fixed poster, already sized and compressed. */}
         <img className="adv-shot-dark" src={showcase.dark.poster} width={showcase.dark.width} height={showcase.dark.height} alt="ADCode, the code editor your card appears in" fetchPriority="high" />
       </div>
-      <div className="adv-stage-card" data-phase={phase}>
+      <div className="adv-stage-card" data-phase={phase} data-ready={theme !== null || undefined}>
         <p className="adv-stage-count" aria-hidden={phase !== "counted"}>
           <Icon node={Check} size={13} strokeWidth={2.4} />
           Verified view, 4 s on screen
@@ -106,7 +107,7 @@ export function HeroStage() {
           headline={card.headline}
           body={card.body}
           logo={null}
-          theme={theme}
+          theme={theme ?? "dark"}
           animate={playing}
         />
       </div>
