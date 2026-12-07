@@ -341,6 +341,7 @@ export default async function AdvertisersPage() {
         </div>
         <div className="adv-actions">
           <a className="adv-secondary" href="/advertisers/media-kit"><Icon node={FileText} /> Open the media kit</a>
+          <a className="adv-secondary" href="/advertisers/api"><Icon node={FileText} /> API and MCP for your team</a>
         </div>
       </section>
 

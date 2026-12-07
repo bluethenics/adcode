@@ -74,6 +74,8 @@ export function portalPreviewWrite(path: string): unknown {
   if (bare === "/portal/advertiser") return { advertiserId: "adv_tracewell", name: "Tracewell", status: "active", fundedMicros: "0", reservedMicros: "0", availableMicros: "0" };
   if (bare === "/portal/campaigns") return campaigns("waiting")[0];
   if (bare === "/portal/creatives") return creatives("camp_tracewell_launch")[0];
+  if (bare === "/portal/api-keys") return { key: PREVIEW_KEYS[0], secret: "adcadv_PREVIEWkeyNotRealxxxxxxxxxxxxxxxxxxxxxxxx", limits: { maxActiveKeys: 20, requestsPerMinute: 120 } };
+  if (bare.startsWith("/portal/api-keys/") && bare.endsWith("/revoke")) return { key: null };
   if (bare === "/portal/checkout") return { orderId: "ord_preview", sessionId: "ses_preview", checkoutUrl: "/portal?checkout=success" };
   return campaigns("live")[0];
 }
@@ -94,6 +96,7 @@ export function portalPreviewResponse(preview: PortalPreview, path: string): { o
   const cards = /^\/portal\/campaigns\/([^/]+)\/creatives$/.exec(bare);
   if (cards !== null) return { ok: true, value: creatives(cards[1] ?? "") };
   if (bare === "/referrals") return { ok: false, error: "server-error" };
+  if (bare === "/portal/api-keys") return { ok: true, value: { keys: preview === "live" ? PREVIEW_KEYS : [], limits: { maxActiveKeys: 20, requestsPerMinute: 120 } } };
   // The first-deposit match: the live preview has had it, a new advertiser still can.
   if (bare === "/portal/offer") return { ok: true, value: { ...PREVIEW_OFFER, matched: preview === "live", matchedMicros: preview === "live" ? PREVIEW_OFFER.bonusMicros : "0" } };
   return null;
@@ -110,3 +113,10 @@ export function previewAdvertiserOffer(): typeof PREVIEW_OFFER | null {
 export function previewNetworkStats(): import("./publicStats").PublicStats | null {
   return portalPreview() === null ? null : { impressions: 412_930, clicks: 5_861, activeCampaigns: 4, developers: 15_284, developersThisWeek: 1_127, asOf: Date.now() };
 }
+
+/** Two keys and a revoked one, for the API keys panel on Settings. */
+const PREVIEW_KEYS = [
+  { keyId: "ak_000000000000000000000001", name: "Checkout server", prefix: "adcadv_Q3x9", scopes: ["ingest"], mode: "live", createdAt: Date.now() - 12 * DAY, lastUsedAt: Date.now() - 3_600_000, revokedAt: null },
+  { keyId: "ak_000000000000000000000002", name: "Claude Code", prefix: "adcadv_bT7k", scopes: ["read", "manage"], mode: "live", createdAt: Date.now() - 4 * DAY, lastUsedAt: Date.now() - DAY, revokedAt: null },
+  { keyId: "ak_000000000000000000000003", name: "Staging", prefix: "adcadv_test_Zp2c", scopes: ["ingest"], mode: "test", createdAt: Date.now() - 30 * DAY, lastUsedAt: null, revokedAt: Date.now() - 20 * DAY },
+];
