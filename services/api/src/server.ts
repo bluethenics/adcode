@@ -8,6 +8,7 @@
 import { UNSUBSCRIBE_TOKEN, type MailingStore, type SendResult } from "./mailing.ts";
 import { handleAnnounce } from "./announcements.ts";
 import { BANNED_HEADERS, bannedBody } from "./accountBan.ts";
+import { DomainRefused, domainRefusal, normalizeDomain, parseAbuseSettings, parseBanRequest, parseDomainBlock } from "./abuse.ts";
 import { verifyMailingWebhook } from "./mailingDelivery.ts";
 import { STATUS_TOKEN, parseSubscribe, type StatusAlertStore } from "./statusAlerts.ts";
 import type { AccountIdentity } from "./accountIdentity.ts";
@@ -374,7 +375,7 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
   // Claim guards and the circuit breaker (adIntegrity.ts); the in-memory one serves tests and the local server.
   const adIntegrity = store.adIntegrity ?? createMemoryAdIntegrityStore();
   const clock = options.clock ?? { now: () => Date.now() };
-  const tagflow = createTagflowHandler({ store, verifier, clock,
+  const tagflow = createTagflowHandler({ store, verifier, clock, connectionKey: () => trafficKey(),
     ...(options.payments === undefined ? {} : { payments: options.payments }), ...(options.siteOrigin === undefined ? {} : { siteOrigin: options.siteOrigin }), ...options.tagflow });
 
   // Self-service account deletion (accountDeletion.ts). Answered before the general auth gate,
@@ -1163,7 +1164,7 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       // and a client that retries auth on a 401 would loop forever. Every route below this
       // line - AI, the wallet, earning, converting, withdrawing, invites, reports, /v1/me -
       // is refused here, before routing, so none can forget to ask (accountBan.ts).
-      if (auth.failure === "account-banned") send(res, 403, bannedBody(), { ...cors, ...BANNED_HEADERS });
+      if (auth.failure === "account-banned") send(res, 403, bannedBody(auth.until), { ...cors, ...BANNED_HEADERS });
       else if (auth.failure === "account-deleted") send(res, 410, { error: "account-deleted" }, cors);
       else send(res, 401, { error: auth.failure }, cors);
       return;
@@ -1961,6 +1962,100 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       return;
     }
 
+    /*
+     * Abuse guard (abuse.ts): flags, temporary bans and email-domain blocks. Admin-only by the
+     * gate above. Every change goes through one database function that writes its own audit
+     * row (who, whom, why, until), and to the admin audit log as well.
+     */
+    if (path.startsWith("/v1/admin/abuse")) {
+      const abuse = store.abuse;
+      const noStore = { ...cors, "cache-control": "no-store" };
+      const missing = { error: "unavailable", message: "The abuse guard needs migration 20261207120000_account_abuse.sql. Run it, then reload." };
+      if (abuse === undefined) { send(res, 503, missing, noStore); return; }
+      const now = clock.now();
+      const until = (hours: number | null): number | null => (hours === null ? null : now + hours * 3_600_000);
+      try {
+        if (path === "/v1/admin/abuse" && req.method === "GET") {
+          send(res, 200, await abuse.overview(now), noStore);
+          return;
+        }
+        if (path === "/v1/admin/abuse/scan" && req.method === "POST") {
+          await store.writeAudit({ adminUid: auth.uid, action: "abuse-scan", subjectUid: "*", at: now });
+          send(res, 200, { scan: await abuse.scan(now) }, noStore);
+          return;
+        }
+        if (path === "/v1/admin/abuse/settings" && req.method === "PUT") {
+          const raw = await jsonBodyOr400();
+          if (raw === undefined) return;
+          const next = parseAbuseSettings(raw);
+          if (next === null) { send(res, 400, { error: "malformed settings" }, noStore); return; }
+          await abuse.putSettings(next, auth.uid, now);
+          await store.writeAudit({ adminUid: auth.uid, action: `abuse-settings:auto-ban-${next.autoBan ? "on" : "off"}`, subjectUid: "*", at: now });
+          send(res, 200, { settings: await abuse.settings() }, noStore);
+          return;
+        }
+        if (path === "/v1/admin/abuse/ban" && req.method === "POST") {
+          const raw = await jsonBodyOr400();
+          if (raw === undefined) return;
+          const ask = parseBanRequest(raw);
+          if (ask === null) { send(res, 400, { error: "malformed ban", message: "Give one or more account ids, hours (or null for until lifted) and a reason." }, noStore); return; }
+          // Refused out loud rather than skipped: banning yourself locks out the person who would lift it.
+          if (ask.uids.includes(auth.uid)) { send(res, 409, { error: "cannot-ban-self", message: "An administrator cannot ban their own account." }, noStore); return; }
+          const banned = await abuse.ban({ uids: ask.uids, until: until(ask.hours), reason: ask.reason, source: "admin", domain: null, actor: auth.uid, now });
+          for (const uid of ask.uids.slice(0, 50)) await store.writeAudit({ adminUid: auth.uid, action: `abuse-ban:${ask.hours === null ? "lasting" : `${ask.hours}h`}`, subjectUid: uid, at: now });
+          send(res, 200, { banned, skipped: ask.uids.length - banned }, noStore);
+          return;
+        }
+        if (path === "/v1/admin/abuse/unban" && req.method === "POST") {
+          const raw = await jsonBodyOr400();
+          if (raw === undefined) return;
+          const uid = (raw as Record<string, unknown>)["uid"];
+          if (typeof uid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) { send(res, 400, { error: "malformed uid" }, noStore); return; }
+          const lifted = await abuse.unban(uid, auth.uid, now);
+          await store.writeAudit({ adminUid: auth.uid, action: "abuse-unban", subjectUid: uid, at: now });
+          send(res, 200, { lifted }, noStore);
+          return;
+        }
+        if (path === "/v1/admin/abuse/dismiss" && req.method === "POST") {
+          const raw = await jsonBodyOr400();
+          if (raw === undefined) return;
+          const uid = (raw as Record<string, unknown>)["uid"];
+          if (typeof uid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) { send(res, 400, { error: "malformed uid" }, noStore); return; }
+          send(res, 200, { dismissed: await abuse.dismiss(uid, auth.uid, now) }, noStore);
+          return;
+        }
+        if (path === "/v1/admin/abuse/domains" && req.method === "POST") {
+          const raw = await jsonBodyOr400();
+          if (raw === undefined) return;
+          const ask = parseDomainBlock(raw);
+          if (ask === null) { send(res, 400, { error: "malformed block", message: "Give a domain like example.com, hours (or null for until lifted) and a reason." }, noStore); return; }
+          const refused = domainRefusal(ask.domain);
+          if (refused !== null) { send(res, 409, { error: refused.why, message: refused.message }, noStore); return; }
+          const banned = await abuse.blockDomain({ domain: ask.domain, until: until(ask.hours), reason: ask.reason, actor: auth.uid, now, banAccounts: ask.banAccounts });
+          await store.writeAudit({ adminUid: auth.uid, action: `abuse-block-domain:${ask.domain}`, subjectUid: "*", at: now });
+          send(res, 200, { domain: ask.domain, banned }, noStore);
+          return;
+        }
+        if (path === "/v1/admin/abuse/domains/unblock" && req.method === "POST") {
+          const raw = await jsonBodyOr400();
+          if (raw === undefined) return;
+          const domain = normalizeDomain((raw as Record<string, unknown>)["domain"]);
+          if (domain === null) { send(res, 400, { error: "malformed domain" }, noStore); return; }
+          const lifted = await abuse.unblockDomain({ domain, actor: auth.uid, now, liftBans: (raw as Record<string, unknown>)["liftBans"] === true });
+          await store.writeAudit({ adminUid: auth.uid, action: `abuse-unblock-domain:${domain}`, subjectUid: "*", at: now });
+          send(res, 200, { domain, lifted }, noStore);
+          return;
+        }
+      } catch (error) {
+        if (error instanceof DomainRefused) { send(res, 409, { error: error.why, message: error.message }, noStore); return; }
+        // Before the migration every call fails; say what to run rather than a bare 500.
+        send(res, 503, missing, noStore);
+        return;
+      }
+      send(res, 404, { error: "not-found" }, noStore);
+      return;
+    }
+
     const userStatus = /^\/v1\/admin\/users\/([^/]+)\/status$/.exec(path);
     if (userStatus !== null && req.method === "POST") {
       const raw = await jsonBodyOr400();
@@ -1982,6 +2077,9 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         else send(res, 404, { error: "not-found" }, cors);
         return;
       }
+      // "Active" means active: it also lifts a suspension from Admin > Abuse (abuse.ts), or the
+      // switch would say active while every request is still refused.
+      if (next === "active") await store.abuse?.unban(decodeURIComponent(userStatus[1] ?? ""), auth.uid, clock.now()).catch(() => false);
       // The account's state as it now stands, so the panel shows what the server holds rather
       // than what it asked for. A ban applies to the account's next request (accountBan.ts).
       send(res, 200, { ok: true, status: next }, cors);

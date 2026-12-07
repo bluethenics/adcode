@@ -143,7 +143,7 @@ language sql immutable set search_path = '' as $$
     'btinternet.com', 'sky.com', 'talktalk.net', 'virginmedia.com', 'ntlworld.com', 'shaw.ca',
     'rogers.com', 'sympatico.ca', 'bigpond.com', 'optusnet.com.au', 'telstra.com', 'xtra.co.nz',
     'uol.com.br', 'bol.com.br', 'terra.com.br', 'ig.com.br'
-  ]) or lower(coalesce(p_domain, '')) ~ '^(hotmail|outlook|live|msn|yahoo|ymail|gmx|yandex|aol|icloud)\.([a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$'
+  ]) or lower(coalesce(p_domain, '')) ~ '^(?:hotmail|outlook|live|msn|yahoo|ymail|gmx|yandex|aol|icloud)\.(?:[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$'
 $$;
 
 -- Whether a domain is `p_block` or one of its subdomains (rotating subdomains is the obvious next move).

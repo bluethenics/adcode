@@ -38,17 +38,32 @@ export const BANNED_MESSAGE =
  */
 export const BANNED_CLOSE_CODE = 4403;
 
-/** The body of a refusal on the plain `{ error }` routes. */
-export function bannedBody(): { error: typeof ACCOUNT_BANNED; message: string; support: string } {
-  return { error: ACCOUNT_BANNED, message: BANNED_MESSAGE, support: SUPPORT_EMAIL };
+/**
+ * What a suspended account is told: the permanent sentence, with when the suspension ends
+ * (abuse.ts temporary bans and email-domain blocks). In UTC, because the server cannot know the
+ * reader's time zone, and said as a date and time a person can read without converting.
+ */
+export function suspendedMessage(until: number): string {
+  const end = new Date(until).toISOString().replace("T", " ").slice(0, 16);
+  return `This ADCode account is suspended until ${end} UTC, so until then it can't use AI, earn from sponsored cards, withdraw or convert earnings, or open its account pages. Nothing on it is lost. If you think this is a mistake, email ${SUPPORT_EMAIL} from the address on the account to appeal or to ask why.`;
+}
+
+/** The sentence for a refusal: permanent, or suspended until `until`. */
+export function bannedMessage(until?: number | null): string {
+  return typeof until === "number" ? suspendedMessage(until) : BANNED_MESSAGE;
+}
+
+/** The body of a refusal on the plain `{ error }` routes; `until` is present only for a suspension. */
+export function bannedBody(until?: number | null): { error: typeof ACCOUNT_BANNED; message: string; support: string; until?: number } {
+  return { error: ACCOUNT_BANNED, message: bannedMessage(until), support: SUPPORT_EMAIL, ...(typeof until === "number" ? { until } : {}) };
 }
 
 /** The headers every refusal carries, on top of whatever CORS the route adds. */
 export const BANNED_HEADERS: Readonly<Record<string, string>> = { [ACCOUNT_HEADER]: "banned", "cache-control": "no-store" };
 
 /** A complete refusal for fetch-style handlers. */
-export function bannedResponse(extraHeaders: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify(bannedBody()), {
+export function bannedResponse(extraHeaders: Record<string, string> = {}, until?: number | null): Response {
+  return new Response(JSON.stringify(bannedBody(until)), {
     status: 403,
     headers: { "content-type": "application/json", ...extraHeaders, ...BANNED_HEADERS },
   });

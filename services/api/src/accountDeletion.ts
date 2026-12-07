@@ -30,6 +30,7 @@ import type { PaymentProvider } from "./payments.ts";
 import type { Store } from "./store.ts";
 import { isHeld } from "./earningReview.ts";
 import { BANNED_HEADERS, bannedBody } from "./accountBan.ts";
+import { readStanding, refusal } from "./abuse.ts";
 
 /** What the person types. Plain capitals: the same on every keyboard layout. */
 export const DELETE_CONFIRMATION = "DELETE";
@@ -85,6 +86,14 @@ export interface DeletionResult { status: number; body: Record<string, unknown>;
 
 /** A banned account is refused here exactly as everywhere else (accountBan.ts); support deletes it on request. */
 const BANNED: DeletionResult = { status: 403, body: bannedBody() as unknown as Record<string, unknown>, headers: BANNED_HEADERS };
+
+/** A suspension or email-domain block (abuse.ts) is refused the same way, with when it ends. */
+async function suspension(deps: AccountDeletionDeps, uid: string, email: string | undefined): Promise<DeletionResult | null> {
+  const refused = refusal(await readStanding(deps.store.abuse, uid, email, deps.clock.now()));
+  if (refused === null) return null;
+  if (email !== undefined && await deps.store.isAdmin(email.toLowerCase()).catch(() => false)) return null;
+  return { status: 403, body: bannedBody(refused.until) as unknown as Record<string, unknown>, headers: BANNED_HEADERS };
+}
 
 interface Caller { uid: string; token: string; claims: Record<string, unknown> }
 
@@ -148,6 +157,8 @@ export async function readDeletionPreview(deps: AccountDeletionDeps, header: str
   const now = deps.clock.now();
   const user = await deps.store.getUser(uid);
   if (user?.status === "banned") return BANNED;
+  const suspended = user?.status === "deleted" ? null : await suspension(deps, uid, user?.email);
+  if (suspended !== null) return suspended;
   if (user?.status === "deleted") return { status: 410, body: { error: "account-deleted" } };
 
   const [balance, wallet, paid, subscription, renewing, advertiser, found, held] = await Promise.all([
@@ -210,6 +221,8 @@ export async function deleteAccount(deps: AccountDeletionDeps, header: string | 
   const now = deps.clock.now();
   const user = await deps.store.getUser(uid);
   if (user?.status === "banned") return BANNED;
+  const suspended = user?.status === "deleted" ? null : await suspension(deps, uid, user?.email);
+  if (suspended !== null) return suspended;
 
   // A tombstone: the data went in an earlier attempt, the sign-in record did not. Finish that.
   if (user?.status === "deleted") return finishFirebase(deps, token, { resumed: true });

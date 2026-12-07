@@ -15,6 +15,7 @@ import { serveWithRanges, type AssetFetcher } from "./src/lib/byteRange";
 import { withClientCancellation } from "./src/lib/clientCancellation";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { createSupabaseStore } from "../../services/api/adapters/supabaseStore.ts";
+import { accountStatusOf } from "../../services/api/src/abuse.ts";
 
 /** Service binding only; this RPC is never exposed through the public HTTP router. */
 export class ProjectEntitlements extends WorkerEntrypoint<{ SUPABASE_URL: string; SUPABASE_SERVICE_ROLE_KEY: string }> {
@@ -30,8 +31,8 @@ export class ProjectEntitlements extends WorkerEntrypoint<{ SUPABASE_URL: string
    */
   async accountStatus(uid: string): Promise<"active" | "banned"> {
     if (!uid || uid.length > 128) throw new Error("Invalid account.");
-    const user = await createSupabaseStore({ url: this.env.SUPABASE_URL, serviceRoleKey: this.env.SUPABASE_SERVICE_ROLE_KEY }).getUser(uid);
-    return user?.status === "banned" ? "banned" : "active";
+    // The permanent ban, or a suspension or email-domain block in force now (abuse.ts).
+    return accountStatusOf(createSupabaseStore({ url: this.env.SUPABASE_URL, serviceRoleKey: this.env.SUPABASE_SERVICE_ROLE_KEY }), uid, Date.now());
   }
 }
 

@@ -3,8 +3,9 @@ import type { AccountIdentity } from "./accountIdentity.ts";
 import type { AccountEmailProof } from "./accountEmailProof.ts";
 import { corsHeaders } from "./cors.ts";
 import { bannedResponse } from "./accountBan.ts";
+import { defaultConnectionKey, requestIp, verificationGate } from "./abuse.ts";
 
-interface VerificationDependencies extends AuthDeps { identity?: AccountIdentity; emailProof?: AccountEmailProof }
+interface VerificationDependencies extends AuthDeps { identity?: AccountIdentity; emailProof?: AccountEmailProof; connectionKey?: () => string }
 
 /** A user-controlled resend path, independent of whether AI models are configured. */
 export async function accountVerification(request: Request, deps: VerificationDependencies): Promise<Response> {
@@ -13,7 +14,7 @@ export async function accountVerification(request: Request, deps: VerificationDe
   try {
     const auth = await authenticate(deps, request.headers.get("authorization") ?? undefined);
     // Not "sign in": a banned person who is told to sign in signs in, and is told again.
-    if (!auth.ok && auth.failure === "account-banned") return bannedResponse(corsHeaders(request.headers.get("origin") ?? undefined));
+    if (!auth.ok && auth.failure === "account-banned") return bannedResponse(corsHeaders(request.headers.get("origin") ?? undefined), auth.until);
     if (!auth.ok) return json({ message: "Sign in before verifying your email." },401);
     const token = bearerFrom(request.headers.get("authorization") ?? undefined), identity = deps.identity;
     if (!token || !identity) return json({ message: "Email verification is temporarily unavailable. Please try again shortly." },503);
@@ -28,6 +29,9 @@ export async function accountVerification(request: Request, deps: VerificationDe
     if (!live.email) return json({ verified: false, sent: false, message: "Your sign-in did not share an email address. Add one in Account and the verification link goes there - it stays on this same account." },409);
     if (request.method === "GET") return json({ verified: false, sent: false, email: live.email, retryAfter: 0, message: "Verify your email to use free AI. Open the ADCode verification link in your inbox, or request a new one." });
     const now = deps.clock.now(), gap = 60_000;
+    // Throwaway inboxes, and too many links or new accounts from one connection (abuse.ts).
+    const gate = await verificationGate({ store: deps.store, uid: auth.uid, email: live.email, ip: requestIp(request.headers), key: (deps.connectionKey ?? defaultConnectionKey)(), now });
+    if (gate !== null) return json({ verified: false, sent: false, email: live.email, retryAfter: gate.retryAfter, code: gate.code, message: gate.message }, gate.status);
     if (!await deps.store.claimVerificationSend(auth.uid, now, gap)) return json({ verified: false, sent: false, retryAfter: 60, message: "A verification link was requested recently. Check spam or junk, or try again in a minute." },429);
     const result = deps.emailProof ? { sent: await deps.emailProof.send(auth.uid,live.email,now), reason: null } : identity.testVerification ? await identity.testVerification(token) : { sent: await identity.sendVerification(token), reason: null };
     if (!result.sent) {

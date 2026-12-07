@@ -131,6 +131,7 @@ import { createCardProofStore, createTrafficSignalStore } from "./adTrafficStore
 import { createAdPlaceViewStore } from "./adPlacesStore.ts";
 import { createAdvertiserBehaviourStore } from "./advertiserBehaviourStore.ts";
 import { createEarningReviewStore } from "./earningReviewStore.ts";
+import { createAbuseStore } from "./abuseStore.ts";
 import { createAdIntegrityStore } from "./adIntegrityStore.ts";
 import { createAdSafetyStore, createEarningHoldStore } from "./adSafetyStore.ts";
 import { createAdvertiserOfferStore } from "./advertiserOfferStore.ts";
@@ -1366,6 +1367,7 @@ export function createSupabaseStore(options: SupabaseStoreOptions = {}): Store {
     networkImpressions: createNetworkImpressionStore(lazy),
     networkClicks: createNetworkClickStore(lazy),
     earningReviews: createEarningReviewStore(lazy),
+    abuse: createAbuseStore(lazy),
     adIntegrity: createAdIntegrityStore(lazy),
     adSafety: createAdSafetyStore(lazy),
     cardProofs: createCardProofStore(lazy),

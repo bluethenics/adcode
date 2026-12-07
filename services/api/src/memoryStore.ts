@@ -34,6 +34,7 @@ import { createMemoryNetworkImpressionStore } from "./networkImpressions.ts";
 import { createMemoryNetworkClickStore } from "./networkClicks.ts";
 import { createMemoryEarningReviewStore } from "./earningReview.ts";
 import { createMemoryAdSafetyStore, createMemoryEarningHoldStore } from "./adSafety.ts";
+import { createMemoryAbuseStore } from "./abuse.ts";
 import { createMemoryAdPlaceViewStore } from "./adPlaces.ts";
 import { createMemoryCardProofStore, createMemoryTrafficSignalStore } from "./adTraffic.ts";
 import { createMemoryAdvertiserBehaviourStore } from "./advertiserBehaviour.ts";
@@ -162,6 +163,8 @@ export function createMemoryStore(): Store & { reset(): void } {
   });
 
   const earningReviews = createMemoryEarningReviewStore(() => users.values());
+  // Bans, domain blocks and sign-up flags (abuse.ts); administrators are never banned.
+  const abuse = createMemoryAbuseStore(() => users.values(), (email) => admins.has(email.toLowerCase()));
   const advertiserOffer = createMemoryAdvertiserOfferStore();
 
   return {
@@ -170,6 +173,7 @@ export function createMemoryStore(): Store & { reset(): void } {
     networkImpressions: createMemoryNetworkImpressionStore(),
     networkClicks: createMemoryNetworkClickStore(),
     earningReviews,
+    abuse,
     adSafety: createMemoryAdSafetyStore(),
     cardProofs: createMemoryCardProofStore(),
     trafficSignals: createMemoryTrafficSignalStore(),
@@ -189,6 +193,7 @@ export function createMemoryStore(): Store & { reset(): void } {
       tagflow.resetTagflow();
       adNetworks.reset();
       earningReviews.reset();
+      abuse.reset();
       users = new Map();
       advertisers = new Map();
       campaigns = new Map();

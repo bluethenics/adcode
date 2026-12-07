@@ -144,6 +144,62 @@ describe("a banned account", () => {
 
 });
 
+/*
+ * A suspension from Admin > Abuse (abuse.ts) is the same refusal on the same routes, with when
+ * it ends - and it lives in its own table, so this proves every usage and earnings path reads it
+ * on the server rather than trusting the app to stop.
+ */
+describe("a suspended account, or one on a blocked email domain", () => {
+  async function suspended() {
+    const { store, call } = await setup();
+    await store.putUser({ uid: "paused", status: "active", createdAt: NOW - 1, email: "paused@example.com", emailVerified: true });
+    await store.putUser({ uid: "farm", status: "active", createdAt: NOW - 1, email: "farm@farm.example", emailVerified: true });
+    await store.abuse!.ban({ uids: ["paused"], until: NOW + 3_600_000, reason: "Spam", source: "admin", domain: null, actor: "admin-uid", now: NOW - 1 });
+    await store.abuse!.blockDomain({ domain: "farm.example", until: null, reason: "Fake accounts", actor: "admin-uid", now: NOW - 1, banAccounts: false });
+    // `tok-farm` signs in as an address on the blocked domain; the rest as before.
+    const farmVerifier: TokenVerifier = { async verify(token) { return token === "tok-farm" ? { uid: "farm", claims: { email: "farm@farm.example", email_verified: true } } : verifier.verify(token); } };
+    const api = createFetchHandler({ store, clock: { now: () => NOW }, verifier: farmVerifier, adminConsole: { console: {} as never }, adminInsights: {} as never });
+    const domainCall = (method: string, path: string, token: string) => api(new Request(`https://api.example.com${path}`, {
+      method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json", origin: "https://adcode.bluethenics.com" },
+      ...(method === "GET" ? {} : { body: "{}" }),
+    }));
+    return { store, call: (method: string, path: string, token: string) => (token === "tok-farm" ? domainCall : call)(method, path, token) };
+  }
+  const refusedAsSuspended = async (response: Response, until: number | null): Promise<boolean> => {
+    if (response.status !== 403 || response.headers.get(ACCOUNT_HEADER) !== "banned") return false;
+    const body = await response.json() as { error: unknown; message?: unknown; until?: unknown };
+    const code = typeof body.error === "string" ? body.error : (body.error as { code?: unknown } | null)?.code;
+    const message = String(typeof body.error === "string" ? body.message : (body.error as { message?: unknown } | null)?.message);
+    return code === ACCOUNT_BANNED && (until === null ? message === BANNED_MESSAGE : message.includes("suspended until 2026-11-24 13:00 UTC"));
+  };
+
+  it("is refused by every route that is not public, as a ban is, with the end date said", async () => {
+    const { call } = await suspended();
+    const answered: string[] = [];
+    for (const path of routes()) {
+      if (isImprezia(path)) continue;
+      for (const method of ["GET", "POST"]) {
+        if (!(await refusedAsSuspended(await call(method, path, "tok-paused"), NOW + 3_600_000))) answered.push(`${method} ${path}`);
+        if (!(await refusedAsSuspended(await call(method, path, "tok-farm"), null))) answered.push(`domain ${method} ${path}`);
+      }
+    }
+    const unexpected = answered.filter((route) => !PUBLIC.has(route.replace(/^domain /, "")));
+    expect(unexpected, "these answered a suspended account or a blocked domain").toEqual([]);
+  });
+
+  it("is let back in the moment the suspension ends, with no job having run", async () => {
+    const { store } = await suspended();
+    let now = NOW;
+    const api = createFetchHandler({ store, clock: { now: () => now }, verifier });
+    const me = () => api(new Request("https://api.example.com/v1/me", { headers: { authorization: "Bearer tok-paused" } }));
+    const refused = await me();
+    expect(refused.status).toBe(403);
+    expect((await refused.json() as { until?: number }).until).toBe(NOW + 3_600_000);
+    now = NOW + 3_600_000;
+    expect((await me()).status).toBe(200);
+  });
+});
+
 describe("the admin's ban", () => {
   it("bans and unbans with an audit row each, and refuses an administrator's own account", async () => {
     const { store } = await setup();
