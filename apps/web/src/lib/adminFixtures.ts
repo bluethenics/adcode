@@ -358,6 +358,7 @@ const FIXTURES: Record<string, (data: AdminPreviewData) => unknown> = {
   "/admin/tagflow/usage": () => ({ rows: [] }),
   "/admin/tagflow/reports": modelReports,
   "/admin/ad-networks": adNetworks,
+  "/admin/abuse": abuseOverview,
   "/admin/lifecycle-emails": () => ({
     backfill: 38,
     kinds: (Object.keys(LIFECYCLE_KINDS) as (keyof typeof LIFECYCLE_KINDS)[]).map((kind, index) => ({
@@ -532,3 +533,36 @@ Object.assign(FIXTURES, {
     ],
   }),
 });
+
+/* ── Admin > Abuse and bans (_sections/AbuseGuard.tsx) ───────────────────── */
+
+function abuseOverview(data: AdminPreviewData) {
+  const at = now();
+  const settings = { autoBan: false, autoBanHours: 72, domainSignups24h: 5, connectionAccounts24h: 5, fastStartMinutes: 10, verifySendsPerHour: 10, newAccountsPerConnection: 5, updatedAt: null, updatedBy: null, lastScanAt: at - 4 * 60_000, lastScan: { expired: 0, domainsExpired: 0, flagged: 31, autoBanned: 0, at: at - 4 * 60_000 } };
+  if (data === "empty") return { settings, flags: [], byDomain: [], byConnection: [], bans: [], domains: [], actions: [], countedAt: at };
+  const many = data === "worst" ? 48 : 9;
+  const connection = "3f9a1c0b7e2d4a6f8b1c9d0e2f4a6b8c";
+  const flags: Array<Record<string, unknown> & { uid: string; email: string; banned: boolean }> = Array.from({ length: many }, (_, i) => ({
+    uid: `f${(91_337 + i * 7_919).toString(36)}Qx${i}Lm`, kind: "domain-burst", reason: `${many} accounts signed up on this email domain in a day`,
+    domain: "farm.example", connection: i < 6 ? connection : null, evidence: { accounts24h: many, accounts7d: many + 2, verified7d: many - 1 },
+    firstAt: at - (i + 1) * 9 * 60_000, lastAt: at - 4 * 60_000, email: `user${i + 1}${data === "worst" ? ".with.a.very.long.local.part.that.never.breaks" : ""}@farm.example`,
+    signedUpAt: at - (i + 1) * 11 * 60_000, verified: i % 4 !== 0, banned: i < 2,
+  }));
+  flags.push({ uid: "gFast9Lm", kind: "fast-start", reason: "Used free AI 2 min after signing up", domain: "mailbox.example", connection: null, evidence: { minutesToFirstUse: 2, requestsInWindow: 14 }, firstAt: at - HOUR, lastAt: at - 4 * 60_000, email: "keen.person@mailbox.example", signedUpAt: at - HOUR - 120_000, verified: true, banned: false });
+  return {
+    settings,
+    flags,
+    byDomain: [
+      { domain: "farm.example", accounts: many, banned: 2, kinds: ["domain-burst"], lastAt: at - 4 * 60_000, blocked: false, publicMailbox: false },
+      { domain: "mailbox.example", accounts: 1, banned: 0, kinds: ["fast-start"], lastAt: at - 4 * 60_000, blocked: false, publicMailbox: true },
+    ],
+    byConnection: [{ connection, accounts: 6, banned: 2, domains: 1, kinds: ["domain-burst", "connection-burst"], lastAt: at - 4 * 60_000 }],
+    bans: flags.filter((f) => f.banned).map((f, i) => ({ uid: f.uid, email: f.email, until: i === 0 ? null : at + 3 * DAY, reason: "Fake accounts made to farm free usage", source: i === 0 ? "admin" : "auto", domain: null, bannedBy: i === 0 ? "uBoss" : "system", bannedByEmail: i === 0 ? "owner@adcode.example" : null, bannedAt: at - 2 * HOUR })),
+    domains: data === "worst" ? [{ domain: "another-farm.example", until: at + 7 * DAY, reason: "Fake accounts", blockedBy: "uBoss", blockedByEmail: "owner@adcode.example", blockedAt: at - DAY, accounts: 212 }] : [],
+    actions: [
+      { id: 2, at: at - 2 * HOUR, actor: "system", actorEmail: null, action: "auto-ban", subjectUid: flags[1]!.uid, subjectEmail: flags[1]!.email, subjectDomain: null, reason: "Automatic: many new accounts on one email domain or network", until: at + 3 * DAY, affected: 1 },
+      { id: 1, at: at - 3 * HOUR, actor: "uBoss", actorEmail: "owner@adcode.example", action: "ban", subjectUid: flags[0]!.uid, subjectEmail: flags[0]!.email, subjectDomain: null, reason: "Fake accounts made to farm free usage", until: null, affected: 1 },
+    ],
+    countedAt: at,
+  };
+}

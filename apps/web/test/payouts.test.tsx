@@ -117,6 +117,7 @@ describe("the admin rail", () => {
       "/admin/review?tab=feedback",
       "/admin/status",
       "/admin/people",
+      "/admin/abuse",
       "/admin/retention",
       "/admin/campaigns",
       "/admin/people?tab=admins",

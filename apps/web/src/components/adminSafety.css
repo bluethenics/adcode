@@ -130,3 +130,13 @@
 .adm-active-ad-figures div { display: grid; gap: 2px; min-width: 0; }
 .adm-active-ad-figures dt { color: var(--muted, inherit); font-size: 12px; }
 .adm-active-ad-figures dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* ── Admin > People > Abuse and bans (_sections/AbuseGuard.tsx) ── */
+.adm-abuse-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.adm-abuse-reason { display: grid; gap: 4px; flex: 1 1 260px; font-size: 13px; }
+.adm-abuse-reason input { min-height: 34px; padding: 6px 10px; border: 1px solid var(--hairline); border-radius: 8px; background: transparent; color: inherit; font: inherit; }
+.adm-abuse-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.adm-abuse-actions { text-align: right; white-space: nowrap; }
+.adm-abuse-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--danger, #e5484d); background: color-mix(in srgb, var(--danger, #e5484d) 12%, transparent); }
+.adm-safety-section .adm-row[data-banned="true"] { opacity: 0.72; }
+.adm-safety-section .adm-table td { vertical-align: top; }
