@@ -7,7 +7,7 @@ Every feature in the catalogue (`packages/help`), and how the in-app chat reache
 finds features with `adcode_features`, runs their commands and changes their settings with
 `adcode_action`, and has dedicated tools where a feature needs more than a button.
 
-- 204 features: 30 with a dedicated tool, 161 through `adcode_action`, 10 only after the person confirms, 2 refused by design, 1 with nothing to run (explained by `adcode_features`).
+- 205 features: 30 with a dedicated tool, 162 through `adcode_action`, 10 only after the person confirms, 2 refused by design, 1 with nothing to run (explained by `adcode_features`).
 - Every command the window registers belongs to a feature (`featureCommandCoverage.test.ts`), so every command except `ai.fullAccess` and `app.quit` is runnable.
 - Guarded settings (ads, updates, edit approval, Full access, connector approvals, AI file tools, custom endpoint, provider, connections, agent profiles, language servers) and every text setting ask in the app's dialog first. Full access and Full control from my phone are refused outright.
 - Every change the chat makes through these tools is written to the debug log.
@@ -52,6 +52,7 @@ finds features with `adcode_features`, runs their commands and changes their set
 | Convert earnings to AI credits | `ads.convertEarnings` | dedicated tool | `adcode_action` app: convert_earnings with an amount, confirmed with both balances before and after. Also adcode_action: commands `ads.convertEarnings` |
 | Withdraw earnings on the website | `ads.withdrawEarnings` | adcode_action | adcode_action: commands `ads.withdrawEarnings` |
 | Pay per sponsored card, by country | `ads.payPerCard` | adcode_action | adcode_action: commands `ads.payPerCard` |
+| Advertiser API and MCP | `ads.advertiserApi` | adcode_action | adcode_action: commands `ads.advertiserApi` |
 | Mascots | `adcode.appearance.mascots` | adcode_action | adcode_action: settings `adcode.appearance.mascots` |
 | Density | `adcode.appearance.density` | adcode_action | adcode_action: settings `adcode.appearance.density` |
 | Appearance | `adcode.appearance.theme` | adcode_action | adcode_action: settings `adcode.appearance.theme` |

@@ -99,4 +99,14 @@ export const ADS_ENTRIES: readonly HelpEntry[] = [
     settingIds: [],
     related: ["account.earnings", "adcode.ads.chatSponsored", "adcode.ads.partnerNotifications"],
   },
+  {
+    id: "ads.advertiserApi",
+    title: "Advertiser API and MCP",
+    plain: "Advertisers can run their ADCode campaigns, read their reports and tell ADCode about sign-ups and sales from their own code, or let an AI agent such as Claude Code or Cursor do it, with a key they make on the advertiser website.",
+    why: "A team that buys ads usually wants the figures in its own dashboard, its campaigns changed by a script or an agent, and proof of which clicks became customers. Without an API that means copying numbers out of a web page by hand and guessing at results. Each key does only what was ticked when it was made, so an agent given a read-only key can read reports and nothing more, and no key can ever add credits, pay, or make another key.",
+    how: "Sign in on the ADCode website as an advertiser and open Settings in the advertiser dashboard. Under API keys, name the key after where it will be used, tick what it may do (Read: reports, campaigns and balance; Manage: create, edit, pause and resume campaigns and cards; Report conversions: send sign-ups and sales from your server), choose Live or Test, and press Create key. Copy the key at once: it is shown only that one time, because ADCode keeps only a fingerprint of it. Send it as Authorization: Bearer with each request to /v1/advertiser-api on the website. Each key allows 120 requests a minute and an account up to 20 keys; Revoke stops a key at once. Campaigns made through the API start paused and follow the same rules as the dashboard: a budget cannot be more than your paid balance, a new advertiser's cards wait for review, and a campaign can only be edited while it is paused. The delivery report gives views, clicks, spend and conversions per day, by campaign or by card, as JSON or CSV; it cannot yet split by placement or country. Once the account has a live key that can report conversions, clicks on its cards pass through a short ADCode redirect that adds adcclid to the card's own link; keep that value and send it back with POST /conversions when the visitor signs up or buys. Each conversion carries your own event id, so sending it twice records it once, and it must happen within 30 days of the click. Conversions never move money. A test key works only with test click ids from POST /test-clicks and never touches live figures. For an AI agent, add the MCP server at /v1/advertiser-api/mcp with the key as its bearer header: the Advertiser API page on the website (Ads: Advertiser API and MCP Docs in the command palette) gives the exact Claude Code command and Cursor file.",
+    group: "ads",
+    settingIds: [],
+    related: ["ads.networks"],
+  },
 ];

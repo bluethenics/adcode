@@ -292,6 +292,30 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
     betterThan:
       "Most ad setups hard-wire one network, or send every slot to every network at once and keep whichever answers, which multiplies requests and lowers each network's fill rate. Here each slot asks one partner first, by the share you set, and falls back only when it has to, so each network sees its fair part of real traffic, and you can see the split working in the same panel.",
   },
+  "ads-advertiser-api": {
+    steps: [
+      "Sign in on the ADCode website with your advertiser account and open Settings in the advertiser dashboard (/portal/settings).",
+      "Under API keys, type a name that says where the key will live, such as Checkout server or Claude Code.",
+      "Tick only what the key needs. Read covers reports, campaigns and your balance. Manage lets it create, edit, pause and resume campaigns and add cards. Report conversions lets your server send sign-ups and sales. One key's permissions never include another's.",
+      "Choose Live for your real campaigns, or Test to try a conversion integration without touching real figures, and press Create key.",
+      "Copy the key straight away and put it in your server's secrets or your agent's settings. It is shown only this once; ADCode keeps only a fingerprint of it. If you lose it, revoke it and make another.",
+      "Call the API with the key as a bearer token: curl -H \"Authorization: Bearer $ADCODE_ADS_KEY\" https://adcode.bluethenics.com/v1/advertiser-api/account answers with your account and the key's own permissions.",
+      "Pull the delivery report: GET /v1/advertiser-api/reporting/delivery?groupBy=campaign gives views, clicks, spend and conversions per day; add format=csv for a spreadsheet, or groupBy=card to compare cards.",
+      "To track results, make a live key with Report conversions. From then on, clicks on your cards reach your site with an adcclid value added to your link. Keep it with the visitor, and when they sign up or buy, POST it to /v1/advertiser-api/conversions with an event type, your own event id and when it happened.",
+      "To check that integration first, use a Test key: POST /v1/advertiser-api/test-clicks gives a test click id to report against, and test conversions appear only when you ask for them.",
+      "For an AI agent, add the MCP server. In Claude Code: claude mcp add --transport http adcode-ads https://adcode.bluethenics.com/v1/advertiser-api/mcp --header \"Authorization: Bearer $ADCODE_ADS_KEY\". In Cursor, add the same URL and header to mcp.json. Then ask it things like \"which card had the most clicks last week?\" or \"pause the Rust campaign\".",
+      "When a key is no longer needed, press Revoke beside it in Settings. It stops working on its next request.",
+    ],
+    benefits: [
+      "Your ADCode figures land in your own dashboard or spreadsheet without copying them out of a web page.",
+      "An agent can watch and adjust campaigns for you, and a read-only key means it can look but never change anything.",
+      "Conversions tie sign-ups and sales back to the card that brought them, so you can see which card is worth its spend.",
+      "Sending the same conversion twice records it once, so retries from your server are safe.",
+      "Keys are limited by design: none can add credits, pay, change a payment method or make another key, and each works for your account only.",
+    ],
+    betterThan:
+      "The dashboard is fine for a look once a week; the API is for teams that want the numbers where they already work and an agent that can act on them. Compared with a pixel or a third-party tracker, conversions here are sent from your own server with a click id ADCode issued, so ad blockers do not lose them and no script of ours runs on your site. The API enforces the same rules as the dashboard (paid balance, review of a new advertiser's cards, edits only while paused), so automating does not open a side door. Honest limits: reports split by day, campaign and card, not yet by placement or country, and conversions are for your measurement only; they never change what you pay.",
+  },
   "workbench-annotate": {
     steps: [
       "Open the page in the Browser panel, or start the Preview.",
