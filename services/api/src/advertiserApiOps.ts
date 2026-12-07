@@ -26,7 +26,7 @@ import type { KeyPrincipal } from "./advertiserApiKeys.ts";
 import { CLICK_ID, newClickId } from "./advertiserClicks.ts";
 import { parseCampaign, parseCreative } from "./contract.ts";
 import { utcDay } from "./day.ts";
-import type { Clock, IdGen, Store } from "./store.ts";
+import type { CampaignRecord, Clock, IdGen, Store } from "./store.ts";
 
 export const ATTRIBUTION_WINDOW_MS = 30 * 86_400_000;
 export const CLOCK_SKEW_MS = 5 * 60_000;
@@ -38,7 +38,7 @@ export const MAX_CSV_ROWS = 10_000;
 
 export interface OpContext {
   store: Store;
-  api: AdvertiserApiStore;
+  api: AdvertiserApiStore<CampaignRecord>;
   clock: Clock;
   ids: IdGen;
   /** The service's own origin, for artwork an operation stores (assets.ts). */

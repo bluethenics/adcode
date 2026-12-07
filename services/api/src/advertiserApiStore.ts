@@ -5,7 +5,13 @@
  * answers 503 and the click redirect leaves card links exactly as they were.
  */
 import { utcDay } from "./day.ts";
-import type { CampaignRecord, ReceiptRecord } from "./store.ts";
+/**
+ * The parts of a campaign and a receipt this store touches. store.ts names this file for its
+ * `advertiserApi` port and passes its own CampaignRecord in, so nothing here imports store.ts:
+ * that would be a cycle the dependency firewall refuses.
+ */
+export interface CampaignShape { campaignId: string; advertiserId: string; name: string; cpmMicros: bigint; budgetMicros: bigint; targetTags: string[]; status: string }
+export interface ReceiptShape { campaignId: string; creativeId: string; outcome: string; costMicros: bigint; createdAt: number }
 
 export const API_SCOPES = ["read", "manage", "ingest"] as const;
 export type ApiScope = (typeof API_SCOPES)[number];
@@ -107,7 +113,7 @@ export interface CampaignPatch {
   targetTags: string[];
 }
 
-export interface AdvertiserApiStore {
+export interface AdvertiserApiStore<C extends CampaignShape = CampaignShape> {
   createKey(key: ApiKeyRecord): Promise<void>;
   /** Every key, revoked ones too, newest first. */
   listKeys(advertiserId: string): Promise<ApiKeyRecord[]>;
@@ -129,16 +135,16 @@ export interface AdvertiserApiStore {
   /** `series_for_advertiser` per card, `[since, until)`. */
   deliveryByCard(advertiserId: string, since: number, until: number): Promise<CardDeliveryRow[]>;
   /** Changes a campaign only while it is paused, in one statement; null when it is not (or not theirs). */
-  updatePausedCampaign(advertiserId: string, campaignId: string, patch: CampaignPatch): Promise<CampaignRecord | null>;
+  updatePausedCampaign(advertiserId: string, campaignId: string, patch: CampaignPatch): Promise<C | null>;
 }
 
 /** What the in-memory store lends this one: its campaigns and receipts, read live. */
-export interface MemoryAdvertiserApiPeek {
-  campaigns(): Map<string, CampaignRecord>;
-  receipts(): Iterable<ReceiptRecord>;
+export interface MemoryAdvertiserApiPeek<C extends CampaignShape> {
+  campaigns(): Map<string, C>;
+  receipts(): Iterable<ReceiptShape>;
 }
 
-export function createMemoryAdvertiserApiStore(peek: MemoryAdvertiserApiPeek): AdvertiserApiStore {
+export function createMemoryAdvertiserApiStore<C extends CampaignShape>(peek: MemoryAdvertiserApiPeek<C>): AdvertiserApiStore<C> {
   const keys = new Map<string, ApiKeyRecord>();
   const clicks = new Map<string, { advertiserId: string; serveId: string | null; campaignId: string | null; creativeId: string | null; test: boolean; at: number }>();
   const conversions = new Map<string, ConversionRecord & { advertiserId: string }>();
@@ -233,7 +239,7 @@ export function createMemoryAdvertiserApiStore(peek: MemoryAdvertiserApiPeek): A
     async updatePausedCampaign(advertiserId, campaignId, patch) {
       const campaign = peek.campaigns().get(campaignId);
       if (campaign === undefined || campaign.advertiserId !== advertiserId || campaign.status !== "paused") return null;
-      const next: CampaignRecord = { ...campaign, name: patch.name, cpmMicros: patch.cpmMicros, budgetMicros: patch.budgetMicros, targetTags: [...patch.targetTags] };
+      const next: C = { ...campaign, name: patch.name, cpmMicros: patch.cpmMicros, budgetMicros: patch.budgetMicros, targetTags: [...patch.targetTags] };
       peek.campaigns().set(campaignId, next);
       return { ...next, targetTags: [...next.targetTags] };
     },

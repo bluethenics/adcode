@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { API_SCOPES, isApiScope, type AdvertiserApiStore, type ApiKeyRecord, type ConversionResult } from "../src/advertiserApiStore.ts";
+import type { CampaignRecord } from "../src/store.ts";
 import { CAMPAIGN_COLS, toCampaign, type CampaignRow } from "./supabaseRows.ts";
 
 /**
@@ -43,7 +44,7 @@ function toKey(row: KeyRow): ApiKeyRecord {
 
 const fail = (what: string, error: { message: string }): never => { throw new Error(`advertiser API ${what} failed: ${error.message}`); };
 
-export function createAdvertiserApiStore(lazy: () => Promise<SupabaseClient>): AdvertiserApiStore {
+export function createAdvertiserApiStore(lazy: () => Promise<SupabaseClient>): AdvertiserApiStore<CampaignRecord> {
   return {
     async createKey(key) {
       const { error } = await (await lazy()).from("advertiser_api_keys").insert({
