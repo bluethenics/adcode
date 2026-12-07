@@ -36,8 +36,16 @@
 .ap-new:hover, .ap-nav a:hover, .ap-campaigns a:hover { background: var(--control); color: var(--text); }
 .ap-new[aria-current], .ap-nav a[aria-current], .ap-campaigns a[aria-current] { background: var(--selected); color: var(--text); }
 .ap-nav, .ap-campaigns ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.ap-campaigns { margin-top: 18px; min-height: 0; }
-.ap .ap-campaigns h2 { margin: 0 10px 8px; font: 500 12px/1.4 var(--font-body); color: var(--faint); letter-spacing: 0; }
+.ap-campaigns { margin-top: 14px; min-height: 0; }
+/* The rail's two groups: running campaigns, and the account around them. */
+.ap-nav-group { display: grid; gap: 4px; margin-top: 10px; }
+.ap .ap-nav-group h2, .ap .ap-campaigns h2 { margin: 0 10px 4px; font: 500 12px/1.4 var(--font-body); color: var(--faint); letter-spacing: 0; }
+.ap-nav-count { margin-left: auto; min-width: 22px; padding: 2px 7px; border-radius: 999px; background: var(--control); color: var(--muted); font: 600 11px/1.4 var(--font-mono); text-align: center; font-variant-numeric: tabular-nums; }
+.ap-nav-flag { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent); }
+.ap-new { background: var(--text); color: var(--surface); justify-content: center; }
+.ap-new:hover { background: color-mix(in srgb, var(--text) 88%, var(--surface)); color: var(--surface); }
+.ap-new[aria-current] { background: var(--text); color: var(--surface); box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 18%, transparent); }
+.ap-new:active, .ap-nav a:active, .ap-campaigns a:active { transform: scale(.98); }
 .ap-campaigns p { margin: 0 10px; font-size: 13px; color: var(--faint); }
 .ap-campaign-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ap-state-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
@@ -76,6 +84,19 @@
 
 .ap-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; }
 .ap-page-head p { margin: 8px 0 0; color: var(--muted); font-size: 14px; max-width: 60ch; }
+/* ── Tabs: a campaign's parts, the campaign list's filters ─────────── */
+.ap-tabs { position: relative; display: flex; gap: 2px; margin: 0 0 22px; padding: 4px; border: 1px solid var(--ap-edge); border-radius: 12px; background: var(--ap-raised); overflow-x: auto; scrollbar-width: none; width: fit-content; max-width: 100%; }
+.ap-tabs::-webkit-scrollbar { display: none; }
+.ap-tabs button { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: 500 14px/1 var(--font-body); white-space: nowrap; cursor: pointer; transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
+.ap-tabs button .icon { width: 15px; height: 15px; }
+.ap-tabs button:hover { color: var(--text); background: var(--control); }
+.ap-tabs button:active { transform: scale(.98); }
+.ap-tabs button[aria-selected="true"] { color: var(--text); background: var(--surface); box-shadow: 0 0 0 1px var(--ap-edge), 0 4px 12px -8px color-mix(in srgb, var(--text) 40%, transparent); }
+.ap-tab-count { padding: 2px 7px; border-radius: 999px; background: var(--control); color: var(--muted); font: 600 11px/1.3 var(--font-mono); font-variant-numeric: tabular-nums; }
+.ap-tabs button[aria-selected="true"] .ap-tab-count { background: var(--text); color: var(--surface); }
+.ap-tab-panel { animation: ap-rise 280ms var(--ap-ease) both; }
+.ap-tab-panel > * + * { margin-top: 16px; }
+
 .ap-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 18px; color: var(--muted); font-size: 13px; text-decoration: none; }
 .ap-back:hover { color: var(--text); }
 
@@ -513,3 +534,124 @@
 @media (prefers-reduced-motion: reduce) { .ap-quiz, .ap-quiz-own { animation: none; } }
 /* One column: the question comes first, the preview and the estimate follow it. */
 @media (max-width: 1180px) { .ap-step-form > .ap-quiz + .ap-live-preview { order: 0; } }
+
+/* ── Campaigns page (app/portal/campaigns/page.tsx) ───────────────── */
+.ap-empty { display: grid; justify-items: start; gap: 12px; padding: 32px 28px; border: 1px dashed var(--border-strong); border-radius: var(--ap-radius); background: var(--ap-raised); }
+.ap-empty h2 { margin: 0; font-size: 20px; }
+.ap-empty p { margin: 0; max-width: 56ch; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.ap-empty .ap-btn { margin-top: 4px; }
+.ap-list-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.ap-list-tools .ap-tabs { margin: 0; }
+.ap-list-search { display: flex; gap: 8px; flex-wrap: wrap; }
+.ap-search { position: relative; display: flex; align-items: center; }
+.ap-search .icon { position: absolute; left: 12px; width: 15px; height: 15px; color: var(--faint); pointer-events: none; }
+.ap-search input, .ap-sort select {
+  min-height: 40px; border: 1px solid var(--ap-edge); border-radius: 10px; background: var(--ap-raised); color: var(--text);
+  font: 500 14px/1 var(--font-body); transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.ap-search input { width: min(240px, 100%); padding: 0 12px 0 34px; }
+.ap-sort select { padding: 0 12px; cursor: pointer; }
+.ap-search input:focus-visible, .ap-sort select:focus-visible { outline: none; border-color: var(--border-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 12%, transparent); }
+.ap-campaign-list { margin: 0; padding: 0; list-style: none; }
+.ap-campaign-list li + li { border-top: 1px solid var(--ap-edge); }
+.ap-campaign-row {
+  display: grid; grid-template-columns: minmax(0, 1.6fr) 120px minmax(0, .8fr) minmax(0, .9fr) minmax(0, 1.1fr) 16px; align-items: center; gap: 16px;
+  padding: 16px 20px; color: var(--text); text-decoration: none; transition: background-color 160ms ease;
+}
+.ap-campaign-row:hover { background: color-mix(in srgb, var(--control) 60%, transparent); }
+.ap-campaign-row:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; border-radius: 8px; }
+.ap-campaign-row > .icon { width: 16px; height: 16px; color: var(--faint); transition: transform 200ms var(--ap-ease), color 160ms ease; }
+.ap-campaign-row:hover > .icon { transform: translateX(3px); color: var(--text); }
+.ap-campaign-row .ap-chip { justify-self: start; }
+.ap-campaign-row-name, .ap-campaign-row-figure { display: grid; gap: 3px; min-width: 0; }
+.ap-campaign-row-name strong { font: 600 15px/1.3 var(--font-display); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-campaign-row small { color: var(--faint); font-size: 12px; }
+.ap-campaign-row-figure strong { font: 600 15px/1.2 var(--font-body); font-variant-numeric: tabular-nums; }
+.ap-campaign-row-spend { display: grid; gap: 7px; min-width: 0; }
+.ap-campaign-row-spend strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+.ap-meter { display: block; height: 4px; border-radius: 999px; background: var(--control); overflow: hidden; }
+.ap-meter i { display: block; height: 100%; border-radius: inherit; background: var(--text); transform-origin: left; animation: ap-meter-in 600ms var(--ap-ease) both; }
+@keyframes ap-meter-in { from { transform: scaleX(0); } }
+
+/* ── API and agents, Refer and earn, Settings ─────────────────────── */
+.ap-uses { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 20px; padding: 0; list-style: none; }
+.ap-uses li { display: grid; align-content: start; gap: 6px; padding: 16px; border-radius: var(--ap-radius); background: var(--ap-raised); border: 1px solid var(--ap-edge); }
+.ap-uses .icon { width: 18px; height: 18px; margin-bottom: 6px; color: var(--muted); }
+.ap-uses strong { font: 600 15px/1.3 var(--font-display); }
+.ap-uses span { color: var(--muted); font-size: 13px; line-height: 1.55; }
+.ap-refer-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 24px; padding: 0; list-style: none; counter-reset: ap-refer; }
+.ap-refer-steps li { display: grid; align-content: start; gap: 6px; padding: 18px; border-radius: var(--ap-radius); background: var(--ap-raised); border: 1px solid var(--ap-edge); counter-increment: ap-refer; }
+.ap-refer-steps li::before { content: counter(ap-refer); display: grid; place-items: center; width: 26px; height: 26px; margin-bottom: 6px; border-radius: 50%; background: var(--text); color: var(--surface); font: 600 13px/1 var(--font-mono); }
+.ap-refer-steps strong { font: 600 15px/1.3 var(--font-display); }
+.ap-refer-steps span { color: var(--muted); font-size: 13px; line-height: 1.55; }
+.ap-refer-link .workspace-section { margin: 0; }
+.ap-refer-link .workspace-section-title { margin: 0 0 12px; font: 600 17px/1.3 var(--font-display); }
+.ap-refer-link .ios-card { border-radius: var(--ap-radius); background: var(--ap-raised); border: 1px solid var(--ap-edge); box-shadow: none; }
+.ap-refer-link > .ap-note { margin: 0; }
+.ap-refer-link:has(.invite-panel) > .ap-note { display: none; }
+.ap-pointers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 20px; }
+.ap-pointer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--ap-radius); background: var(--ap-raised); border: 1px solid var(--ap-edge); color: var(--text); text-decoration: none; transition: border-color 160ms ease, background-color 160ms ease; }
+.ap-pointer:hover { border-color: var(--border-strong); }
+.ap-pointer .icon { width: 18px; height: 18px; color: var(--muted); }
+.ap-pointer > .icon:last-child { width: 16px; height: 16px; color: var(--faint); transition: transform 200ms var(--ap-ease); }
+.ap-pointer:hover > .icon:last-child { transform: translateX(3px); color: var(--text); }
+.ap-pointer span { display: grid; gap: 3px; min-width: 0; }
+.ap-pointer strong { font: 600 15px/1.3 var(--font-display); }
+.ap-pointer small { color: var(--muted); font-size: 13px; }
+
+/* ── One campaign, its tabs (app/portal/campaigns/[id]/page.tsx) ──── */
+.ap-campaign > .ap-tabs { margin-top: 4px; }
+.ap-audience { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.ap-audience-part { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; }
+.ap-audience-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--control); color: var(--muted); }
+.ap-audience-icon .icon { width: 18px; height: 18px; }
+.ap-audience h3 { margin: 6px 0 4px; font: 600 16px/1.3 var(--font-display); }
+.ap-audience p { margin: 0 0 10px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.ap-audience-group { display: grid; gap: 6px; margin-top: 10px; }
+.ap-audience-group > span { color: var(--faint); font-size: 12px; font-weight: 600; }
+.ap-tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ap-tag-list li { padding: 4px 10px; border-radius: 8px; background: var(--control); color: var(--text); font: 500 13px/1.3 var(--font-mono); }
+.ap-audience-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--ap-edge); }
+.ap-audience-foot p { flex: 1 1 320px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.ap-budget-kpis .ap-meter { margin-top: 12px; }
+.ap-inline-state.ap-panel { padding: 18px 20px; }
+
+/* ── The builder's draft line and its review (campaigns/new) ──────── */
+.ap-draft-note { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; padding: 10px 10px 10px 14px; border-radius: 12px; background: var(--ap-raised); border: 1px solid var(--ap-edge); animation: ap-rise 280ms var(--ap-ease) both; }
+.ap-draft-note > .icon { flex: none; width: 16px; height: 16px; color: var(--muted); }
+.ap-draft-note p { flex: 1; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.ap-draft-note-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.ap-draft-note-close { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--faint); cursor: pointer; transition: background-color 160ms ease, color 160ms ease; }
+.ap-draft-note-close:hover { background: var(--control); color: var(--text); }
+.ap-draft-note-close .icon { width: 15px; height: 15px; }
+.ap-review-rows { margin: 0 0 24px; padding: 0; list-style: none; border-radius: var(--ap-radius); background: var(--ap-raised); border: 1px solid var(--ap-edge); }
+.ap-review-rows li { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 13px 18px; }
+.ap-review-rows li + li { border-top: 1px solid var(--ap-edge); }
+.ap-review-label { color: var(--muted); font-size: 13px; }
+.ap-review-value { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.ap-review-value img { flex: none; border-radius: 6px; }
+.ap-review-foot { margin: 20px 0 0; }
+
+@media (max-width: 1180px) {
+  .ap-uses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ap-campaign-row { grid-template-columns: minmax(0, 1.4fr) auto minmax(0, .8fr) minmax(0, 1fr) 16px; }
+  .ap-campaign-row-clicks { display: none; }
+}
+@media (max-width: 760px) {
+  .ap-list-tools, .ap-list-search { align-items: stretch; }
+  .ap-list-search { width: 100%; }
+  .ap-search { flex: 1; }
+  .ap-search input { width: 100%; }
+  .ap-campaign-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; padding: 14px 16px; }
+  .ap-campaign-row .ap-chip { justify-self: end; }
+  .ap-campaign-row-figure { grid-template-columns: auto auto; justify-content: start; align-items: baseline; gap: 6px; }
+  .ap-campaign-row .ap-campaign-row-clicks { display: grid; }
+  .ap-campaign-row-spend { grid-column: 1 / -1; }
+  .ap-campaign-row > .icon { display: none; }
+  .ap-uses, .ap-refer-steps, .ap-pointers, .ap-audience { grid-template-columns: minmax(0, 1fr); }
+  .ap-empty { padding: 24px 18px; }
+  .ap-review-rows li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 14px; }
+  .ap-review-label { grid-column: 1 / -1; }
+  .ap-draft-note { align-items: flex-start; }
+}
+.ap-panel-foot { margin: 0; padding: 14px 20px; border-top: 1px solid var(--ap-edge); }

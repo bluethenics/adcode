@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ExternalLink, Pause, Play, Plus } from "lucide";
+import { ArrowLeft, Copy, ExternalLink, Globe, Layers, Pause, Play, Plus } from "lucide";
 import { Icon } from "@/components/Icon";
 import { CampaignBudgetMove } from "@/components/CampaignBudgetMove";
 import { TimeChart } from "@/components/charts/TimeChart";
@@ -11,15 +11,34 @@ import { seriesColor } from "@/components/charts/palette";
 import { money, moneyProgress } from "@/components/money";
 import { AdPreviews } from "@/components/advertisers/portal/AdPreviews";
 import { PortalError, PortalSkeleton, usePortal } from "@/components/advertisers/portal/PortalShell";
-import { regionSummary } from "@/components/advertisers/portal/RegionPicker";
+import { PortalTabs, readTab, writeTab } from "@/components/advertisers/portal/PortalTabs";
+import { countryName, regionSummary } from "@/components/advertisers/portal/RegionPicker";
 import { SignInCard } from "@/components/SignInCard";
 import { apiFetch, MESSAGES, type CampaignView, type CreativeView } from "@/lib/api";
+import { DRAFT_KEY, seedCampaignDraft } from "@/lib/campaignDraft";
 import { calendar, campaignState, ctr, dollarsFromMicros, domainOf, seriesTotals } from "@/lib/portalModel";
+import { cpmMicrosToBlockMicros } from "@/lib/site";
 import { REGION_PREFIX } from "@adcode/api/src/regions.ts";
 import { STOP_REASONS, STOP_REASON_LABEL, type StopReason } from "@adcode/api/src/advertiserBehaviour.ts";
 import "@/components/advertisers/portal/stopReason.css";
 import { CreativeForm } from "./CreativeForm";
 
+type Part = "performance" | "ads" | "audience" | "budget";
+const PARTS: readonly Part[] = ["performance", "ads", "audience", "budget"];
+
+/* The targeting vocabulary's groups (TagPicker), so the Audience tab reads as the builder asked it. */
+const TAG_GROUPS: readonly { prefix: string; label: string }[] = [
+  { prefix: "lang:", label: "Languages" },
+  { prefix: "fw:", label: "Frameworks" },
+  { prefix: "tool:", label: "Tools" },
+  { prefix: "platform:", label: "Platforms" },
+];
+
+/**
+ * One campaign, in four tabs: how it is doing, its ads, who it reaches and its money. The
+ * banners that need action (waiting for credits, a partly accepted launch) sit above the tabs,
+ * so they show whichever tab is open. The open tab is kept in the address (`?tab=ads`).
+ */
 export default function CampaignPage() {
   const params = useParams<{ id: string }>();
   const id = decodeURIComponent(params?.id ?? "");
@@ -30,8 +49,23 @@ export default function CampaignPage() {
   const [created, setCreated] = useState<string | null>(null);
   const [view, setView] = useState<"table" | "previews">("table");
   const [adding, setAdding] = useState(false);
+  const [part, setPart] = useState<Part>("performance");
+  const router = useRouter();
 
-  useEffect(() => setCreated(new URLSearchParams(globalThis.location.search).get("created")), []);
+  useEffect(() => {
+    const asked = new URLSearchParams(globalThis.location.search).get("created");
+    setCreated(asked);
+    /* A launch that left an ad behind opens on Ads, where it can be added again. */
+    setPart(readTab(PARTS, asked === "partial" ? "ads" : "performance"));
+  }, []);
+  const choose = (next: Part) => {
+    setPart(next);
+    writeTab(next, "performance");
+  };
+  const showAds = (then?: () => void) => {
+    choose("ads");
+    then?.();
+  };
 
   const loadCards = useCallback(async () => {
     const res = await apiFetch<CreativeView[]>({ path: `/portal/campaigns/${encodeURIComponent(id)}/creatives`, token: await portal.token() });
@@ -58,7 +92,7 @@ export default function CampaignPage() {
       <div className="ap-state">
         <h2>Campaign not found</h2>
         <p>It doesn&apos;t exist, or it belongs to another advertiser account.</p>
-        <Link href="/portal" className="ap-btn"><Icon node={ArrowLeft} />Back to overview</Link>
+        <Link href="/portal/campaigns" className="ap-btn"><Icon node={ArrowLeft} />All campaigns</Link>
       </div>
     );
   }
@@ -68,10 +102,26 @@ export default function CampaignPage() {
   const first = live[0] ?? cards?.[0] ?? null;
   const contexts = campaign.targetTags.filter((tag) => !tag.startsWith(REGION_PREFIX));
   const regions = campaign.targetTags.filter((tag) => tag.startsWith(REGION_PREFIX)).map((tag) => tag.slice(REGION_PREFIX.length));
+  const left = BigInt(campaign.budgetMicros) - BigInt(campaign.spentMicros);
+  const used = Number(campaign.budgetMicros) > 0 ? Math.min(1, Number(campaign.spentMicros) / Number(campaign.budgetMicros)) : 0;
+  const canMove = portal.campaigns.length > 1;
+
+  /* Starts the builder with this campaign's audience and destination, for a new budget or a new message. */
+  const likeThis = () => {
+    sessionStorage.removeItem(DRAFT_KEY);
+    seedCampaignDraft({
+      audience: contexts.length === 0 ? "everyone" : "stack",
+      tags: contexts,
+      where: regions.length === 0 ? "world" : "regions",
+      regions,
+      ...(first !== null ? { url: first.clickUrl, brand: first.advertiser } : {}),
+    });
+    router.push("/portal/campaigns/new?from=campaign");
+  };
 
   return (
     <article className="ap-campaign">
-      <Link href="/portal" className="ap-back"><Icon node={ArrowLeft} />Overview</Link>
+      <Link href="/portal/campaigns" className="ap-back"><Icon node={ArrowLeft} />Campaigns</Link>
 
       <header className="ap-campaign-head">
         <span className="ap-campaign-logo" aria-hidden="true">
@@ -103,7 +153,27 @@ export default function CampaignPage() {
         </Banner>
       )}
       {state.tone === "paused" && <Banner tone="info">Paused. Set it live and it starts serving again at the next ad slot.</Banner>}
-      {state.label === "Budget spent" && <Banner tone="info">This campaign has used its whole budget. Move unspent budget from another campaign below, or start a new one.</Banner>}
+      {state.label === "Budget spent" && (
+        <Banner tone="info" action={canMove ? <button type="button" className="ap-btn ap-btn-small" onClick={() => choose("budget")}>Move budget here</button> : <button type="button" className="ap-btn ap-btn-small" onClick={likeThis}>New campaign like this</button>}>
+          This campaign has used its whole budget. {canMove ? "Move unspent budget to it from another campaign, or start a new one." : "Start a new one with the same audience to keep reaching it."}
+        </Banner>
+      )}
+
+      <PortalTabs
+        label="Campaign"
+        idBase="ap-camp"
+        value={part}
+        onChange={choose}
+        tabs={[
+          { id: "performance", label: "Performance" },
+          { id: "ads", label: "Ads", ...(cards !== null ? { count: cards.length } : {}) },
+          { id: "audience", label: "Audience" },
+          { id: "budget", label: "Budget" },
+        ]}
+      />
+
+      <div className="ap-tab-panel" id={`ap-camp-${part}`} role="tabpanel" aria-labelledby={`ap-camp-${part}-tab`} key={part}>
+      {part === "performance" && (<>
 
       <dl className="ap-kpis">
         <div><dt>Verified views</dt><dd>{campaign.impressions.toLocaleString("en-US")}</dd></div>
@@ -112,7 +182,12 @@ export default function CampaignPage() {
         <div><dt>Spent</dt><dd className="money">{moneyProgress(campaign.spentMicros)}<small> of {money(campaign.budgetMicros)}</small></dd></div>
       </dl>
 
-      {campaign.impressions > 0 && (
+      {campaign.impressions === 0 ? (
+        <div className="ap-inline-state ap-panel">
+          <p>{state.tone === "live" ? "No verified views yet. Cards reach matching developers at their next ad slot, and the chart starts with the first view." : "No verified views yet. The chart starts once the campaign is live and its first card is seen."}</p>
+          {(cards ?? []).length === 0 && cards !== null && <button type="button" className="ap-btn ap-btn-small" onClick={() => showAds(() => setAdding(true))}>Add the first ad</button>}
+        </div>
+      ) : (
         <section className="ap-panel" aria-labelledby="ap-camp-chart">
           <header className="ap-panel-head"><h2 id="ap-camp-chart">Views and clicks</h2><span>Last {portal.window} days</span></header>
           <TimeChart
@@ -126,7 +201,9 @@ export default function CampaignPage() {
           />
         </section>
       )}
+      </>)}
 
+      {part === "ads" && (
       <section className="ap-panel ap-panel-flush" aria-labelledby="ap-ads-title">
         <header className="ap-panel-head">
           <h2 id="ap-ads-title">Ads</h2>
@@ -188,12 +265,80 @@ export default function CampaignPage() {
           </div>
         )}
       </section>
+      )}
 
-      {portal.campaigns.length > 1 && (
-        <section className="ap-panel ap-move" aria-label="Move credits to another campaign">
-          <CampaignBudgetMove campaign={campaign} campaigns={portal.campaigns} advertiser={portal.advertiser} onMoved={() => void portal.reload()} />
+      {part === "audience" && (
+        <section className="ap-panel" aria-labelledby="ap-aud-title">
+          <header className="ap-panel-head"><h2 id="ap-aud-title">Who sees this campaign</h2></header>
+          <div className="ap-audience">
+            <div className="ap-audience-part">
+              <span className="ap-audience-icon"><Icon node={Layers} /></span>
+              <div>
+                <h3>{contexts.length === 0 ? "Every developer" : "Developers in your stack"}</h3>
+                {contexts.length === 0 ? (
+                  <p>Cards show to anyone using ADCode, whatever they are working on.</p>
+                ) : (
+                  <>
+                    <p>Cards show when a developer is working with any of these.</p>
+                    {TAG_GROUPS.map((group) => {
+                      const tags = contexts.filter((tag) => tag.startsWith(group.prefix));
+                      return tags.length === 0 ? null : (
+                        <div key={group.prefix} className="ap-audience-group">
+                          <span>{group.label}</span>
+                          <ul className="ap-tag-list">{tags.map((tag) => <li key={tag}>{tag.slice(group.prefix.length)}</li>)}</ul>
+                        </div>
+                      );
+                    })}
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="ap-audience-part">
+              <span className="ap-audience-icon"><Icon node={Globe} /></span>
+              <div>
+                <h3>{regions.length === 0 ? "Worldwide" : `${regions.length} ${regions.length === 1 ? "country" : "countries"}`}</h3>
+                {regions.length === 0 ? (
+                  <p>Cards show in every country ADCode serves.</p>
+                ) : (
+                  <ul className="ap-tag-list">{regions.map((code) => <li key={code}>{countryName(code)}</li>)}</ul>
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="ap-audience-foot">
+            <p>Here a campaign keeps the audience it launched with. To reach someone else, or to run this audience again with a new budget, start a campaign from this one. A paused campaign&apos;s targeting can also be changed <Link href="/advertisers/api" className="ap-link">through the API</Link>.</p>
+            <button type="button" className="ap-btn" onClick={likeThis}><Icon node={Copy} />New campaign like this</button>
+          </div>
         </section>
       )}
+
+      {part === "budget" && (<>
+        <dl className="ap-kpis ap-budget-kpis">
+          <div><dt>Total budget</dt><dd className="money">{money(campaign.budgetMicros)}</dd></div>
+          <div>
+            <dt>Spent</dt>
+            <dd className="money">{moneyProgress(campaign.spentMicros)}<small> {Math.round(used * 100)}% used</small></dd>
+            <span className="ap-meter" aria-hidden="true"><i style={{ width: `${Math.round(used * 100)}%` }} /></span>
+          </div>
+          <div><dt>Left to spend</dt><dd className="money">{money((left > 0n ? left : 0n).toString())}</dd></div>
+          <div><dt>Most per 500 views</dt><dd className="money">{money(cpmMicrosToBlockMicros(BigInt(campaign.cpmMicros)).toString())}</dd></div>
+        </dl>
+        <p className="ap-note">
+          {campaign.clicks > 0 && <>Each click has cost {money((BigInt(campaign.spentMicros) / BigInt(campaign.clicks)).toString())} on average so far. </>}
+          Each slot is a second-price auction, so most views cost less than your maximum. Spend comes out of your balance as views are verified.
+        </p>
+        {canMove ? (
+          <section className="ap-panel ap-move" aria-label="Move credits to another campaign">
+            <CampaignBudgetMove campaign={campaign} campaigns={portal.campaigns} advertiser={portal.advertiser} onMoved={() => void portal.reload()} />
+          </section>
+        ) : (
+          <div className="ap-inline-state ap-panel">
+            <p>With a second campaign you can move unspent budget between them here. Credits you have not put into a campaign are in Billing.</p>
+            <Link href="/portal/billing" className="ap-btn ap-btn-small">Open Billing</Link>
+          </div>
+        )}
+      </>)}
+      </div>
     </article>
   );
 }

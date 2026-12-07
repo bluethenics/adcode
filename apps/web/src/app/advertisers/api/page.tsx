@@ -39,7 +39,7 @@ export default function AdvertiserApiPage() {
               <h1>{API_REFERENCE_TITLE}</h1>
               <p className="dx-lede">{API_REFERENCE_DESCRIPTION}</p>
               <p className="dx-api-actions">
-                <Link href="/portal/settings" className="dx-api-cta"><Icon node={KeyRound} />Make a key</Link>
+                <Link href="/portal/api" className="dx-api-cta"><Icon node={KeyRound} />Make a key</Link>
                 <Link href="/docs/ads-advertiser-api" className="dx-api-more">The plain-English guide<Icon node={ArrowUpRight} /></Link>
               </p>
             </header>

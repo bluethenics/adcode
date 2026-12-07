@@ -46,6 +46,8 @@ describe("the advertiser portal's rules", () => {
   it("sends the old one-page anchors and return addresses to their new pages", () => {
     expect(legacyPortalTarget("#new-campaign", "")).toBe("/portal/campaigns/new");
     expect(legacyPortalTarget("#credits", "")).toBe("/portal/billing");
+    expect(legacyPortalTarget("#refer", "")).toBe("/portal/refer");
+    expect(legacyPortalTarget("#api-keys", "")).toBe("/portal/api");
     expect(legacyPortalTarget("", "?campaign=camp_9&created=1")).toBe("/portal/campaigns/camp_9?created=1");
     expect(legacyPortalTarget("", "?checkout=success&order=o1")).toBeNull();
     expect(legacyPortalTarget("", "?campaign=../../x")).toBeNull();

@@ -16,6 +16,9 @@ import { PortalError, PortalSkeleton, usePortal, type PortalWindow } from "@/com
 import { calendar, campaignState, ctr, legacyPortalTarget, seriesTotals } from "@/lib/portalModel";
 import { MatchOffer } from "@/components/advertisers/MatchOffer";
 
+/* The overview lists this many campaigns, newest first; the Campaigns page holds them all. */
+const RECENT = 5;
+
 const WINDOWS = [
   { value: "7" as const, label: "7 days" },
   { value: "30" as const, label: "30 days" },
@@ -170,7 +173,7 @@ function Dashboard({ announcement, onDismiss }: { announcement: { tone: "ok" | "
       <div className="ap-split">
         <section className="ap-panel ap-panel-flush" id="campaigns" aria-labelledby="ap-campaigns-title">
           <header className="ap-panel-head">
-            <h2 id="ap-campaigns-title">Campaigns</h2>
+            <h2 id="ap-campaigns-title">{campaigns.length > RECENT ? "Recent campaigns" : "Campaigns"}</h2>
             <Link href="/portal/campaigns/new" className="ap-link"><Icon node={Plus} />New campaign</Link>
           </header>
           <div className="ap-table-wrap">
@@ -179,7 +182,7 @@ function Dashboard({ announcement, onDismiss }: { announcement: { tone: "ok" | "
                 <tr><th scope="col">Campaign</th><th scope="col">Status</th><th scope="col" className="num">Views</th><th scope="col" className="num">Clicks</th><th scope="col" className="num">CTR</th><th scope="col" className="num">Spent</th></tr>
               </thead>
               <tbody>
-                {campaigns.map((campaign) => {
+                {[...campaigns].sort((a, b) => b.createdAt - a.createdAt).slice(0, RECENT).map((campaign) => {
                   const state = campaignState(campaign, advertiser);
                   return (
                     <tr key={campaign.campaignId}>
@@ -195,6 +198,9 @@ function Dashboard({ announcement, onDismiss }: { announcement: { tone: "ok" | "
               </tbody>
             </table>
           </div>
+          <p className="ap-panel-foot">
+            <Link href="/portal/campaigns" className="ap-link">{campaigns.length > RECENT ? `See all ${campaigns.length} campaigns` : "Search, filter and sort campaigns"}<Icon node={ArrowRight} /></Link>
+          </p>
         </section>
 
         <aside className="ap-panel ap-balance" aria-labelledby="ap-balance-title">

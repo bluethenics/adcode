@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Coins, Globe, Layers, MapPin, Pencil, PencilLine, Plus, TrendingUp, Users, X } from "lucide";
+import { ArrowLeft, ArrowRight, Check, Coins, Globe, History, Layers, MapPin, PencilLine, Plus, RotateCcw, TrendingUp, Users, X } from "lucide";
 import { useAuth } from "@/components/AuthProvider";
 import { Icon } from "@/components/Icon";
 import { LogoDrop, imageToSquarePng } from "@/components/LogoDrop";
@@ -119,6 +119,33 @@ function writeDraft(draft: Draft | null): void {
   }
 }
 
+/** Whether the saved draft was written by the builder itself, rather than seeded by another page. */
+function savedByBuilder(): boolean {
+  try {
+    const parsed: unknown = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null");
+    return typeof parsed === "object" && parsed !== null && "question" in parsed;
+  } catch {
+    return false;
+  }
+}
+
+/** Whether a draft holds anything somebody would mind losing. */
+function hasAnswers(draft: Draft): boolean {
+  return draft.audience !== null || draft.url.trim() !== "" || draft.brand.trim() !== "" || draft.logo !== null || draft.ads.some((ad) => ad.headline.trim() !== "");
+}
+
+/** An address as typed, with https:// added when it was left off. */
+function withScheme(url: string): string {
+  const typed = url.trim();
+  return typed.length > 0 && !/^[a-z]+:\/\//i.test(typed) ? `https://${typed}` : typed;
+}
+
+/** "typescript, react and 3 more": a review line for the stack chosen. */
+function stackSummary(tags: readonly string[]): string {
+  const names = tags.map((tag) => tag.slice(tag.indexOf(":") + 1));
+  return names.length <= 3 ? names.join(", ") : `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`;
+}
+
 /*
  * The builder is a questionnaire: one question on screen at a time, grouped under the four
  * steps of the stepper. Questions with a fixed set of answers are multiple choice and move
@@ -199,6 +226,20 @@ function problem(draft: Draft, step: Step): string | null {
   return open === null ? null : quizProblem(draft, open);
 }
 
+/** Whether every step before the review has its answers. */
+function complete(draft: Draft): boolean {
+  return ([1, 2, 3] as Step[]).every((step) => problem(draft, step) === null);
+}
+
+/** The first question still waiting for an answer, across the steps, or null. */
+function firstOpen(draft: Draft): { step: Step; question: Question } | null {
+  for (const step of [1, 2, 3] as Step[]) {
+    const question = openQuestion(draft, step);
+    if (question !== null) return { step, question };
+  }
+  return null;
+}
+
 /** Where a step opens: its first unanswered question, or its first question when all are answered. */
 function entryQuestion(draft: Draft, step: Step): Question | null {
   return openQuestion(draft, step) ?? quizQuestions(draft, step)[0] ?? null;
@@ -242,6 +283,12 @@ export function CampaignBuilder() {
   const [launching, setLaunching] = useState<string | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [needSignIn, setNeedSignIn] = useState(false);
+  /* Set by Change on the review: the next complete answer goes straight back to it. */
+  const [toReview, setToReview] = useState(false);
+  /* A line at the top about the draft: kept from an earlier visit, copied from a campaign, or just cleared. */
+  const [notice, setNotice] = useState<"resumed" | "copied" | "cleared" | null>(null);
+  const discarded = useRef<Draft | null>(null);
+  const noticeAction = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const advance = useRef<ReturnType<typeof setTimeout> | null>(null);
   // "Another amount" and "Set my own maximum" open a field instead of answering.
@@ -250,12 +297,25 @@ export function CampaignBuilder() {
   useEffect(() => () => { if (advance.current !== null) clearTimeout(advance.current); }, []);
 
   useEffect(() => {
-    setDraft(readDraft());
+    const resumed = savedByBuilder();
+    const saved = readDraft();
+    setDraft(saved);
     setRestored(true);
+    const params = new URLSearchParams(globalThis.location.search);
+    if (params.get("from") === "campaign") {
+      setNotice("copied");
+      params.delete("from");
+      const rest = params.toString();
+      globalThis.history.replaceState(globalThis.history.state, "", `${globalThis.location.pathname}${rest === "" ? "" : `?${rest}`}`);
+    } else if (resumed && hasAnswers(saved)) setNotice("resumed");
   }, []);
   useEffect(() => {
     if (restored) writeDraft(draft);
   }, [draft, restored]);
+  // Start over removes the button that was pressed: keep focus on the way back, Undo.
+  useEffect(() => {
+    if (notice === "cleared") noticeAction.current?.focus({ preventScroll: true });
+  }, [notice]);
 
   const update = useCallback((patch: Partial<Draft>) => {
     setShownError(null);
@@ -327,6 +387,8 @@ export function CampaignBuilder() {
     if (advance.current !== null) clearTimeout(advance.current);
     advance.current = null;
     setShownError(null);
+    setNotice(null);
+    if (step === 4) setToReview(false);
     setDraft((current) => ({ ...current, step, question: question ?? entryQuestion(current, step) }));
     // Each question is a new screen: start it at the top, with focus on its heading.
     requestAnimationFrame(() => {
@@ -341,8 +403,7 @@ export function CampaignBuilder() {
    */
   const settleUrl = (): string => {
     const current = draftNow.current;
-    const url = current.url.trim();
-    const fixed = url.length > 0 && !/^[a-z]+:\/\//i.test(url) ? `https://${url}` : url;
+    const fixed = withScheme(current.url);
     const brand = current.brand.trim() === "" && isHttpsUrl(fixed) ? titleFromDomain(domainOf(fixed)) : current.brand;
     if (fixed !== current.url || brand !== current.brand) update({ url: fixed, brand });
     if (isHttpsUrl(fixed)) void site.scan(fixed);
@@ -461,6 +522,16 @@ export function CampaignBuilder() {
   const questionAt = question === null ? 0 : Math.max(0, questions.indexOf(question));
   /** Where Next leads from `from`, for these answers: the next question, or the next step. */
   const onwards = (from: Question, answers: Draft) => {
+    /*
+     * After Change on the review, a complete campaign goes straight back to it. A change that
+     * opens a new question (a stack audience needs its stack) asks that question first.
+     */
+    if (toReview) {
+      const open = firstOpen(answers);
+      if (open === null) go(4);
+      else go(open.step, open.question);
+      return;
+    }
     const list = quizQuestions(answers, stepOf(from));
     const following = list[list.indexOf(from) + 1];
     if (following !== undefined) go(stepOf(from), following);
@@ -512,7 +583,37 @@ export function CampaignBuilder() {
     const reach = estimateReach(BigInt(micros), BigInt(bidMicros), { yours, network: stats });
     return `About ${range(reach.viewsLow, reach.viewsHigh)} verified views.`;
   };
-  const nextLabel = questionAt < questions.length - 1 ? "Next question" : draft.step === 1 ? "Continue to your ad" : draft.step === 2 ? "Continue to budget" : "Review campaign";
+  const reviewNext = toReview && complete(question === "url" ? { ...draft, url: withScheme(draft.url) } : draft);
+  const nextLabel = reviewNext ? "Back to review" : toReview ? "Next" : questionAt < questions.length - 1 ? "Next question" : draft.step === 1 ? "Continue to your ad" : draft.step === 2 ? "Continue to budget" : "Review campaign";
+
+  /** Empties the builder, keeping what was there one Undo away. */
+  const startOver = () => {
+    if (advance.current !== null) clearTimeout(advance.current);
+    advance.current = null;
+    discarded.current = draftNow.current;
+    filledBySite.current = {};
+    dismissSite();
+    setBudgetOwn(false);
+    setBidOwn(false);
+    setEditing(0);
+    setToReview(false);
+    setShownError(null);
+    setLaunchError(null);
+    setNeedSignIn(false);
+    setDraft({ ...EMPTY, question: entryQuestion(EMPTY, 1) });
+    setNotice("cleared");
+    globalThis.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const undoStartOver = () => {
+    if (discarded.current !== null) setDraft(discarded.current);
+    discarded.current = null;
+    setNotice(null);
+  };
+  /** Change on the review: open that question, and come back here once the campaign is complete again. */
+  const change = (target: Question) => {
+    setToReview(true);
+    go(stepOf(target), target);
+  };
 
   if (!restored) return <div className="ap-skeleton" aria-busy="true"><i className="ap-sk-title" /><i className="ap-sk-panel" /></div>;
 
@@ -523,6 +624,24 @@ export function CampaignBuilder() {
 
   return (
     <div className="ap-builder" data-step={step}>
+      {notice !== null && (
+        <div className="ap-draft-note" role="status" data-kind={notice}>
+          <Icon node={notice === "cleared" ? RotateCcw : History} />
+          <p>
+            {notice === "resumed" && "Picked up where you left off. Your answers were kept in this tab."}
+            {notice === "copied" && "Started from your campaign: same audience and destination. Change anything before you launch."}
+            {notice === "cleared" && "Started over with an empty campaign."}
+          </p>
+          <div className="ap-draft-note-actions">
+            {notice === "cleared" ? (
+              <button ref={noticeAction} type="button" className="ap-link" onClick={undoStartOver}>Undo</button>
+            ) : (
+              <button ref={noticeAction} type="button" className="ap-link" onClick={startOver} disabled={launching !== null}>Start over</button>
+            )}
+            <button type="button" className="ap-draft-note-close" aria-label="Dismiss" onClick={() => setNotice(null)}><Icon node={X} /></button>
+          </div>
+        </div>
+      )}
       <ol className="ap-stepper" aria-label="Campaign steps">
         {STEPS.map((item) => {
           const done = item.step < step;
@@ -829,27 +948,39 @@ export function CampaignBuilder() {
           <header className="ap-review-head">
             <div>
               <h1 ref={heading} tabIndex={-1}>Your campaign is ready</h1>
-              <ul className="ap-meta">
-                <li className="ap-meta-brand">
-                  {draft.logo !== null && (
-                    // eslint-disable-next-line @next/next/no-img-element -- a data: URL at its rendered size
-                    <img src={draft.logo} alt="" width={22} height={22} />
-                  )}
-                  {draft.brand.trim()}
-                </li>
-                <li>{domainOf(draft.url)}</li>
-                <li><strong className="money">{money(dollarsToMicros(draft.budget) ?? "0")}</strong> budget</li>
-                <li>{draft.audience === "stack" ? `${draft.tags.length} ${draft.tags.length === 1 ? "context" : "contexts"}` : "Every developer"}</li>
-                <li>{draft.where === "regions" ? regionSummary(draft.regions) : "Worldwide"}</li>
-              </ul>
+              <p className="ap-step-lede">Check each answer and change any of them. Nothing is saved to your account until you launch.</p>
             </div>
             <div className="ap-review-actions">
-              <button type="button" className="ap-btn" onClick={() => go(2)} disabled={launching !== null}><Icon node={Pencil} />Edit</button>
               <button type="button" className="ap-btn ap-btn-primary" onClick={() => void launch()} disabled={launching !== null} aria-busy={launching !== null}>
                 {launching !== null ? `${launching}…` : signedIn ? "Launch campaign" : "Sign in to launch"}
               </button>
             </div>
           </header>
+
+          <ul className="ap-review-rows" aria-label="Your answers">
+            {([
+              { q: "audience", label: "Who sees it", value: draft.audience === "stack" ? `Developers using ${stackSummary(draft.tags)}` : "Every developer" },
+              { q: "where", label: "Where", value: draft.where === "regions" ? regionSummary(draft.regions) : "Worldwide" },
+              { q: "url", label: "Clicks open", value: draft.url.replace(/^https:\/\//, "") },
+              { q: "brand", label: "Brand", value: draft.brand.trim() },
+              { q: "logo", label: "Logo", value: draft.logo === null ? "None" : draft.darkLogo !== null ? "Added, with a version for dark themes" : "Added, used on light and dark themes", logo: draft.logo },
+              { q: "message", label: draft.ads.length > 1 ? `Messages (${draft.ads.length})` : "Message", value: `"${draft.ads[0]?.headline.trim() ?? ""}"${draft.ads.length > 1 ? ` and ${draft.ads.length - 1} more` : ""}` },
+              { q: "budget", label: "Total budget", value: money(dollarsToMicros(draft.budget) ?? "0"), money: true },
+              { q: "bid", label: "Most per 500 views", value: `${Number(draft.bid).toFixed(2)}`, money: true },
+            ] satisfies { q: Question; label: string; value: string; logo?: string | null; money?: boolean }[]).map((row) => (
+              <li key={row.q}>
+                <span className="ap-review-label">{row.label}</span>
+                <span className={row.money === true ? "ap-review-value money" : "ap-review-value"}>
+                  {row.logo !== undefined && row.logo !== null && (
+                    // eslint-disable-next-line @next/next/no-img-element -- a data: URL at its rendered size
+                    <img src={row.logo} alt="" width={22} height={22} />
+                  )}
+                  {row.value}
+                </span>
+                <button type="button" className="ap-link" onClick={() => change(row.q)} disabled={launching !== null} aria-label={`Change ${row.label.toLowerCase()}`}>Change</button>
+              </li>
+            ))}
+          </ul>
 
           {estimate !== null && (
             <dl className="ap-estimate">
@@ -882,6 +1013,10 @@ export function CampaignBuilder() {
           )}
 
           <AdPreviews ads={previewAds} />
+
+          <p className="ap-review-foot">
+            <button type="button" className="ap-link ap-link-quiet" onClick={startOver} disabled={launching !== null}><Icon node={RotateCcw} />Start over</button>
+          </p>
         </div>
       )}
     </div>

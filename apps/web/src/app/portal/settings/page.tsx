@@ -1,10 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, LogOut } from "lucide";
+import { ArrowUpRight, ChevronRight, Gift, KeyRound, LogOut } from "lucide";
 import { Icon } from "@/components/Icon";
-import { ReferAdvertiser } from "@/components/ReferAdvertiser";
-import { ApiKeys } from "@/components/advertisers/portal/ApiKeys";
 import { SignInCard } from "@/components/SignInCard";
 import { PortalError, PortalSkeleton, usePortal } from "@/components/advertisers/portal/PortalShell";
 import { signOutNow } from "@/lib/firebase";
@@ -22,7 +20,7 @@ export default function PortalSettings() {
       <header className="ap-page-head">
         <div>
           <h1>Settings</h1>
-          <p>Your advertiser account, its API keys, and the ADCode sign-in that owns it.</p>
+          <p>Your advertiser account and the ADCode sign-in that owns it.</p>
         </div>
       </header>
 
@@ -40,8 +38,6 @@ export default function PortalSettings() {
         <p className="ap-note">To rename the account or change who owns it, email <a className="ap-link" href="mailto:adcode.support@gmail.com">adcode.support@gmail.com</a>.</p>
       </section>
 
-      {portal.advertiser !== null && portal.advertiser.status !== "suspended" && <ApiKeys token={portal.token} preview={portal.preview} />}
-
       <section className="ap-panel" aria-labelledby="ap-signin-title">
         <h2 id="ap-signin-title">Signed in as</h2>
         <div className="ap-signed-in">
@@ -50,7 +46,18 @@ export default function PortalSettings() {
         </div>
       </section>
 
-      <ReferAdvertiser />
+      <nav className="ap-pointers" aria-label="More in your account">
+        <Link href="/portal/api" className="ap-pointer">
+          <Icon node={KeyRound} />
+          <span><strong>API keys</strong><small>Now on API and agents, with what each key can do.</small></span>
+          <Icon node={ChevronRight} />
+        </Link>
+        <Link href="/portal/refer" className="ap-pointer">
+          <Icon node={Gift} />
+          <span><strong>Refer and earn</strong><small>Your invite link for other advertisers.</small></span>
+          <Icon node={ChevronRight} />
+        </Link>
+      </nav>
 
       <section className="ap-panel" aria-labelledby="ap-help-title">
         <h2 id="ap-help-title">Help</h2>

@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowUpRight, KeyRound } from "lucide";
+import { KeyRound } from "lucide";
 import { Icon } from "@/components/Icon";
 import { CopyField } from "@/components/CopyField";
 import { apiFetch, MESSAGES } from "@/lib/api";
@@ -83,11 +82,10 @@ export function ApiKeys({ token, preview }: { token: () => Promise<string | null
     <section className="ap-panel ap-keys" aria-labelledby="ap-keys-title">
       <div className="ap-panel-head">
         <h2 id="ap-keys-title">API keys</h2>
-        <Link href="/advertisers/api" className="ap-link">API and MCP docs<Icon node={ArrowUpRight} /></Link>
+        {list !== null && <span>{active.length} of {list.limits.maxActiveKeys} in use</span>}
       </div>
       <p className="ap-keys-lead">
-        Run campaigns, read reports and send conversions from your own code or from an AI agent over MCP. Each key does only what you tick, works for this account only, and can be revoked at any time.
-        No key can add credits, pay, or make other keys.
+        Each key does only what you tick, works for this account only, and can be revoked at any time. No key can add credits, pay, or make other keys.
       </p>
 
       {secret !== null && (

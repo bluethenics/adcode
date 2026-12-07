@@ -190,6 +190,7 @@ export function legacyPortalTarget(hash: string, search: string): string | null 
   }
   if (hash === "#new-campaign") return "/portal/campaigns/new";
   if (hash === "#credits") return "/portal/billing";
-  if (hash === "#refer") return "/portal/settings";
+  if (hash === "#refer") return "/portal/refer";
+  if (hash === "#api-keys" || hash === "#api") return "/portal/api";
   return null;
 }

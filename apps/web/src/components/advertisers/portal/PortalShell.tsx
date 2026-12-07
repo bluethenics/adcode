@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { CircleAlert, CreditCard, LayoutGrid, LogOut, Menu, Plus, Settings, X } from "lucide";
+import { CircleAlert, CreditCard, Gift, KeyRound, LayoutGrid, LogOut, Megaphone, Menu, Plus, Settings, X } from "lucide";
 import { useAuth } from "@/components/AuthProvider";
 import { Icon } from "@/components/Icon";
 import { Mark } from "@/components/Mark";
@@ -139,11 +139,30 @@ function usePortalData(): PortalData {
   };
 }
 
-const NAV = [
-  { href: "/portal", label: "Overview", icon: LayoutGrid },
-  { href: "/portal/billing", label: "Billing", icon: CreditCard },
-  { href: "/portal/settings", label: "Settings", icon: Settings },
-] as const;
+type NavItem = { href: string; label: string; icon: Parameters<typeof Icon>[0]["node"]; here?: (path: string) => boolean };
+
+/*
+ * The portal's pages in two groups: running campaigns, and the account around them. A
+ * campaign's own page counts as being in Campaigns; the builder has its own button.
+ */
+const NAV: readonly { group: string; items: readonly NavItem[] }[] = [
+  {
+    group: "Workspace",
+    items: [
+      { href: "/portal", label: "Overview", icon: LayoutGrid },
+      { href: "/portal/campaigns", label: "Campaigns", icon: Megaphone, here: (path) => path === "/portal/campaigns" || (path.startsWith("/portal/campaigns/") && path !== "/portal/campaigns/new") },
+      { href: "/portal/billing", label: "Billing", icon: CreditCard },
+    ],
+  },
+  {
+    group: "Account",
+    items: [
+      { href: "/portal/api", label: "API and agents", icon: KeyRound },
+      { href: "/portal/refer", label: "Refer and earn", icon: Gift },
+      { href: "/portal/settings", label: "Settings", icon: Settings },
+    ],
+  },
+];
 
 export function PortalShell({ children }: { children: React.ReactNode }) {
   const data = usePortalData();
@@ -165,6 +184,8 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(() => data, [data]);
   const accountName = data.advertiser?.name ?? (data.status === "signed-out" ? "Advertise on ADCode" : "New advertiser");
+  // Campaigns set up but not serving because the balance is short: Billing is where that is fixed.
+  const waiting = data.status === "ready" ? data.campaigns.filter((campaign) => campaignState(campaign, data.advertiser).tone === "waiting").length : 0;
 
   const rail = (
     <nav className="ap-rail-inner" aria-label="Advertiser portal">
@@ -182,19 +203,33 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         <Icon node={Plus} />New campaign
       </Link>
 
-      <ul className="ap-nav">
-        {NAV.map((item) => (
-          <li key={item.href}>
-            <Link href={item.href} aria-current={pathname === item.href ? "page" : undefined}>
-              <Icon node={item.icon} />
-              {item.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {NAV.map((section) => (
+        <div className="ap-nav-group" key={section.group}>
+          <h2>{section.group}</h2>
+          <ul className="ap-nav">
+            {section.items.map((item) => {
+              const here = item.here?.(pathname) ?? pathname === item.href;
+              return (
+                <li key={item.href}>
+                  <Link href={item.href} aria-current={here ? "page" : undefined}>
+                    <Icon node={item.icon} />
+                    {item.label}
+                    {item.href === "/portal/billing" && waiting > 0 && (
+                      <span className="ap-nav-flag" title={`${waiting} waiting for credits`}><span className="sr-only">{waiting} waiting for credits</span></span>
+                    )}
+                    {item.href === "/portal/campaigns" && data.status === "ready" && data.campaigns.length > 0 && (
+                      <span className="ap-nav-count" aria-label={`${data.campaigns.length} campaigns`}>{data.campaigns.length}</span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
 
       <div className="ap-campaigns">
-        <h2>Campaigns</h2>
+        <h2>Your campaigns</h2>
         {data.status === "ready" && data.campaigns.length > 0 ? (
           <ul>
             {data.campaigns.map((campaign) => {

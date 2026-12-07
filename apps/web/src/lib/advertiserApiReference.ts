@@ -25,7 +25,7 @@ Base URL: \`${base}\`. Money is in **micro-dollars as strings** (1 USD = \`"1000
 
 ## Authentication
 
-Make a key in the [advertiser portal](/portal/settings), under **API keys**. Name it after where it will run, choose what it can do and whether it is live or test, and copy it. **The key is shown once.** ADCode keeps only a SHA-256 hash of it, so a lost key cannot be recovered: revoke it and make another.
+Make a key in the [advertiser portal](/portal/api), under **API and agents**. Name it after where it will run, choose what it can do and whether it is live or test, and copy it. **The key is shown once.** ADCode keeps only a SHA-256 hash of it, so a lost key cannot be recovered: revoke it and make another.
 
 Send it as a bearer token on every request:
 
