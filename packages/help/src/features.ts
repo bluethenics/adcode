@@ -443,7 +443,7 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
   // The banned screen appears by itself; the command asks again on demand (after an appeal).
   "account.banned": {
     actions: [command("account.checkStanding", "Check account standing")],
-    keywords: ["banned", "ban", "account banned", "suspended", "blocked account", "appeal", "unban", "account disabled", "why can't i use adcode"],
+    keywords: ["banned", "ban", "account banned", "suspended", "blocked account", "appeal", "unban", "account disabled", "why can't i use adcode", "suspension", "temporary ban", "when does my ban end", "blocked domain", "email domain blocked", "fake accounts", "multiple accounts", "account farming", "throwaway email", "disposable email", "too many new accounts", "verification limit", "abuse and bans", "flagged accounts", "auto ban"],
   },
   "account.delete": {
     added: "2026-11-30",

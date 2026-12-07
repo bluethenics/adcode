@@ -724,6 +724,8 @@ export interface Store extends TagflowStore {
   networkClicks?: import("./networkClicks.ts").NetworkClickStore;
   /** Accounts held for ad-farming review (earningReview.ts). Absent: nobody is held. */
   earningReviews?: import("./earningReview.ts").EarningReviewStore;
+  /** Bans, email-domain blocks and sign-up flags (abuse.ts). Absent: nobody is banned this way. */
+  abuse?: import("./abuse.ts").AbuseStore;
   /** Claim guards and the per-network circuit breaker (adIntegrity.ts). */
   adIntegrity?: import("./adIntegrity.ts").AdIntegrityStore;
   /** The administrator's ad safety switches (adSafety.ts). Absent: the defaults. */

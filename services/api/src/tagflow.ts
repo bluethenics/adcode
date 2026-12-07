@@ -3,7 +3,8 @@ import { isHeld, reviewAccount } from "./earningReview.ts";
 /** Streaming relay to approved providers, with atomic account allowances. */
 import { randomUUID } from "node:crypto";
 import { Buffer } from "node:buffer";
-import { ACCOUNT_BANNED, BANNED_HEADERS, BANNED_MESSAGE } from "./accountBan.ts";
+import { ACCOUNT_BANNED, BANNED_HEADERS, bannedMessage } from "./accountBan.ts";
+import { createConnectionNoter, defaultConnectionKey, requestIp, verificationGate } from "./abuse.ts";
 import { authenticate, bearerFrom, type TokenVerifier } from "./auth.ts";
 import type { AccountIdentity } from "./accountIdentity.ts";
 import { heabsyAccess } from "./heabsyAccess.ts";
@@ -42,6 +43,8 @@ export interface TagflowOptions {
   apiKey?: string;
   fetchImpl?: typeof fetch;
   country?: (request: Request) => string | undefined;
+  /** The key connections are hashed under for the abuse guard (abuse.ts); absent: its default. */
+  connectionKey?: () => string;
   /** Dodo checkout for AI tokens; missing answers "not configured". */
   payments?: PaymentProvider;
   /** Where Dodo returns the browser after paying for tokens. */
@@ -318,6 +321,9 @@ class UsageObserver {
   }
 }
 
+/** One per isolate: an account and connection are written once, not on every request (abuse.ts). */
+const noteConnection = createConnectionNoter();
+
 export function createTagflowHandler(deps: TagflowOptions): (request: Request) => Promise<Response | null> {
   const syncContexts = createProviderContextSync(deps.fetchImpl ?? fetch);
   if (!deps.priority) return createTagflowCore(deps, createModelHealth(), syncContexts);
@@ -336,6 +342,7 @@ export function createTagflowHandler(deps: TagflowOptions): (request: Request) =
 }
 function createTagflowCore(deps: TagflowOptions, health = createModelHealth(), syncContexts = createProviderContextSync(deps.fetchImpl ?? fetch)): (request: Request) => Promise<Response | null> {
   const fetchImpl = deps.fetchImpl ?? fetch;
+  const connectionKey = deps.connectionKey ?? defaultConnectionKey;
   const secrets = deps.workerSecrets ?? createWorkerSecrets();
   // A custom provider's secret name is derived from its ID inside its own namespace, so a
   // saved configuration can never name another server secret.
@@ -457,6 +464,9 @@ function createTagflowCore(deps: TagflowOptions, health = createModelHealth(), s
         if (user) await deps.store.putUser({...user,email,emailVerified:true});
         return null;
       }
+      // Throwaway inboxes, and too many links or new accounts from one connection (abuse.ts).
+      const gate = await verificationGate({ store: deps.store, uid, email, ip: requestIp(request.headers), key: connectionKey(), now: deps.clock.now() });
+      if (gate !== null) return fail(gate.status, gate.code, gate.message, gate.retryAfter > 0 ? { "retry-after": String(gate.retryAfter) } : {});
       const identity = deps.identity;
       const claimedAt = deps.clock.now();
       const claimed = idToken !== null && identity !== undefined && await deps.store.claimVerificationSend(uid, claimedAt, VERIFICATION_RESEND_MS);
@@ -523,9 +533,11 @@ function createTagflowCore(deps: TagflowOptions, health = createModelHealth(), s
       const auth = await authenticate(deps, request.headers.get("authorization") ?? undefined);
       // The relay's own body shape, `{ error: { code, message } }`, so older clients that read
       // `code` still recognise it; the header is what current ones look at (accountBan.ts).
-      if (!auth.ok && auth.failure === "account-banned") return fail(403, ACCOUNT_BANNED, BANNED_MESSAGE, BANNED_HEADERS);
+      if (!auth.ok && auth.failure === "account-banned") return fail(403, ACCOUNT_BANNED, bannedMessage(auth.until), BANNED_HEADERS);
       if (!auth.ok) return fail(401, auth.failure, "Sign in to use included AI.");
       if (url.pathname.startsWith("/v1/admin/") && !auth.isAdmin) return fail(403, "not-admin", "Administrator access is required.");
+      // Which connection this account uses free AI from, once per isolate, for the abuse scan (abuse.ts).
+      await noteConnection(deps.store.abuse, auth.uid, requestIp(request.headers), connectionKey(), deps.clock.now());
       const audit = async (action: string, subjectUid = "*"): Promise<void> => deps.store.writeAudit({ adminUid: auth.uid, action, subjectUid, at: deps.clock.now() });
       if (url.pathname === "/v1/ai/wallet" && request.method === "GET") {
         const models = config.models.filter(m => m.billing === "wallet" && m.enabled !== false).map(m => ({ id: m.id, name: m.name, provider: includedProvider(modelProvider(m),config.providers)?.name ?? "Provider", available: providerKey(config,modelProvider(m)).length > 0, inputPrice: walletRates(m,deps.clock.now()).inputPrice * priceFactor, outputPrice: walletRates(m,deps.clock.now()).outputPrice * priceFactor, cacheInputPrice: (walletRates(m,deps.clock.now()).cacheInputPrice ?? m.inputPrice)*priceFactor, cacheWritePrice:(walletRates(m,deps.clock.now()).cacheWritePrice ?? m.inputPrice)*priceFactor }));

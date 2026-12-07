@@ -12,6 +12,7 @@
  * above already reads this database on every single request.
  */
 import type { Clock, Store, UserRecord } from "./store.ts";
+import { readStanding, refusal } from "./abuse.ts";
 
 export interface VerifiedToken {
   uid: string;
@@ -33,7 +34,8 @@ export type AuthFailure = "missing-token" | "bad-token" | "account-banned" | "ac
 
 export type AuthResult =
   | { ok: true; uid: string; isAdmin: boolean }
-  | { ok: false; failure: AuthFailure };
+  /** `until`: when a suspension (abuse.ts) ends; absent for a permanent ban and every other failure. */
+  | { ok: false; failure: AuthFailure; until?: number };
 
 export function bearerFrom(header: string | undefined): string | null {
   if (typeof header !== "string") return null;
@@ -58,12 +60,27 @@ export async function authenticate(
    * them costs a round trip for nothing. Serve has to fit inside the editor's
    * 3,000ms timeout and was measured at ~5,000ms with every read sequential.
    */
-  const [user, isAdmin] = await Promise.all([ensureUser(deps, verified), adminFromEmail(deps, verified)]);
+  /*
+   * The abuse guard's ban and email-domain block (abuse.ts) go out in the same batch: one more
+   * read, no more waiting. It reads its own tables rather than the user row, so nothing that
+   * writes the user row back can undo a ban, and it decides expiry itself, so a ban ends the
+   * moment it is due. The token's address decides the domain: a new account on a blocked
+   * domain is refused on its first request, before it has a user row worth anything.
+   */
+  const claimed = typeof verified.claims["email"] === "string" ? verified.claims["email"] : null;
+  const [user, isAdmin, standing] = await Promise.all([
+    ensureUser(deps, verified),
+    adminFromEmail(deps, verified),
+    readStanding(deps.store.abuse, verified.uid, claimed, deps.clock.now()),
+  ]);
 
   if (user.status === "banned") return { ok: false, failure: "account-banned" };
   // Deleted by its owner (accountDeletion.ts). A token minted before then stays valid for up to an
   // hour, and must not bring the account back.
   if (user.status === "deleted") return { ok: false, failure: "account-deleted" };
+  // Never an administrator: a domain block must not lock out the people who would lift it.
+  const suspended = isAdmin ? null : refusal(standing);
+  if (suspended !== null) return { ok: false, failure: "account-banned", ...(suspended.until === null ? {} : { until: suspended.until }) };
 
   return { ok: true, uid: verified.uid, isAdmin };
 }

@@ -3301,14 +3301,22 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "To appeal, press Email support. Your mail app opens a message to adcode.support@gmail.com with your account ID already filled in. Say what happened and send it from the email address on the account.",
       "Support replies by email with the reason, and lifts the ban if it was a mistake.",
       "Once the ban is lifted, the screen disappears by itself within a minute, or at once when you press Check again. Everything comes back as it was.",
+      "A suspension is a ban with an end date. The server's refusal says when it ends, in UTC, and at that moment the account works again by itself - nobody has to lift it.",
+      "If your email domain is blocked (accounts were made on it in bulk), every account on it is refused, including new ones. Public mailbox providers such as Gmail, Outlook and Proton are never blocked, so signing in with one of those works.",
+      "Administrators: open Admin > People > Abuse and bans on the website. Flagged accounts are grouped by email domain and by network connection, each with the reason and the counts behind it.",
+      "Choose a length at the top - 1 hour, 1 day, 3 days, 7 days, 30 days or until lifted - and a reason. Press Suspend on an account, Suspend on a connection's accounts, or Block domain on a domain. Lift and Unblock undo them, and every action is in the audit log at the bottom.",
+      "Automatic suspensions are off until you turn them on in the same page. Set the thresholds first; the scan runs every ten minutes, and Scan now runs it at once.",
     ],
     benefits: [
       "You are told plainly that the account is banned, instead of AI, ads and payouts each failing with an unrelated error or a sign-in prompt that never works.",
       "Nothing is deleted while a ban is reviewed: projects on your computer are untouched, and your balance, credits and chats are kept.",
       "The appeal already carries your account ID, so support can find your account without asking you for it again.",
+      "A suspension ends on its own at the date it gives, so a mistake costs hours or days, not a support thread.",
+      "Free AI and promotions stay funded for real people: one person making dozens of accounts on their own domain is stopped in one step, on the server, whichever app they use.",
+      "Flags keep only an email domain and a keyed hash of the network connection, never an address, and a deleted account's flags are erased with it.",
     ],
     betterThan:
-      "Many services suspend an account silently: features stop working, the app asks you to sign in again and again, and you have to guess why. ADCode refuses a banned account the same way on every server and says so on every screen, with one address to write to and a promise in the terms that you will be told the reason.",
+      "Many services suspend an account silently: features stop working, the app asks you to sign in again and again, and you have to guess why. ADCode refuses a banned or suspended account the same way on every server and says so on every screen, with the end date, one address to write to and a promise in the terms that you will be told the reason. And instead of a moderator banning farmed accounts one by one, a whole domain or connection is handled at once, with an audit log of who did what.",
   },
 
 
