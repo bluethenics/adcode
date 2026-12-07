@@ -145,6 +145,7 @@ import { parseActivationEvents, type ActivationEvent } from "./activation.ts";
 import { isApplicationStatus, parseProviderApplication, type ProviderApplicationStore } from "./providerApplications.ts";
 import { keyHint, parseProviderModels, submissionKeyId, type ProviderModelStore } from "./providerModels.ts";
 import { adNetworkEncryptionKeys, encryptAdNetworkKey } from "./adNetworkCrypto.ts";
+import { clickKeySource, clickTrackingCache, signServe, trackedLink } from "./advertiserClicks.ts";
 import { growthToWire } from "./growth.ts";
 import { parseModelCatalog, readModelCatalog, saveModelCatalog } from "./modelCatalog.ts";
 import { parseModelOutcomes, readModelHealth, recordModelOutcomes } from "./modelOutcomes.ts";
@@ -352,6 +353,8 @@ export interface ApiOptions {
   };
   /** ADtention sponsor lines (adtentionAds.ts). Absent, or no publisher id: no line, except the test line for admins while not live. */
   adtention?: AdtentionDeps;
+  /** The secret advertiser click links are signed under (advertiserClicks.ts); defaults to the Worker's own keys. */
+  advertiserClickKey?: () => string;
 }
 
 /** What both transports below are: a request in, a response written. */
@@ -393,6 +396,20 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
   // The key connections are hashed under (adTraffic.ts): its own secret when set, else the newest
   // ad-network key, which the Worker already holds. Never an address in the database.
   const trafficKey = (): string => process.env["AD_TRAFFIC_KEY"]?.trim() || ((options.adNetworks?.encryptionKeys ?? adNetworkEncryptionKeys)()[0] ?? "");
+
+  /*
+   * Click tracking for advertisers who report conversions (advertiserClicks.ts): their card's link
+   * becomes /v1/click/<signed serve>, which records the click and sends the person on with
+   * `adcclid`. Only for an advertiser with a live ingest key, so everybody else's links are exactly
+   * as before; and only when a key and the migration are there.
+   */
+  const clickKey = clickKeySource(options.advertiserClickKey, options.adNetworks?.encryptionKeys ?? adNetworkEncryptionKeys);
+  const tracksClicks = clickTrackingCache((advertiserId) => store.advertiserApi?.tracksClicks(advertiserId) ?? Promise.resolve(false), () => clock.now());
+  const trackClick = (origin: string) => async (serve: { serveId: string; advertiserId: string; campaignId: string; creativeId: string; servedAt: number }): Promise<string | null> => {
+    const key = clickKey();
+    if (key === null || store.advertiserApi === undefined || !(await tracksClicks(serve.advertiserId))) return null;
+    return trackedLink(origin, signServe(serve, key));
+  };
 
   /**
    * The origin a caller actually reached us on.
@@ -2388,7 +2405,7 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       // only where Cloudflare places the connection, and the tag lives for this auction only.
       const region = requestRegionTag(firstHeader(req.headers["cf-ipcountry"]));
       const tags = region === null ? body.tags : [...body.tags, region];
-      send(res, 200, await handleServe({ store, clock, ids, ...options.adNetworks, assetOrigin: requestOrigin(req) }, auth.uid, { ...body, tags }, config), cors);
+      send(res, 200, await handleServe({ store, clock, ids, ...options.adNetworks, assetOrigin: requestOrigin(req), trackClick: trackClick(siteOrigin) }, auth.uid, { ...body, tags }, config), cors);
       return;
     }
 

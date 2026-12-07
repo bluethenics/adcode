@@ -368,6 +368,28 @@
 @keyframes ap-sheet { from { transform: translateX(-100%); } }
 @keyframes ap-pulse { 50% { opacity: .55; } }
 @keyframes ap-beat { 50% { opacity: .35; } }
+/* API keys (settings): the list, the one-time secret, and the new-key form. */
+.ap-keys-lead { margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.55; max-width: 68ch; }
+.ap-keys .ap-table-wrap { margin: 0 -22px 16px; border-top: 1px solid var(--ap-edge); border-bottom: 1px solid var(--ap-edge); }
+.ap-key-test { margin-left: 8px; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--control); color: var(--muted); font-size: 12px; font-weight: 500; }
+.ap-key-confirm { display: inline-flex; gap: 6px; }
+.ap-btn-danger { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+.ap-key-secret { display: grid; gap: 10px; margin: 0 0 18px; padding: 16px 18px; border-radius: var(--ap-radius); border: 1px solid var(--border-strong); background: var(--surface); }
+.ap-key-secret strong { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; }
+.ap-key-secret strong .icon { width: 16px; height: 16px; }
+.ap-key-secret p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.ap-key-secret .ap-btn { justify-self: start; }
+.ap-key-form { max-width: 620px; margin-top: 8px; }
+.ap-key-form .field { margin-bottom: 16px; }
+.ap-key-scopes { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; border: 0; min-width: 0; }
+.ap-key-scopes legend { margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.ap-key-scopes label { display: flex; align-items: baseline; gap: 10px; font-size: 14px; color: var(--muted); cursor: pointer; }
+.ap-key-scopes label strong { color: var(--text); font-weight: 600; margin-right: 4px; }
+.ap-key-scopes input { accent-color: var(--text); }
+.ap-keys-revoked ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--faint); font-size: 13px; }
+.ap-keys-revoked li { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 640px) { .ap-keys .ap-table-wrap { margin: 0 -16px 16px; } }
+
 @media (prefers-reduced-motion: reduce) {
   .ap *, .ap *::before { animation: none !important; transition: none !important; }
 }

@@ -65,6 +65,7 @@ export function Footer() {
           <Link href="/portal/campaigns/new">Start a campaign</Link>
           <Link href="/advertisers#pricing">Advertising prices</Link>
           <Link href="/advertisers/media-kit">Media kit</Link>
+          <Link href="/advertisers/api">Advertiser API and MCP</Link>
           <Link href="/portal">Advertiser workspace</Link>
           <Link href="/invite">Refer an advertiser</Link>
         </nav>

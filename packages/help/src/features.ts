@@ -427,6 +427,11 @@ const METADATA: Readonly<Record<string, FeatureMetadata>> = {
     actions: [command("ads.payPerCard", "See my pay per card")],
     keywords: ["pay per card", "how much per ad", "ad rate", "rate per card", "pay by country", "country rate", "earn per ad", "cpm", "how much do i earn", "zeekend pay", "0.002", "why is my rate different"],
   },
+  "ads.advertiserApi": {
+    added: "2026-12-06",
+    actions: [command("ads.advertiserApi", "Open the advertiser API docs")],
+    keywords: ["advertiser api", "api key", "adcadv", "advertiser mcp", "mcp for ads", "ads in claude code", "ads in cursor", "conversion tracking", "report a conversion", "adcclid", "click id", "reporting api", "delivery report", "csv export", "campaign api", "pause campaign by api", "advertiser automation"],
+  },
   "account.invite": {
     actions: [command("invite.open", "Open")],
     keywords: ["invite", "referral", "refer a friend", "invite link", "share adcode", "earn more", "invite code", "bring an advertiser", "affiliate"],

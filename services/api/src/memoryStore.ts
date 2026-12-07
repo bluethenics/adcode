@@ -35,6 +35,7 @@ import { createMemoryNetworkClickStore } from "./networkClicks.ts";
 import { createMemoryEarningReviewStore } from "./earningReview.ts";
 import { createMemoryAdSafetyStore, createMemoryEarningHoldStore } from "./adSafety.ts";
 import { createMemoryAdPlaceViewStore } from "./adPlaces.ts";
+import { createMemoryAdvertiserApiStore } from "./advertiserApiStore.ts";
 import { createMemoryCardProofStore, createMemoryTrafficSignalStore } from "./adTraffic.ts";
 import { createMemoryAdvertiserBehaviourStore } from "./advertiserBehaviour.ts";
 import { bonusOrderId, createMemoryAdvertiserOfferStore, isBonusOrder, matchFor } from "./advertiserOffer.ts";
@@ -174,6 +175,7 @@ export function createMemoryStore(): Store & { reset(): void } {
     cardProofs: createMemoryCardProofStore(),
     trafficSignals: createMemoryTrafficSignalStore(),
     adPlaceViews: createMemoryAdPlaceViewStore(),
+    advertiserApi: createMemoryAdvertiserApiStore({ campaigns: () => campaigns, receipts: () => receipts.values() }),
     advertiserBehaviour: createMemoryAdvertiserBehaviourStore(() => {
       const owner = new Map([...campaigns.values()].map((campaign) => [campaign.campaignId, campaign.advertiserId]));
       return {

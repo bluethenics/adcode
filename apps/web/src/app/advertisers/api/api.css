@@ -1,0 +1,8 @@
+/* The advertiser API reference: the docs frame (docs.css) with no sidebar column. */
+.dx.dx--solo { grid-template-columns: minmax(0, 1fr); }
+.dx-api-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 4px; }
+.dx-api-cta { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px; border-radius: var(--radius-pill); background: var(--text); color: var(--surface); font-size: 14px; font-weight: 600; text-decoration: none; transition: transform 140ms ease; }
+.dx-api-cta:active { transform: scale(.98); }
+.dx-api-cta .icon, .dx-api-more .icon { width: 15px; height: 15px; }
+.dx-api-more { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
+.dx-api-more:hover { color: var(--text); }
