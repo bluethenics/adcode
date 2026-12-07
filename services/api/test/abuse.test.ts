@@ -229,7 +229,7 @@ describe("email-domain blocks", () => {
 describe("the admin routes", () => {
   it("answer administrators only", async () => {
     const { call } = await world();
-    for (const [method, path] of [["GET", "/v1/admin/abuse"], ["POST", "/v1/admin/abuse/ban"], ["POST", "/v1/admin/abuse/unban"], ["POST", "/v1/admin/abuse/domains"], ["POST", "/v1/admin/abuse/domains/unblock"], ["POST", "/v1/admin/abuse/dismiss"], ["POST", "/v1/admin/abuse/scan"], ["PUT", "/v1/admin/abuse/settings"]] as const) {
+    for (const [method, path] of [["GET", "/v1/admin/abuse"], ["POST", "/v1/admin/abuse/ban"], ["POST", "/v1/admin/abuse/unban"], ["POST", "/v1/admin/abuse/domains"], ["POST", "/v1/admin/abuse/domains/unblock"], ["POST", "/v1/admin/abuse/dismiss"], ["POST", "/v1/admin/abuse/scan"], ["POST", "/v1/admin/abuse/settings"]] as const) {
       expect((await call(method, path, "tok-fine", { uid: "boss", hours: 1, reason: "x", domain: "x.example" })).status, `${method} ${path}`).toBe(403);
     }
     expect((await call("GET", "/v1/admin/abuse", "tok-boss")).status).toBe(200);
@@ -268,8 +268,8 @@ describe("the admin routes", () => {
   it("save settings and run a scan on request", async () => {
     const { call } = await world();
     const settings = { autoBan: true, autoBanHours: 48, domainSignups24h: 4, connectionAccounts24h: 6, fastStartMinutes: 15, verifySendsPerHour: 8, newAccountsPerConnection: 3 };
-    expect(await (await call("PUT", "/v1/admin/abuse/settings", "tok-boss", settings)).json()).toMatchObject({ settings: { ...settings, updatedBy: "boss" } });
-    expect((await call("PUT", "/v1/admin/abuse/settings", "tok-boss", { ...settings, autoBanHours: 0 })).status).toBe(400);
+    expect(await (await call("POST", "/v1/admin/abuse/settings", "tok-boss", settings)).json()).toMatchObject({ settings: { ...settings, updatedBy: "boss" } });
+    expect((await call("POST", "/v1/admin/abuse/settings", "tok-boss", { ...settings, autoBanHours: 0 })).status).toBe(400);
     expect(await (await call("POST", "/v1/admin/abuse/scan", "tok-boss")).json()).toMatchObject({ scan: { at: NOW } });
   });
 

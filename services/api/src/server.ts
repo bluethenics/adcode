@@ -1984,7 +1984,7 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
           send(res, 200, { scan: await abuse.scan(now) }, noStore);
           return;
         }
-        if (path === "/v1/admin/abuse/settings" && req.method === "PUT") {
+        if (path === "/v1/admin/abuse/settings" && req.method === "POST") {
           const raw = await jsonBodyOr400();
           if (raw === undefined) return;
           const next = parseAbuseSettings(raw);
