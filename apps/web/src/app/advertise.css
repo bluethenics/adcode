@@ -66,35 +66,6 @@
   .adv-band-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ── Sticky bar on long advertiser pages ───────────────────────────────── */
-.adv-sticky {
-  position: fixed;
-  left: 50%;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  width: min(100% - 24px, 640px);
-  padding: 8px 8px 8px 20px;
-  border: 1px solid var(--hairline);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--card) 82%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: 0 18px 50px -18px light-dark(#25231c55, #000c);
-  transform: translate(-50%, 140%);
-  opacity: 0;
-  transition: transform 420ms var(--adv-ease), opacity 260ms ease;
-  pointer-events: none;
-}
-.adv-sticky[data-shown="true"] { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
-.adv-sticky p { flex: 1; margin: 0; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.adv-sticky p strong { color: var(--money); font-weight: 700; }
-.adv-sticky .adv-primary { min-height: 44px; padding: 10px 18px; }
-@media (max-width: 560px) { .adv-sticky p span { display: none; } }
-@media (prefers-reduced-motion: reduce) { .adv-sticky { transition: none; } }
-
 /* ── A compact "advertise here" callout other pages drop in ────────────── */
 .adv-callout {
   position: relative;
@@ -240,3 +211,16 @@ header.marketplace-nav .glass-portal-rail a.header-advertise[aria-current="page"
 .adv-band .adv-band-quote { margin-top: 18px; }
 .home-adv-quote { margin-top: 22px; }
 .mk-quote { margin-top: 22px; }
+
+/* The quote as the advertiser page's centrepiece: its own band, display type at full width,
+   the opening clause in the money colour, the rest brightening word by word as it is read. */
+.adv-quote-spotlight { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(18px, 3vw, 48px); align-items: start; }
+.adv-quote-spotlight blockquote, .adv-quote-spotlight figcaption { grid-column: 2; }
+.adv-quote-spotlight .adv-quote-mark { grid-row: 1 / span 2; margin: .55em 0 0; font-size: clamp(10px, 1.5vw, 19px); }
+.adv-quote-spotlight p { max-width: 23ch; color: var(--text); font-family: var(--font-display), sans-serif; font-size: clamp(34px, 5.4vw, 72px); font-weight: 500; letter-spacing: -.05em; line-height: 1.04; text-wrap: balance; }
+.adv-quote-spotlight figcaption { margin-top: clamp(22px, 3vw, 36px); font-size: 14px; }
+@media (max-width: 720px) {
+  .adv-quote-spotlight { grid-template-columns: minmax(0, 1fr); }
+  .adv-quote-spotlight blockquote, .adv-quote-spotlight figcaption { grid-column: 1; }
+  .adv-quote-spotlight .adv-quote-mark { grid-row: auto; margin: 0 0 18px; }
+}

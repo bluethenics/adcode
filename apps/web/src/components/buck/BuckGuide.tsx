@@ -54,6 +54,7 @@ function tipFor(path: string): Tip {
   if (path === "/docs/power-when-done") return { text: "I nap when the work's done. Your computer can too." };
   if (path.startsWith("/docs")) return { text: "Every feature has a guide here. New this month: chat from your phone, and sleep when done.", href: "/docs/phone-link", link: "Phone link" };
   if (path.startsWith("/versions")) return { text: "Pick your system below. Updates install quietly after that." };
+  if (path === "/advertisers") return { text: "Questions before you spend? Ask me, or read the step-by-step advertiser guide.", href: "/docs/ads-advertise", link: "Read the guide" };
   if (path.startsWith("/support")) return { text: "Tell us what happened in your own words. A person reads every message." };
   return { text: "Need a hand? The guides cover every feature.", href: "/docs", link: "Open the docs" };
 }

@@ -389,15 +389,15 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
   },
   "ads-advertise": {
     steps: [
-      "Open adcode.bluethenics.com/advertisers and press Start a campaign. You do not need an account yet: the whole campaign is built first, and you sign in only to launch it.",
+      "Open adcode.bluethenics.com/advertisers and press Start a campaign (it stays in the tab bar at the top as you scroll). You do not need an account yet: the whole campaign is built first, and you sign in only to launch it. To look first, the page's Try the builder tabs let you write a card, pick an audience and see the launch steps without leaving it.",
       "Who should see your ad? Pick Every developer, or Developers in your stack. A choice moves on by itself; the bar above the question shows how many are left.",
       "If you picked your stack, tick the languages, frameworks, tools or platforms your product is for, then press Next question. Your card shows to developers working in any of them, matched on their own device - no code leaves it.",
       "Where in the world? Pick Worldwide, or Chosen countries and then tick the regions or countries you sell in.",
       "Where should a click take people? Type your page's address and press Enter. ADCode reads your product name, logo and a first line from the page; anything it fills, you can change, and Undo takes it all back.",
-      "Check your brand name, add your logo (square works best; open Different logo for dark themes only if yours disappears on a dark background), then write what the card should say. The live preview beside it is the card at its real size. Add another version to rotate up to three messages under the same budget and see which gets clicked.",
+      "Check your brand name, add your logo (square works best; open Different logo for dark themes only if yours disappears on a dark background), then write what the card should say. The live preview beside it is the card at its real size, drawn exactly as the editor draws it; switch it between Dark and Light to check your logo and line on both editor themes. Add another version to rotate up to three messages under the same budget and see which gets clicked.",
       "How much do you want to spend in total? Pick $25, $100, $250 or $500 - each shows about how many verified views it buys - or Another amount for anything from $1 to $100,000.",
       "What is the most you will pay per 500 views? Pick the lowest bid, what slots are clearing at now (shown when it is above the lowest bid), or Set my own maximum up to $50. Each slot is a second-price auction, so you often pay less than your maximum.",
-      "Review the campaign: brand, link, budget, audience, countries, and the views and clicks it should buy. Give it a name if you like - only you see it.",
+      "Review the campaign: brand, link, budget, audience, countries, and the views and clicks it should buy. Ad previews shows each card in the editor itself: switch between Desktop app and Browser editor, and between Dark and Light, and page through the versions. Give it a name if you like - only you see it.",
       "Press Sign in to launch (or Launch campaign if you are signed in). The campaign and its cards are saved at once; it starts serving when your balance covers the budget, and your first deposit is matched. A new advertiser's first cards are looked at by a person, usually within a day, and go live by themselves once approved.",
       "Follow views, clicks and spend in the advertiser dashboard at /portal, where you can also pause, add cards, and make API keys for your own code or an AI agent.",
     ],

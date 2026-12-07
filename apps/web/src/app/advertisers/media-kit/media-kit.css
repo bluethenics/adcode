@@ -72,7 +72,7 @@
   /* Ink on paper whatever theme the reader browses in: every token is light-dark(). */
   :root:has(.mk-page), :root:has(.mk-page) body { color-scheme: light !important; --appearance-scheme: light !important; }
   :root:has(.mk-page), :root:has(.mk-page) body { background: #fff !important; }
-  body:has(.mk-page) :is(.marketplace-nav, .marketplace-footer, .adv-sticky, .buck-guide, [class*="buck-guide"], [class*="consent"], nextjs-portal) { display: none !important; }
+  body:has(.mk-page) :is(.marketplace-nav, .marketplace-footer, .buck-guide, [class*="buck-guide"], [class*="consent"], nextjs-portal) { display: none !important; }
   .mk-page { padding: 0; }
   .mk-page .adv-wrap { width: 100%; }
   .mk-head { padding-top: 0; }

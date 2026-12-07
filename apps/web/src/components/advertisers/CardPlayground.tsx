@@ -3,19 +3,11 @@
 import { useId, useState } from "react";
 import { ArrowRight } from "lucide";
 import { Icon } from "@/components/Icon";
-import { SponsoredToastPreview } from "@/components/SponsoredToastPreview";
 import { seedCampaignDraft } from "@/lib/campaignDraft";
 import { AdvertiseLink } from "./AdvertiseLink";
+import { PlacementPreview } from "./PlacementPreview";
 
 const LIMITS = { brand: 40, headline: 80, body: 160 } as const;
-
-const EDITOR_LINES = [
-  ["1", "export async function deploy(env: Env) {"],
-  ["2", '  const build = await bundle("./src");'],
-  ["3", "  await upload(build, env.bucket);"],
-  ["4", "  return verify(env.url);"],
-  ["5", "}"],
-] as const;
 
 /**
  * Write the card here, see it in the editor, take it into the builder.
@@ -71,17 +63,9 @@ export function CardPlayground() {
         </AdvertiseLink>
         <p className="adv-play-note">Opens the campaign builder with your card filled in. Nothing is saved or charged.</p>
       </div>
-      <figure className="adv-play-stage" aria-label="Live preview of your card in the editor">
-        <div className="adv-window" data-kind="desktop" aria-hidden="true">
-          <div className="adv-window-bar"><i /><i /><i /><span>ADCode</span></div>
-          <div className="adv-window-body">
-            <pre>{EDITOR_LINES.map(([number, line]) => `${number.padStart(2, " ")}  ${line}`).join("\n")}</pre>
-          </div>
-        </div>
-        <div className="adv-play-card">
-          <SponsoredToastPreview brand={brand} headline={headline} body={body} logo={null} />
-        </div>
-        <figcaption>Live preview. The real card adds your logo, and draws itself in light and dark.</figcaption>
+      <figure className="adv-play-stage">
+        <PlacementPreview card={{ brand, headline, body, logo: null }} label="Live preview of your card in the editor" />
+        <figcaption>Live preview at the real size. In the builder you add your logo, with a second one for dark editors if you need it.</figcaption>
       </figure>
     </div>
   );

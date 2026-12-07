@@ -171,7 +171,7 @@ export default function CampaignPage() {
             <p className="ap-note">Views and clicks are counted for the whole campaign; ads rotate evenly within it.</p>
           </div>
         ) : (
-          <AdPreviews compact ads={cards.map((card) => ({ brand: card.advertiser, headline: card.headline, body: card.body ?? "", logo: card.logoLight }))} />
+          <AdPreviews compact ads={cards.map((card) => ({ brand: card.advertiser, headline: card.headline, body: card.body ?? "", logo: card.logoLight, darkLogo: card.logoDark }))} />
         )}
 
         {adding && (

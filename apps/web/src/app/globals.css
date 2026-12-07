@@ -748,43 +748,75 @@ a {
 }
 
 /*
- * The desktop toast, mirrored pixel for pixel for advertiser previews.
+ * The desktop's sponsored card, mirrored for advertiser previews.
  *
- * Every number below is copied from
- * `apps/desktop/src/renderer/styles/notifications.css` (dark theme values from
- * `tokens.css`), and the markup comes from `SponsoredToastPreview.tsx`, which
- * follows `showSponsored` in `notifications.ts`. An advertiser approving a card
- * here should see exactly what a developer sees in the corner of the editor:
- * 320px wide, a 32px logo, the "Sponsored" pill, and `{brand} — {headline}`.
+ * Every number below is copied from the `.toast` and `.toast-sponsored` rules in
+ * `apps/desktop/src/renderer/styles/notifications.css`, with the theme values from
+ * `tokens.css` (its Dark and Light), and the markup comes from
+ * `SponsoredToastPreview.tsx`, which follows `showSponsored` in `notifications.ts`.
+ * An advertiser approving a card here sees what a developer sees in the corner of the
+ * editor: 380px wide, a 36px logo, the "Sponsored" pill and the developer's share, the
+ * advertiser above the headline, two lines of body, "Visit site", and the timer line.
  */
 .toast-desktop {
+  /* Dark, from tokens.css */
+  --td-app: #161616;
+  --td-elevated: #242424;
+  --td-text: #fafafa;
+  --td-text-2: #aeaeae;
+  --td-text-3: #808080;
+  --td-border: rgb(255 255 255 / 0.1);
+  --td-success: #6bd586;
+  --td-shadow: 0 16px 48px -6px rgb(0 0 0 / 0.5), 0 6px 12px -2px rgb(0 0 0 / 0.3), 0 0 0 1px rgb(255 255 255 / 0.08);
+
   pointer-events: none;
+  position: relative;
+  overflow: hidden;
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 10px;
-  width: 320px;
+  grid-template-columns: 36px minmax(0, 1fr) 20px;
+  grid-template-areas:
+    "logo meta close"
+    "content content content";
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 12px;
+  width: 380px;
   max-width: 100%;
-  padding: 12px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #2c2c2e;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
-  font-family: system-ui, sans-serif;
+  padding: 14px 14px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--td-border);
+  background: var(--td-elevated);
+  box-shadow: var(--td-shadow);
+  color: var(--td-text);
+  font-family: "Inter", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   text-align: left;
+  -webkit-font-smoothing: antialiased;
+}
+
+.toast-desktop[data-theme="light"] {
+  --td-app: #ffffff;
+  --td-elevated: #fafafa;
+  --td-text: #161616;
+  --td-text-2: #5c5c5c;
+  --td-text-3: #6e6e6e;
+  --td-border: rgb(22 22 22 / 0.1);
+  --td-success: #198b43;
+  --td-shadow: 0 16px 48px -6px rgb(0 0 0 / 0.08), 0 6px 12px -2px rgb(0 0 0 / 0.05), 0 0 0 1px rgb(0 0 0 / 0.08);
 }
 
 .toast-desktop-logo {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
+  grid-area: logo;
   display: grid;
   place-items: center;
+  width: 36px;
+  height: 36px;
   overflow: hidden;
+  border: 1px solid var(--td-border);
+  border-radius: 6px;
+  background: var(--td-app);
+  color: var(--td-text);
+  font-size: 14px;
   font-weight: 650;
-  color: #a1a1a6;
-  font-size: 15px;
 }
 
 .toast-desktop-logo img {
@@ -793,57 +825,149 @@ a {
   object-fit: contain;
 }
 
-.toast-desktop-content {
+.toast-desktop-meta {
+  grid-area: meta;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  row-gap: 2px;
   min-width: 0;
 }
 
 .toast-desktop-label {
-  display: inline-block;
-  font-size: 9px;
-  font-weight: 650;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: #6c6c70;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 5px;
-  padding: 1px 5px;
-  margin-bottom: 5px;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid var(--td-border);
+  border-radius: 4px;
+  color: var(--td-text-2);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.toast-desktop-earn {
+  color: var(--td-success);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.toast-desktop-earn::before {
+  content: "·";
+  margin-right: 6px;
+  color: var(--td-text-3);
+}
+
+.toast-desktop-close {
+  grid-area: close;
+  justify-self: end;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  color: var(--td-text-3);
+}
+
+.toast-desktop-content {
+  grid-area: content;
+  min-width: 0;
 }
 
 .toast-desktop-title {
   margin: 0;
+  color: var(--td-text);
   font-size: 13px;
   font-weight: 560;
-  line-height: 1.35;
-  color: #f5f5f7;
+  line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+.toast-desktop-advertiser {
+  display: block;
+  color: var(--td-text-2);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.toast-desktop-headline {
+  display: block;
+  margin-top: 2px;
+  color: var(--td-text);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 .toast-desktop-body {
+  display: -webkit-box;
   margin: 4px 0 0;
-  font-size: 11px;
-  line-height: 1.4;
-  color: #a1a1a6;
+  overflow: hidden;
+  color: var(--td-text-2);
+  font-size: 13px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-.toast-desktop-close {
-  display: grid;
-  place-items: center;
-  flex: none;
-  color: #6c6c70;
-  border-radius: 6px;
-  width: 20px;
-  height: 20px;
+.toast-desktop-actions {
+  display: flex;
+  margin-top: 12px;
 }
 
-.toast-desktop-close svg {
-  width: 10px;
-  height: 10px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
+.toast-desktop-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--td-text);
+  color: var(--td-app);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* How long it stays: full in a still preview, draining over the eight seconds when animated. */
+.toast-desktop-timer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--td-text-3);
+  opacity: 0.45;
+  transform-origin: left center;
+}
+
+.toast-desktop[data-animate] {
+  animation: toast-desktop-in 420ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.toast-desktop[data-animate] .toast-desktop-timer {
+  animation: toast-desktop-drain 8000ms linear 420ms both;
+}
+
+@keyframes toast-desktop-in {
+  from { opacity: 0; transform: translate3d(24px, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes toast-desktop-drain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-desktop[data-animate],
+  .toast-desktop[data-animate] .toast-desktop-timer { animation: none; }
 }
 
 /* ── Ledger rows ────────────────────────────────────────────────────────── */

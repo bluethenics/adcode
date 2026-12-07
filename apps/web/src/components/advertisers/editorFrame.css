@@ -1,0 +1,120 @@
+/*
+ * The editor frame around a previewed card (EditorFrame.tsx). The colours are the desktop
+ * app's Dark and Light tokens (apps/desktop/src/renderer/styles/tokens.css), not the
+ * site's, because the frame stands for the editor, and the card on it is judged against
+ * the editor's background.
+ */
+.ef {
+  --ef-chrome: #0d0d0d;
+  --ef-editor: #161616;
+  --ef-line: #282828;
+  --ef-text: #d4d4d4;
+  --ef-faint: #808080;
+  --ef-ghost: #4d4d4d;
+  --ef-hover: rgb(255 255 255 / 0.06);
+  --ef-url: #1d1d1d;
+  --ef-k: #d8a47f;
+  --ef-s: #9cc79a;
+  --ef-f: #8fb4e3;
+  --ef-t: #7fc8c2;
+  --ef-p: #9a9a9a;
+
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--ef-line);
+  background: var(--ef-chrome);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 30px 70px -28px rgb(0 0 0 / 0.55);
+  color: var(--ef-text);
+  font-family: "Inter", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+.ef[data-theme="light"] {
+  --ef-chrome: #fafafa;
+  --ef-editor: #ffffff;
+  --ef-line: #e5e5e5;
+  --ef-text: #2a2a2a;
+  --ef-faint: #6e6e6e;
+  --ef-ghost: #b4b4b4;
+  --ef-hover: rgb(0 0 0 / 0.05);
+  --ef-url: #ffffff;
+  --ef-k: #a3541c;
+  --ef-s: #2f7a3b;
+  --ef-f: #2d5fa8;
+  --ef-t: #1d7c74;
+  --ef-p: #6e6e6e;
+  box-shadow: 0 30px 70px -32px rgb(37 35 28 / 0.35);
+}
+
+.ef-top { display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 12px; border-bottom: 1px solid var(--ef-line); }
+.ef-dots { display: inline-flex; gap: 6px; }
+.ef-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--ef-line); }
+.ef-title { flex: 1; margin-right: 46px; overflow: hidden; color: var(--ef-faint); font-size: 11.5px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.ef-url { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 300px; margin: 0 auto; padding: 4px 14px; overflow: hidden; border: 1px solid var(--ef-line); border-radius: 7px; background: var(--ef-url); color: var(--ef-faint); font: 500 11px/1.2 var(--font-mono), ui-monospace, monospace; white-space: nowrap; }
+.ef[data-kind="browser"] .ef-top { height: 40px; }
+.ef[data-kind="browser"] .ef-url { flex: 1; transform: translateX(-23px); }
+
+.ef-window { display: grid; grid-template-columns: 44px minmax(0, 1fr); background: var(--ef-editor); }
+/* The browser editor sits one step inside the browser's own chrome. */
+.ef[data-kind="browser"] .ef-window { margin: 0 8px; border: 1px solid var(--ef-line); border-bottom: 0; border-radius: 8px 8px 0 0; }
+
+.ef-rail { display: grid; align-content: start; justify-items: center; gap: 6px; padding: 10px 0; border-right: 1px solid var(--ef-line); color: var(--ef-faint); }
+.ef-rail span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 6px; }
+.ef-rail span[data-active] { color: var(--ef-text); background: var(--ef-hover); }
+
+.ef-editor { min-width: 0; display: grid; grid-template-rows: auto 1fr; }
+.ef-tabs { display: flex; border-bottom: 1px solid var(--ef-line); font-size: 11.5px; }
+.ef-tabs span { padding: 8px 14px; color: var(--ef-faint); border-right: 1px solid var(--ef-line); }
+.ef-tabs span[data-active] { color: var(--ef-text); box-shadow: inset 0 -1px 0 var(--ef-text); }
+
+/* The card goes below the code in a narrow frame and beside it in a wide one: never over it. */
+.ef-stage { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-height: 200px; padding: 14px 16px 16px 0; }
+.ef-code { min-width: 0; margin: 0; overflow: hidden; color: var(--ef-text); font: 400 12.5px/1.7 var(--font-mono), ui-monospace, "Cascadia Code", Menlo, monospace; white-space: pre; tab-size: 2; }
+.ef-line { display: block; }
+.ef-ln { display: inline-block; width: 38px; padding-right: 14px; color: var(--ef-ghost); text-align: right; user-select: none; }
+.ef-k { color: var(--ef-k); }
+.ef-s { color: var(--ef-s); }
+.ef-f { color: var(--ef-f); }
+.ef-t { color: var(--ef-t); }
+.ef-p { color: var(--ef-p); }
+.ef-toast { display: flex; justify-content: flex-end; align-self: end; min-width: 0; padding-left: 16px; }
+.ef-toast > * { flex: 0 1 auto; }
+@container (min-width: 760px) {
+  .ef-stage { grid-template-columns: minmax(0, 1fr) auto; min-height: 260px; }
+  .ef-code { align-self: start; }
+}
+
+.ef-status { display: flex; gap: 16px; height: 26px; align-items: center; padding: 0 12px; border-top: 1px solid var(--ef-line); background: var(--ef-chrome); color: var(--ef-faint); font-size: 11px; }
+.ef-status span { display: inline-flex; align-items: center; gap: 5px; }
+.ef-status span:last-child { margin-left: auto; }
+.ef[data-kind="browser"] .ef-status { margin: 0 8px 8px; border: 1px solid var(--ef-line); border-radius: 0 0 8px 8px; background: var(--ef-editor); }
+
+@media (max-width: 640px) {
+  .ef-window { grid-template-columns: minmax(0, 1fr); }
+  .ef-rail { display: none; }
+  .ef-stage { padding-left: 4px; padding-right: 10px; }
+  .ef-ln { width: 28px; padding-right: 10px; }
+  .ef-code { font-size: 11.5px; }
+  .ef-toast { padding-left: 6px; }
+  .ef-tabs span:not([data-active]) { display: none; }
+}
+
+/* The switches over a preview (PlacementPreview.tsx): site tokens, since they are the page's controls. */
+.pp { display: grid; gap: 14px; min-width: 0; }
+.pp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.pp-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--card); }
+.pp-seg button { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font: 500 13px/1 var(--font-body), system-ui, sans-serif; cursor: pointer; transition: background-color 160ms ease, color 160ms ease, transform 160ms cubic-bezier(.23, 1, .32, 1); }
+.pp-seg button:hover { color: var(--text); }
+.pp-seg button:active { transform: scale(.97); }
+.pp-seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--hairline), 0 1px 2px light-dark(#25231c14, #0006); }
+.pp-seg button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.pp-seg .icon { opacity: .8; }
+.pp-bar > :last-child:not(.pp-seg) { margin-left: auto; }
+@media (max-width: 520px) {
+  .pp-seg { flex: 1 1 100%; }
+  .pp-seg button { flex: 1; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .pp-seg button { transition: none; } }
+
+/* The builder's live preview: the card on the editor's own background, no frame. */
+.pp-panel .pp-seg { justify-self: start; }
+.pp-ground { display: flex; justify-content: flex-end; padding: 16px; border: 1px solid #282828; border-radius: 10px; background: #161616; }
+.pp-ground[data-theme="light"] { border-color: #e5e5e5; background: #ffffff; }

@@ -53,6 +53,9 @@ const DANGLING = /\s+(?:where|that|which|who|so|and|or|but|the|a|an|of|to|for|wi
  * A first message for the card from the site's own description: its first sentence, and
  * when that runs long, the last clause that fits, or else a word cut that doesn't end on
  * "where" or "the". A starting point the advertiser edits, never a final line.
+ *
+ * A shorter clause beats a word cut: "We build ADCode, a free code editor" reads as a whole
+ * thought, where the 80-character cut "...pays developers a share of its ad" reads as broken.
  */
 export function suggestHeadline(description: string | null, max = 80): string | null {
   if (description === null) return null;
@@ -61,10 +64,13 @@ export function suggestHeadline(description: string | null, max = 80): string | 
   if (line.length < 3) return null;
   if (line.length <= max) return line;
   let clause = -1;
+  let shorter = -1;
   for (const match of line.matchAll(CLAUSE)) {
     if (match.index > max) break;
     if (match.index >= max * 0.5) clause = match.index;
+    else if (match.index >= max * 0.4) shorter = match.index;
   }
+  if (clause < 0) clause = shorter;
   if (clause > 0) return line.slice(0, clause).replace(/[\s,;:–—-]+$/, "");
   const cut = line.slice(0, max);
   const space = cut.lastIndexOf(" ");

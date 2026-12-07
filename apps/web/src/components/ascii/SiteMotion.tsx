@@ -31,8 +31,27 @@ export function SiteMotion() {
         observer.unobserve(entry.target);
       }
     }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
-    for (const target of targets) if (!("revealed" in target.dataset)) observer.observe(target);
-    return () => observer.disconnect();
+    let live = true;
+    const watch = (target: HTMLElement) => { if (live && !("revealed" in target.dataset)) observer.observe(target); };
+    for (const target of targets) watch(target);
+    // A page that streams in after this runs (behind loading.tsx, or on a client-side
+    // navigation) brings its sections later; without this they would stay hidden. They are
+    // picked up once the browser is idle, by when React has normally hydrated them, so
+    // marking one revealed does not trip a hydration warning.
+    const idle = (run: () => void) => (typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(run, { timeout: 500 }) : setTimeout(run, 150));
+    const late = new MutationObserver((records) => {
+      const found: HTMLElement[] = [];
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (!(node instanceof HTMLElement)) continue;
+          if (node.matches("[data-reveal]")) found.push(node);
+          found.push(...node.querySelectorAll<HTMLElement>("[data-reveal]"));
+        }
+      }
+      if (found.length > 0) idle(() => { for (const target of found) if (target.isConnected) watch(target); });
+    });
+    late.observe(document.body, { childList: true, subtree: true });
+    return () => { live = false; observer.disconnect(); late.disconnect(); };
   }, [pathname]);
 
   return null;

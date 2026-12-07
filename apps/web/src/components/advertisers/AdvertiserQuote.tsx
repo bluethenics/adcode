@@ -13,13 +13,14 @@ export const ADVERTISER_QUOTE = {
 export const ADVERTISER_QUOTE_TEXT = `${ADVERTISER_QUOTE.lead} ${ADVERTISER_QUOTE.rest}`;
 
 /**
- * The quote, set large (`feature`) or as a line inside another section (`compact`).
+ * The quote, set as the page's centrepiece (`spotlight`), large (`feature`), or as a line
+ * inside another section (`compact`).
  *
  * Each word is its own span so the quote can brighten word by word, at reading pace, as it
  * scrolls into view (`data-reveal`, ascii.css). With motion off, or before scripts run, it
  * is simply there: the words are in the markup from the start.
  */
-export function AdvertiserQuote({ variant = "feature", className }: { variant?: "feature" | "compact"; className?: string }) {
+export function AdvertiserQuote({ variant = "feature", className }: { variant?: "spotlight" | "feature" | "compact"; className?: string }) {
   let index = 0;
   const words = (text: string, strong: boolean) =>
     text.split(" ").map((word) => {
@@ -33,7 +34,7 @@ export function AdvertiserQuote({ variant = "feature", className }: { variant?: 
 
   return (
     <figure className={["adv-quote", `adv-quote-${variant}`, className].filter(Boolean).join(" ")} data-reveal>
-      {variant === "feature" && (
+      {variant !== "compact" && (
         <pre className="adv-quote-mark" aria-hidden="true">{"▄▄▄  ▄▄▄\n███  ███\n ▀█   ▀█\n  ▀    ▀"}</pre>
       )}
       <blockquote>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { LogoDrop } from "@/components/LogoDrop";
-import { SponsoredToastPreview } from "@/components/SponsoredToastPreview";
+import { CardPreviewPanel } from "@/components/advertisers/PlacementPreview";
 import { apiFetch, MESSAGES, type CreativeView } from "@/lib/api";
 
 /**
@@ -173,9 +173,7 @@ export function CreativeForm({
       <div className="field">
         <label>Preview</label>
         <span className="field-hint">Exactly what a developer sees in the editor.</span>
-        <div className="card-preview-ground">
-          <SponsoredToastPreview brand={advertiser} headline={headline} body={body} logo={logo} />
-        </div>
+        <CardPreviewPanel card={{ brand: advertiser, headline, body, logo, darkLogo }} />
       </div>
 
       <div className="actions">

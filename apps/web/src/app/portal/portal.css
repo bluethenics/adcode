@@ -277,7 +277,7 @@
 .ap-region-chosen li button:hover { background: var(--control-hover); color: var(--text); }
 .ap-region-chosen li .icon { width: 13px; height: 13px; }
 
-.ap-step-form { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: clamp(28px, 4vw, 64px); align-items: start; }
+.ap-step-form { display: grid; grid-template-columns: minmax(0, 1fr) 446px; gap: clamp(28px, 4vw, 64px); align-items: start; }
 .ap-form { min-width: 0; max-width: 620px; }
 .ap-form .field, .ap-pay .field { margin-bottom: 20px; }
 .ap .field label { font-weight: 600; }
@@ -289,9 +289,9 @@
 .ap-more { margin-bottom: 8px; }
 .ap-more summary { cursor: pointer; color: var(--muted); font-size: 14px; font-weight: 500; padding: 6px 0; }
 .ap-more[open] summary { margin-bottom: 12px; }
-.ap-live-preview { position: sticky; top: calc(var(--ap-top) + 32px); padding: 20px; border-radius: var(--ap-radius); border: 1px solid var(--ap-edge); background: var(--ap-raised); }
+.ap-live-preview { position: sticky; top: calc(var(--ap-top) + 32px); padding: 16px; border-radius: var(--ap-radius); border: 1px solid var(--ap-edge); background: var(--ap-raised); }
 .ap-live-preview > p { margin: 6px 0 16px; color: var(--muted); font-size: 13px; line-height: 1.5; }
-.ap-live-preview .card-preview-ground { margin: 0; }
+.ap-live-preview .pp { gap: 12px; }
 .ap-estimate-side { display: grid; gap: 4px; }
 .ap-estimate-side > strong { margin-top: 10px; font: 500 46px/1 var(--font-display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .ap-estimate-side > span { color: var(--muted); font-size: 14px; }
@@ -325,22 +325,12 @@
 /* Placement previews */
 .ap-previews { margin-top: 28px; }
 .ap-previews[data-compact] { margin: 0; padding: 20px; }
-.ap-previews-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.ap-previews[data-compact] .ap-previews-head h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.ap-previews-head { margin-bottom: 16px; }
+.ap-previews-head p { margin: 6px 0 0; max-width: 62ch; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.ap-previews[data-compact] .ap-previews-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .ap-pager { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border-radius: 12px; border: 1px solid var(--ap-edge); background: var(--ap-raised); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ap-pager span { padding: 0 8px; }
-.ap-placements { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.ap-placement { margin: 0; min-width: 0; }
-.ap-placement figcaption { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; color: var(--muted); font-size: 13px; font-weight: 500; }
-.ap-placement figcaption .icon { width: 15px; height: 15px; }
-.ap-frame { overflow: hidden; border-radius: 14px; border: 1px solid var(--preview-border); background: var(--preview-ground); box-shadow: 0 18px 40px var(--preview-shadow); }
-.ap-frame-bar { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-bottom: 1px solid var(--preview-border); background: color-mix(in srgb, var(--preview-ground) 70%, var(--surface)); }
-.ap-frame-bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--preview-border); }
-.ap-frame-bar span { flex: 1; margin-right: 27px; text-align: center; color: var(--faint); font: 500 11px/1 var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ap-frame[data-kind="browser"] .ap-frame-bar span { flex: none; margin: 0 auto; padding: 4px 14px; border-radius: 6px; background: var(--surface); }
-.ap-frame-body { position: relative; min-height: 210px; padding: 16px 16px 108px; }
-.ap-frame-body pre { margin: 0; font: 12px/1.7 var(--font-mono); color: var(--faint); white-space: pre; overflow: hidden; opacity: .8; }
-.ap-frame-card { position: absolute; right: 14px; bottom: 14px; width: min(300px, calc(100% - 28px)); }
+/* The frame and its switches are components/advertisers/editorFrame.css, shared with the landing page. */
 
 .ap-campaign-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: start; margin-bottom: 24px; }
 .ap-campaign-logo { display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; border-radius: 14px; border: 1px solid var(--ap-edge); background: var(--ap-raised); font: 600 22px/1 var(--font-display); }
@@ -411,7 +401,6 @@
   .ap-launch, .ap-step-split { grid-template-columns: minmax(0, 1fr); }
   .ap-step-split > .ap-reach { position: static; order: -1; padding: 0 0 4px; }
   .ap-step-split > .ap-reach .ap-reach-figure { font-size: clamp(52px, 14vw, 72px); }
-  .ap-placements { grid-template-columns: minmax(0, 1fr); }
   .ap-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
@@ -441,7 +430,6 @@
   .ap-panel-flush { padding: 0; }
   .ap-panel-flush .ap-panel-head { padding: 14px 16px; }
   .ap-previews[data-compact] { padding: 16px; }
-  .ap-frame-body pre { font-size: 11px; }
   .ap-pay-row { grid-template-columns: minmax(0, 1fr) 90px; }
   .ap-sk-tiles { grid-template-columns: repeat(2, 1fr); }
 }

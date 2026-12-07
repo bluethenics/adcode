@@ -9,7 +9,7 @@ import { LogoDrop, imageToSquarePng } from "@/components/LogoDrop";
 import { SiteScan, useSiteScan, type FilledField } from "@/components/advertisers/portal/SiteScan";
 import { suggestHeadline, type SiteInfo } from "@/lib/siteInfo";
 import { SignInCard } from "@/components/SignInCard";
-import { SponsoredToastPreview } from "@/components/SponsoredToastPreview";
+import { CardPreviewPanel } from "@/components/advertisers/PlacementPreview";
 import { TagPicker } from "@/components/TagPicker";
 import { ClearingPrice } from "@/components/advertisers/ClearingPrice";
 import { MatchOffer } from "@/components/advertisers/MatchOffer";
@@ -363,7 +363,7 @@ export function CampaignBuilder() {
     ? null
     : estimateReach(BigInt(budgetMicros), BigInt(bidMicros), { yours, network: stats });
 
-  const previewAds = draft.ads.map((ad) => ({ brand: draft.brand, headline: ad.headline, body: ad.body, logo: draft.logo }));
+  const previewAds = draft.ads.map((ad) => ({ brand: draft.brand, headline: ad.headline, body: ad.body, logo: draft.logo, darkLogo: draft.darkLogo }));
   const signedIn = portal.status !== "signed-out" && portal.status !== "checking";
 
   const launch = useCallback(async () => {
@@ -720,9 +720,7 @@ export function CampaignBuilder() {
           <aside className="ap-live-preview" aria-label="Live preview">
             <h2>Live preview</h2>
             <p>The card exactly as it appears in the editor, at the same size.</p>
-            <div className="card-preview-ground">
-              <SponsoredToastPreview brand={draft.brand} headline={ad.headline} body={ad.body} logo={draft.logo} />
-            </div>
+            <CardPreviewPanel card={{ brand: draft.brand, headline: ad.headline, body: ad.body, logo: draft.logo, darkLogo: draft.darkLogo }} />
           </aside>
         </div>
       )}
