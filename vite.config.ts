@@ -351,6 +351,7 @@ export default defineConfig({
         // Rewriting tested, battle-worn code to satisfy house style would risk the money logic.
         files: [
           "packages/adcode-ads/**",
+          "packages/adcode-memory/**",
           "apps/desktop/src/adcode/{oauth,ports,googleBrowserFlow}.ts",
         ],
         rules: {
