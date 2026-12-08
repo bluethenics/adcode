@@ -59,6 +59,18 @@ Add a second Claude Code sign-in and pick which one a thread uses.
 
 ## Agents
 
+### A browser the agent can drive
+
+A built-in browser beside your chat. Agents can open pages, read them, click and type, and record what they did.
+
+**Why it is better.** The agent checks its own work in a real page instead of guessing, and you watch it happen in the same window you are chatting in.
+
+1. Open Settings, then Browser.
+2. Under Agent access, choose whether agents may use the browser.
+3. Ask an agent to open your dev server and check a change. It can navigate, take snapshots, click, type and record.
+
+Try saying: "Open the app in the browser, click through the new screen, and tell me what broke."
+
 ### One memory for every agent
 
 Agents write down decisions and conventions, and every other agent in the project reads them.

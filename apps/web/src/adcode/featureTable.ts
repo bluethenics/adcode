@@ -21,7 +21,7 @@ export interface AdcodeFeature {
   readonly why: string;
   readonly how: readonly string[];
   /** A settings page that opens it, when the feature has one. */
-  readonly to?: "/settings/adcode" | "/settings/providers";
+  readonly to?: "/settings/adcode" | "/settings/providers" | "/settings/browser";
   /** A sentence to paste into a chat, for features that live in the agent's tools. */
   readonly tryIt?: string;
 }
@@ -116,6 +116,28 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
       msg("Select that account from the model picker when you start a thread."),
     ],
     to: "/settings/providers",
+  },
+  {
+    id: "browser",
+    group: "agents",
+    title: msg("A browser the agent can drive"),
+    plain: msg(
+      "A built-in browser beside your chat. Agents can open pages, read them, click and type, and record what they did.",
+    ),
+    why: msg(
+      "The agent checks its own work in a real page instead of guessing, and you watch it happen in the same window you are chatting in.",
+    ),
+    how: [
+      msg("Open Settings, then Browser."),
+      msg("Under Agent access, choose whether agents may use the browser."),
+      msg(
+        "Ask an agent to open your dev server and check a change. It can navigate, take snapshots, click, type and record.",
+      ),
+    ],
+    to: "/settings/browser",
+    tryIt: msg(
+      "Open the app in the browser, click through the new screen, and tell me what broke.",
+    ),
   },
   {
     id: "memory",
