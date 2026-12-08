@@ -133,3 +133,27 @@ export function openNodeMemory(workspaceRoot: string, clock: Clock = systemClock
     },
   };
 }
+
+/**
+ * The same store with its search index held in memory. Nothing is created in the project
+ * until something is written, so an agent that only reads leaves no trace in the repo.
+ */
+export function openTransientMemory(workspaceRoot: string, clock: Clock = systemClock): NodeMemory {
+  const root = NodePath.join(workspaceRoot, MEMORY_DIRECTORY);
+  const store = createMemoryStore({ fs: createNodeMemoryFileSystem(root), clock });
+  const index = createSearchIndex(":memory:");
+
+  return {
+    store,
+    index,
+    root,
+
+    async reindex(): Promise<void> {
+      index.rebuild(await store.all());
+    },
+
+    close(): void {
+      index.close();
+    },
+  };
+}

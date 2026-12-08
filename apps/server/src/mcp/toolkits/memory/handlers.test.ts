@@ -186,3 +186,37 @@ it.effect("a caller outside any thread is turned away", () =>
     }),
   ),
 );
+
+it.effect("reading an empty project leaves nothing in it", () =>
+  withFolder((folder) =>
+    Effect.gen(function* () {
+      const dependencies = harness(folder, true);
+      const context = (yield* callTool(dependencies, "adcode_memory_context", {})) as {
+        context: string;
+      };
+      expect(context.context).toContain("No memories");
+      yield* callTool(dependencies, "adcode_memory_search", { query: "anything" });
+      const entries = yield* Effect.promise(() => NodeFSP.readdir(folder));
+      expect(entries).toEqual([]);
+    }),
+  ),
+);
+
+it.effect("a write leaves markdown only, with no search index to commit", () =>
+  withFolder((folder) =>
+    Effect.gen(function* () {
+      const dependencies = harness(folder, true);
+      yield* callTool(dependencies, "adcode_memory_write", {
+        name: "use-pnpm",
+        description: "Use pnpm",
+        type: "convention",
+        body: "Not npm.",
+      });
+      const files = yield* Effect.promise(() =>
+        NodeFSP.readdir(NodePath.join(folder, ".adcode", "memory"), { recursive: true }),
+      );
+      expect(files.some((file) => file.endsWith(".sqlite"))).toBe(false);
+      expect(files.map((file) => file.replaceAll("\\", "/"))).toContain("conventions/use-pnpm.md");
+    }),
+  ),
+);

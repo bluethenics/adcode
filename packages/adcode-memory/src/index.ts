@@ -35,6 +35,7 @@ export { createSearchIndex, type SearchIndex } from "./searchIndex.ts";
 export {
   createNodeMemoryFileSystem,
   openNodeMemory,
+  openTransientMemory,
   MEMORY_DIRECTORY,
   INDEX_FILENAME,
   type NodeMemory,

@@ -1,5 +1,5 @@
 import { OrchestratorMcpFailure } from "@t3tools/contracts";
-import { openNodeMemory, renderProjectContext, type NodeMemory } from "@adcode/memory";
+import { openTransientMemory, renderProjectContext, type NodeMemory } from "@adcode/memory";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
@@ -47,7 +47,7 @@ const withMemory = <A>(use: (memory: NodeMemory, agent: string) => Promise<A>) =
     Effect.flatMap(({ root, agent }) =>
       Effect.tryPromise({
         try: async () => {
-          const memory = openNodeMemory(root);
+          const memory = openTransientMemory(root);
           try {
             await memory.reindex();
             return await use(memory, agent);
