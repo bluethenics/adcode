@@ -211,7 +211,7 @@ describe("DesktopLinuxUrlHandler", () => {
       const previousEntry = DesktopLinuxUrlHandler.renderUrlHandlerDesktopEntry({
         displayName: "ADCode (Beta)",
         execTarget: previous,
-        scheme: "t3code",
+        scheme: "adcode-studio",
       });
       assert.equal(
         DesktopLinuxUrlHandler.replacedVersionedAppImagePath({
@@ -238,7 +238,7 @@ describe("DesktopLinuxUrlHandler", () => {
           "/home/alice/.local/share/applications/app.adcode.Studio.desktop",
         );
         assert.include(recorded.files[0]?.content, `Exec=${HANDLER_PATH} %U`);
-        assert.include(recorded.files[0]?.content, "MimeType=x-scheme-handler/t3code;");
+        assert.include(recorded.files[0]?.content, "MimeType=x-scheme-handler/adcode-studio;");
         assert.deepEqual(recorded.commands, [
           {
             command: "update-desktop-database",
@@ -246,7 +246,7 @@ describe("DesktopLinuxUrlHandler", () => {
           },
           {
             command: "xdg-mime",
-            args: ["default", "app.adcode.Studio.desktop", "x-scheme-handler/t3code"],
+            args: ["default", "app.adcode.Studio.desktop", "x-scheme-handler/adcode-studio"],
           },
         ]);
       });
@@ -276,7 +276,7 @@ describe("DesktopLinuxUrlHandler", () => {
         DesktopLinuxUrlHandler.renderUrlHandlerDesktopEntry({
           displayName: "ADCode (Alpha)",
           execTarget: process.execPath,
-          scheme: "t3code",
+          scheme: "adcode-studio",
           iconPath: "/home/alice/.local/share/icons/app.adcode.Studio.desktop.png",
         }),
       );

@@ -10,18 +10,14 @@
 
 <p align="center">
   <a href="https://adcode.bluethenics.com/download"><strong>Download</strong></a> ·
-  <a href="https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824">iOS</a> ·
-  <a href="https://play.google.com/store/apps/details?id=com.t3tools.t3code">Android</a> ·
   <a href="https://adcode.bluethenics.com/app">Web</a> ·
-  <a href="./docs/README.md">Docs</a> ·
-  <a href="https://discord.gg/jn4EGJjrvv">Discord</a>
+  <a href="./docs/README.md">Docs</a>
 </p>
 
-<p align="center">
-  <a href="https://adcode.bluethenics.com">
-    <img src="./.github/readme/hero.webp" width="100%" alt="ADCode on desktop with a finished Claude thread, next to the phone app asking to approve a command from Codex" />
-  </a>
-</p>
+> **ADCode Studio is an unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code).**
+> It is not made, endorsed or supported by Ping Labs / T3 Tools. The original code is MIT-licensed
+> (see [LICENSE](./LICENSE) and [third-party-licenses](./third-party-licenses)); the T3 name and logos
+> belong to them and are not used here. Base commit: `29ff4d2f84` (2026-12-07).
 
 ADCode runs the coding agents on your machine and gives them one fast interface. Start a thread at your desk, then approve the next step from your phone.
 

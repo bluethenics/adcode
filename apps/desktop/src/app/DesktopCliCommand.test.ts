@@ -247,7 +247,7 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
           baseDir: `${home}/.adcode-studio`,
           platform: "win32",
         }),
-      ).replace(/[\\/]t3\.cmd$/, "");
+      ).replace(/[\\/]adcode-studio\.cmd$/, "");
       yield* command.install;
       expect(registry.path).toBe(`${userPath};${launcherDir}`);
       yield* command.uninstall;
