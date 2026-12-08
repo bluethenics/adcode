@@ -6,7 +6,7 @@ import {
   type EnvironmentId,
 } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
@@ -30,6 +30,33 @@ const FINGERPRINT_VARIABLE = "ADCODE_GATEWAY_FINGERPRINT";
 
 type Phase = "idle" | "working";
 
+/** The cloud labels paid models in their names; the groups below already say so. */
+const plainName = (name: string): string => name.replace(/\s*·\s*Paid credits$/i, "");
+
+function ModelGroup({
+  label,
+  models,
+  variant,
+}: {
+  readonly label: ReactNode;
+  readonly models: readonly { readonly id: string; readonly name: string }[];
+  readonly variant: "success" | "outline";
+}) {
+  if (models.length === 0) return null;
+  return (
+    <div className="grid gap-1.5">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {models.map((model) => (
+          <Badge key={model.id} variant={variant}>
+            {plainName(model.name)}
+          </Badge>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function ModelsForEnvironment({ environmentId }: { readonly environmentId: EnvironmentId }) {
   const gt = useGT();
   const gateway = useAdcodeStore((state) => state.gateway);
@@ -37,6 +64,7 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
   const allowance = gateway?.allowance ?? null;
   const fingerprint = gateway?.fingerprint ?? null;
   const loaded = gateway !== null;
+  const signedIn = useAdcodeStore((state) => state.account?.state === "linked");
   const settings = useEnvironmentSettings(environmentId);
   const persist = usePersistEnvironmentProviderInstanceMutation(environmentId);
   const canManage = useEnvironmentScope(environmentId, AuthProvidersManageScope);
@@ -124,6 +152,11 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
           </div>
         }
       />
+      {signedIn ? null : (
+        <p className="px-4 pb-3 text-xs text-muted-foreground sm:px-5">
+          <T>These models need an ADCode account. Sign in above and they work in OpenCode too.</T>
+        </p>
+      )}
       {stale ? (
         <p className="px-4 pb-3 text-xs text-warning-foreground sm:px-5">
           <T>The model list or port changed. Update to keep OpenCode in step.</T>
@@ -141,25 +174,15 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
           </p>
         ) : (
           <>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {free.map((model) => (
-                <Badge key={model.id} variant="success">
-                  {model.name}
-                </Badge>
-              ))}
-              {paid.map((model) => (
-                <Badge key={model.id} variant="outline">
-                  {model.name}
-                </Badge>
-              ))}
-            </div>
+            <ModelGroup label={<T>Free</T>} models={free} variant="success" />
+            <ModelGroup label={<T>Uses credits</T>} models={paid} variant="outline" />
             <p className="text-xs text-muted-foreground">
               {allowance === null ? (
                 <T>Sign in to see today's allowance.</T>
-              ) : allowance.unlimited ? (
+              ) : allowance.unlimited || allowance.dailyRequests >= 100_000 ? (
                 <T>No daily limit on your plan.</T>
               ) : (
-                gt`${allowance.requestsToday} of ${allowance.dailyRequests} free requests used today.`
+                gt`${allowance.requestsToday.toLocaleString()} of ${allowance.dailyRequests.toLocaleString()} requests used today.`
               )}
             </p>
           </>

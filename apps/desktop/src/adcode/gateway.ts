@@ -75,7 +75,7 @@ export function buildOpenCodeConfig(input: {
     input.models.map((model) => [
       model.id,
       {
-        name: model.paid ? `${model.name} (credits)` : model.name,
+        name: model.paid && !/credits/i.test(model.name) ? `${model.name} (credits)` : model.name,
         tool_call: true,
         limit: { context: model.contextWindow, output: model.maxOutput },
       },
@@ -93,7 +93,7 @@ export function buildOpenCodeConfig(input: {
     },
   });
   const fingerprint = NodeCrypto.createHash("sha256")
-    .update(`${input.port}|${input.models.map((model) => model.id).join(",")}`)
+    .update(`v2|${input.port}|${input.models.map((model) => model.id).join(",")}`)
     .digest("hex")
     .slice(0, 16);
   return { json, fingerprint };
