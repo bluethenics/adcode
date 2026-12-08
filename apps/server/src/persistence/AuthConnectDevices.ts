@@ -29,7 +29,7 @@ const RemoveAllExceptInput = Schema.Struct({
   keepProofKeyThumbprint: Schema.NullOr(Schema.String),
 });
 
-/** T3 Connect device keys this environment lets in without asking. A key leaves when revoked. */
+/** ADCode Connect device keys this environment lets in without asking. A key leaves when revoked. */
 export class AuthConnectDeviceRepository extends Context.Service<
   AuthConnectDeviceRepository,
   {
@@ -51,7 +51,7 @@ export class AuthConnectDeviceRepository extends Context.Service<
       keepProofKeyThumbprint: string | null,
     ) => Effect.Effect<number, AuthPairingLinkRepositoryError>;
   }
->()("t3/persistence/AuthConnectDevices/AuthConnectDeviceRepository") {}
+>()("adcode-studio/persistence/AuthConnectDevices/AuthConnectDeviceRepository") {}
 
 const sqlError = (operation: string) => (cause: unknown) =>
   new PersistenceSqlError({ operation, cause });

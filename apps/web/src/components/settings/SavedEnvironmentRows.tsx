@@ -562,7 +562,7 @@ export function LocalEnvironmentMcpUrlRow({ entry }: { readonly entry: Connectio
         tunnelReachability?.status === "reachable"
           ? gt`Tunnel connected. Give this URL to a hosted agent, such as ChatGPT: ${{ url: mcpUrl }}`
           : tunnelReachability?.status === "unreachable"
-            ? gt`T3 Connect is unreachable right now, so a hosted agent can use this URL after the tunnel recovers: ${{ url: mcpUrl }}`
+            ? gt`ADCode Connect is unreachable right now, so a hosted agent can use this URL after the tunnel recovers: ${{ url: mcpUrl }}`
             : tunnelAvailable
               ? gt`Give this URL to a hosted agent, such as ChatGPT: ${{ url: mcpUrl }}`
               : loopback
@@ -594,7 +594,7 @@ function CloudLinkSwitch({
   const gt = useGT();
   const control = (
     <Switch
-      aria-label={ariaLabel ?? gt`Enable T3 Connect`}
+      aria-label={ariaLabel ?? gt`Enable ADCode Connect`}
       checked={checked}
       disabled={disabled}
       {...(onCheckedChange ? { onCheckedChange } : {})}
@@ -709,7 +709,7 @@ function ConfiguredCloudLinkRow({
 
   const disabledReason = canManageRelay
     ? null
-    : gt`Your session does not have permission to manage T3 Connect access.`;
+    : gt`Your session does not have permission to manage ADCode Connect access.`;
   const isBusy = isUpdating || isUpdatingPreference;
   const switchDisabled =
     !canManageRelay ||
@@ -717,7 +717,7 @@ function ConfiguredCloudLinkRow({
     cloudLinkState.data === null ||
     cloudLinkState.isPending ||
     isBusy;
-  const configureReason = gt`This connection needs the relay configuration permission to configure T3 Connect.`;
+  const configureReason = gt`This connection needs the relay configuration permission to configure ADCode Connect.`;
   const tunnelNeedsConfigure = needsRelayConfiguration({
     managedTunnel: !managedTunnelActive,
     publish: publishAgentActivity,
@@ -777,15 +777,15 @@ function ConfiguredCloudLinkRow({
       toastManager.add({
         type: "success",
         title: enabled
-          ? gt`T3 Connect linked`
+          ? gt`ADCode Connect linked`
           : publishAgentActivity
-            ? gt`T3 Connect tunnel disabled`
-            : gt`T3 Connect unlinked`,
+            ? gt`ADCode Connect tunnel disabled`
+            : gt`ADCode Connect unlinked`,
         description: enabled
-          ? gt`This environment is available through T3 Connect.`
+          ? gt`This environment is available through ADCode Connect.`
           : publishAgentActivity
             ? gt`The managed tunnel was removed. Agent activity publishing stays on.`
-            : gt`This environment is no longer available through T3 Connect.`,
+            : gt`This environment is no longer available through ADCode Connect.`,
       });
     }
     setIsUpdating(false);
@@ -819,7 +819,7 @@ function ConfiguredCloudLinkRow({
         type: "success",
         title: enabled ? gt`Webhooks held while offline` : gt`Webhooks no longer held`,
         description: enabled
-          ? gt`T3 Connect keeps webhook requests for up to 24 hours while this environment is offline.`
+          ? gt`ADCode Connect keeps webhook requests for up to 24 hours while this environment is offline.`
           : gt`Requests to an offline environment now fail. Anything already held is still delivered.`,
       });
     }
@@ -835,18 +835,18 @@ function ConfiguredCloudLinkRow({
             connectDenial !== undefined && !managedTunnelActive
               ? connectDenial
               : signedOut
-                ? gt`Sign in to make this environment available to your other devices through T3 Connect.`
+                ? gt`Sign in to make this environment available to your other devices through ADCode Connect.`
                 : linkRevoked
-                  ? gt`This environment was removed from T3 Connect. Turn it on to link it again.`
+                  ? gt`This environment was removed from ADCode Connect. Turn it on to link it again.`
                   : managedTunnelActive
                     ? reachability?.status === "unreachable"
-                      ? gt`T3 Connect is on, but other devices cannot reach this environment.`
+                      ? gt`ADCode Connect is on, but other devices cannot reach this environment.`
                       : reachability?.status === "reachable"
-                        ? gt`This environment is available to your other devices through T3 Connect.`
-                        : gt`T3 Connect is on. Reachability has not been checked yet.`
+                        ? gt`This environment is available to your other devices through ADCode Connect.`
+                        : gt`ADCode Connect is on. Reachability has not been checked yet.`
                     : managedTunnelOutOfSync
-                      ? gt`T3 Connect is out of sync. This environment is linked only to publish agent activity, so other devices cannot connect. Turn T3 Connect on to repair it.`
-                      : gt`Make this environment available to your other devices through T3 Connect.`
+                      ? gt`ADCode Connect is out of sync. This environment is linked only to publish agent activity, so other devices cannot connect. Turn ADCode Connect on to repair it.`
+                      : gt`Make this environment available to your other devices through ADCode Connect.`
           }
           status={operationError ?? cloudLinkState.error ?? reachabilityStatus}
           managed={managedTunnelActive ? undefined : connectDenial}
@@ -870,12 +870,12 @@ function ConfiguredCloudLinkRow({
       ) : linkRevoked ? (
         <SettingsRow
           title={setting("t3-connect").title}
-          description={gt`This environment was removed from T3 Connect. Run \`t3 connect link\` on the host to link it again.`}
+          description={gt`This environment was removed from ADCode Connect. Run \`adcode-studio connect link\` on the host to link it again.`}
         />
       ) : (
         <SettingsRow
           title={setting("t3-connect").title}
-          description={gt`Run \`t3 connect link\` on the host, then restart T3 Code there.`}
+          description={gt`Run \`adcode-studio connect link\` on the host, then restart ADCode there.`}
         />
       )}
       {signedOut && showSwitch ? null : (
@@ -884,7 +884,7 @@ function ConfiguredCloudLinkRow({
           description={
             signedOut
               ? gt`Sign in to send activity to mobile notifications and Live Activities.`
-              : gt`Send activity to mobile notifications and Live Activities without T3 Connect.`
+              : gt`Send activity to mobile notifications and Live Activities without ADCode Connect.`
           }
           managed={connectDenial}
           control={
@@ -905,7 +905,7 @@ function ConfiguredCloudLinkRow({
       {managedTunnelActive && !signedOut ? (
         <SettingsRow
           title={setting("hold-webhooks-while-offline").title}
-          description={gt`Keep webhook requests for up to 24 hours while this environment is offline, then deliver them. Off: T3 Connect only forwards requests and stores nothing.`}
+          description={gt`Keep webhook requests for up to 24 hours while this environment is offline, then deliver them. Off: ADCode Connect only forwards requests and stores nothing.`}
           managed={connectDenial}
           control={
             <CloudLinkSwitch
@@ -921,11 +921,11 @@ function ConfiguredCloudLinkRow({
       {managedTunnelActive && connectDeviceApproval ? (
         <SettingsRow
           title={setting("connect-device-approval").title}
-          description={gt`Devices that sign in to your T3 Connect account wait until someone already connected here approves them.`}
+          description={gt`Devices that sign in to your ADCode Connect account wait until someone already connected here approves them.`}
           managed={connectDenial}
           control={
             <CloudLinkSwitch
-              ariaLabel={gt`Require approval for new T3 Connect devices`}
+              ariaLabel={gt`Require approval for new ADCode Connect devices`}
               checked={connectDeviceApproval.required}
               disabled={!connectDeviceApproval.canManage}
               disabledReason={
@@ -966,7 +966,7 @@ export function CloudLinkRow({
   if (!canReadRelay) {
     return (
       <SettingsRow
-        title={gt`T3 Connect`}
+        title={gt`ADCode Connect`}
         description={gt`To edit these settings, pair this connection with both View relay and Manage relay permissions.`}
       />
     );
@@ -993,7 +993,7 @@ function EmptyRemoteEnvironments({ cloudEnabled = true }: { readonly cloudEnable
         </EmptyTitle>
         <EmptyDescription>
           {cloudEnabled
-            ? gt`Click “Add environment” to pair another environment, or connect one from T3 Connect.`
+            ? gt`Click “Add environment” to pair another environment, or connect one from ADCode Connect.`
             : gt`Click “Add environment” to pair another environment.`}
         </EmptyDescription>
       </EmptyHeader>

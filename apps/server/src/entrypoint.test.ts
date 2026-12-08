@@ -37,7 +37,7 @@ describe("isEntrypoint", () => {
     () => {
       const dir = makeTempDir();
       const real = NodePath.join(dir, "bin.mjs");
-      const link = NodePath.join(dir, "t3");
+      const link = NodePath.join(dir, "adcode-studio");
       NodeFS.writeFileSync(real, "");
       NodeFS.symlinkSync(real, link);
 
@@ -93,7 +93,7 @@ describe("isEntrypoint", () => {
         comm: string;
         cmdline: string[];
       };
-      expect(proc.comm).toBe("t3");
+      expect(proc.comm).toBe("adcode-studio");
       expect(proc.cmdline.slice(-cliArgs.length - 1)).toEqual([binPath, ...cliArgs]);
       expect(proc.cmdline.join(" ")).toMatch(/ serve --host 127\.0\.0\.1 --port \d+/);
     } finally {

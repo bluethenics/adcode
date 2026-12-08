@@ -16,7 +16,7 @@ import {
 
 const reference = (number: number): PullRequestRef => ({
   projectId: ProjectId.make("project"),
-  repository: "t3/code",
+  repository: "adcode-studio/code",
   number,
 });
 

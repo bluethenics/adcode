@@ -23,7 +23,7 @@ export class DatabaseMissingError extends Schema.TaggedError<DatabaseMissingErro
   { path: Schema.String },
 ) {
   override get message() {
-    return "No existing T3 Code database was found in this data directory.";
+    return "No existing ADCode database was found in this data directory.";
   }
 }
 
@@ -38,9 +38,9 @@ export class DatabaseInUseError extends Schema.TaggedError<DatabaseInUseError>()
 ) {
   override get message() {
     if (this.pid !== undefined) {
-      return `Stop T3 Code server process ${this.pid}${this.serviceManaged ? "" : ", which the background service did not start,"} before repairing the database.`;
+      return `Stop ADCode server process ${this.pid}${this.serviceManaged ? "" : ", which the background service did not start,"} before repairing the database.`;
     }
-    return "Stop the T3 Code server and desktop app, including any version before 0.1.0, before repairing the database.";
+    return "Stop the ADCode server and desktop app, including any version before 0.1.0, before repairing the database.";
   }
 }
 
@@ -156,7 +156,7 @@ export class DatabaseMaintenance extends Context.Service<
       DatabaseInUseError | LegacyDatabaseRemoveError | LegacyDatabaseHasUnmigratedRecordsError
     >;
   }
->()("t3/persistence/DatabaseMaintenance") {}
+>()("adcode-studio/persistence/DatabaseMaintenance") {}
 
 const isDomainError = Schema.is(Schema.Union([DatabaseMissingError, DatabaseInUseError]));
 
@@ -378,7 +378,7 @@ export const runRequestedReclaim = Effect.fn("DatabaseMaintenance.runRequestedRe
             .writeFileString(
               files.failure,
               error._tag === "DatabaseInUseError"
-                ? "Another program kept the database open. Close other T3 Code apps and t3 commands on this machine, then try again."
+                ? "Another program kept the database open. Close other ADCode apps and t3 commands on this machine, then try again."
                 : error.message,
             )
             .pipe(

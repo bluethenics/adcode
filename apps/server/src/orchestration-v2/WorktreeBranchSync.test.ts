@@ -28,13 +28,13 @@ it.effect.each([true])(
       schemaVersion: 2,
       snapshotSequence: 0,
       threads: [
-        thread("generated", "t3/unify-converter-branches", "/worktree"),
-        thread("shared", "t3/bfc349ae", "/link/worktree"),
+        thread("generated", "adcode-studio/unify-converter-branches", "/worktree"),
+        thread("shared", "adcode-studio/bfc349ae", "/link/worktree"),
         thread("current", "union", "/worktree"),
         thread("root", "main", null),
         thread("other", "feature", "/other"),
       ],
-      archivedThreads: [thread("archived", "t3/bfc349ae", "/worktree")],
+      archivedThreads: [thread("archived", "adcode-studio/bfc349ae", "/worktree")],
     };
     return Effect.gen(function* () {
       yield* Layer.build(WorktreeBranchSync.layer);
@@ -51,9 +51,9 @@ it.effect.each([true])(
           ];
         }),
         [
-          ["generated", "union", "t3/unify-converter-branches", "/worktree"],
-          ["shared", "union", "t3/bfc349ae", "/link/worktree"],
-          ["archived", "union", "t3/bfc349ae", "/worktree"],
+          ["generated", "union", "adcode-studio/unify-converter-branches", "/worktree"],
+          ["shared", "union", "adcode-studio/bfc349ae", "/link/worktree"],
+          ["archived", "union", "adcode-studio/bfc349ae", "/worktree"],
         ],
       );
     }).pipe(
@@ -73,7 +73,11 @@ it.effect.each([true])(
               ),
           }),
           Layer.mock(VcsStatusBroadcaster.VcsStatusBroadcaster)({
-            streamBranchChanges: Stream.fromIterable([null, "t3/bfc349ae", "union"]).pipe(
+            streamBranchChanges: Stream.fromIterable([
+              null,
+              "adcode-studio/bfc349ae",
+              "union",
+            ]).pipe(
               Stream.map((refName) => ({
                 cwd: "/worktree",
                 refName,

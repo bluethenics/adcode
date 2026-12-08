@@ -97,7 +97,7 @@ function makeLatestRun(overrides?: {
 }
 
 describe("withoutRemovedCheckout", () => {
-  const worktree = { branch: "t3/task", worktreePath: "/worktrees/task" };
+  const worktree = { branch: "adcode-studio/task", worktreePath: "/worktrees/task" };
   const removed = { branch: null, worktreePath: null };
 
   it.each([

@@ -230,7 +230,7 @@ function runGit(
 class GitFixtureTemplates extends Context.Service<
   GitFixtureTemplates,
   { readonly repo: string; readonly bareRemote: string }
->()("t3/git/GitManager.test/GitFixtureTemplates") {}
+>()("adcode-studio/git/GitManager.test/GitFixtureTemplates") {}
 
 const layerGitFixtureTemplates = Layer.effect(
   GitFixtureTemplates,
@@ -4369,7 +4369,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           title: "Private fix",
           url,
           baseRefName: "main",
-          headRefName: "t3/fix",
+          headRefName: "adcode-studio/fix",
           state: "open",
         },
       });
@@ -4410,11 +4410,11 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
           "remote.pingdotgg.fetch",
           "+refs/heads/*:refs/remotes/pingdotgg/*",
         ]);
-        yield* runGit(repoDir, ["checkout", "-b", "t3/private-fix"]);
+        yield* runGit(repoDir, ["checkout", "-b", "adcode-studio/private-fix"]);
         NodeFS.writeFileSync(NodePath.join(repoDir, "private.txt"), "private\n");
         yield* runGit(repoDir, ["add", "private.txt"]);
         yield* runGit(repoDir, ["commit", "-m", "Private fix"]);
-        yield* runGit(repoDir, ["push", "-u", "pingdotgg", "t3/private-fix"]);
+        yield* runGit(repoDir, ["push", "-u", "pingdotgg", "adcode-studio/private-fix"]);
         const url = "https://source.tanstack.com/@pingdotgg/t3code/pull/42";
         const source = createFakeSourceControlProvider({
           kind: "tanstack-source",
@@ -4424,7 +4424,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               title: "Private fix",
               url,
               baseRefName: "main",
-              headRefName: "t3/private-fix",
+              headRefName: "adcode-studio/private-fix",
               state: "open",
               isCrossRepository: true,
               headRepositoryNameWithOwner: "pingdotgg/t3code.private",

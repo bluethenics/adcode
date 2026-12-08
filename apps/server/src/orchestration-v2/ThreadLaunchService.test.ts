@@ -3135,7 +3135,7 @@ it.effect("runs a person's worktree request in a plain folder with nothing to ch
 );
 
 it.effect.each([
-  { name: "is missing", baseRef: "t3/renamed", startFromOrigin: false, origin: true },
+  { name: "is missing", baseRef: "adcode-studio/renamed", startFromOrigin: false, origin: true },
 ])("refuses a new worktree whose base ref $name", (testCase) =>
   Effect.gen(function* () {
     const harness = makeHarness({

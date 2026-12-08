@@ -121,7 +121,7 @@ export const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")
         transient ??= result.failure;
         firstTransient ??= result.failure;
       }
-      // A T3 Connect refusal cannot explain why a direct route failed.
+      // A ADCode Connect refusal cannot explain why a direct route failed.
       else if (result.failure.hop === "relay" || result.failure.hop === "tunnel")
         relayRefused ??= result.failure;
       else blocked ??= result.failure;

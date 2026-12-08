@@ -12,7 +12,9 @@ export const FEEDBACK_TRACE_TURNS = 5;
 
 const reportFields = {
   kind: AgentFeedbackKind,
-  subject: Schema.String.annotate({ description: "T3 tool name, `t3` command, or `general`." }),
+  subject: Schema.String.annotate({
+    description: "T3 tool name, `adcode-studio` command, or `general`.",
+  }),
   expected: FeedbackText,
   actual: FeedbackText,
   workaround: FeedbackText.annotate({ description: "What you did instead, or empty." }),
@@ -66,7 +68,7 @@ export const FeedbackAwaitingApproval = Schema.Struct({
 export type FeedbackAwaitingApproval = typeof FeedbackAwaitingApproval.Type;
 
 export const FEEDBACK_OFF_MESSAGE =
-  "Agent feedback is off. Turn it on in T3 Code under Settings > Labs, then try again.";
+  "Agent feedback is off. Turn it on in ADCode under Settings > Labs, then try again.";
 
 export class FeedbackOffError extends Schema.TaggedError<FeedbackOffError>()(
   "FeedbackOffError",
@@ -81,7 +83,7 @@ export type FeedbackSource = "mcp" | "cli";
 
 // Requested reports count when their card is shown, unprompted ones when stored.
 export const MAX_REPORTS_PER_TURN = 3;
-// Reports from no turn, such as `t3 feedback`, have no turn to count in.
+// Reports from no turn, such as `adcode-studio feedback`, have no turn to count in.
 export const MAX_REPORTS_OUTSIDE_TURNS_PER_HOUR = 10;
 
 // One machine sends a problem (a subject and the failed call it follows) once in this long, so a
@@ -124,29 +126,29 @@ export class FeedbackStorageError extends Schema.TaggedError<FeedbackStorageErro
   }
 }
 
-/** The MCP client label `t3 feedback` signs in with, so its reports count as `cli`. */
+/** The MCP client label `adcode-studio feedback` signs in with, so its reports count as `cli`. */
 export const FEEDBACK_CLI_CLIENT_LABEL = "t3 feedback cli";
 
-/** Listed `t3` command paths a report may name. */
+/** Listed `adcode-studio` command paths a report may name. */
 const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3",
   "t3 help",
-  "t3 serve",
-  "t3 app",
-  "t3 pair",
-  "t3 auth",
-  "t3 auth connect-device",
-  "t3 auth connect-device approve",
-  "t3 auth connect-device list",
-  "t3 auth connect-device revoke",
-  "t3 auth pairing",
-  "t3 auth pairing create",
-  "t3 auth pairing list",
-  "t3 auth pairing revoke",
-  "t3 auth session",
-  "t3 auth session issue",
-  "t3 auth session list",
-  "t3 auth session revoke",
+  "adcode-studio serve",
+  "adcode-studio app",
+  "adcode-studio pair",
+  "adcode-studio auth",
+  "adcode-studio auth connect-device",
+  "adcode-studio auth connect-device approve",
+  "adcode-studio auth connect-device list",
+  "adcode-studio auth connect-device revoke",
+  "adcode-studio auth pairing",
+  "adcode-studio auth pairing create",
+  "adcode-studio auth pairing list",
+  "adcode-studio auth pairing revoke",
+  "adcode-studio auth session",
+  "adcode-studio auth session issue",
+  "adcode-studio auth session list",
+  "adcode-studio auth session revoke",
   "t3 environment",
   "t3 environment name",
   "t3 environment link",
@@ -154,10 +156,10 @@ const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3 environment unlink",
   "t3 browser",
   "t3 browser setup",
-  "t3 project",
-  "t3 project add",
-  "t3 project remove",
-  "t3 project rename",
+  "adcode-studio project",
+  "adcode-studio project add",
+  "adcode-studio project remove",
+  "adcode-studio project rename",
   "t3 thread",
   "t3 thread list",
   "t3 thread start",
@@ -179,40 +181,40 @@ const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3 workflow store list",
   "t3 workflow store set",
   "t3 workflow store delete",
-  "t3 up",
+  "adcode-studio up",
   "t3 status",
-  "t3 service",
-  "t3 service install",
-  "t3 service restart",
-  "t3 service uninstall",
-  "t3 service status",
-  "t3 service protect",
-  "t3 update",
-  "t3 install",
-  "t3 uninstall",
+  "adcode-studio service",
+  "adcode-studio service install",
+  "adcode-studio service restart",
+  "adcode-studio service uninstall",
+  "adcode-studio service status",
+  "adcode-studio service protect",
+  "adcode-studio update",
+  "adcode-studio install",
+  "adcode-studio uninstall",
   "t3 theme",
   "t3 theme set",
   "t3 theme clear",
   "t3 theme show",
   "t3 trace",
   "t3 trace summary",
-  "t3 doctor",
+  "adcode-studio doctor",
   "t3 policy",
   "t3 policy show",
   "t3 policy check",
   "t3 policy templates",
   "t3 policy settings",
-  "t3 triage",
-  "t3 connect",
-  "t3 connect link",
-  "t3 connect login",
-  "t3 connect logout",
-  "t3 connect publish",
-  "t3 connect request",
-  "t3 connect request status",
-  "t3 connect request cancel",
-  "t3 connect status",
-  "t3 connect unlink",
+  "adcode-studio triage",
+  "adcode-studio connect",
+  "adcode-studio connect link",
+  "adcode-studio connect login",
+  "adcode-studio connect logout",
+  "adcode-studio connect publish",
+  "adcode-studio connect request",
+  "adcode-studio connect request status",
+  "adcode-studio connect request cancel",
+  "adcode-studio connect status",
+  "adcode-studio connect unlink",
 ];
 
 export type FeedbackInput = typeof FeedbackInput.Type;
@@ -234,7 +236,7 @@ export const resolveT3ToolName = (name: string, toolNames: ReadonlyArray<string>
 };
 
 /**
- * The stored subject: a T3 tool, a `t3` command, or `general` for anything else. An agent names
+ * The stored subject: a T3 tool, a `adcode-studio` command, or `general` for anything else. An agent names
  * what it had trouble with, such as a bundled CLI; refusing that loses the report, and storing it
  * would send its free text.
  */

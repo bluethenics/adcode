@@ -162,7 +162,7 @@ export class ProjectFaviconResolver extends Context.Service<
     /** Forgets cached lookups for a workspace whose files changed, such as a finished clone. */
     readonly invalidate: (cwd: string) => Effect.Effect<void>;
   }
->()("t3/project/ProjectFaviconResolver") {}
+>()("adcode-studio/project/ProjectFaviconResolver") {}
 
 export function decodeHtmlAttribute(value: string, html: boolean): string {
   return value.replace(

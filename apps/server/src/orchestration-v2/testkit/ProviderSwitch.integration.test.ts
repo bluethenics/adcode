@@ -3357,7 +3357,7 @@ describe("orchestration v2 provider switching", () => {
           type: "thread.metadata.update",
           commandId: CommandId.make(`command:${key}:release`),
           threadId: scenarioThreadId,
-          branch: `t3/${key}`,
+          branch: `adcode-studio/${key}`,
           worktreePath,
           expectedWorktreePath: null,
         });
