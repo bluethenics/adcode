@@ -12,7 +12,7 @@ Link a Google, GitHub or email sign-in so your earnings and credits follow you.
 
 1. Open Settings and choose ADCode account.
 2. Pick Continue with Google, Continue with GitHub, or Use email.
-3. Finish in the browser tab that opens. The app signs in by itself when you come back.
+3. Google opens a browser tab. GitHub shows a code to type on GitHub's page. The app finishes signing in by itself.
 
 ### Sponsored cards that pay you
 
@@ -21,7 +21,7 @@ A small card now and then. Each one you see pays you a fraction of a cent.
 **Why it is better.** It is the trade for free models: you see an occasional card, you get paid, and you can turn the cards off whenever you like.
 
 1. Open Settings, then ADCode account, then Sponsored cards.
-2. Choose how often cards appear: Off, Light, Standard or Max. The amount under each choice is what it can earn a day.
+2. Choose how often cards appear: Off, Light, Standard or Max. The amount under each choice is a projection per hour, not a promise.
 3. Dismiss a card with its close button. Hovering a card pauses its timer.
 
 ### Turn earnings into AI credits
@@ -32,7 +32,7 @@ Convert what the cards paid you into credits for the paid models, or withdraw it
 
 1. Open Settings, then ADCode account, then Earnings & credits.
 2. Press Convert, choose how much to convert, and read the quote.
-3. Confirm. The credits show up on your account straight away.
+3. Confirm. The credits are added to your account balance.
 
 ## Models and accounts
 
@@ -46,15 +46,16 @@ Run OpenCode on ADCode's free and credit-paid models without an API key.
 2. Scroll to ADCode models and press Add to OpenCode.
 3. Start a thread and pick a model from ADCode models. Press Update there after the model list changes.
 
-### Several Claude Code and Codex accounts
+### Several Claude Code accounts
 
-Add more than one sign-in for Claude Code or Codex and pick which one a thread uses.
+Add a second Claude Code sign-in and pick which one a thread uses.
 
-**Why it is better.** When one account hits its limit you switch to another instead of waiting, and work and personal accounts stay apart.
+**Why it is better.** When one account hits its limit you switch to another instead of waiting, and work and personal accounts stay apart. Codex works too, but the app itself advises one ChatGPT account there.
 
 1. Open Settings, then Providers.
-2. Press Add provider and choose Claude or Codex.
-3. Name it, sign in, and select it from the model picker when you start a thread.
+2. Press Add provider, choose Claude, and press Next.
+3. Give it a name in the Identity step, finish the Config step, then sign in to it.
+4. Select that account from the model picker when you start a thread.
 
 ## Agents
 

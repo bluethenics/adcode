@@ -44,7 +44,9 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
     how: [
       msg("Open Settings and choose ADCode account."),
       msg("Pick Continue with Google, Continue with GitHub, or Use email."),
-      msg("Finish in the browser tab that opens. The app signs in by itself when you come back."),
+      msg(
+        "Google opens a browser tab. GitHub shows a code to type on GitHub's page. The app finishes signing in by itself.",
+      ),
     ],
     to: "/settings/adcode",
   },
@@ -59,7 +61,7 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
     how: [
       msg("Open Settings, then ADCode account, then Sponsored cards."),
       msg(
-        "Choose how often cards appear: Off, Light, Standard or Max. The amount under each choice is what it can earn a day.",
+        "Choose how often cards appear: Off, Light, Standard or Max. The amount under each choice is a projection per hour, not a promise.",
       ),
       msg("Dismiss a card with its close button. Hovering a card pauses its timer."),
     ],
@@ -78,7 +80,7 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
     how: [
       msg("Open Settings, then ADCode account, then Earnings & credits."),
       msg("Press Convert, choose how much to convert, and read the quote."),
-      msg("Confirm. The credits show up on your account straight away."),
+      msg("Confirm. The credits are added to your account balance."),
     ],
     to: "/settings/adcode",
   },
@@ -102,17 +104,16 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
   {
     id: "accounts",
     group: "models",
-    title: msg("Several Claude Code and Codex accounts"),
-    plain: msg(
-      "Add more than one sign-in for Claude Code or Codex and pick which one a thread uses.",
-    ),
+    title: msg("Several Claude Code accounts"),
+    plain: msg("Add a second Claude Code sign-in and pick which one a thread uses."),
     why: msg(
-      "When one account hits its limit you switch to another instead of waiting, and work and personal accounts stay apart.",
+      "When one account hits its limit you switch to another instead of waiting, and work and personal accounts stay apart. Codex works too, but the app itself advises one ChatGPT account there.",
     ),
     how: [
       msg("Open Settings, then Providers."),
-      msg("Press Add provider and choose Claude or Codex."),
-      msg("Name it, sign in, and select it from the model picker when you start a thread."),
+      msg("Press Add provider, choose Claude, and press Next."),
+      msg("Give it a name in the Identity step, finish the Config step, then sign in to it."),
+      msg("Select that account from the model picker when you start a thread."),
     ],
     to: "/settings/providers",
   },
