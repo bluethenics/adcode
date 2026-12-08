@@ -14,6 +14,7 @@
     "i18n:translate": "gt translate"
   },
   "dependencies": {
+    "@adcode/ads": "workspace:*",
     "@base-ui/react": "^1.9.0",
     "@betteroffice/docx": "0.6.1",
     "@betteroffice/fonts": "0.5.0",

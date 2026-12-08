@@ -2843,3 +2843,20 @@ code {
 .messages-timeline-scroll:focus-visible {
   outline: none;
 }
+
+/* ADCode sponsored card. Keyframes live in adcode-motion.css. */
+@utility adcode-card {
+  animation: adcode-rise 220ms cubic-bezier(0.2, 0, 0, 1) both;
+
+  &:hover .adcode-card-timer {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility adcode-card-timer {
+  animation: adcode-countdown linear forwards;
+}

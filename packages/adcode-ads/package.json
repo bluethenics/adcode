@@ -1,0 +1,30 @@
+{
+  "name": "@adcode/ads",
+  "version": "0.0.0",
+  "private": true,
+  "description": "ADCode ad client, account identity and ledger core. Plain TypeScript: no Electron, no DOM.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./bridge": {
+      "types": "./src/bridge.ts",
+      "import": "./src/bridge.ts"
+    },
+    "./credits": {
+      "types": "./src/creditConversion.ts",
+      "import": "./src/creditConversion.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "fast-check": "^4.9.0",
+    "vite-plus": "catalog:"
+  }
+}

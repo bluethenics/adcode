@@ -1,0 +1,58 @@
+import type {
+  AdcodeAccountState,
+  AdcodeAdSettings,
+  AdcodeBridge,
+  AdcodeEarnings,
+  AdcodeEvent,
+  AdcodeLinkOutcome,
+  CreditConversionQuoteResult,
+  CreditConversionResult,
+} from "@adcode/ads/bridge";
+
+declare global {
+  interface Window {
+    adcode?: AdcodeBridge;
+  }
+}
+
+/** The bridge exists only inside the desktop app. A browser tab has no account runtime. */
+export const getAdcodeBridge = (): AdcodeBridge | null =>
+  typeof window === "undefined" ? null : (window.adcode ?? null);
+
+export const hasAdcodeBridge = (): boolean => getAdcodeBridge() !== null;
+
+async function call<T>(method: string, ...args: readonly unknown[]): Promise<T | null> {
+  const bridge = getAdcodeBridge();
+  if (bridge === null) return null;
+  try {
+    return (await bridge.call(method, ...args)) as T;
+  } catch {
+    // An ad or account failure costs a feature, never the app.
+    return null;
+  }
+}
+
+export const adcode = {
+  accountStatus: () => call<AdcodeAccountState>("account.status"),
+  link: (provider: "google" | "github") => call<AdcodeLinkOutcome>("account.link", provider),
+  linkEmail: (email: string, password: string) =>
+    call<AdcodeLinkOutcome>("account.linkEmail", email, password),
+  signInInstead: () => call<AdcodeLinkOutcome>("account.signInInstead"),
+  signOut: () => call<AdcodeAccountState>("account.signOut"),
+  cancelLink: () => call<boolean>("account.cancelLink"),
+  earnings: () => call<AdcodeEarnings>("earnings.get"),
+  refreshEarnings: () => call<AdcodeEarnings>("earnings.refresh"),
+  quote: () => call<CreditConversionQuoteResult>("credits.quote"),
+  convert: (request: { requestId: string; amountMicros: string }) =>
+    call<CreditConversionResult>("credits.convert", request),
+  adSettings: () => call<AdcodeAdSettings>("ads.settings"),
+  configureAds: (patch: Partial<AdcodeAdSettings>) =>
+    call<AdcodeAdSettings>("ads.configure", patch),
+  painted: (creativeId: string) => call<null>("ads.painted", creativeId),
+  dismissed: (creativeId: string) => call<null>("ads.dismissed", creativeId),
+  clicked: (creativeId: string) => call<null>("ads.clicked", creativeId),
+  theme: (kind: "dark" | "light") => call<null>("ads.theme", kind),
+  openSite: (path: string) => call<boolean>("web.open", path),
+  subscribe: (listener: (event: AdcodeEvent) => void): (() => void) =>
+    getAdcodeBridge()?.on(listener) ?? (() => undefined),
+};

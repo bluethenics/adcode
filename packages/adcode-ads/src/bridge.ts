@@ -1,0 +1,123 @@
+/**
+ * The contract between ADCode's desktop main process and the web UI.
+ *
+ * Types and tiny pure helpers only, so the browser bundle can import it without pulling in the
+ * ad client. Money always crosses as a string of micros or as a label the ledger already
+ * formatted; the UI never does arithmetic on it.
+ */
+
+export type AdcodeAccountState =
+  | { readonly state: "unavailable" }
+  | { readonly state: "anonymous"; readonly uid?: string }
+  | {
+      readonly state: "linked";
+      readonly email: string | null;
+      readonly displayName: string | null;
+      readonly photoUrl: string | null;
+      readonly providers: readonly string[];
+      readonly uid?: string;
+    };
+
+export type AdcodeLinkOutcome =
+  | { readonly ok: true; readonly state: AdcodeAccountState }
+  | {
+      readonly ok: false;
+      readonly decide: "sign-in-instead";
+      readonly message: string;
+      readonly unclaimed: string;
+    }
+  | { readonly ok: false; readonly message: string };
+
+export interface AdcodeDeviceCode {
+  readonly userCode: string;
+  readonly verificationUri: string;
+}
+
+export interface AdcodeEarningsPreset {
+  readonly preset: string;
+  readonly active: boolean;
+  readonly minIntervalMs: number;
+  readonly dailyCap: number;
+  readonly projectionLabel: string | null;
+}
+
+export interface AdcodeEarnings {
+  readonly availableLabel: string;
+  readonly lifetimeLabel: string;
+  readonly hasServerBalance: boolean;
+  readonly enabled: boolean;
+  readonly pendingReceipts: number;
+  readonly suppressedReason: string | null;
+  readonly presets: readonly AdcodeEarningsPreset[];
+  readonly cardRateLabel: string | null;
+}
+
+export interface AdcodeToast {
+  readonly creativeId: string;
+  readonly advertiser: string;
+  readonly headline: string;
+  readonly body: string;
+  readonly logoDataUrl: string | null;
+  readonly autoDismissMs: number;
+}
+
+export type AdcodeFrequency = "off" | "light" | "standard" | "max";
+
+export interface AdcodeAdSettings {
+  readonly enabled: boolean;
+  readonly frequency: AdcodeFrequency;
+}
+
+/** Every method the renderer may call. Names are the wire contract. */
+export interface AdcodeCalls {
+  "account.status": () => unknown;
+  "account.link": (provider: "google" | "github") => unknown;
+  "account.linkEmail": (email: string, password: string) => unknown;
+  "account.signInInstead": () => unknown;
+  "account.signOut": () => unknown;
+  "account.cancelLink": () => unknown;
+  "earnings.get": () => unknown;
+  "earnings.refresh": () => unknown;
+  "credits.quote": () => unknown;
+  "credits.convert": (request: { requestId: string; amountMicros: string }) => unknown;
+  "ads.painted": (creativeId: string) => unknown;
+  "ads.dismissed": (creativeId: string) => unknown;
+  "ads.clicked": (creativeId: string) => unknown;
+  "ads.theme": (kind: "dark" | "light") => unknown;
+  "ads.settings": () => unknown;
+  "ads.configure": (patch: Partial<AdcodeAdSettings>) => unknown;
+  "web.open": (path: string) => unknown;
+}
+
+export type AdcodeCallName = keyof AdcodeCalls;
+
+export type AdcodeEvent =
+  | { readonly type: "account"; readonly payload: AdcodeAccountState }
+  | { readonly type: "deviceCode"; readonly payload: AdcodeDeviceCode }
+  | { readonly type: "earnings"; readonly payload: AdcodeEarnings }
+  | { readonly type: "toast"; readonly payload: AdcodeToast }
+  | { readonly type: "toastClear"; readonly payload: { readonly creativeId: string } };
+
+export const ADCODE_CALL_CHANNEL = "adcode:call";
+export const ADCODE_EVENT_CHANNEL = "adcode:event";
+
+/** What the preload exposes as `window.adcode`. */
+export interface AdcodeBridge {
+  call(method: string, ...args: readonly unknown[]): Promise<unknown>;
+  on(listener: (event: AdcodeEvent) => void): () => void;
+}
+
+export const ADCODE_SITE = "https://adcode.bluethenics.com";
+
+/** Where a path on the ADCode site opens. Only paths, so a caller cannot choose another host. */
+export function adcodeSiteUrl(path: string): string | null {
+  if (!/^\/[A-Za-z0-9/_#?=&.-]{0,200}$/.test(path)) return null;
+  return `${ADCODE_SITE}${path}`;
+}
+
+export type {
+  CreditConversionQuote,
+  CreditConversionQuoteResult,
+  CreditConversionRequest,
+  CreditConversionResult,
+} from "./creditConversion.ts";

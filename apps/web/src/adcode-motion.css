@@ -79,3 +79,13 @@
     transition: outline-color var(--adcode-fast) var(--adcode-ease);
   }
 }
+
+/* Sponsored card: its hairline runs down the time left; hovering the card freezes it. */
+@keyframes adcode-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}

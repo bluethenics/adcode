@@ -106,6 +106,17 @@ function unwrapEnsureSshEnvironmentResult(result: unknown) {
 // Toggling this setting relaunches the app; cache per window to avoid repeated sync IPC.
 let cachedLocalEnvironmentEnabled: boolean | undefined;
 
+// ADCode: one invoke channel in, one event channel out. Typed in @adcode/ads/bridge.
+contextBridge.exposeInMainWorld("adcode", {
+  call: (method: string, ...args: readonly unknown[]) =>
+    ipcRenderer.invoke("adcode:call", method, args),
+  on: (listener: (event: unknown) => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, payload: unknown) => listener(payload);
+    ipcRenderer.on("adcode:event", handler);
+    return () => ipcRenderer.removeListener("adcode:event", handler);
+  },
+});
+
 contextBridge.exposeInMainWorld("desktopBridge", {
   getDatabaseMigrationProgress: () =>
     ipcRenderer.invoke(IpcChannels.GET_DATABASE_MIGRATION_PROGRESS_CHANNEL),

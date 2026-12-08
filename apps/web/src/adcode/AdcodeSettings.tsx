@@ -1,0 +1,390 @@
+import type { AdcodeAccountState, AdcodeFrequency } from "@adcode/ads/bridge";
+import { T, useGT } from "gt-react";
+import { CoinsIcon, LogOutIcon, MailIcon, RefreshCwIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { Spinner } from "~/components/ui/spinner";
+import { Switch } from "~/components/ui/switch";
+import { cn } from "~/lib/utils";
+import {
+  SettingsPageContainer,
+  SettingsRow,
+  SettingsSection,
+} from "../components/settings/settingsLayout";
+import { adcode } from "./client";
+import { ConvertCreditsDialog } from "./ConvertCreditsDialog";
+import { startAdcodeStore, useAdcodeStore } from "./store";
+
+const FREQUENCY_ORDER: readonly AdcodeFrequency[] = ["off", "light", "standard", "max"];
+
+function initialOf(account: AdcodeAccountState | null): string {
+  if (account?.state !== "linked") return "·";
+  return (account.displayName ?? account.email ?? "?").slice(0, 1).toUpperCase();
+}
+
+function AccountSection() {
+  const gt = useGT();
+  const account = useAdcodeStore((state) => state.account);
+  const deviceCode = useAdcodeStore((state) => state.deviceCode);
+  const [busy, setBusy] = useState<null | "google" | "github" | "email" | "out" | "instead">(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [decision, setDecision] = useState<{ message: string; unclaimed: string } | null>(null);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const run = async (kind: NonNullable<typeof busy>, task: () => Promise<unknown>) => {
+    setBusy(kind);
+    setMessage(null);
+    setDecision(null);
+    const outcome = (await task()) as {
+      ok?: boolean;
+      message?: string;
+      decide?: string;
+      unclaimed?: string;
+    } | null;
+    setBusy(null);
+    if (outcome === null) return setMessage(gt`ADCode isn't reachable right now.`);
+    if (outcome.ok === false && outcome.decide === "sign-in-instead") {
+      return setDecision({ message: outcome.message ?? "", unclaimed: outcome.unclaimed ?? "" });
+    }
+    if (outcome.ok === false) setMessage(outcome.message ?? gt`That didn't work.`);
+    if (outcome.ok === true) setEmailOpen(false);
+  };
+
+  if (account === null || account.state === "unavailable") {
+    return (
+      <SettingsRow
+        title={<T>Account</T>}
+        description={<T>Sign-in is only available in the ADCode desktop app.</T>}
+      />
+    );
+  }
+
+  const linked = account.state === "linked";
+
+  return (
+    <div className="grid gap-0">
+      <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
+        <span
+          aria-hidden
+          className={cn(
+            "grid size-10 shrink-0 place-items-center rounded-full border border-border text-sm font-medium",
+            linked ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
+          )}
+        >
+          {initialOf(account)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-foreground">
+            {linked ? (account.displayName ?? account.email ?? gt`Signed in`) : gt`This device`}
+          </p>
+          <p className="truncate text-xs text-muted-foreground">
+            {linked
+              ? (account.email ?? "")
+              : gt`Earning anonymously. Sign in to keep your earnings and use them anywhere.`}
+          </p>
+        </div>
+        {linked ? (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy !== null}
+            onClick={() => void run("out", () => adcode.signOut())}
+          >
+            {busy === "out" ? <Spinner className="size-3.5" /> : <LogOutIcon />}
+            <T>Sign out</T>
+          </Button>
+        ) : null}
+      </div>
+      {linked ? null : (
+        <div className="grid gap-3 border-t border-border/60 px-4 py-3.5 sm:px-5">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              disabled={busy !== null}
+              onClick={() => void run("google", () => adcode.link("google"))}
+            >
+              {busy === "google" ? <Spinner className="size-3.5" /> : null}
+              <T>Continue with Google</T>
+            </Button>
+            <Button
+              variant="outline"
+              disabled={busy !== null}
+              onClick={() => void run("github", () => adcode.link("github"))}
+            >
+              {busy === "github" ? <Spinner className="size-3.5" /> : null}
+              <T>Continue with GitHub</T>
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={busy !== null}
+              onClick={() => setEmailOpen((value) => !value)}
+            >
+              <MailIcon />
+              <T>Use email</T>
+            </Button>
+            {busy === "google" || busy === "github" ? (
+              <Button variant="ghost-muted" onClick={() => void adcode.cancelLink()}>
+                <T>Cancel</T>
+              </Button>
+            ) : null}
+          </div>
+          {deviceCode !== null ? (
+            <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+              <p className="text-muted-foreground">
+                <T>Enter this code on GitHub to finish signing in:</T>
+              </p>
+              <p className="mt-1 font-mono text-lg font-medium tracking-widest select-all">
+                {deviceCode.userCode}
+              </p>
+            </div>
+          ) : null}
+          {emailOpen ? (
+            <form
+              className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void run("email", () => adcode.linkEmail(email, password));
+              }}
+            >
+              <Input
+                type="email"
+                autoComplete="email"
+                aria-label={gt`Email`}
+                placeholder={gt`Email`}
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+              <Input
+                type="password"
+                autoComplete="new-password"
+                aria-label={gt`Password`}
+                placeholder={gt`Password`}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+              <Button type="submit" disabled={busy !== null || email === "" || password === ""}>
+                {busy === "email" ? <Spinner className="size-3.5" /> : null}
+                <T>Link</T>
+              </Button>
+            </form>
+          ) : null}
+          {decision !== null ? (
+            <div className="grid gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm">
+              <p>{decision.message}</p>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  disabled={busy !== null}
+                  onClick={() => void run("instead", () => adcode.signInInstead())}
+                >
+                  {busy === "instead" ? <Spinner className="size-3.5" /> : null}
+                  <T>Sign in as that account</T>
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setDecision(null)}>
+                  <T>Keep this device</T>
+                </Button>
+              </div>
+            </div>
+          ) : null}
+          {message === null ? null : (
+            <p role="alert" className="text-sm text-destructive-foreground">
+              {message}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EarningsRows() {
+  const gt = useGT();
+  const earnings = useAdcodeStore((state) => state.earnings);
+  const [converting, setConverting] = useState(false);
+  const [session, setSession] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+
+  return (
+    <>
+      <SettingsRow
+        title={<T>Available earnings</T>}
+        description={
+          earnings?.cardRateLabel ?? gt`What sponsored cards have paid and you haven't spent yet.`
+        }
+        control={
+          <div className="flex items-center gap-2">
+            <span className="min-w-16 text-right text-base font-medium tabular-nums">
+              {earnings?.availableLabel ?? "…"}
+            </span>
+            <Button
+              variant="ghost-muted"
+              size="icon-sm"
+              aria-label={gt`Refresh earnings`}
+              disabled={refreshing}
+              onClick={async () => {
+                setRefreshing(true);
+                await adcode.refreshEarnings();
+                setRefreshing(false);
+              }}
+            >
+              <RefreshCwIcon className={cn(refreshing && "animate-spin")} />
+            </Button>
+          </div>
+        }
+      />
+      <SettingsRow
+        title={<T>Lifetime earned</T>}
+        description={
+          earnings !== null && earnings.pendingReceipts > 0
+            ? gt`${earnings.pendingReceipts} waiting to sync`
+            : undefined
+        }
+        control={
+          <span className="text-sm tabular-nums text-muted-foreground">
+            {earnings?.lifetimeLabel ?? "…"}
+          </span>
+        }
+      />
+      <SettingsRow
+        title={<T>AI credits</T>}
+        description={
+          <T>Turn earnings into credits for any paid model, or withdraw them on the website.</T>
+        }
+        control={
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={() => {
+                setSession((count) => count + 1);
+                setConverting(true);
+              }}
+            >
+              <CoinsIcon />
+              <T>Convert</T>
+            </Button>
+            <Button variant="outline" onClick={() => void adcode.openSite("/dashboard#payouts")}>
+              <T>Withdraw</T>
+            </Button>
+          </div>
+        }
+      />
+      {session > 0 ? (
+        <ConvertCreditsDialog key={session} open={converting} onOpenChange={setConverting} />
+      ) : null}
+    </>
+  );
+}
+
+const FREQUENCY_LABELS: Readonly<Record<AdcodeFrequency, string>> = {
+  off: "Off",
+  light: "Light",
+  standard: "Standard",
+  max: "Max",
+};
+
+function AdsRows() {
+  const gt = useGT();
+  const settings = useAdcodeStore((state) => state.adSettings);
+  const earnings = useAdcodeStore((state) => state.earnings);
+  const configure = async (patch: { enabled?: boolean; frequency?: AdcodeFrequency }) => {
+    const next = await adcode.configureAds(patch);
+    if (next !== null) useAdcodeStore.setState({ adSettings: next });
+  };
+  const presets = new Map(earnings?.presets.map((preset) => [preset.preset, preset]));
+
+  return (
+    <>
+      <SettingsRow
+        title={<T>Sponsored cards</T>}
+        description={
+          <T>A small card now and then. Each one you see pays you. Switch them off any time.</T>
+        }
+        control={
+          <Switch
+            aria-label={gt`Sponsored cards`}
+            checked={settings?.enabled ?? true}
+            onCheckedChange={(checked) => void configure({ enabled: Boolean(checked) })}
+          />
+        }
+      />
+      <div className="grid gap-2 px-4 py-3.5 sm:px-5">
+        <p className="text-sm font-medium text-foreground">
+          <T>How often</T>
+        </p>
+        <div
+          role="radiogroup"
+          aria-label={gt`How often`}
+          className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+        >
+          {FREQUENCY_ORDER.map((frequency) => {
+            const active = (settings?.frequency ?? "standard") === frequency;
+            const detail = presets.get(frequency)?.projectionLabel;
+            return (
+              <button
+                key={frequency}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                disabled={settings?.enabled === false}
+                onClick={() => void configure({ frequency })}
+                className={cn(
+                  "grid min-h-14 content-center gap-0.5 rounded-lg border px-3 py-2 text-left outline-none",
+                  "transition-[background-color,border-color,scale] duration-150 active:scale-[0.98]",
+                  "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+                  active
+                    ? "border-primary/60 bg-primary/10"
+                    : "border-border bg-card hover:border-foreground/20 hover:bg-accent/50",
+                )}
+              >
+                <span className="text-sm font-medium text-foreground">
+                  {FREQUENCY_LABELS[frequency]}
+                </span>
+                {detail === undefined ? null : (
+                  <span className="truncate text-2xs leading-4 text-muted-foreground">
+                    {detail}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {earnings?.suppressedReason ? (
+          <p className="text-xs text-muted-foreground">
+            <T>Waiting for the next moment:</T> {earnings.suppressedReason.replaceAll("-", " ")}
+          </p>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+export function AdcodeSettings() {
+  const available = useAdcodeStore((state) => state.available);
+  const gt = useGT();
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Subscribes to the main process bridge while this page is mounted.
+  useEffect(() => {
+    startAdcodeStore();
+  }, []);
+
+  return (
+    <SettingsPageContainer>
+      <SettingsSection title={gt`Account`}>
+        <AccountSection />
+      </SettingsSection>
+      {available ? (
+        <>
+          <SettingsSection title={gt`Earnings & credits`}>
+            <EarningsRows />
+          </SettingsSection>
+          <SettingsSection title={gt`Sponsored cards`}>
+            <AdsRows />
+          </SettingsSection>
+        </>
+      ) : null}
+    </SettingsPageContainer>
+  );
+}

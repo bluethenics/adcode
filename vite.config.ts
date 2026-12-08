@@ -347,6 +347,19 @@ export default defineConfig({
         rules: { "t3code/prefer-effect-fn": "off" },
       },
       {
+        // Ported from the ADCode IDE, which documents its rules at length and imports Node by name.
+        // Rewriting tested, battle-worn code to satisfy house style would risk the money logic.
+        files: [
+          "packages/adcode-ads/**",
+          "apps/desktop/src/adcode/{oauth,ports,googleBrowserFlow}.ts",
+        ],
+        rules: {
+          "t3code/no-low-value-comments": "off",
+          "t3code/namespace-node-imports": "off",
+          "t3code/no-test-in-loop": "off",
+        },
+      },
+      {
         files: ["apps/web/src/**", "apps/mobile/src/**", "apps/desktop/src/**"],
         // Users still pick their own project icon from the full Lucide set.
         excludeFiles: ["apps/web/src/projectIconOptions.ts"],
