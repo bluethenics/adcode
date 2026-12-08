@@ -13,7 +13,7 @@ import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import { m } from "../i18n/messages.ts";
 import { BACKEND_QUIT_STOP_TIMEOUT } from "./DesktopBackendManager.ts";
 
-// The fields of the server's `server-runtime.json` that identify the owner of a T3 home.
+// The fields of the server's `server-runtime.json` that identify the owner of an ADCode home.
 const HomeOwnerRuntimeState = Schema.Struct({
   pid: Schema.Int,
   port: Schema.Int,
@@ -36,7 +36,7 @@ const isProcessAlive = (pid: number): boolean => {
 };
 
 /**
- * Whether a server holds the T3 home's ownership lock (an exclusive transaction on
+ * Whether a server holds the ADCode home's ownership lock (an exclusive transaction on
  * `server-owner.sqlite`). A read-only read is refused with SQLITE_BUSY only while it is held.
  */
 const isHomeOwnershipLocked = Effect.fn("DesktopHomeOwner.isHomeOwnershipLocked")(function* () {
@@ -78,7 +78,7 @@ export const awaitHomeOwnershipRelease = Effect.fn("DesktopHomeOwner.awaitHomeOw
   }),
 );
 
-/** The live server recorded as owning the desktop's T3 home. Only call once the ownership lock is known held: a live PID alone may be reused. */
+/** The live server recorded as owning the desktop's ADCode home. Only call once the ownership lock is known held: a live PID alone may be reused. */
 export const readLiveHomeOwner = Effect.fn("DesktopHomeOwner.readLiveHomeOwner")(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -96,7 +96,7 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
     onNone: () =>
       m(
         msg(
-          "Another ADCode server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `adcode-studio update`. If the older launcher cannot update, run `adcode-studio service uninstall` and optionally reinstall with `adcode-studio service install` from a current CLI. Use `npx adcode-studio@latest` if `adcode-studio` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen ADCode. You can also set a separate T3CODE_HOME and pair with the running server.",
+          "Another ADCode server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `adcode-studio update`. If the older launcher cannot update, run `adcode-studio service uninstall` and optionally reinstall with `adcode-studio service install` from a current CLI. Use `npx adcode-studio@latest` if `adcode-studio` is missing or outdated, and pass `--base-dir` with the service's ADCode home to each command. Then reopen ADCode. You can also set a separate T3CODE_HOME and pair with the running server.",
         ),
       ),
     onSome: (owner) => {
@@ -108,18 +108,18 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>): string =>
       if (owner.serviceManaged) {
         return owner.serverVersion
           ? m(
-              msg`The ADCode background service is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop it with \`adcode-studio service uninstall\`, passing \`--base-dir\` with this T3 home, and reopen ADCode. You can also set a separate T3CODE_HOME and pair with the running server.`,
+              msg`The ADCode background service is using this ADCode home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop it with \`adcode-studio service uninstall\`, passing \`--base-dir\` with this ADCode home, and reopen ADCode. You can also set a separate T3CODE_HOME and pair with the running server.`,
             )
           : m(
-              msg`The ADCode background service is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop it with \`adcode-studio service uninstall\`, passing \`--base-dir\` with this T3 home, and reopen ADCode. You can also set a separate T3CODE_HOME and pair with the running server.`,
+              msg`The ADCode background service is using this ADCode home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop it with \`adcode-studio service uninstall\`, passing \`--base-dir\` with this ADCode home, and reopen ADCode. You can also set a separate T3CODE_HOME and pair with the running server.`,
             );
       }
       return owner.serverVersion
         ? m(
-            msg`Another ADCode server (for example \`adcode-studio serve\`, or one started over SSH) is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). If a ADCode app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen ADCode. You can also set a separate T3CODE_HOME and pair with the running server.`,
+            msg`Another ADCode server (for example \`adcode-studio serve\`, or one started over SSH) is using this ADCode home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). If an ADCode app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen ADCode. You can also set a separate T3CODE_HOME and pair with the running server.`,
           )
         : m(
-            msg`Another ADCode server (for example \`adcode-studio serve\`, or one started over SSH) is using this T3 home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). If a ADCode app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen ADCode. You can also set a separate T3CODE_HOME and pair with the running server.`,
+            msg`Another ADCode server (for example \`adcode-studio serve\`, or one started over SSH) is using this ADCode home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). If an ADCode app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen ADCode. You can also set a separate T3CODE_HOME and pair with the running server.`,
           );
     },
   });

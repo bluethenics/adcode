@@ -320,7 +320,7 @@ const runKiroScript = Effect.fn("runKiroScript")(function* (input: {
       model: string,
       options?: ModelSelection["options"],
     ) => Effect.Effect<void, ProviderAdapterV2Error>;
-    /** Runs T3's compact action as turn `ordinal`. */
+    /** Runs ADCode's compact action as turn `ordinal`. */
     readonly compact: (ordinal: number) => Effect.Effect<void, ProviderAdapterV2Error>;
     readonly interrupt: (
       providerTurnId: ProviderTurnId,
@@ -1022,7 +1022,7 @@ describe("KiroAdapterV2 MCP tools", () => {
   // Probed live on Kiro 2.33.1 against a stdio MCP server named t3-code, without
   // the permission round trip. Kiro titles the call "@t3-code/html_render", names
   // it in `tool_id`, and keeps only the result's text.
-  it.effect("shows T3's html_render as T3's tool with the page T3 published", () =>
+  it.effect("shows ADCode's html_render as ADCode's tool with the page T3 published", () =>
     Effect.gen(function* () {
       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
       const toolCallId = "tooluse_4N3LnlI9PRlphUtzdBQGDD";
@@ -1069,7 +1069,7 @@ describe("KiroAdapterV2 MCP tools", () => {
         ],
         drive: ({ events, startTurn }) =>
           Effect.gen(function* () {
-            // T3's MCP server records the page when Kiro calls html_render.
+            // ADCode's MCP server records the page when Kiro calls html_render.
             yield* mcpSessions.recordHtmlRender(
               ThreadId.make("thread-kiro-mcp-html-render"),
               args,

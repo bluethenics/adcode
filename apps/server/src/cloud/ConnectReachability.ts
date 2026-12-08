@@ -93,7 +93,7 @@ export function classifyReachability(
     // A running server reads the link `adcode-studio connect` stores only at startup.
     return fail(
       "not_linked",
-      "The server has not set up a ADCode Connect tunnel.",
+      "The server has not set up an ADCode Connect tunnel.",
       "Run `adcode-studio connect`, then restart ADCode so it applies the link.",
     );
   }
@@ -133,7 +133,7 @@ export function classifyReachability(
   if (status === 502) {
     return fail(
       "origin_unreachable",
-      "The tunnel is up, but it cannot reach the T3 server on this machine.",
+      "The tunnel is up, but it cannot reach the ADCode server on this machine.",
       "Restart ADCode so the tunnel uses the port the server listens on.",
     );
   }

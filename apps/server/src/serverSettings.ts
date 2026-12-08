@@ -522,7 +522,7 @@ const decodeLegacyProviderSettingsJsonExit = Schema.decodeUnknownExit(LegacyProv
 
 /**
  * An MCP server written the way other agents' configs and server docs write one, as
- * `{command, args, env}` or `{url, headers, oauth}`, read as T3's shape. Headers (often a login)
+ * `{command, args, env}` or `{url, headers, oauth}`, read as ADCode's shape. Headers (often a login)
  * and the OAuth client secret read as sensitive: clients see them redacted, and saving the
  * redacted entry moves the value to the secret store.
  */

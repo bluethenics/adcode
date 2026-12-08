@@ -733,7 +733,7 @@ describe("ClaudeAdapterV2 native protocol logging", () => {
   });
 });
 
-describe("ClaudeAdapterV2 T3 tool instructions", () => {
+describe("ClaudeAdapterV2 ADCode tool instructions", () => {
   const options = (input: {
     readonly mcp: boolean;
     readonly deviceToolsAvailable: boolean;
@@ -1198,9 +1198,9 @@ describe("ClaudeAdapterV2 append-system-prompt-file launch argument", () => {
     ),
   );
 
-  // regression: #15073 the SDK replaced the --settings launch argument with T3's settings
+  // regression: #15073 the SDK replaced the --settings launch argument with ADCode's settings
   it.effect.each([`--settings '{"skillOverrides":{"lint":"off"},"showThinkingSummaries":false}'`])(
-    "merges %s beneath T3's settings",
+    "merges %s beneath ADCode's settings",
     (launchArgs) =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
@@ -6156,75 +6156,77 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     ),
   );
 
-  it.effect("asks to sign in to a server T3 relays when it failed for want of T3's sign-in", () =>
-    Effect.gen(function* () {
-      const harness = yield* makeWakeHarnessWithOptions({
-        mcp: {
-          mcpServerStatus: Effect.succeed([
-            { name: "logs", status: "failed" },
-            { name: "other", status: "failed" },
-          ]),
-          readMcpResource: () => Effect.die("unexpected MCP resource read"),
-          callMcpTool: () => Effect.die("unexpected MCP tool call"),
-        },
-      });
-      yield* (yield* McpProviderSessions.McpProviderSessions).set({
-        environmentId: EnvironmentId.make("environment-claude-gateway"),
-        threadId: harness.threadId,
-        providerSessionId: "provider-session-claude-gateway",
-        providerInstanceId: ProviderInstanceId.make("claudeAgent"),
-        endpoint: "http://127.0.0.1:43123/mcp",
-        authorizationHeader: "Bearer secret-claude-token",
-        browserToolsAvailable: true,
-        // The gateway refused only logs for want of a sign-in; other failed for another reason.
-        gatewaySignInRequired: (server) => Effect.succeed(server === "logs"),
-      });
-      yield* harness.runtime.startTurn(
-        makeClaudeTestTurnInput({
+  it.effect(
+    "asks to sign in to a server T3 relays when it failed for want of ADCode's sign-in",
+    () =>
+      Effect.gen(function* () {
+        const harness = yield* makeWakeHarnessWithOptions({
+          mcp: {
+            mcpServerStatus: Effect.succeed([
+              { name: "logs", status: "failed" },
+              { name: "other", status: "failed" },
+            ]),
+            readMcpResource: () => Effect.die("unexpected MCP resource read"),
+            callMcpTool: () => Effect.die("unexpected MCP tool call"),
+          },
+        });
+        yield* (yield* McpProviderSessions.McpProviderSessions).set({
+          environmentId: EnvironmentId.make("environment-claude-gateway"),
           threadId: harness.threadId,
-          providerThread: harness.providerThread,
-          now: yield* DateTime.now,
-          attemptId: RunAttemptId.make("mcp-gateway-sign-in"),
-          text: "Read the logs",
-          attachments: [],
-        }),
-      );
-      yield* harness.offerAndWait(
-        claudeSdkFrame({
-          type: "system",
-          subtype: "init",
-          uuid: "mcp-gateway-sign-in-init",
-          session_id: WAKE_NATIVE_SESSION,
-          mcp_servers: [
-            { name: "logs", status: "failed" },
-            { name: "other", status: "failed" },
-          ],
-        }),
-      );
-      yield* Queue.offer(
-        harness.sdkMessages,
-        makeResultFrame({ uuid: "mcp-gateway-sign-in-result", result: "Done" }),
-      );
-      yield* Queue.take(harness.terminalReceipts);
-      const signIns = harness.events.flatMap((event) =>
-        event.type === "turn_item.updated" &&
-        event.turnItem.type === "system_notice" &&
-        event.turnItem.mcpSignIn !== undefined
-          ? [event.turnItem.mcpSignIn.server]
-          : [],
-      );
-      assert.deepEqual(signIns, ["logs"]);
-    }).pipe(
-      Effect.scoped,
-      Effect.provide(
-        Layer.mergeAll(
-          IdAllocator.layer,
-          McpProviderSessions.layer,
-          NodeServices.layer,
-          NodeCrypto.layer,
+          providerSessionId: "provider-session-claude-gateway",
+          providerInstanceId: ProviderInstanceId.make("claudeAgent"),
+          endpoint: "http://127.0.0.1:43123/mcp",
+          authorizationHeader: "Bearer secret-claude-token",
+          browserToolsAvailable: true,
+          // The gateway refused only logs for want of a sign-in; other failed for another reason.
+          gatewaySignInRequired: (server) => Effect.succeed(server === "logs"),
+        });
+        yield* harness.runtime.startTurn(
+          makeClaudeTestTurnInput({
+            threadId: harness.threadId,
+            providerThread: harness.providerThread,
+            now: yield* DateTime.now,
+            attemptId: RunAttemptId.make("mcp-gateway-sign-in"),
+            text: "Read the logs",
+            attachments: [],
+          }),
+        );
+        yield* harness.offerAndWait(
+          claudeSdkFrame({
+            type: "system",
+            subtype: "init",
+            uuid: "mcp-gateway-sign-in-init",
+            session_id: WAKE_NATIVE_SESSION,
+            mcp_servers: [
+              { name: "logs", status: "failed" },
+              { name: "other", status: "failed" },
+            ],
+          }),
+        );
+        yield* Queue.offer(
+          harness.sdkMessages,
+          makeResultFrame({ uuid: "mcp-gateway-sign-in-result", result: "Done" }),
+        );
+        yield* Queue.take(harness.terminalReceipts);
+        const signIns = harness.events.flatMap((event) =>
+          event.type === "turn_item.updated" &&
+          event.turnItem.type === "system_notice" &&
+          event.turnItem.mcpSignIn !== undefined
+            ? [event.turnItem.mcpSignIn.server]
+            : [],
+        );
+        assert.deepEqual(signIns, ["logs"]);
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          Layer.mergeAll(
+            IdAllocator.layer,
+            McpProviderSessions.layer,
+            NodeServices.layer,
+            NodeCrypto.layer,
+          ),
         ),
       ),
-    ),
   );
 
   it.effect(
@@ -9672,7 +9674,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
           entry("assistant", firstReply, promptUuid, [{ type: "text", text: "Working." }]),
       },
       {
-        name: "only bookkeeping follows T3's reply",
+        name: "only bookkeeping follows ADCode's reply",
         transcript: (promptUuid: string) =>
           t3Turn(promptUuid) +
           line({

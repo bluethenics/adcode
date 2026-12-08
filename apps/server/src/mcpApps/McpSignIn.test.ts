@@ -30,7 +30,7 @@ const input = { threadId, providerThreadId, server: McpServerName.make("logs") }
 
 const harness = (options: {
   readonly enabled: boolean;
-  /** T3's discovery finds no OAuth sign-in for the server. */
+  /** ADCode's discovery finds no OAuth sign-in for the server. */
   readonly t3CantSignIn?: boolean;
   /** T3 refused where the server sends its sign-in. */
   readonly untrusted?: boolean;
@@ -188,7 +188,7 @@ it.effect("keeps the agent's own sign-in when Labs is off or T3 can't sign the s
 
 it.effect("finishes a sign-in only with the owner that started it", () =>
   Effect.gen(function* () {
-    // Without a T3 start, a pasted address goes to the agent, never to T3's OAuth.
+    // Without a T3 start, a pasted address goes to the agent, never to ADCode's OAuth.
     const unstarted = harness({ enabled: true });
     yield* (yield* unstarted.signIn).complete({ ...input, callbackUrl });
     assert.deepStrictEqual(unstarted.calls.t3Completed, []);
@@ -252,7 +252,7 @@ const toolsHarness = (
     >["projectSettingsOverrides"];
   } = {},
 ) => {
-  // `old` is switched off in settings but still holds T3's sign-in.
+  // `old` is switched off in settings but still holds ADCode's sign-in.
   // Grants by server name and configured client, as the real store matches them.
   const grantOf = (server: ResolvedMcpServer) =>
     `${server.name}\n${server.transport.type === "http" ? (server.transport.oauth?.clientId ?? "") : ""}`;

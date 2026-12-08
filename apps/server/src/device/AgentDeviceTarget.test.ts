@@ -24,7 +24,7 @@ import {
 
 const exec = NodeUtil.promisify(NodeChildProcess.execFile);
 
-/** A loopback port that accepts connections until the scope closes, like T3's device connection. */
+/** A loopback port that accepts connections until the scope closes, like ADCode's device connection. */
 const listeningPort = Effect.acquireRelease(
   Effect.promise(
     () =>

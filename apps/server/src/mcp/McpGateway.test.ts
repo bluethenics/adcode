@@ -483,7 +483,7 @@ it.live("points every agent at the gateway while Labs is on", () =>
   }).pipe(Effect.scoped),
 );
 
-it.live("relays a routed session to its upstream with T3's token added only there", () =>
+it.live("relays a routed session to its upstream with ADCode's token added only there", () =>
   Effect.gen(function* () {
     const { route, services, upstream, servers } = yield* setup;
     yield* route();

@@ -5280,7 +5280,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
 
         yield* driver.statusDetailsLocal(cwd, { includeBranchChanges: true });
 
-        // A rewrite would mean a Git child took the submodule's index.lock during T3's read.
+        // A rewrite would mean a Git child took the submodule's index.lock during ADCode's read.
         assert.strictEqual(NodeFS.statSync(submoduleIndex).ino, before);
       }).pipe(withGitFileProtocol),
     );

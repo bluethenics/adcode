@@ -73,7 +73,7 @@ export class McpServerIcons extends Context.Service<
   {
     /**
      * A data URL for the server at this address, or undefined when it shows none. `headers` are
-     * the ones an MCP request to it carries once signed in, T3's token included: with them, the
+     * the ones an MCP request to it carries once signed in, ADCode's token included: with them, the
      * icon it advertises comes first.
      */
     readonly iconFor: (

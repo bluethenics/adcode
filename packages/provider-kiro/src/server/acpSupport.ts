@@ -46,7 +46,7 @@ export const KIRO_EFFORT_CONFIG_ID = "effortLevel";
 export const KIRO_AGENT_CONFIG_ID = "mode";
 
 /**
- * Kiro offers two permission postures, Supervised and Autopilot, which T3's
+ * Kiro offers two permission postures, Supervised and Autopilot, which ADCode's
  * Supervised and Full access select. Any other mode runs Supervised.
  */
 export const KIRO_SUPPORTED_RUNTIME_MODES = [
@@ -57,7 +57,7 @@ export const KIRO_SUPPORTED_RUNTIME_MODES = [
 /**
  * Autopilot is on only for an unrestricted Full access thread. An explicit
  * approval or sandbox override keeps Kiro Supervised, so its end-of-turn
- * review still reaches the user and every tool prompt reaches T3's policy
+ * review still reaches the user and every tool prompt reaches ADCode's policy
  * check (the same rule as Grok's `grokLaunchRuntimeMode`).
  */
 export function kiroAutopilotValue(policy: {
@@ -109,7 +109,7 @@ export function kiroApprovalOptions(
 }
 
 /**
- * T3's answer to a Kiro permission request. A policy approval may only use
+ * ADCode's answer to a Kiro permission request. A policy approval may only use
  * Kiro's `allow_once`: its `allow_always` saves a consent rule for the whole
  * workspace or wider, which would outlive the thread. When Kiro offers no
  * one-time choice, the request goes to the user instead of persisting a grant.

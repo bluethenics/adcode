@@ -172,7 +172,7 @@ export function layerWithOptions(options: ConnectionLayerOptions) {
       yield* watchDiscoveredCompatibility().pipe(Effect.forkScoped);
       yield* registry.start;
       // Platform environments are applied first, or this machine's own environment, which the
-      // account also lists, would be saved as a ADCode Connect one. An empty scan is a local backend
+      // account also lists, would be saved as an ADCode Connect one. An empty scan is a local backend
       // that has not answered yet. The wait is bounded so a dead one does not block the rest.
       const platformApplied = yield* Deferred.make<void>();
       const markPlatformApplied = Deferred.succeed(platformApplied, undefined);

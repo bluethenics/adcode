@@ -350,7 +350,7 @@ it.layer(NodeServices.layer)("adcode-studio update launcher", (it) => {
       if (recorded !== undefined) {
         yield* fs.writeFileString(path.join(root, "runtime/launchers"), recorded);
       }
-      // A launcher in the T3 home itself, which neither PATH nor the default bin dir reaches.
+      // A launcher in the ADCode home itself, which neither PATH nor the default bin dir reaches.
       const launcher = path.join(root, "adcode-studio");
       yield* fs.symlink(path.join(root, "runtime/versions/1.0.0/t3"), launcher);
 

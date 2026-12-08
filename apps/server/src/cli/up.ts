@@ -153,7 +153,7 @@ const formatSetup = (setup: Setup, hints: Hints) => {
   // This home's access settings reach no service, so only the service is shown.
   if (service.otherBaseDir !== undefined) {
     return [
-      `  ${"Service".padEnd(15)}installed for another T3 home · ${service.otherBaseDir}`,
+      `  ${"Service".padEnd(15)}installed for another ADCode home · ${service.otherBaseDir}`,
       "",
       `Pass \`${BootService.formatBootServiceBaseDirOption(service.otherBaseDir)}\` to manage it.`,
     ].join("\n");
@@ -173,7 +173,7 @@ const formatSetup = (setup: Setup, hints: Hints) => {
           [
             "ADCode Connect",
             setup.connect
-              ? "on · your T3 account"
+              ? "on · your ADCode account"
               : setup.connectRevoked
                 ? `off · link revoked. Run \`${hints.connect}\`.`
                 : "off",
@@ -464,7 +464,7 @@ export const upCommand = Command.make("up", {
   ...projectLocationFlags,
   connect: Flag.Boolean("connect").pipe(
     Flag.withDescription(
-      "Allow access through ADCode Connect with your T3 account. Turn off with --no-connect.",
+      "Allow access through ADCode Connect with your ADCode account. Turn off with --no-connect.",
     ),
     Flag.optional,
   ),

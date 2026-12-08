@@ -214,7 +214,7 @@ const make = Effect.gen(function* () {
     fromMemory = false,
     maxStaleMs,
   }) {
-    // No allowed instance means nothing to count, not even T3's own Antigravity profiles.
+    // No allowed instance means nothing to count, not even ADCode's own Antigravity profiles.
     if (instances.length === 0) return [];
     yield* ensureLoaded;
     const roots: Array<string> = [];

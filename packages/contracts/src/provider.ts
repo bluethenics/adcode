@@ -108,7 +108,7 @@ export const McpGatewayServer = Schema.Struct({
   /** Its icon as a small data URL: the one it advertises, else its site's favicon. */
   icon: Schema.optionalKey(Schema.String),
   /**
-   * T3's own sign-in: `no-sign-in` when the server answers but offers no OAuth sign-in (or runs as
+   * ADCode's own sign-in: `no-sign-in` when the server answers but offers no OAuth sign-in (or runs as
    * a command), `unreachable` when nothing answered to tell.
    */
   signIn: Schema.Literals(["signed-in", "signed-out", "no-sign-in", "unreachable"]),

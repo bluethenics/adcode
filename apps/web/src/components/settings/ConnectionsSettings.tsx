@@ -783,7 +783,7 @@ function ConnectionsSettingsContent({
     }
   };
 
-  // Removing a ADCode Connect route preserves account registration; use a separate dialog pointing to
+  // Removing an ADCode Connect route preserves account registration; use a separate dialog pointing to
   // deregistration.
   const [pendingT3ConnectRemoval, setPendingT3ConnectRemoval] =
     useState<EnvironmentPresentation | null>(null);

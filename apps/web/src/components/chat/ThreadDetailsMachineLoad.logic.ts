@@ -26,7 +26,7 @@ interface HostDiskEntry {
 }
 
 export interface HostStorageSummary {
-  /** Volume shown by the card's Disk gauge: T3's active volume, or local host totals if that path was unreadable. */
+  /** Volume shown by the card's Disk gauge: ADCode's active volume, or local host totals if that path was unreadable. */
   readonly primary: {
     readonly freeBytes: number;
     readonly usedBytes: number;

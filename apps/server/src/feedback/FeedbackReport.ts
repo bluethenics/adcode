@@ -13,7 +13,7 @@ export const FEEDBACK_TRACE_TURNS = 5;
 const reportFields = {
   kind: AgentFeedbackKind,
   subject: Schema.String.annotate({
-    description: "T3 tool name, `adcode-studio` command, or `general`.",
+    description: "ADCode tool name, `adcode-studio` command, or `general`.",
   }),
   expected: FeedbackText,
   actual: FeedbackText,
@@ -224,7 +224,7 @@ export type FeedbackReport = typeof FeedbackReport.Type;
 // Codex also registers `t3-code-direct` for T3 tools it keeps out of Code Mode.
 const T3_PREFIX = /^(?:mcp__t3[-_]?code(?:[-_]direct)?__|t3[-_]?code(?:[-_]direct)?[.:/])/iu;
 
-/** The bare name of a registered T3 tool however a provider prefixed it, else undefined. */
+/** The bare name of a registered ADCode tool however a provider prefixed it, else undefined. */
 export const resolveT3ToolName = (name: string, toolNames: ReadonlyArray<string>) => {
   const tool = resolveT3McpToolId(name) ?? name.replace(T3_PREFIX, "");
   if (toolNames.includes(tool)) return tool;
@@ -236,7 +236,7 @@ export const resolveT3ToolName = (name: string, toolNames: ReadonlyArray<string>
 };
 
 /**
- * The stored subject: a T3 tool, a `adcode-studio` command, or `general` for anything else. An agent names
+ * The stored subject: an ADCode tool, a `adcode-studio` command, or `general` for anything else. An agent names
  * what it had trouble with, such as a bundled CLI; refusing that loses the report, and storing it
  * would send its free text.
  */

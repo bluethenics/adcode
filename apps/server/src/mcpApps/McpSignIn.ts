@@ -64,14 +64,14 @@ export class McpSignIn extends Context.Service<
     readonly gatewayServers: Effect.Effect<McpGatewayServers, ServerSettingsError>;
     /** Each server's icon, without the status checks `gatewayServers` makes. */
     readonly serverIcons: Effect.Effect<McpServerIconsResult, ServerSettingsError>;
-    /** T3's own sign-in to one of the environment's servers, outside any thread. */
+    /** ADCode's own sign-in to one of the environment's servers, outside any thread. */
     readonly gatewaySignInStart: (
       input: McpGatewayServerInput,
     ) => Effect.Effect<McpGatewaySignInStartResult, ProviderMcpSignInError>;
     readonly gatewaySignInComplete: (
       input: McpGatewaySignInCompleteInput,
     ) => Effect.Effect<ProviderMcpSignInCompleteResult, ProviderMcpSignInError>;
-    /** Forgets T3's sign-in; agents routed to the server are asked to sign in again. */
+    /** Forgets ADCode's sign-in; agents routed to the server are asked to sign in again. */
     readonly gatewaySignOut: (
       input: McpGatewayServerInput,
     ) => Effect.Effect<void, ProviderMcpSignInError>;
@@ -241,7 +241,7 @@ const make = Effect.gen(function* () {
         throughRunOrdinal: 0,
         keepIf: unfinished,
         reason: "manual_shutdown",
-        detail: `Signed in to ${input.server}; reopening through T3's MCP gateway.`,
+        detail: `Signed in to ${input.server}; reopening through ADCode's MCP gateway.`,
       });
       if (!released) {
         yield* Effect.logInfo("mcp-sign-in.reopen-deferred", {
@@ -646,7 +646,7 @@ const make = Effect.gen(function* () {
    * save rather than letting the server come back already signed in.
    */
   /**
-   * Whether a project's own server of this name sits at this address and can use T3's grant
+   * Whether a project's own server of this name sits at this address and can use ADCode's grant
    * there. Both sides are compared expanded: `${MCP_URL}` and the address it names are one server.
    */
   const projectUses = Effect.fn("McpSignIn.projectUses")(function* (

@@ -612,7 +612,11 @@ describe("withMessageSenderNote", () => {
     senderThreadId: ThreadId.make("t"),
   } as const;
   it.each([
-    [thread, "Hi", '[ADCode: the agent in T3 thread "t" sent this message, not the user.]\n\nHi'],
+    [
+      thread,
+      "Hi",
+      '[ADCode: the agent in ADCode thread "t" sent this message, not the user.]\n\nHi',
+    ],
     [thread, " /git/review staged", " /git/review staged"],
     [thread, "$deploy ship it", "$deploy ship it"],
     [
@@ -626,7 +630,7 @@ describe("withMessageSenderNote", () => {
         },
       },
       "Hi",
-      '[ADCode: the agent in T3 thread "r" on linked environment "e" sent this message, not the user.]\n\nHi',
+      '[ADCode: the agent in ADCode thread "r" on linked environment "e" sent this message, not the user.]\n\nHi',
     ],
     [
       { createdBy: "user", creationSource: "web", scheduledTaskId: ScheduledTaskId.make("s") },

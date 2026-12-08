@@ -45,7 +45,7 @@ const TOOL_INPUT_CAP = 1_000;
 const MAX_MESSAGE_FILES = 256;
 const MAX_DETACHED_CHILDREN = 64;
 
-/** T3's title for a batch whose launch text it never saw. */
+/** ADCode's title for a batch whose launch text it never saw. */
 export const ANTIGRAVITY_SUBAGENT_BATCH_TITLE = "Antigravity subagent batch";
 
 interface AntigravityChildLaunch {
@@ -1766,7 +1766,7 @@ export const readAntigravityChildrenAtWork = Effect.fn("readAntigravityChildrenA
 
 /**
  * `invoke_subagent` children of the session still at work, keyed by their launching tool call id.
- * Children outlive T3's process and the run that launched them; agy resumes them after a restart
+ * Children outlive ADCode's process and the run that launched them; agy resumes them after a restart
  * and wakes them on `send_message`, so a later run adopts them from these records.
  */
 export const readAntigravityDetachedChildrenAtWork = Effect.fn(

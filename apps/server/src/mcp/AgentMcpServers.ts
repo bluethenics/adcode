@@ -1,6 +1,6 @@
 /**
  * Reads the MCP servers agents load from their own config files, so Settings → Tools can offer
- * to add them to T3's list. Read-only: T3 never writes a provider's config.
+ * to add them to ADCode's list. Read-only: T3 never writes a provider's config.
  */
 import {
   ProviderDriverKind,

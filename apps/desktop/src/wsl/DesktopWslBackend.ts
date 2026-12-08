@@ -128,7 +128,7 @@ export const layer = Layer.effect(
                 Ref.set(
                   preflightErrorRef,
                   Option.some(
-                    "Another ADCode server is using this distro's T3 home, or an older background service is set up for it. Stop that server or pair with it, or try `adcode-studio update` in the distro. If the older launcher cannot update, run `adcode-studio service uninstall` and optionally reinstall with `adcode-studio service install` from a current CLI in the distro. Use `npx adcode-studio@latest` if `adcode-studio` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command.",
+                    "Another ADCode server is using this distro's ADCode home, or an older background service is set up for it. Stop that server or pair with it, or try `adcode-studio update` in the distro. If the older launcher cannot update, run `adcode-studio service uninstall` and optionally reinstall with `adcode-studio service install` from a current CLI in the distro. Use `npx adcode-studio@latest` if `adcode-studio` is missing or outdated, and pass `--base-dir` with the service's ADCode home to each command.",
                   ),
                 ),
               ),

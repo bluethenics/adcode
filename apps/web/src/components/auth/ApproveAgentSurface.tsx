@@ -73,7 +73,7 @@ function connectTransport(
 }
 
 /**
- * The consent screen for an agent sign-in on a ADCode Connect environment: the owner signs in to
+ * The consent screen for an agent sign-in on an ADCode Connect environment: the owner signs in to
  * ADCode Connect here and approves with that session, so no sign-in code is needed.
  */
 export function ApproveAgentSurface() {
