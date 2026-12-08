@@ -1,0 +1,71 @@
+# What ADCode Studio adds
+
+Generated from `apps/web/src/adcode/featureTable.ts`. Edit the table, not this file.
+
+## Earn and spend
+
+### Sign in and keep what you earn
+
+Link a Google, GitHub or email sign-in so your earnings and credits follow you.
+
+**Why it is better.** Without a sign-in your earnings belong to this device alone. With one you can use them anywhere and nothing is lost when you reinstall.
+
+1. Open Settings and choose ADCode account.
+2. Pick Continue with Google, Continue with GitHub, or Use email.
+3. Finish in the browser tab that opens. The app signs in by itself when you come back.
+
+### Sponsored cards that pay you
+
+A small card now and then. Each one you see pays you a fraction of a cent.
+
+**Why it is better.** It is the trade for free models: you see an occasional card, you get paid, and you can turn the cards off whenever you like.
+
+1. Open Settings, then ADCode account, then Sponsored cards.
+2. Choose how often cards appear: Off, Light, Standard or Max. The amount under each choice is what it can earn a day.
+3. Dismiss a card with its close button. Hovering a card pauses its timer.
+
+### Turn earnings into AI credits
+
+Convert what the cards paid you into credits for the paid models, or withdraw it on the website.
+
+**Why it is better.** Your attention pays for the models you use, so a heavy week of coding can cost nothing.
+
+1. Open Settings, then ADCode account, then Earnings & credits.
+2. Press Convert, choose how much to convert, and read the quote.
+3. Confirm. The credits show up on your account straight away.
+
+## Models and accounts
+
+### ADCode models in OpenCode
+
+Run OpenCode on ADCode's free and credit-paid models without an API key.
+
+**Why it is better.** OpenCode normally needs a key for every provider. This gives it one provider that works with your ADCode account, with the free models first.
+
+1. Sign in under Settings, ADCode account.
+2. Scroll to ADCode models and press Add to OpenCode.
+3. Start a thread and pick a model from ADCode models. Press Update there after the model list changes.
+
+### Several Claude Code and Codex accounts
+
+Add more than one sign-in for Claude Code or Codex and pick which one a thread uses.
+
+**Why it is better.** When one account hits its limit you switch to another instead of waiting, and work and personal accounts stay apart.
+
+1. Open Settings, then Providers.
+2. Press Add provider and choose Claude or Codex.
+3. Name it, sign in, and select it from the model picker when you start a thread.
+
+## Agents
+
+### One memory for every agent
+
+Agents write down decisions and conventions, and every other agent in the project reads them.
+
+**Why it is better.** Switching from Claude Code to Codex to OpenCode no longer resets what the project knows. The notes are plain markdown in your project folder, so you can read, edit and commit them.
+
+1. Nothing to switch on. Agents in a thread have four tools: adcode_memory_context, adcode_memory_search, adcode_memory_read and adcode_memory_write.
+2. Ask an agent to start with the project memory, or to record a decision when you make one.
+3. Find the notes in .adcode/memory inside the project. Edit them like any other file.
+
+Try saying: "Read the project memory first, and record any decision we make in this thread."

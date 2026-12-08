@@ -19,6 +19,7 @@ import type { ResolvedSettingsScope } from "./settingsScope";
 
 export type SettingsPath =
   | "/settings/adcode"
+  | "/settings/features"
   | "/settings/projects"
   | "/settings/general"
   | "/settings/diagnostics"
@@ -103,6 +104,7 @@ export interface SettingsSearchAvailability {
 
 export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/adcode": msg("ADCode account"),
+  "/settings/features": msg("Feature guide"),
   "/settings/diagnostics": msg("Diagnostics"),
   "/settings/projects": msg("Projects"),
   "/settings/general": msg("General"),
@@ -149,6 +151,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
     headingHidden: true,
     paths: [
       "/settings/adcode",
+      "/settings/features",
       "/settings/general",
       "/settings/appearance",
       "/settings/chat",
@@ -1621,6 +1624,40 @@ const SETTINGS_SEARCH_ITEMS = [
     secretProvidersOnly: true,
   },
   {
+    id: "adcode-account",
+    title: msg("ADCode account"),
+    to: "/settings/adcode",
+    searchTerms: [msg("login sign in google github email link account earnings device")],
+  },
+  {
+    id: "adcode-sponsored-cards",
+    title: msg("Sponsored cards"),
+    to: "/settings/adcode",
+    searchTerms: [msg("ads advertising earn money frequency off light standard max")],
+  },
+  {
+    id: "adcode-credits",
+    title: msg("Turn earnings into AI credits"),
+    to: "/settings/adcode",
+    searchTerms: [msg("convert credits balance withdraw payout paid models earnings")],
+  },
+  {
+    id: "adcode-models",
+    title: msg("ADCode models in OpenCode"),
+    to: "/settings/adcode",
+    searchTerms: [msg("opencode models free tagflow gateway provider key credits")],
+  },
+  {
+    id: "adcode-feature-guide",
+    title: msg("Feature guide"),
+    to: "/settings/features",
+    searchTerms: [
+      msg(
+        "what adcode adds help how to guide memory notes decisions agents shared earn credits models accounts",
+      ),
+    ],
+  },
+  {
     id: "archive",
     title: msg("Archived threads"),
     to: "/settings/archived",
@@ -1634,6 +1671,7 @@ const SEARCH_ITEMS_BY_ID = new Map(SETTINGS_SEARCH_ITEMS.map((item) => [item.id,
 
 const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScope | null>> = {
   "/settings/adcode": null,
+  "/settings/features": null,
   "/settings/diagnostics": "environment",
   "/settings/projects": "project",
   "/settings/general": null,
