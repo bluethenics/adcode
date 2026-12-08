@@ -1,0 +1,183 @@
+import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  AuthProvidersManageScope,
+  ProviderDriverKind,
+  ProviderInstanceId,
+  type EnvironmentId,
+} from "@t3tools/contracts";
+import { T, useGT } from "gt-react";
+import { useState } from "react";
+
+import { Badge } from "~/components/ui/badge";
+import { Button } from "~/components/ui/button";
+import { Skeleton } from "~/components/ui/skeleton";
+import { Spinner } from "~/components/ui/spinner";
+import { toastManager } from "~/components/ui/toast";
+import {
+  useEnvironmentSettings,
+  usePersistEnvironmentProviderInstanceMutation,
+} from "~/hooks/useSettings";
+import { usePrimaryEnvironmentId } from "~/state/environments";
+import { useEnvironmentScope } from "~/state/session";
+import { SettingsRow } from "../components/settings/settingsLayout";
+import { adcode } from "./client";
+import { refreshGateway, useAdcodeStore } from "./store";
+
+const OPENCODE_DRIVER = ProviderDriverKind.make("opencode");
+const INSTANCE_ID = ProviderInstanceId.make("adcode-models");
+const CONFIG_VARIABLE = "OPENCODE_CONFIG_CONTENT";
+const FINGERPRINT_VARIABLE = "ADCODE_GATEWAY_FINGERPRINT";
+
+type Phase = "idle" | "working";
+
+function ModelsForEnvironment({ environmentId }: { readonly environmentId: EnvironmentId }) {
+  const gt = useGT();
+  const gateway = useAdcodeStore((state) => state.gateway);
+  const status = gateway?.status ?? null;
+  const allowance = gateway?.allowance ?? null;
+  const fingerprint = gateway?.fingerprint ?? null;
+  const loaded = gateway !== null;
+  const settings = useEnvironmentSettings(environmentId);
+  const persist = usePersistEnvironmentProviderInstanceMutation(environmentId);
+  const canManage = useEnvironmentScope(environmentId, AuthProvidersManageScope);
+  const [phase, setPhase] = useState<Phase>("idle");
+
+  const instance = settings.providerInstances?.[INSTANCE_ID];
+  const installed = instance !== undefined && instance.driver === OPENCODE_DRIVER;
+  const installedFingerprint =
+    instance?.environment?.find((variable) => variable.name === FINGERPRINT_VARIABLE)?.value ??
+    null;
+
+  const stale =
+    installed &&
+    fingerprint !== null &&
+    typeof installedFingerprint === "string" &&
+    installedFingerprint !== fingerprint;
+
+  const fail = (description: string) =>
+    toastManager.add({ type: "error", title: gt`Couldn't update ADCode models`, description });
+
+  const install = async () => {
+    setPhase("working");
+    const config = await adcode.openCodeConfig();
+    if (config === null) {
+      setPhase("idle");
+      return fail(gt`The model list isn't available yet. Check your connection and try again.`);
+    }
+    const result = await persist({
+      operation: "upsert",
+      instanceId: INSTANCE_ID,
+      instance: {
+        driver: OPENCODE_DRIVER,
+        displayName: "ADCode models",
+        enabled: true,
+        environment: [
+          { name: CONFIG_VARIABLE, value: config.json, sensitive: true },
+          { name: FINGERPRINT_VARIABLE, value: config.fingerprint, sensitive: false },
+        ],
+      },
+    });
+    setPhase("idle");
+    void refreshGateway();
+    if (result._tag === "Failure") {
+      const error = squashAtomCommandFailure(result);
+      return fail(error instanceof Error ? error.message : gt`The settings update failed.`);
+    }
+    toastManager.add({ type: "success", title: gt`ADCode models are ready in OpenCode` });
+  };
+
+  const remove = async () => {
+    setPhase("working");
+    const result = await persist({ operation: "remove", instanceId: INSTANCE_ID });
+    setPhase("idle");
+    if (result._tag === "Failure") fail(gt`The settings update failed.`);
+  };
+
+  const models = status?.models ?? [];
+  const free = models.filter((model) => !model.paid);
+  const paid = models.filter((model) => model.paid);
+
+  return (
+    <>
+      <SettingsRow
+        title={<T>Use ADCode models in OpenCode</T>}
+        description={
+          <T>
+            Adds an OpenCode provider that runs on your ADCode account. Free models cost nothing;
+            paid ones draw down your credits.
+          </T>
+        }
+        control={
+          <div className="flex items-center gap-2">
+            {installed ? (
+              <Button variant="ghost-muted" disabled={phase === "working"} onClick={remove}>
+                <T>Remove</T>
+              </Button>
+            ) : null}
+            <Button
+              disabled={phase === "working" || !canManage || status?.available !== true}
+              onClick={install}
+            >
+              {phase === "working" ? <Spinner className="size-3.5" /> : null}
+              {installed ? stale ? <T>Update</T> : <T>Reinstall</T> : <T>Add to OpenCode</T>}
+            </Button>
+          </div>
+        }
+      />
+      {stale ? (
+        <p className="px-4 pb-3 text-xs text-warning-foreground sm:px-5">
+          <T>The model list or port changed. Update to keep OpenCode in step.</T>
+        </p>
+      ) : null}
+      <div className="grid gap-2 px-4 py-3.5 sm:px-5">
+        {!loaded ? (
+          <div className="grid gap-2" aria-busy>
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-4 w-56" />
+          </div>
+        ) : status?.available !== true ? (
+          <p className="text-sm text-muted-foreground">
+            <T>The model list couldn't be loaded. Check your connection.</T>
+          </p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {free.map((model) => (
+                <Badge key={model.id} variant="success">
+                  {model.name}
+                </Badge>
+              ))}
+              {paid.map((model) => (
+                <Badge key={model.id} variant="outline">
+                  {model.name}
+                </Badge>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {allowance === null ? (
+                <T>Sign in to see today's allowance.</T>
+              ) : allowance.unlimited ? (
+                <T>No daily limit on your plan.</T>
+              ) : (
+                gt`${allowance.requestsToday} of ${allowance.dailyRequests} free requests used today.`
+              )}
+            </p>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+export function ModelsRows() {
+  const environmentId = usePrimaryEnvironmentId();
+  if (environmentId === null) {
+    return (
+      <SettingsRow
+        title={<T>ADCode models</T>}
+        description={<T>Connect to a workspace to add these to OpenCode.</T>}
+      />
+    );
+  }
+  return <ModelsForEnvironment environmentId={environmentId} />;
+}

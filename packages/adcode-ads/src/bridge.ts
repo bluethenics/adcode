@@ -87,6 +87,9 @@ export interface AdcodeCalls {
   "ads.settings": () => unknown;
   "ads.configure": (patch: Partial<AdcodeAdSettings>) => unknown;
   "web.open": (path: string) => unknown;
+  "gateway.status": () => unknown;
+  "gateway.allowance": () => unknown;
+  "gateway.openCodeConfig": () => unknown;
 }
 
 export type AdcodeCallName = keyof AdcodeCalls;
@@ -121,3 +124,38 @@ export type {
   CreditConversionRequest,
   CreditConversionResult,
 } from "./creditConversion.ts";
+
+export interface AdcodeGatewayModel {
+  readonly id: string;
+  readonly name: string;
+  readonly contextWindow: number;
+  readonly maxOutput: number;
+  /** Free to use, or paid from AI credits. */
+  readonly paid: boolean;
+  /** Credits per 1,000 output tokens, as the server quoted it. Zero for a free model. */
+  readonly outputCreditsPer1k: number;
+}
+
+export interface AdcodeGatewayStatus {
+  /** False when the cloud is unreachable or the gateway is switched off. */
+  readonly available: boolean;
+  readonly defaultModel: string;
+  readonly models: readonly AdcodeGatewayModel[];
+  /** Whether the local bridge OpenCode talks to is listening. */
+  readonly listening: boolean;
+  readonly port: number | null;
+}
+
+export interface AdcodeGatewayAllowance {
+  readonly requestsToday: number;
+  readonly dailyRequests: number;
+  readonly unlimited: boolean;
+  readonly blocked: boolean;
+}
+
+/** The inline OpenCode config that offers the gateway's models, or null when it is not ready. */
+export interface AdcodeOpenCodeConfig {
+  readonly json: string;
+  /** Changes whenever the port or model list changes, so the settings page can tell it is stale. */
+  readonly fingerprint: string;
+}

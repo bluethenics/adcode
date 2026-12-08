@@ -1,0 +1,326 @@
+// @effect-diagnostics nodeBuiltinImport:off globalFetch:off globalTimers:off globalDate:off globalRandom:off -- Plain Electron main-process code, deliberately outside Effect (see AdcodeHost.ts).
+/**
+ * A loopback OpenAI-compatible bridge to the ADCode model gateway.
+ *
+ * Agents such as OpenCode speak the OpenAI wire format but know nothing about ADCode accounts.
+ * This listens on 127.0.0.1 only, checks a key that never leaves this machine, adds the
+ * signed-in account's token and forwards to the cloud. The cloud decides what a request costs.
+ */
+import * as NodeCrypto from "node:crypto";
+import * as NodeHttp from "node:http";
+import * as NodeStream from "node:stream";
+
+import type {
+  AdcodeGatewayAllowance,
+  AdcodeGatewayModel,
+  AdcodeGatewayStatus,
+  AdcodeOpenCodeConfig,
+  FileStore,
+  TokenProvider,
+} from "@adcode/ads";
+
+import { apiBaseUrl } from "./backend.ts";
+
+const PREFERRED_PORT = 47731;
+const MAX_BODY_BYTES = 32 * 1024 * 1024;
+const CONFIG_TTL_MS = 5 * 60_000;
+const KEY_FILE = "gateway.json";
+
+interface Saved {
+  readonly key: string;
+  readonly port: number;
+}
+
+export interface Gateway {
+  start(): Promise<void>;
+  stop(): void;
+  status(): Promise<AdcodeGatewayStatus>;
+  allowance(): Promise<AdcodeGatewayAllowance | null>;
+  openCodeConfig(): Promise<AdcodeOpenCodeConfig | null>;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+function parseModels(raw: unknown): { models: AdcodeGatewayModel[]; defaultModel: string } | null {
+  if (!isRecord(raw) || raw["available"] !== true || !Array.isArray(raw["models"])) return null;
+  const models: AdcodeGatewayModel[] = [];
+  for (const entry of raw["models"].slice(0, 100)) {
+    if (!isRecord(entry)) continue;
+    const { id, name, contextWindow, maxOutput } = entry;
+    if (typeof id !== "string" || typeof name !== "string") continue;
+    if (!Number.isSafeInteger(contextWindow) || !Number.isSafeInteger(maxOutput)) continue;
+    const out = entry["outputCreditsPer1k"];
+    models.push({
+      id,
+      name,
+      contextWindow: contextWindow as number,
+      maxOutput: maxOutput as number,
+      paid: entry["paid"] === true,
+      outputCreditsPer1k: typeof out === "number" && Number.isFinite(out) && out >= 0 ? out : 0,
+    });
+  }
+  const defaultModel = raw["defaultModel"];
+  if (typeof defaultModel !== "string" || !models.some((model) => model.id === defaultModel))
+    return null;
+  return { models, defaultModel };
+}
+
+export function buildOpenCodeConfig(input: {
+  readonly port: number;
+  readonly key: string;
+  readonly models: readonly AdcodeGatewayModel[];
+}): AdcodeOpenCodeConfig {
+  const models = Object.fromEntries(
+    input.models.map((model) => [
+      model.id,
+      {
+        name: model.paid ? `${model.name} (credits)` : model.name,
+        tool_call: true,
+        limit: { context: model.contextWindow, output: model.maxOutput },
+      },
+    ]),
+  );
+  const json = JSON.stringify({
+    $schema: "https://opencode.ai/config.json",
+    provider: {
+      adcode: {
+        npm: "@ai-sdk/openai-compatible",
+        name: "ADCode models",
+        options: { baseURL: `http://127.0.0.1:${input.port}/v1`, apiKey: input.key },
+        models,
+      },
+    },
+  });
+  const fingerprint = NodeCrypto.createHash("sha256")
+    .update(`${input.port}|${input.models.map((model) => model.id).join(",")}`)
+    .digest("hex")
+    .slice(0, 16);
+  return { json, fingerprint };
+}
+
+export function createGateway(deps: {
+  readonly tokens: TokenProvider;
+  readonly store: FileStore;
+}): Gateway {
+  let server: NodeHttp.Server | null = null;
+  let saved: Saved | null = null;
+  let listeningPort: number | null = null;
+  let offered: { models: AdcodeGatewayModel[]; defaultModel: string; at: number } | null = null;
+  let refreshing: Promise<void> | null = null;
+
+  async function loadSaved(): Promise<Saved> {
+    if (saved !== null) return saved;
+    try {
+      const bytes = await deps.store.read(KEY_FILE);
+      if (bytes !== null) {
+        const parsed = JSON.parse(new TextDecoder().decode(bytes)) as Partial<Saved>;
+        if (
+          typeof parsed.key === "string" &&
+          parsed.key.length >= 32 &&
+          Number.isInteger(parsed.port)
+        ) {
+          saved = { key: parsed.key, port: parsed.port as number };
+          return saved;
+        }
+      }
+    } catch {
+      // A new key is fine: the settings page re-offers the config when the fingerprint moves.
+    }
+    saved = { key: NodeCrypto.randomBytes(24).toString("hex"), port: PREFERRED_PORT };
+    return saved;
+  }
+
+  async function persist(next: Saved): Promise<void> {
+    saved = next;
+    try {
+      await deps.store.write(KEY_FILE, new TextEncoder().encode(JSON.stringify(next)));
+    } catch {
+      // Not saving means a fresh key next launch, which only costs a re-sync.
+    }
+  }
+
+  function refresh(): Promise<void> {
+    if (refreshing !== null) return refreshing;
+    if (offered !== null && Date.now() - offered.at < CONFIG_TTL_MS) return Promise.resolve();
+    refreshing = (async () => {
+      try {
+        const response = await fetch(`${apiBaseUrl()}/ai/tagflow/config`, {
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!response.ok) return;
+        const parsed = parseModels(await response.json().catch(() => null));
+        offered = parsed === null ? null : { ...parsed, at: Date.now() };
+      } catch {
+        // Offline: the last list stays, and the cloud checks availability on every request anyway.
+      }
+    })().finally(() => {
+      refreshing = null;
+    });
+    return refreshing;
+  }
+
+  function keyMatches(header: string | undefined, key: string): boolean {
+    const given = Buffer.from((header ?? "").replace(/^Bearer\s+/i, ""));
+    const wanted = Buffer.from(key);
+    return given.length === wanted.length && NodeCrypto.timingSafeEqual(given, wanted);
+  }
+
+  async function readBody(request: NodeHttp.IncomingMessage): Promise<Buffer | null> {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of request) {
+      const piece = chunk as Buffer;
+      size += piece.length;
+      if (size > MAX_BODY_BYTES) return null;
+      chunks.push(piece);
+    }
+    return Buffer.concat(chunks);
+  }
+
+  const sendJson = (response: NodeHttp.ServerResponse, status: number, body: unknown): void => {
+    response.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
+    response.end(JSON.stringify(body));
+  };
+
+  async function forward(
+    request: NodeHttp.IncomingMessage,
+    response: NodeHttp.ServerResponse,
+  ): Promise<void> {
+    const body = await readBody(request);
+    if (body === null) return sendJson(response, 413, { error: { message: "Request too large." } });
+    const token = await deps.tokens.getToken();
+    if (!token.ok)
+      return sendJson(response, 401, { error: { message: "Sign in to ADCode first." } });
+    const controller = new AbortController();
+    response.on("close", () => controller.abort());
+    const upstream = await fetch(`${apiBaseUrl()}/ai/tagflow/chat/completions`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token.value}`,
+        "content-type": request.headers["content-type"] ?? "application/json",
+        "x-adcode-ai-source": "agent",
+        "x-adcode-paid-credits": "1",
+        "x-adcode-ai-persona": "coding-assistant",
+      },
+      body: new Uint8Array(body),
+      redirect: "manual",
+      signal: controller.signal,
+    });
+    const headers: Record<string, string> = { "cache-control": "no-store" };
+    for (const name of ["content-type", "x-adcode-request-id", "retry-after"]) {
+      const value = upstream.headers.get(name);
+      if (value !== null) headers[name] = value;
+    }
+    response.writeHead(upstream.status, headers);
+    if (upstream.body === null) return void response.end();
+    NodeStream.Readable.fromWeb(upstream.body as never).pipe(response);
+  }
+
+  async function handle(
+    request: NodeHttp.IncomingMessage,
+    response: NodeHttp.ServerResponse,
+  ): Promise<void> {
+    const { key } = await loadSaved();
+    if (!keyMatches(request.headers.authorization, key)) {
+      return sendJson(response, 401, { error: { message: "Unknown key." } });
+    }
+    const path = (request.url ?? "").split("?")[0];
+    if (request.method === "GET" && path === "/v1/models") {
+      await refresh();
+      return sendJson(response, 200, {
+        object: "list",
+        data: (offered?.models ?? []).map((model) => ({
+          id: model.id,
+          object: "model",
+          owned_by: "adcode",
+        })),
+      });
+    }
+    if (request.method === "POST" && path === "/v1/chat/completions")
+      return forward(request, response);
+    return sendJson(response, 404, { error: { message: "Not found." } });
+  }
+
+  function listen(port: number): Promise<number> {
+    return new Promise((resolve, reject) => {
+      const next = NodeHttp.createServer((request, response) => {
+        void handle(request, response).catch(() => {
+          if (!response.headersSent)
+            sendJson(response, 502, { error: { message: "The ADCode gateway is unreachable." } });
+          else response.destroy();
+        });
+      });
+      next.once("error", reject);
+      next.listen(port, "127.0.0.1", () => {
+        const address = next.address();
+        if (address === null || typeof address === "string") return reject(new Error("no address"));
+        server = next;
+        resolve(address.port);
+      });
+    });
+  }
+
+  return {
+    async start(): Promise<void> {
+      const current = await loadSaved();
+      try {
+        listeningPort = await listen(current.port);
+      } catch {
+        try {
+          listeningPort = await listen(0);
+        } catch {
+          return;
+        }
+      }
+      if (listeningPort !== current.port) await persist({ key: current.key, port: listeningPort });
+      else await persist(current);
+      void refresh();
+    },
+    stop(): void {
+      server?.close();
+      server?.closeAllConnections();
+      server = null;
+      listeningPort = null;
+    },
+    async status(): Promise<AdcodeGatewayStatus> {
+      await refresh();
+      return {
+        available: offered !== null,
+        defaultModel: offered?.defaultModel ?? "",
+        models: offered?.models ?? [],
+        listening: listeningPort !== null,
+        port: listeningPort,
+      };
+    },
+    async allowance(): Promise<AdcodeGatewayAllowance | null> {
+      const token = await deps.tokens.getToken();
+      if (!token.ok) return null;
+      try {
+        const response = await fetch(`${apiBaseUrl()}/ai/tagflow/usage`, {
+          headers: { authorization: `Bearer ${token.value}` },
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!response.ok) return null;
+        const raw: unknown = await response.json();
+        if (!isRecord(raw) || !isRecord(raw["limits"]) || !isRecord(raw["usage"])) return null;
+        const num = (value: unknown): number =>
+          typeof value === "number" && Number.isFinite(value) ? value : 0;
+        return {
+          requestsToday: num(raw["usage"]["requests"]),
+          dailyRequests: num(raw["limits"]["dailyRequests"]),
+          unlimited: raw["unlimited"] === true,
+          blocked: raw["blocked"] === true,
+        };
+      } catch {
+        return null;
+      }
+    },
+    async openCodeConfig(): Promise<AdcodeOpenCodeConfig | null> {
+      await refresh();
+      const current = await loadSaved();
+      if (offered === null || listeningPort === null) return null;
+      return buildOpenCodeConfig({ port: listeningPort, key: current.key, models: offered.models });
+    },
+  };
+}

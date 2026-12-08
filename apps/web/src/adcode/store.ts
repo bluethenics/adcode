@@ -3,6 +3,8 @@ import type {
   AdcodeAdSettings,
   AdcodeDeviceCode,
   AdcodeEarnings,
+  AdcodeGatewayAllowance,
+  AdcodeGatewayStatus,
   AdcodeToast,
 } from "@adcode/ads/bridge";
 import { create } from "zustand";
@@ -16,6 +18,14 @@ interface AdcodeState {
   readonly adSettings: AdcodeAdSettings | null;
   readonly toast: AdcodeToast | null;
   readonly deviceCode: AdcodeDeviceCode | null;
+  readonly gateway: GatewayView | null;
+}
+
+/** What the models section shows, fetched together so it never renders half an answer. */
+export interface GatewayView {
+  readonly status: AdcodeGatewayStatus | null;
+  readonly allowance: AdcodeGatewayAllowance | null;
+  readonly fingerprint: string | null;
 }
 
 export const useAdcodeStore = create<AdcodeState>(() => ({
@@ -25,7 +35,28 @@ export const useAdcodeStore = create<AdcodeState>(() => ({
   adSettings: null,
   toast: null,
   deviceCode: null,
+  gateway: null,
 }));
+
+let gatewayLoad: Promise<void> | null = null;
+
+/** Re-read the model list, allowance and the config fingerprint. Calls in flight are shared. */
+export function refreshGateway(): Promise<void> {
+  if (!hasAdcodeBridge()) return Promise.resolve();
+  gatewayLoad ??= (async () => {
+    const [status, allowance, config] = await Promise.all([
+      adcode.gatewayStatus(),
+      adcode.gatewayAllowance(),
+      adcode.openCodeConfig(),
+    ]);
+    useAdcodeStore.setState({
+      gateway: { status, allowance: allowance ?? null, fingerprint: config?.fingerprint ?? null },
+    });
+  })().finally(() => {
+    gatewayLoad = null;
+  });
+  return gatewayLoad;
+}
 
 let started = false;
 
@@ -37,6 +68,7 @@ export function startAdcodeStore(): void {
     switch (event.type) {
       case "account":
         useAdcodeStore.setState({ account: event.payload, deviceCode: null });
+        void refreshGateway();
         break;
       case "earnings":
         useAdcodeStore.setState({ earnings: event.payload });
@@ -56,6 +88,7 @@ export function startAdcodeStore(): void {
   });
   void adcode.accountStatus().then((account) => account && useAdcodeStore.setState({ account }));
   void adcode.earnings().then((earnings) => earnings && useAdcodeStore.setState({ earnings }));
+  void refreshGateway();
   void adcode
     .adSettings()
     .then((adSettings) => adSettings && useAdcodeStore.setState({ adSettings }));

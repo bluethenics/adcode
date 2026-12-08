@@ -4,7 +4,10 @@ import type {
   AdcodeBridge,
   AdcodeEarnings,
   AdcodeEvent,
+  AdcodeGatewayAllowance,
+  AdcodeGatewayStatus,
   AdcodeLinkOutcome,
+  AdcodeOpenCodeConfig,
   CreditConversionQuoteResult,
   CreditConversionResult,
 } from "@adcode/ads/bridge";
@@ -52,6 +55,9 @@ export const adcode = {
   dismissed: (creativeId: string) => call<null>("ads.dismissed", creativeId),
   clicked: (creativeId: string) => call<null>("ads.clicked", creativeId),
   theme: (kind: "dark" | "light") => call<null>("ads.theme", kind),
+  gatewayStatus: () => call<AdcodeGatewayStatus>("gateway.status"),
+  gatewayAllowance: () => call<AdcodeGatewayAllowance | null>("gateway.allowance"),
+  openCodeConfig: () => call<AdcodeOpenCodeConfig | null>("gateway.openCodeConfig"),
   openSite: (path: string) => call<boolean>("web.open", path),
   subscribe: (listener: (event: AdcodeEvent) => void): (() => void) =>
     getAdcodeBridge()?.on(listener) ?? (() => undefined),

@@ -43,6 +43,7 @@ import {
 } from "@adcode/ads";
 
 import { apiBaseUrl, apiOrigin, backendAccount, createBackendTokens } from "./backend.ts";
+import { createGateway } from "./gateway.ts";
 import { linkWithGitHub, linkWithGoogle, cancelSignIn, openGitHubCompletionPage } from "./oauth.ts";
 import { DiskFileStore, FetchHttpTransport, SystemClock, toDataUrl } from "./ports.ts";
 
@@ -92,6 +93,10 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
   const client = createAdClient({ http, tokens, clock, baseUrl: apiBaseUrl(), assetHost });
   const assets = createAssetCache({ http, store, clock, allowedHost: assetHost });
   const queue = createReceiptQueue({ store });
+  const gateway = createGateway({
+    tokens,
+    store: new DiskFileStore(NodePath.join(dir, "gateway")),
+  });
   const auth = (): FirebaseAuth | null => backendAccount({ http, clock, store });
 
   let settings: AdcodeAdSettings = { enabled: true, frequency: "standard" };
@@ -608,6 +613,12 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
         void pushEarnings();
         return settings;
       }
+      case "gateway.status":
+        return gateway.status();
+      case "gateway.allowance":
+        return gateway.allowance();
+      case "gateway.openCodeConfig":
+        return gateway.openCodeConfig();
       case "web.open": {
         const url = adcodeSiteUrl(text(args[0]));
         if (url === null) return false;
@@ -627,6 +638,7 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
     },
     async start(): Promise<void> {
       await loadSettings();
+      void gateway.start();
       try {
         await service.start();
         await pushEarnings();
@@ -642,6 +654,7 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
       timer = null;
       clearWatchdog();
       service.stop();
+      gateway.stop();
     },
   };
 }

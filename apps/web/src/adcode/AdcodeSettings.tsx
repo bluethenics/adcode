@@ -16,6 +16,7 @@ import {
 } from "../components/settings/settingsLayout";
 import { adcode } from "./client";
 import { ConvertCreditsDialog } from "./ConvertCreditsDialog";
+import { ModelsRows } from "./ModelsSection";
 import { useAdcodeStore } from "./store";
 
 const FREQUENCY_ORDER: readonly AdcodeFrequency[] = ["off", "light", "standard", "max"];
@@ -387,6 +388,9 @@ export function AdcodeSettings() {
         <>
           <SettingsSection title={gt`Earnings & credits`}>
             <EarningsRows />
+          </SettingsSection>
+          <SettingsSection title={gt`ADCode models`}>
+            <ModelsRows />
           </SettingsSection>
           <SettingsSection title={gt`Sponsored cards`}>
             <AdsRows />
