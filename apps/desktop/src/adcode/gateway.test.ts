@@ -137,6 +137,9 @@ describe("ADCode gateway bridge", () => {
         adcode: { models: Record<string, { name: string; limit: { context: number } }> };
       };
     };
+    expect((JSON.parse(config.json) as { enabled_providers: string[] }).enabled_providers).toEqual([
+      "adcode",
+    ]);
     expect(parsed.provider.adcode.models["paid-1"]?.name).toBe("Paid One (credits)");
     expect(parsed.provider.adcode.models["free-1"]?.limit.context).toBe(1000);
     expect(

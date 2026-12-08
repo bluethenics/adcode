@@ -83,6 +83,8 @@ export function buildOpenCodeConfig(input: {
   );
   const json = JSON.stringify({
     $schema: "https://opencode.ai/config.json",
+    // Without this OpenCode merges its whole built-in catalogue into the instance.
+    enabled_providers: ["adcode"],
     provider: {
       adcode: {
         npm: "@ai-sdk/openai-compatible",
@@ -93,7 +95,7 @@ export function buildOpenCodeConfig(input: {
     },
   });
   const fingerprint = NodeCrypto.createHash("sha256")
-    .update(`v2|${input.port}|${input.models.map((model) => model.id).join(",")}`)
+    .update(`v3|${input.port}|${input.models.map((model) => model.id).join(",")}`)
     .digest("hex")
     .slice(0, 16);
   return { json, fingerprint };
