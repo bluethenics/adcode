@@ -29,7 +29,7 @@ export const useAdcodeStore = create<AdcodeState>(() => ({
 
 let started = false;
 
-/** Subscribe once and fetch the first answers. Safe to call from any component. */
+/** Subscribe once and fetch the first answers. Safe to call more than once. */
 export function startAdcodeStore(): void {
   if (started || !hasAdcodeBridge()) return;
   started = true;
@@ -60,3 +60,9 @@ export function startAdcodeStore(): void {
     .adSettings()
     .then((adSettings) => adSettings && useAdcodeStore.setState({ adSettings }));
 }
+
+// Subscribing at import means no component has to remember to start it, and a hot reload restarts it.
+startAdcodeStore();
+
+if (import.meta.env.DEV)
+  (globalThis as { __adcodeStore?: typeof useAdcodeStore }).__adcodeStore = useAdcodeStore;

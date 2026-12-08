@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "ADCode ad client, account identity and ledger core. Plain TypeScript: no Electron, no DOM.",
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     ".": {

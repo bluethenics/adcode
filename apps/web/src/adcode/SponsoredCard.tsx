@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { cn } from "~/lib/utils";
 import { adcode } from "./client";
-import { startAdcodeStore, useAdcodeStore } from "./store";
+import { useAdcodeStore } from "./store";
 
 /**
  * One sponsored card at a time, bottom right, above everything else.
@@ -18,11 +18,6 @@ export function SponsoredCard() {
   const toast = useAdcodeStore((state) => state.toast);
   const settled = useRef<string | null>(null);
   const creativeId = toast?.creativeId ?? null;
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Subscribes to the main process bridge for as long as the app is mounted.
-  useEffect(() => {
-    startAdcodeStore();
-  }, []);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells the main process a card painted, after the browser has drawn two frames.
   useEffect(() => {

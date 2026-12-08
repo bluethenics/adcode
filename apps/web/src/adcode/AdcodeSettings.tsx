@@ -1,10 +1,11 @@
-import type { AdcodeAccountState, AdcodeFrequency } from "@adcode/ads/bridge";
+import type { AdcodeFrequency } from "@adcode/ads/bridge";
 import { T, useGT } from "gt-react";
-import { CoinsIcon, LogOutIcon, MailIcon, RefreshCwIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { CoinsIcon, LogOutIcon, MailIcon, RefreshCwIcon, UserRoundIcon } from "lucide-react";
+import { useState } from "react";
 
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import { Skeleton } from "~/components/ui/skeleton";
 import { Spinner } from "~/components/ui/spinner";
 import { Switch } from "~/components/ui/switch";
 import { cn } from "~/lib/utils";
@@ -15,18 +16,14 @@ import {
 } from "../components/settings/settingsLayout";
 import { adcode } from "./client";
 import { ConvertCreditsDialog } from "./ConvertCreditsDialog";
-import { startAdcodeStore, useAdcodeStore } from "./store";
+import { useAdcodeStore } from "./store";
 
 const FREQUENCY_ORDER: readonly AdcodeFrequency[] = ["off", "light", "standard", "max"];
-
-function initialOf(account: AdcodeAccountState | null): string {
-  if (account?.state !== "linked") return "·";
-  return (account.displayName ?? account.email ?? "?").slice(0, 1).toUpperCase();
-}
 
 function AccountSection() {
   const gt = useGT();
   const account = useAdcodeStore((state) => state.account);
+  const available = useAdcodeStore((state) => state.available);
   const deviceCode = useAdcodeStore((state) => state.deviceCode);
   const [busy, setBusy] = useState<null | "google" | "github" | "email" | "out" | "instead">(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -54,6 +51,18 @@ function AccountSection() {
     if (outcome.ok === true) setEmailOpen(false);
   };
 
+  if (account === null && available) {
+    return (
+      <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5" aria-busy>
+        <Skeleton className="size-10" />
+        <div className="grid flex-1 gap-2">
+          <Skeleton className="h-3.5 w-28" />
+          <Skeleton className="h-3 w-56" />
+        </div>
+      </div>
+    );
+  }
+
   if (account === null || account.state === "unavailable") {
     return (
       <SettingsRow
@@ -75,7 +84,11 @@ function AccountSection() {
             linked ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
           )}
         >
-          {initialOf(account)}
+          {linked ? (
+            (account.displayName ?? account.email ?? "?").slice(0, 1).toUpperCase()
+          ) : (
+            <UserRoundIcon className="size-4.5" />
+          )}
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-foreground">
@@ -364,11 +377,6 @@ function AdsRows() {
 export function AdcodeSettings() {
   const available = useAdcodeStore((state) => state.available);
   const gt = useGT();
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Subscribes to the main process bridge while this page is mounted.
-  useEffect(() => {
-    startAdcodeStore();
-  }, []);
 
   return (
     <SettingsPageContainer>
