@@ -1,0 +1,81 @@
+/* ADCode motion: small, quick, and quiet. Everything here is off under reduced motion.
+   Kept in its own file so merging upstream's index.css stays painless. */
+
+@keyframes adcode-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes adcode-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :root {
+    --adcode-ease: cubic-bezier(0.2, 0, 0, 1);
+    --adcode-fast: 120ms;
+    --adcode-base: 200ms;
+  }
+
+  /* Pressing a control gives back a tiny, immediate squeeze. */
+  [data-slot="button"]:not(:disabled, [aria-disabled="true"]) {
+    transition:
+      transform var(--adcode-fast) var(--adcode-ease),
+      background-color var(--adcode-fast) var(--adcode-ease),
+      border-color var(--adcode-fast) var(--adcode-ease),
+      color var(--adcode-fast) var(--adcode-ease),
+      box-shadow var(--adcode-fast) var(--adcode-ease);
+  }
+  [data-slot="button"]:not(:disabled, [aria-disabled="true"]):active {
+    transform: scale(0.97);
+  }
+
+  /* Sidebar rows and menu items ease their hover instead of snapping. */
+  [data-app-sidebar] a,
+  [data-app-sidebar] button,
+  [role="menuitem"],
+  [role="option"] {
+    transition:
+      background-color var(--adcode-fast) var(--adcode-ease),
+      color var(--adcode-fast) var(--adcode-ease);
+  }
+
+  /* The start page settles in once, so a new thread feels like it opened. */
+  [data-slot="empty-title"],
+  [data-slot="empty-description"],
+  [data-slot="empty-content"] {
+    animation: adcode-rise var(--adcode-base) var(--adcode-ease) both;
+  }
+  [data-slot="empty-description"] {
+    animation-delay: 40ms;
+  }
+  [data-slot="empty-content"] {
+    animation-delay: 80ms;
+  }
+
+  /* Dialogs and popovers come in with a short pop, not a hard cut. */
+  [data-slot="dialog-popup"],
+  [data-slot="popover-popup"],
+  [data-slot="menu-popup"],
+  [data-slot="select-popup"] {
+    animation: adcode-pop var(--adcode-fast) var(--adcode-ease) both;
+  }
+
+  /* Keyboard focus lands softly. */
+  :focus-visible {
+    transition: outline-color var(--adcode-fast) var(--adcode-ease);
+  }
+}
