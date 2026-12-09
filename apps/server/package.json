@@ -1,6 +1,6 @@
 {
   "name": "adcode-studio",
-  "version": "0.1.14",
+  "version": "3.0.0",
   "license": "MIT",
   "bin": {
     "adcode-studio": "./dist/bin.mjs"

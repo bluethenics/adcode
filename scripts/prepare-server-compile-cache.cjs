@@ -77,18 +77,22 @@ function waitUntilWritable(file) {
   const deadline = Date.now() + 120000;
   const parked = `${file}.parked`;
   const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  let quietChecks = 0;
   for (;;) {
     try {
       // A rename fails while a scanner holds the file, and unlike a write handle it starts no new scan.
       if (fs.existsSync(parked)) fs.renameSync(parked, file);
       fs.renameSync(file, parked);
       fs.renameSync(parked, file);
-      pause(5000);
-      return;
+      // A scan can start between two checks, so it has to stay free for three in a row.
+      quietChecks += 1;
+      if (quietChecks >= 3) return;
+      pause(7000);
     } catch (error) {
-      if (error.code !== "EBUSY" && error.code !== "EPERM") throw error;
+      if (error.code === "ENOENT") throw error;
+      quietChecks = 0;
       if (Date.now() > deadline) throw error;
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
+      pause(1000);
     }
   }
 }
