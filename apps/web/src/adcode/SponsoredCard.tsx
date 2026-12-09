@@ -1,5 +1,6 @@
 import { T, useGT } from "gt-react";
 import { ExternalLinkIcon, XIcon } from "lucide-react";
+import type { AdcodeToast } from "@adcode/ads/bridge";
 import { useEffect, useRef } from "react";
 
 import { cn } from "~/lib/utils";
@@ -16,7 +17,8 @@ import { useAdcodeStore } from "./store";
 export function SponsoredCard() {
   const gt = useGT();
   const toast = useAdcodeStore((state) => state.toast);
-  const settled = useRef<string | null>(null);
+  // The showing that already ended, not its ad: the same ad can be served again straight after.
+  const settled = useRef<AdcodeToast | null>(null);
   const creativeId = toast?.creativeId ?? null;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells the main process a card painted, after the browser has drawn two frames.
@@ -33,8 +35,8 @@ export function SponsoredCard() {
   if (toast === null) return null;
 
   const finish = (kind: "dismissed" | "clicked") => {
-    if (settled.current === toast.creativeId) return;
-    settled.current = toast.creativeId;
+    if (settled.current === toast) return;
+    settled.current = toast;
     useAdcodeStore.setState({ toast: null });
     void (kind === "clicked"
       ? adcode.clicked(toast.creativeId)

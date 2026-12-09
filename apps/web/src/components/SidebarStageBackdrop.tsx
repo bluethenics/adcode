@@ -85,10 +85,6 @@ function StageBackdropArt({ variant }: { variant: SidebarStageBackdropVariant })
   return <PlaygroundArt variant={variant} />;
 }
 
-export function StageBackdropButtonArt({ variant }: { variant: SidebarStageBackdropVariant }) {
-  return <PlaygroundArt variant={variant} compact />;
-}
-
 /** Four-point sparkle centred on the origin; `r` is its reach. */
 const sparklePath = (r: number) =>
   `M0 ${-r}C${r * 0.12} ${-r * 0.12} ${r * 0.12} ${-r * 0.12} ${r} 0C${r * 0.12} ${r * 0.12} ${r * 0.12} ${r * 0.12} 0 ${r}C${-r * 0.12} ${r * 0.12} ${-r * 0.12} ${r * 0.12} ${-r} 0C${-r * 0.12} ${-r * 0.12} ${-r * 0.12} ${-r * 0.12} 0 ${-r}Z`;
@@ -128,15 +124,9 @@ const CONFETTI: ReadonlyArray<
 
 /**
  * The header's backdrop: the theme's own colours with ADCode's playground drifting over them,
- * a few coins, sparkles and the `<$>` mark. Buck stands in front of it, in the sidebar.
+ * coins, sparkles and a little confetti. Buck stands in front of it, in the sidebar.
  */
-function PlaygroundArt({
-  variant,
-  compact = false,
-}: {
-  variant: SidebarStageBackdropVariant;
-  compact?: boolean;
-}) {
+function PlaygroundArt({ variant }: { variant: SidebarStageBackdropVariant }) {
   const idPrefix = useId().replaceAll(":", "");
   const baseId = `${idPrefix}-adcode-art-base`;
   const glowId = `${idPrefix}-adcode-art-glow`;
@@ -150,7 +140,7 @@ function PlaygroundArt({
       className="h-full w-full"
       fill="none"
       preserveAspectRatio="xMinYMin slice"
-      viewBox={compact ? "0 0 96 96" : "0 0 480 96"}
+      viewBox="0 0 480 96"
       xmlns="http://www.w3.org/2000/svg"
     >
       <defs>
