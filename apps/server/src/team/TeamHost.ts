@@ -8,6 +8,7 @@ import {
   newTeamPerson,
   nodeGitExec,
   readTeam,
+  shareCode,
   saveTeam,
   fetchTeam,
   TeamGitError,
@@ -147,6 +148,23 @@ export async function teamAction(input: ProjectTeamInput): Promise<ProjectTeamRe
       state = await read();
     }
 
+    let sync: ProjectTeamResult["sync"];
+    if (input.action === "sync") {
+      const done = await shareCode(
+        { exec: nodeGitExec, root: input.cwd, remote: remote.name },
+        `Team changes from ${me.name}`,
+      );
+      sync = {
+        kind: done.kind,
+        branch: done.kind === "blocked" ? branch : done.branch,
+        pulled: done.kind === "done" ? done.pulled : 0,
+        pushed: done.kind === "done" ? done.pushed : 0,
+        left: done.kind === "done" ? [...done.left] : [],
+        files: done.kind === "conflict" ? [...done.files] : [],
+        message: done.kind === "blocked" ? done.message : "",
+      };
+    }
+
     const seen = teamView(state.contents.people, me.id, Date.now());
     return {
       status: "team",
@@ -161,6 +179,7 @@ export async function teamAction(input: ProjectTeamInput): Promise<ProjectTeamRe
         ...(toName === undefined ? {} : { toName }),
       })),
       branch,
+      ...(sync === undefined ? {} : { sync }),
       ...(state.fetched.kind === "offline"
         ? {
             warning: `GitHub could not be reached, so this is the team as last seen. (${state.fetched.message})`,

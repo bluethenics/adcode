@@ -12,6 +12,9 @@ let base = "";
 const sh = (cwd: string, ...args: string[]): string =>
   NodeChildProcess.execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 
+/** A one-line file, newline-terminated. */
+const lines = (text: string): string => [text, ""].join(String.fromCharCode(10));
+
 const GITHUB_URL = "https://github.com/ada/engine.git";
 
 /** A clone whose remote reads as github.com but is served from the local bare repository. */
@@ -103,8 +106,31 @@ describe("teamAction", () => {
     expect(left.people.map((person) => person.name)).toEqual(["ana"]);
   });
 
-  it("never touches the checkout", () => {
-    expect(sh(ana, "status", "--porcelain")).toBe("");
+  it("sync sends one person's work and brings it to the other, leaving secrets behind", async () => {
+    NodeFS.writeFileSync(NodePath.join(ana, "feature.ts"), lines("export const feature = 1;"));
+    NodeFS.writeFileSync(NodePath.join(ana, ".env"), lines("TOKEN=secret"));
+    const sent = await teamAction({ cwd: ana, action: "sync" });
+    expect(sent.sync).toMatchObject({ kind: "done", pushed: 1, left: [".env"] });
+
+    const got = await teamAction({ cwd: bo, action: "sync" });
+    expect(got.sync).toMatchObject({ kind: "done", pulled: 1 });
+    expect(NodeFS.readFileSync(NodePath.join(bo, "feature.ts"), "utf8")).toContain("feature");
+    expect(NodeFS.existsSync(NodePath.join(bo, ".env"))).toBe(false);
+  });
+
+  it("sync names the files when both people changed the same lines, and loses nothing", async () => {
+    NodeFS.writeFileSync(NodePath.join(ana, "app.ts"), lines("export const app = 'ana';"));
+    await teamAction({ cwd: ana, action: "sync" });
+    NodeFS.writeFileSync(NodePath.join(bo, "app.ts"), lines("export const app = 'bo';"));
+    const clash = await teamAction({ cwd: bo, action: "sync" });
+    expect(clash.sync).toMatchObject({ kind: "conflict", files: ["app.ts"], pushed: 0 });
+    expect(sh(bo, "status", "--porcelain")).toBe("");
+    expect(sh(bo, "log", "--format=%s", "-1")).toContain("Team changes from bo");
+  });
+
+  it("never touches the checkout beyond what sync was asked to share", () => {
+    // The only thing left is the .env that sync refused to carry to GitHub.
+    expect(sh(ana, "status", "--porcelain")).toBe("?? .env");
     expect(sh(ana, "branch", "--show-current")).toBe("main");
   });
 });

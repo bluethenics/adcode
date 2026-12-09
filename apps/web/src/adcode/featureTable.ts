@@ -282,6 +282,9 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
       msg(
         "Leave a note for everyone or for one person. Press the refresh button to read what teammates have posted since.",
       ),
+      msg(
+        "Press Sync to share code: it commits your changes (files that look like secrets are never included), brings in what teammates pushed, and pushes your branch. If you and a teammate changed the same lines it stops, loses nothing and names the files.",
+      ),
       msg("Press Leave team to remove your file. Nobody else's is touched."),
       msg(
         "Your agent can use the team too: ask it who else is working here before it starts, or to leave a note when it finishes.",

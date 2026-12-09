@@ -733,7 +733,7 @@ export class ProjectFileHistoryError extends Schema.TaggedError<ProjectFileHisto
 // lives on an adcode-team branch of the repository itself, so the only service is GitHub.
 export const ProjectTeamInput = Schema.Struct({
   cwd: TrimmedNonEmptyString,
-  action: Schema.Literals(["status", "join", "leave", "note"]),
+  action: Schema.Literals(["status", "join", "leave", "note", "sync"]),
   // For "note": what to say, and optionally the id of the one teammate it is for.
   text: Schema.optional(Schema.String.check(Schema.isMaxLength(600))),
   to: Schema.optional(Schema.String.check(Schema.isMaxLength(120))),
@@ -766,6 +766,19 @@ export const ProjectTeamFeedItem = Schema.Struct({
 });
 export type ProjectTeamFeedItem = typeof ProjectTeamFeedItem.Type;
 
+// What Sync did: "done" (pulled and pushed counts, secrets left out), "conflict" (nothing lost,
+// nothing pushed; the files named) or "blocked" (the message says why).
+export const ProjectTeamSync = Schema.Struct({
+  kind: Schema.Literals(["done", "conflict", "blocked"]),
+  branch: Schema.String,
+  pulled: Schema.Number,
+  pushed: Schema.Number,
+  left: Schema.Array(Schema.String),
+  files: Schema.Array(Schema.String),
+  message: Schema.String,
+});
+export type ProjectTeamSync = typeof ProjectTeamSync.Type;
+
 export const ProjectTeamResult = Schema.Struct({
   // "not-github": the folder has no github.com remote (message says the next step).
   // "no-identity": git does not know the person's name and email.
@@ -783,6 +796,8 @@ export const ProjectTeamResult = Schema.Struct({
   branch: Schema.String,
   // Set when GitHub could not be reached and this is the team as last seen.
   warning: Schema.optional(Schema.String),
+  // Present after a "sync" action.
+  sync: Schema.optional(ProjectTeamSync),
 });
 export type ProjectTeamResult = typeof ProjectTeamResult.Type;
 

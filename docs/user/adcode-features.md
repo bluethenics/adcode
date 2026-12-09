@@ -114,8 +114,9 @@ See who else is working on the same repository, what they are doing, and leave t
 1. Open Settings and choose Team, then pick a project that is on GitHub.
 2. Press Start team (or Join team if a teammate already did). Git must know your name and email.
 3. Leave a note for everyone or for one person. Press the refresh button to read what teammates have posted since.
-4. Press Leave team to remove your file. Nobody else's is touched.
-5. Your agent can use the team too: ask it who else is working here before it starts, or to leave a note when it finishes.
+4. Press Sync to share code: it commits your changes (files that look like secrets are never included), brings in what teammates pushed, and pushes your branch. If you and a teammate changed the same lines it stops, loses nothing and names the files.
+5. Press Leave team to remove your file. Nobody else's is touched.
+6. Your agent can use the team too: ask it who else is working here before it starts, or to leave a note when it finishes.
 
 Try saying: "Check who else is working in this repository, then tell me what to avoid."
 

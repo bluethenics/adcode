@@ -25,7 +25,7 @@ import {
 } from "../components/settings/settingsLayout";
 import { agoFromMs } from "./relativeTime";
 
-type Action = "status" | "join" | "leave" | "note";
+type Action = "status" | "join" | "leave" | "note" | "sync";
 
 /** One project's team: who is here, what they are doing, and a note to leave for them. */
 function TeamPanel({
@@ -115,6 +115,26 @@ function TeamPanel({
           : kind === "shared"
             ? gt`Shared code`
             : gt`Left a note`;
+  const sync = result.sync;
+  const leftNames = sync === undefined ? "" : sync.left.join(", ");
+  const conflictNames = sync === undefined ? "" : sync.files.join(", ");
+  const pulled = sync?.pulled ?? 0;
+  const pushed = sync?.pushed ?? 0;
+  const syncText =
+    sync === undefined
+      ? null
+      : sync.kind === "blocked"
+        ? sync.message
+        : sync.kind === "conflict"
+          ? gt`You and a teammate changed the same lines in ${conflictNames}. Nothing was lost and nothing was pushed. Ask your agent to combine them, then Sync again.`
+          : [
+              pulled === 0 && pushed === 0
+                ? gt`Already in step.`
+                : gt`Brought in ${pulled}, sent ${pushed}.`,
+              leftNames === "" ? "" : gt`Left out because they look like secrets: ${leftNames}.`,
+            ]
+              .filter((part) => part !== "")
+              .join(" ");
   const presenceLabel = (presence: "working" | "here" | "away"): string =>
     presence === "working" ? gt`Working` : presence === "here" ? gt`Here` : gt`Away`;
 
@@ -168,6 +188,28 @@ function TeamPanel({
               </Button>
             )}
           </div>
+        }
+      />
+
+      <SettingsRow
+        title={<T>Sync code</T>}
+        description={
+          <>
+            <T>
+              Commits your changes (files that look like secrets are left out), brings in what
+              teammates pushed, and pushes your branch. It never forces anything.
+            </T>
+            {syncText === null ? null : (
+              <span role="status" className="mt-1 block text-foreground">
+                {syncText}
+              </span>
+            )}
+          </>
+        }
+        control={
+          <Button variant="outline" disabled={busy} onClick={() => void run("sync")}>
+            <T>Sync</T>
+          </Button>
         }
       />
 
