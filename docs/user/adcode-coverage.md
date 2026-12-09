@@ -85,18 +85,22 @@ features are added one at a time on top of language servers.
 | Plugins, add-ons, studio, artifacts, mods, mascots, annotate | Replaced  | Studio has its own: skills, MCP tools and the settings pages. No ADCode community service. |
 | Welcome tour, new project, project windows                   | Built in  | Welcome and project flows.                                                                 |
 
-## Services that are still T3's
+## Services that were T3's
 
-Studio is a fork, and a few things it talks to are services T3 runs. They are listed here
-because replacing them needs hosted services of ADCode's own, which nobody has deployed.
+Studio is a fork, and a few things it used to talk to were services T3 runs.
 
-- **Connect sign-in (Clerk) and the relay**, which carry sign-in to the optional Connect link
-  and pairing across networks.
-- **The model manifest** the provider picker reads.
-- **The marketing and docs sites** in `apps/marketing` and `apps/docs`, which still use T3's
-  domain and privacy policy text. They are not part of the app.
+- **The model list** now ships inside each build. Nothing is fetched from T3's repository, so
+  new models arrive with a Studio release.
+- **Connect sign-in (Clerk) and the relay** are off in a source build: `.env.example` no longer
+  carries T3's keys or relay address. To turn Connect on you run your own Clerk instance and
+  relay and fill in your own values. Until then, relay live updates for Team are unavailable.
+- **Still pointing at T3, listed so nobody is surprised:** the `adcode-studio triage` playbook
+  and its issue links, the remote-server release page, the troubleshooting link in the app, the
+  mobile apps' built-in Connect values, and the sites in `apps/marketing` and `apps/docs`
+  (their domain and privacy policy text). Each needs a repository or domain of your own to
+  point at. None of them sends anything unless you use that feature.
 
-Everything on this page that is marked Ported or Built new works without any of them.
+Everything on this page marked Ported or Built new works without any of them.
 
 ## Translations
 
