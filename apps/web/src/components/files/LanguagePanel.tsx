@@ -2,6 +2,7 @@ import { useGT } from "gt-react";
 import { XIcon } from "lucide-react";
 
 import { Spinner } from "~/components/ui/spinner";
+import { agoFromIso } from "~/adcode/relativeTime";
 import { cn } from "~/lib/utils";
 import type { LanguagePanelState } from "./useLanguageActions";
 
@@ -105,7 +106,7 @@ export function LanguagePanel({
               ? gt`Line ${state.line} has changes that are not committed yet.`
               : state.blame === null
                 ? gt`Line ${state.line} has no commit.`
-                : gt`Line ${state.line} last changed by ${state.blame.author}, ${ago(state.blame.date)}: ${state.blame.subject}`}
+                : gt`Line ${state.line} last changed by ${state.blame.author}, ${agoFromIso(state.blame.date)}: ${state.blame.subject}`}
           </p>
           <ul aria-label={gt`Commits that changed this file`}>
             {state.commits.map((commit) => (
@@ -119,7 +120,7 @@ export function LanguagePanel({
                 <span className="font-mono text-muted-foreground">{commit.shortHash}</span>
                 <span className="truncate">{commit.subject}</span>
                 <span className="ml-auto shrink-0 text-muted-foreground">
-                  {commit.author}, {ago(commit.date)}
+                  {commit.author}, {agoFromIso(commit.date)}
                 </span>
               </li>
             ))}
@@ -187,26 +188,6 @@ export function LanguagePanel({
       ) : null}
     </div>
   );
-}
-
-const UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
-  ["year", 31_536_000],
-  ["month", 2_592_000],
-  ["day", 86_400],
-  ["hour", 3_600],
-  ["minute", 60],
-];
-
-/** "3 days ago", in the person's language. An unreadable date gives an empty string. */
-function ago(iso: string): string {
-  const then = Date.parse(iso);
-  if (Number.isNaN(then)) return "";
-  const seconds = Math.round((then - Date.now()) / 1000);
-  const formatter = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
-  for (const [unit, size] of UNITS) {
-    if (Math.abs(seconds) >= size) return formatter.format(Math.round(seconds / size), unit);
-  }
-  return formatter.format(0, "minute");
 }
 
 /** A signature arrives as a fenced block; the strip shows monospace already, so the fence goes. */

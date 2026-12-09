@@ -21,7 +21,7 @@ export interface AdcodeFeature {
   readonly why: string;
   readonly how: readonly string[];
   /** A settings page that opens it, when the feature has one. */
-  readonly to?: "/settings/adcode" | "/settings/providers" | "/settings/browser";
+  readonly to?: "/settings/adcode" | "/settings/providers" | "/settings/browser" | "/settings/team";
   /** A sentence to paste into a chat, for features that live in the agent's tools. */
   readonly tryIt?: string;
 }
@@ -263,6 +263,28 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
         "Press Shift+F12 to list every use of the symbol, and Shift+Alt+O to sort and tidy the file's imports.",
       ),
     ],
+  },
+  {
+    id: "team",
+    group: "agents",
+    title: msg("Team on GitHub"),
+    plain: msg(
+      "See who else is working on the same repository, what they are doing, and leave them notes, with nothing to set up beyond the repository itself.",
+    ),
+    why: msg(
+      "The team is whoever can push to the repository, so there is no second account, invite or service to run. Status lives on its own adcode-team branch, one file per person, so two people saving at once never conflict and your checkout is never touched.",
+    ),
+    how: [
+      msg("Open Settings and choose Team, then pick a project that is on GitHub."),
+      msg(
+        "Press Start team (or Join team if a teammate already did). Git must know your name and email.",
+      ),
+      msg(
+        "Leave a note for everyone or for one person. Press the refresh button to read what teammates have posted since.",
+      ),
+      msg("Press Leave team to remove your file. Nobody else's is touched."),
+    ],
+    to: "/settings/team",
   },
   {
     id: "fileHistory",

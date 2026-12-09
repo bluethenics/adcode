@@ -105,6 +105,17 @@ Agents write down decisions and conventions, and every other agent in the projec
 
 Try saying: "Read the project memory first, and record any decision we make in this thread."
 
+### Team on GitHub
+
+See who else is working on the same repository, what they are doing, and leave them notes, with nothing to set up beyond the repository itself.
+
+**Why it is better.** The team is whoever can push to the repository, so there is no second account, invite or service to run. Status lives on its own adcode-team branch, one file per person, so two people saving at once never conflict and your checkout is never touched.
+
+1. Open Settings and choose Team, then pick a project that is on GitHub.
+2. Press Start team (or Join team if a teammate already did). Git must know your name and email.
+3. Leave a note for everyone or for one person. Press the refresh button to read what teammates have posted since.
+4. Press Leave team to remove your file. Nobody else's is touched.
+
 ## Editor
 
 ### Problems in the file you are editing

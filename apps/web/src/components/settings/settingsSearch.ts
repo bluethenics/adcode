@@ -20,6 +20,7 @@ import type { ResolvedSettingsScope } from "./settingsScope";
 export type SettingsPath =
   | "/settings/adcode"
   | "/settings/features"
+  | "/settings/team"
   | "/settings/projects"
   | "/settings/general"
   | "/settings/diagnostics"
@@ -105,6 +106,7 @@ export interface SettingsSearchAvailability {
 export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/adcode": msg("ADCode account"),
   "/settings/features": msg("Feature guide"),
+  "/settings/team": msg("Team"),
   "/settings/diagnostics": msg("Diagnostics"),
   "/settings/projects": msg("Projects"),
   "/settings/general": msg("General"),
@@ -152,6 +154,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
     paths: [
       "/settings/adcode",
       "/settings/features",
+      "/settings/team",
       "/settings/general",
       "/settings/appearance",
       "/settings/chat",
@@ -1654,6 +1657,16 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "adcode-team",
+    title: msg("Team on GitHub"),
+    to: "/settings/team",
+    searchTerms: [
+      msg(
+        "team github share project collaborate teammates notes join leave people working together",
+      ),
+    ],
+  },
+  {
     id: "archive",
     title: msg("Archived threads"),
     to: "/settings/archived",
@@ -1668,6 +1681,7 @@ const SEARCH_ITEMS_BY_ID = new Map(SETTINGS_SEARCH_ITEMS.map((item) => [item.id,
 const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScope | null>> = {
   "/settings/adcode": null,
   "/settings/features": null,
+  "/settings/team": null,
   "/settings/diagnostics": "environment",
   "/settings/projects": "project",
   "/settings/general": null,

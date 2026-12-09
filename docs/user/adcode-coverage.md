@@ -7,6 +7,8 @@ feature family by feature family, and does not claim more than was checked.
 - **Ported**: the ADCode feature runs here, in this app's style and layout.
 - **Built in**: Studio already does it, usually in a different shape.
 - **Built new**: written for Studio because ADCode's version could not move across.
+- **Replaced**: Studio has its own way to do the same job.
+- **Not possible here**: the host does not allow it, with the reason.
 - **Left out**: not here, with the reason.
 
 ## Earn and spend
@@ -33,20 +35,20 @@ feature family by feature family, and does not claim more than was checked.
 
 ## Agents
 
-| ADCode feature                                    | Here     | Notes                                                                                      |
-| ------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------ |
-| Chats, forks, side chats, background chats        | Built in | Threads, forks, snooze, queue.                                                             |
-| Run in parallel, Running now, isolated workspaces | Built in | Threads in separate worktrees.                                                             |
-| Scheduled messages, keep going, auto-continue     | Built in | Scheduled tasks and workflows.                                                             |
-| Subagents, terminal team                          | Built in | Provider-level subagents.                                                                  |
-| MCP server, tool bridge, MCP sign-in              | Built in | Studio's own MCP gateway and tools settings.                                               |
-| Agent memory, memory editor                       | Ported   | Four `adcode_memory_*` tools; store at `<project>/.adcode/memory`.                         |
-| Browser the agent can drive                       | Built in | Built-in browser with agent access.                                                        |
-| Usage across providers                            | Built in | Usage page.                                                                                |
-| Goal                                              | Built in | Goal-style long-running tasks through workflows.                                           |
-| Race mode, file claims, design taste, code mode   | Left out | Race mode and code mode are unmerged in ADCode itself; the rest is ADCode's agent runtime. |
-| Team on GitHub                                    | Left out | Needs the relay and cloud services deployed first, which is the owner's call.              |
-| Phone link                                        | Left out | Studio has its own mobile app and device pairing.                                          |
+| ADCode feature                                    | Here     | Notes                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chats, forks, side chats, background chats        | Built in | Threads, forks, snooze, queue.                                                                                                                                                                                                                                                                                                          |
+| Run in parallel, Running now, isolated workspaces | Built in | Threads in separate worktrees.                                                                                                                                                                                                                                                                                                          |
+| Scheduled messages, keep going, auto-continue     | Built in | Scheduled tasks and workflows.                                                                                                                                                                                                                                                                                                          |
+| Subagents, terminal team                          | Built in | Provider-level subagents.                                                                                                                                                                                                                                                                                                               |
+| MCP server, tool bridge, MCP sign-in              | Built in | Studio's own MCP gateway and tools settings.                                                                                                                                                                                                                                                                                            |
+| Agent memory, memory editor                       | Ported   | Four `adcode_memory_*` tools; store at `<project>/.adcode/memory`.                                                                                                                                                                                                                                                                      |
+| Browser the agent can drive                       | Built in | Built-in browser with agent access.                                                                                                                                                                                                                                                                                                     |
+| Usage across providers                            | Built in | Usage page.                                                                                                                                                                                                                                                                                                                             |
+| Goal                                              | Built in | Goal-style long-running tasks through workflows.                                                                                                                                                                                                                                                                                        |
+| Race mode, file claims, design taste, code mode   | Left out | Race mode and code mode are unmerged in ADCode itself; the rest is ADCode's agent runtime.                                                                                                                                                                                                                                              |
+| Team on GitHub                                    | Ported   | Settings, Team: join, leave, notes, refresh, over the repository's own `adcode-team` branch. Tested against real git with a local bare repository; not run against github.com. Not ported: live updates through ADCode's relay, which is not deployed, the agent briefing before each turn, and overlap warnings while an agent writes. |
+| Phone link                                        | Left out | Studio has its own mobile app and device pairing.                                                                                                                                                                                                                                                                                       |
 
 ## Editor
 
@@ -63,7 +65,7 @@ features are added one at a time on top of language servers.
 | Format document                                                                                                                                         | Built new         | Shift+Alt+F, applied as editor edits.                                                              |
 | Find references, organize imports                                                                                                                       | Built new         | Shift+F12 lists every use; Shift+Alt+O sorts and tidies imports.                                   |
 | LSP client, custom servers                                                                                                                              | Built new         | One server per folder and language, found on PATH only.                                            |
-| Minimap, folding, multi-cursor, sticky scroll, bracket colors, indent guides, ligatures, cursor blinking, spell check, comment tones, TODO highlighting | Left out          | Properties of ADCode's own editor; the host editor decides which it has.                           |
+| Minimap, folding, multi-cursor, sticky scroll, bracket colors, indent guides, ligatures, cursor blinking, spell check, comment tones, TODO highlighting | Not possible here | The host editor exposes no hooks for these. Line blame and file history cover the git need.        |
 | Format on save, organize imports on save, file templates, path autocomplete                                                                             | Left out          | Not built yet.                                                                                     |
 | Blame, file timeline                                                                                                                                    | Built new         | Shift+Alt+H: who last changed the cursor's line, and the file's recent commits.                    |
 | Git gutter, merge conflicts, stage and commit UI                                                                                                        | Built in (partly) | Studio's source control and diff views cover staging, commit and branches; the gutter is not here. |
@@ -74,14 +76,14 @@ features are added one at a time on top of language servers.
 
 ## App, look and help
 
-| ADCode feature                                               | Here      | Notes                                                                |
-| ------------------------------------------------------------ | --------- | -------------------------------------------------------------------- |
-| Themes, looks, fonts, zoom, density, motion                  | Built in  | Appearance settings; the OpenCode-neutral dark theme is the default. |
-| Switches, tooltips, calmer motion                            | Built new | iOS-style switches; motion in `adcode-motion.css`.                   |
-| Feature library, help, universal search                      | Built new | Settings, Features page, generated from one table.                   |
-| Auto updates, what's new                                     | Built in  | Desktop updater, pointed at the ADCode site.                         |
-| Plugins, add-ons, studio, artifacts, mods, mascots, annotate | Left out  | ADCode community and extension surfaces; no equivalent service here. |
-| Welcome tour, new project, project windows                   | Built in  | Welcome and project flows.                                           |
+| ADCode feature                                               | Here      | Notes                                                                                      |
+| ------------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------ |
+| Themes, looks, fonts, zoom, density, motion                  | Built in  | Appearance settings; the OpenCode-neutral dark theme is the default.                       |
+| Switches, tooltips, calmer motion                            | Built new | iOS-style switches; motion in `adcode-motion.css`.                                         |
+| Feature library, help, universal search                      | Built new | Settings, Features page, generated from one table.                                         |
+| Auto updates, what's new                                     | Built in  | Desktop updater, pointed at the ADCode site.                                               |
+| Plugins, add-ons, studio, artifacts, mods, mascots, annotate | Replaced  | Studio has its own: skills, MCP tools and the settings pages. No ADCode community service. |
+| Welcome tour, new project, project windows                   | Built in  | Welcome and project flows.                                                                 |
 
 This page is a guide to scope, not a promise: the Feature guide in Settings is the list of what
 Studio adds, and it is the one that tests keep honest.
