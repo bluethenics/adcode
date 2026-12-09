@@ -34,6 +34,17 @@ Convert what the cards paid you into credits for the paid models, or withdraw it
 2. Press Convert, choose how much to convert, and read the quote.
 3. Confirm. The credits are added to your account balance.
 
+### Delete your account
+
+Remove your ADCode sign-in and data, after seeing exactly what you would lose.
+
+**Why it is better.** Leaving should be as easy as joining. You see what goes, what is kept without your name, and any money at stake before you confirm, and nothing is deleted until you type DELETE.
+
+1. Sign in under Settings, then ADCode account.
+2. Press Delete account next to your name and read what you would lose.
+3. Withdraw or convert any earnings first if you want them, then press Continue.
+4. Type DELETE and confirm. If your sign-in is more than five minutes old you are asked to sign in again.
+
 ## Models and accounts
 
 ### OpenCode with free models

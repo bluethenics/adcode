@@ -16,6 +16,7 @@ import {
 } from "../components/settings/settingsLayout";
 import { adcode } from "./client";
 import { ConvertCreditsDialog } from "./ConvertCreditsDialog";
+import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { ModelsRows } from "./ModelsSection";
 import { useAdcodeStore } from "./store";
 
@@ -30,6 +31,7 @@ function AccountSection() {
   const [message, setMessage] = useState<string | null>(null);
   const [decision, setDecision] = useState<{ message: string; unclaimed: string } | null>(null);
   const [emailOpen, setEmailOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -113,6 +115,24 @@ function AccountSection() {
           </Button>
         ) : null}
       </div>
+      {linked ? (
+        <div className="flex items-center justify-between gap-3 border-t border-border/60 px-3 py-3.5 sm:px-4">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-foreground">
+              <T>Delete account</T>
+            </p>
+            <p className="text-xs text-muted-foreground">
+              <T>Removes your sign-in and data from ADCode. It can't be undone.</T>
+            </p>
+          </div>
+          <Button variant="destructive-outline" size="sm" onClick={() => setDeleteOpen(true)}>
+            <T>Delete account</T>
+          </Button>
+          {deleteOpen ? (
+            <DeleteAccountDialog open={deleteOpen} onOpenChange={setDeleteOpen} />
+          ) : null}
+        </div>
+      ) : null}
       {linked ? null : (
         <div className="grid gap-3 border-t border-border/60 px-3 py-3.5 sm:px-4">
           <div className="flex flex-wrap gap-2">

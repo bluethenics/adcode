@@ -68,6 +68,16 @@ export interface AdcodeAdSettings {
   readonly frequency: AdcodeFrequency;
 }
 
+/** The server's answer to a deletion request, as it came; `parseDeletionPreview` reads it. */
+export interface AdcodeDeletionAnswer {
+  readonly status: number;
+  readonly body: unknown;
+}
+
+export type AdcodeReauthOutcome =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly message: string };
+
 /** Every method the renderer may call. Names are the wire contract. */
 export interface AdcodeCalls {
   "account.status": () => unknown;
@@ -76,6 +86,9 @@ export interface AdcodeCalls {
   "account.signInInstead": () => unknown;
   "account.signOut": () => unknown;
   "account.cancelLink": () => unknown;
+  "account.deletionPreview": () => unknown;
+  "account.reauth": (method: "google" | "github" | { email: string; password: string }) => unknown;
+  "account.delete": (confirm: string) => unknown;
   "earnings.get": () => unknown;
   "earnings.refresh": () => unknown;
   "credits.quote": () => unknown;

@@ -23,6 +23,8 @@ import {
   parseConversionResponse,
   type AdcodeAccountState,
   type AdcodeAdSettings,
+  type AdcodeDeletionAnswer,
+  type AdcodeReauthOutcome,
   type AdcodeEarnings,
   type AdcodeEvent,
   type AdcodeFrequency,
@@ -533,6 +535,82 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
     return state;
   }
 
+  // ── deleting the account ────────────────────────────────────────────────────────────────
+  // The server does the deleting (GET /account/deletion previews, POST /account/delete does it).
+  // This process only carries the token there, gets a fresh sign-in when the server wants one,
+  // and signs this machine out afterwards.
+  const DELETION_TIMEOUT_MS = 30_000;
+
+  async function deletionCall(
+    method: "GET" | "POST",
+    path: string,
+    body?: unknown,
+  ): Promise<AdcodeDeletionAnswer> {
+    const account = auth();
+    const token = account === null ? null : await account.getToken();
+    if (token === null || !token.ok)
+      return {
+        status: 0,
+        body: { error: "no-account", message: "Sign in before deleting your account." },
+      };
+    try {
+      const response = await fetch(`${apiBaseUrl()}${path}`, {
+        method,
+        headers: { authorization: `Bearer ${token.value}`, "content-type": "application/json" },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        signal: AbortSignal.timeout(DELETION_TIMEOUT_MS),
+      });
+      const parsed: unknown = await response.json().catch(() => ({}));
+      return { status: response.status, body: parsed };
+    } catch {
+      return {
+        status: 0,
+        body: {
+          error: "unreachable",
+          message:
+            "Couldn't reach ADCode. Nothing was deleted. Check your connection and try again.",
+        },
+      };
+    }
+  }
+
+  async function reauthenticate(method: unknown): Promise<AdcodeReauthOutcome> {
+    const account = auth();
+    if (account === null) return { ok: false, message: "Sign-in isn't available in this build." };
+    if (typeof method === "object" && method !== null) {
+      const { email, password } = method as { email?: unknown; password?: unknown };
+      if (typeof email !== "string" || typeof password !== "string" || password.length === 0)
+        return { ok: false, message: "Enter your email and password." };
+      const result = await account.reauthenticatePassword(email.trim(), password);
+      return result.ok ? { ok: true } : { ok: false, message: result.error.detail };
+    }
+    if (method !== "google" && method !== "github")
+      return { ok: false, message: "Unknown sign-in method." };
+    const flow =
+      method === "google"
+        ? await linkWithGoogle()
+        : await linkWithGitHub((code) => emit({ type: "deviceCode", payload: code }));
+    if (!flow.ok) return { ok: false, message: flow.reason };
+    // Keeps the new tokens only when they belong to the account already here, so signing in
+    // with somebody else's Google account by mistake leaves this machine as it was.
+    const result =
+      flow.provider === "google.com"
+        ? await account.reauthenticateGoogle(flow.idToken)
+        : await account.reauthenticateGitHub(flow.accessToken);
+    return result.ok ? { ok: true } : { ok: false, message: result.error.detail };
+  }
+
+  async function deleteAccount(confirm: unknown): Promise<AdcodeDeletionAnswer> {
+    if (typeof confirm !== "string" || confirm.length > 40)
+      return { status: 400, body: { error: "confirmation-mismatch" } };
+    const answer = await deletionCall("POST", "/account/delete", { confirm });
+    const body = answer.body as { deleted?: unknown } | null;
+    // Gone from the server: stop presenting a deleted account. A half-finished deletion keeps
+    // the sign-in, because finishing it needs this token.
+    if (answer.status === 200 && body?.deleted === true) await signOut();
+    return answer;
+  }
+
   async function runtimeRefresh(): Promise<AdcodeEarnings> {
     try {
       await service.refreshBalance();
@@ -560,6 +638,12 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
         return signOut();
       case "account.cancelLink":
         return cancelSignIn();
+      case "account.deletionPreview":
+        return deletionCall("GET", "/account/deletion");
+      case "account.reauth":
+        return reauthenticate(args[0]);
+      case "account.delete":
+        return deleteAccount(args[0]);
       case "earnings.get":
         return snapshot();
       case "earnings.refresh":

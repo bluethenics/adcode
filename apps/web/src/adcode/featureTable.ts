@@ -85,6 +85,24 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
     to: "/settings/adcode",
   },
   {
+    id: "delete-account",
+    group: "earn",
+    title: msg("Delete your account"),
+    plain: msg("Remove your ADCode sign-in and data, after seeing exactly what you would lose."),
+    why: msg(
+      "Leaving should be as easy as joining. You see what goes, what is kept without your name, and any money at stake before you confirm, and nothing is deleted until you type DELETE.",
+    ),
+    how: [
+      msg("Sign in under Settings, then ADCode account."),
+      msg("Press Delete account next to your name and read what you would lose."),
+      msg("Withdraw or convert any earnings first if you want them, then press Continue."),
+      msg(
+        "Type DELETE and confirm. If your sign-in is more than five minutes old you are asked to sign in again.",
+      ),
+    ],
+    to: "/settings/adcode",
+  },
+  {
     id: "models",
     group: "models",
     title: msg("OpenCode with free models"),
