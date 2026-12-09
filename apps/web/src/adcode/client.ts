@@ -14,6 +14,7 @@ import type {
   CreditConversionQuoteResult,
   CreditConversionResult,
 } from "@adcode/ads/bridge";
+import type { InviteClaimResult, ReferralView, ShareTarget } from "@adcode/ads/referrals";
 
 declare global {
   interface Window {
@@ -67,6 +68,10 @@ export const adcode = {
   gatewayAllowance: () => call<AdcodeGatewayAllowance | null>("gateway.allowance"),
   openCodeConfig: () => call<AdcodeOpenCodeConfig | null>("gateway.openCodeConfig"),
   openSite: (path: string) => call<boolean>("web.open", path),
+  referrals: () => call<ReferralView | null>("referrals.get"),
+  claimInvite: (text: string) => call<InviteClaimResult>("referrals.claim", text),
+  setShowName: (show: boolean) => call<ReferralView | null>("referrals.setShowName", show),
+  shareInvite: (target: ShareTarget) => call<boolean>("referrals.share", target),
   subscribe: (listener: (event: AdcodeEvent) => void): (() => void) =>
     getAdcodeBridge()?.on(listener) ?? (() => undefined),
 };

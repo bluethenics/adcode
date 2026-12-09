@@ -18,6 +18,7 @@ import {
 import { adcode } from "./client";
 import { ConvertCreditsDialog } from "./ConvertCreditsDialog";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
+import { InviteRows } from "./InviteRows";
 import { ModelsRows } from "./ModelsSection";
 import { useAdcodeStore } from "./store";
 
@@ -433,6 +434,7 @@ function AdsRows() {
 
 export function AdcodeSettings() {
   const available = useAdcodeStore((state) => state.available);
+  const linked = useAdcodeStore((state) => state.account?.state === "linked");
   const gt = useGT();
 
   return (
@@ -445,6 +447,11 @@ export function AdcodeSettings() {
           <SettingsSection title={gt`Earnings & credits`}>
             <EarningsRows />
           </SettingsSection>
+          {linked ? (
+            <SettingsSection title={gt`Invite and earn`}>
+              <InviteRows />
+            </SettingsSection>
+          ) : null}
           <SettingsSection title={gt`OpenCode models`}>
             <ModelsRows />
           </SettingsSection>

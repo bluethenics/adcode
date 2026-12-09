@@ -14,6 +14,17 @@ Link a Google, GitHub or email sign-in so your earnings and credits follow you.
 2. Pick Continue with Google, Continue with GitHub, or Use email.
 3. Google opens a browser tab. GitHub shows a code to type on GitHub's page. The app finishes signing in by itself.
 
+### Invite people and earn from them
+
+Get a personal link to send to other developers. You earn a share of what ADCode earns from the ads they see.
+
+**Why it is better.** It comes out of ADCode's half, so the people you invite keep every cent of theirs. The page leads with who joined, and shows amounts exactly, never rounded to zero.
+
+1. Sign in, then open Settings and choose ADCode account.
+2. Under Invite and earn, press Copy link, or share it to X, Threads or email.
+3. Were you invited yourself? In an account's first 14 days, paste the code or link in the box on the same page.
+4. Choose whether your first name shows on your invite page. Turn it off to stay anonymous.
+
 ### Sponsored cards that pay you
 
 A small card now and then. Each one you see pays you a fraction of a cent.

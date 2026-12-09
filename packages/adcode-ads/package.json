@@ -22,6 +22,10 @@
       "types": "./src/accountDeletion.ts",
       "import": "./src/accountDeletion.ts"
     },
+    "./referrals": {
+      "types": "./src/referrals.ts",
+      "import": "./src/referrals.ts"
+    },
     "./credits": {
       "types": "./src/creditConversion.ts",
       "import": "./src/creditConversion.ts"

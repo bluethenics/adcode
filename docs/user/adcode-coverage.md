@@ -11,15 +11,16 @@ feature family by feature family, and does not claim more than was checked.
 
 ## Earn and spend
 
-| ADCode feature                             | Here     | Notes                                            |
-| ------------------------------------------ | -------- | ------------------------------------------------ |
-| Sign in, keep what you earn                | Ported   | Settings, ADCode account.                        |
-| Sponsored cards, frequency, on/off         | Ported   | First-party cards only.                          |
-| Convert earnings to credits                | Ported   | Dialog in Settings.                              |
-| Delete account, banned-account notice      | Ported   | Deletion was never run against the live service. |
-| Partner ad networks, partner notifications | Left out | The owner's rule: only ADCode's own network.     |
-| Withdraw earnings, pay per card (admin)    | Left out | Needs the payout service; not wired in this app. |
-| Invite and earn                            | Left out | Needs the referral endpoints.                    |
+| ADCode feature                             | Here     | Notes                                                                                                          |
+| ------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------- |
+| Sign in, keep what you earn                | Ported   | Settings, ADCode account.                                                                                      |
+| Sponsored cards, frequency, on/off         | Ported   | First-party cards only.                                                                                        |
+| Convert earnings to credits                | Ported   | Dialog in Settings.                                                                                            |
+| Delete account, banned-account notice      | Ported   | Deletion was never run against the live service.                                                               |
+| Partner ad networks, partner notifications | Left out | The owner's rule: only ADCode's own network.                                                                   |
+| Withdraw earnings                          | Ported   | The Withdraw button opens the website's payouts, as in ADCode.                                                 |
+| Pay per card (admin)                       | Left out | An admin tool on ADCode's own site, not an app feature.                                                        |
+| Invite and earn                            | Ported   | Link, share, who joined, name toggle, claim box. Not run against a signed-in account; no clipboard auto-claim. |
 
 ## Models and accounts
 

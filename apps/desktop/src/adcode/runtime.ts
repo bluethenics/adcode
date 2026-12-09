@@ -51,6 +51,17 @@ import {
   type TokenProvider,
 } from "@adcode/ads";
 
+import {
+  inviteLink,
+  microsOrZero,
+  parseInviteInput,
+  readClaimReply,
+  shareUrl,
+  type InviteClaimResult,
+  type ReferralView,
+  type ServerReferralView,
+  type ShareTarget,
+} from "@adcode/ads/referrals";
 import { apiBaseUrl, apiOrigin, backendAccount, createBackendTokens } from "./backend.ts";
 import { createGateway } from "./gateway.ts";
 import { linkWithGitHub, linkWithGoogle, cancelSignIn, openGitHubCompletionPage } from "./oauth.ts";
@@ -625,6 +636,76 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
     return answer;
   }
 
+  // ── invites ─────────────────────────────────────────────────────────────────────────────
+  async function referralCall(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<{ status: number; json: unknown } | null> {
+    const account = auth();
+    const token = account === null ? null : await account.getToken();
+    if (token === null || !token.ok) return null;
+    try {
+      const response = await fetch(`${apiBaseUrl()}${path}`, {
+        method,
+        headers: {
+          authorization: `Bearer ${token.value}`,
+          ...(body === undefined ? {} : { "content-type": "application/json" }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        signal: AbortSignal.timeout(DELETION_TIMEOUT_MS),
+      });
+      const json: unknown = await response.json().catch(() => null);
+      return { status: response.status, json };
+    } catch {
+      return null;
+    }
+  }
+
+  const decorateReferral = (view: ServerReferralView): ReferralView => ({
+    ...view,
+    earnedLabel: formatMicros(microsOrZero(view.earnedMicros) as Micros),
+    last30Label: formatMicros(microsOrZero(view.last30Micros) as Micros),
+  });
+
+  async function referrals(): Promise<ReferralView | null> {
+    const reply = await referralCall("GET", "/referrals");
+    return reply !== null && reply.status === 200
+      ? decorateReferral(reply.json as ServerReferralView)
+      : null;
+  }
+
+  async function claimInvite(input: unknown): Promise<InviteClaimResult> {
+    const code = typeof input === "string" ? parseInviteInput(input) : null;
+    if (code === null) return { ok: false, error: "invalid" };
+    // heldUids is the editor's guard against one machine inviting itself across resets; Studio
+    // does not keep that list, so the service sees an empty one.
+    const reply = await referralCall("POST", "/referrals/claim", {
+      code,
+      how: "paste",
+      heldUids: [],
+    });
+    return reply === null
+      ? { ok: false, error: "offline" }
+      : readClaimReply(reply.status, reply.json);
+  }
+
+  async function setShowName(show: unknown): Promise<ReferralView | null> {
+    const reply = await referralCall("PATCH", "/referrals", { showName: show === true });
+    return reply !== null && reply.status === 200
+      ? decorateReferral(reply.json as ServerReferralView)
+      : null;
+  }
+
+  async function shareInvite(target: unknown): Promise<boolean> {
+    if (target !== "x" && target !== "threads" && target !== "email") return false;
+    const view = await referrals();
+    if (view === null || typeof view.code !== "string") return false;
+    // Built here from the account's own code, so the window cannot make this open anything else.
+    await shell.openExternal(shareUrl(target as ShareTarget, inviteLink(view.code, target)));
+    return true;
+  }
+
   async function runtimeRefresh(): Promise<AdcodeEarnings> {
     try {
       await service.refreshBalance();
@@ -771,6 +852,14 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
         return gateway.allowance();
       case "gateway.openCodeConfig":
         return gateway.openCodeConfig();
+      case "referrals.get":
+        return referrals();
+      case "referrals.claim":
+        return claimInvite(args[0]);
+      case "referrals.setShowName":
+        return setShowName(args[0]);
+      case "referrals.share":
+        return shareInvite(args[0]);
       case "web.open": {
         const url = adcodeSiteUrl(text(args[0]));
         if (url === null) return false;

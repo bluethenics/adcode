@@ -104,6 +104,10 @@ export interface AdcodeCalls {
   "ads.settings": () => unknown;
   "ads.configure": (patch: Partial<AdcodeAdSettings>) => unknown;
   "web.open": (path: string) => unknown;
+  "referrals.get": () => unknown;
+  "referrals.claim": (text: string) => unknown;
+  "referrals.setShowName": (show: boolean) => unknown;
+  "referrals.share": (target: "x" | "threads" | "email") => unknown;
   "gateway.status": () => unknown;
   "gateway.allowance": () => unknown;
   "gateway.openCodeConfig": () => unknown;
