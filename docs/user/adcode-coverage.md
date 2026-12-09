@@ -85,5 +85,24 @@ features are added one at a time on top of language servers.
 | Plugins, add-ons, studio, artifacts, mods, mascots, annotate | Replaced  | Studio has its own: skills, MCP tools and the settings pages. No ADCode community service. |
 | Welcome tour, new project, project windows                   | Built in  | Welcome and project flows.                                                                 |
 
+## Services that are still T3's
+
+Studio is a fork, and a few things it talks to are services T3 runs. They are listed here
+because replacing them needs hosted services of ADCode's own, which nobody has deployed.
+
+- **Connect sign-in (Clerk) and the relay**, which carry sign-in to the optional Connect link
+  and pairing across networks.
+- **The model manifest** the provider picker reads.
+- **The marketing and docs sites** in `apps/marketing` and `apps/docs`, which still use T3's
+  domain and privacy policy text. They are not part of the app.
+
+Everything on this page that is marked Ported or Built new works without any of them.
+
+## Translations
+
+All ten catalogs cover every string, including everything ADCode added. Strings that only
+changed brand were carried over from their earlier translations; the rest were translated by
+hand and checked for placeholders. They have not been read by native speakers.
+
 This page is a guide to scope, not a promise: the Feature guide in Settings is the list of what
 Studio adds, and it is the one that tests keep honest.
