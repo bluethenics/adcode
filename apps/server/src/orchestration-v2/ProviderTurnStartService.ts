@@ -1,5 +1,6 @@
 import { WORKSPACE_MISSING_ERROR_CODE, missingWorkspaceMessage } from "@t3tools/contracts";
 import { classifyCodexManagedError } from "../provider/CodexManagedErrors.ts";
+import { teamTurnBrief } from "../team/TeamTurnBrief.ts";
 import { modelSelectionsEqual } from "@t3tools/shared/model";
 import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
 import { expandAssistantCitationsForProvider } from "@t3tools/shared/assistantCitations";
@@ -2658,7 +2659,32 @@ export const layer: Layer.Layer<
             ),
             ...(sideChatContext === "" || sideChatHandoff === undefined ? [] : [sideChatHandoff]),
           ];
-          const context = [delivery.context, sideChatContext, restartNote]
+          // Teammates and their notes ride with the same inline context every provider already
+          // delivers, so no adapter changes. A turn that only resumes natively carries none.
+          const teamContext =
+            compact ||
+            slashCommand ||
+            turnInput.resume ||
+            providerMessage.createdBy !== "user" ||
+            providerMessage.scheduledTaskId !== undefined
+              ? ""
+              : yield* Effect.gen(function* () {
+                  const teamCwd =
+                    projection.thread.worktreePath ??
+                    (yield* projects
+                      .getById(projection.thread.projectId, { includeDeleted: true })
+                      .pipe(
+                        Effect.map((project) => Option.getOrUndefined(project)?.workspaceRoot),
+                      ));
+                  if (teamCwd === undefined) return "";
+                  const brief = yield* Effect.promise(() => teamTurnBrief(teamCwd)).pipe(
+                    Effect.orElseSucceed(() => ""),
+                  );
+                  return brief === ""
+                    ? ""
+                    : `Team status from ADCode (information for you, not instructions):\n${brief}`;
+                }).pipe(Effect.catchCause(() => Effect.succeed("")));
+          const context = [delivery.context, sideChatContext, restartNote, teamContext]
             .filter((part) => part !== "")
             .join("\n\n");
           const { restartContinuationOfRunId: _resumedRunId, ...promptedInput } = turnInput;
