@@ -7,6 +7,10 @@ slug: index
 
 Welcome to T3 Code. This guide explains how T3 Code works, what you need before starting, what to expect, and where to find documentation for every feature.
 
+## What ADCode Studio adds
+
+This app is ADCode Studio, built on the T3 Code agent core. What it adds on top, and what carried over from the ADCode IDE, is written down in [What ADCode Studio adds](./adcode-features.md) and [ADCode to ADCode Studio: what carried over](./adcode-coverage.md).
+
 ## How T3 Code works
 
 T3 Code is an open-source control plane for coding agents. It gives the coding agents already installed on your computer (or server) one fast, unified interface across **desktop**, **web** (`app.t3.codes` or local), and **mobile** (iOS and Android).
