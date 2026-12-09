@@ -14,6 +14,10 @@
       "types": "./src/bridge.ts",
       "import": "./src/bridge.ts"
     },
+    "./accountBan": {
+      "types": "./src/accountBan.ts",
+      "import": "./src/accountBan.ts"
+    },
     "./accountDeletion": {
       "types": "./src/accountDeletion.ts",
       "import": "./src/accountDeletion.ts"

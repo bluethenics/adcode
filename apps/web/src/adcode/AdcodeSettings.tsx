@@ -1,3 +1,4 @@
+import { ACCOUNT_BANNED_COPY, appealMailto } from "@adcode/ads/accountBan";
 import type { AdcodeFrequency } from "@adcode/ads/bridge";
 import { T, useGT } from "gt-react";
 import { CoinsIcon, LogOutIcon, MailIcon, RefreshCwIcon, UserRoundIcon } from "lucide-react";
@@ -21,6 +22,40 @@ import { ModelsRows } from "./ModelsSection";
 import { useAdcodeStore } from "./store";
 
 const FREQUENCY_ORDER: readonly AdcodeFrequency[] = ["off", "light", "standard", "max"];
+
+/** Shown when the API has refused this account as banned; the same words as everywhere else. */
+function BanNotice() {
+  const ban = useAdcodeStore((state) => state.ban);
+  const [checking, setChecking] = useState(false);
+  if (!ban.banned) return null;
+  return (
+    <div
+      role="alert"
+      className="grid gap-2 border-b border-destructive/30 bg-destructive/8 px-3 py-3.5 sm:px-4"
+    >
+      <p className="text-sm font-medium text-destructive-foreground">{ACCOUNT_BANNED_COPY.title}</p>
+      <p className="text-xs text-muted-foreground">{ACCOUNT_BANNED_COPY.message}</p>
+      <p className="text-xs text-muted-foreground">{ACCOUNT_BANNED_COPY.kept}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={checking}
+          onClick={() => {
+            setChecking(true);
+            void adcode.ban(true).finally(() => setChecking(false));
+          }}
+        >
+          {checking ? <Spinner className="size-3.5" /> : null}
+          {ACCOUNT_BANNED_COPY.checkAgain}
+        </Button>
+        <Button variant="outline" size="sm" render={<a href={appealMailto(ban.uid)} />}>
+          {ACCOUNT_BANNED_COPY.emailSupport}
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 function AccountSection() {
   const gt = useGT();
@@ -79,6 +114,7 @@ function AccountSection() {
 
   return (
     <div className="grid gap-0">
+      <BanNotice />
       <div className="flex items-center gap-3 px-3 py-3.5 sm:px-4">
         <span
           aria-hidden

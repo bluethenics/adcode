@@ -1,6 +1,7 @@
 import type {
   AdcodeAccountState,
   AdcodeAdSettings,
+  AccountBanState,
   AdcodeBridge,
   AdcodeDeletionAnswer,
   AdcodeReauthOutcome,
@@ -45,6 +46,7 @@ export const adcode = {
   signInInstead: () => call<AdcodeLinkOutcome>("account.signInInstead"),
   signOut: () => call<AdcodeAccountState>("account.signOut"),
   cancelLink: () => call<boolean>("account.cancelLink"),
+  ban: (recheck: boolean) => call<AccountBanState>("account.ban", recheck),
   deletionPreview: () => call<AdcodeDeletionAnswer>("account.deletionPreview"),
   reauth: (method: "google" | "github" | { email: string; password: string }) =>
     call<AdcodeReauthOutcome>("account.reauth", method),

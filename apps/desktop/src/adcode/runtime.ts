@@ -9,6 +9,10 @@ import { app, BrowserWindow, shell } from "electron";
 import {
   adcodeSiteUrl,
   buildSponsorsView,
+  createBanWatch,
+  isBanRefusal,
+  sameOrigin,
+  watchFetch,
   cardRateLabel,
   createAdClient,
   createAdRenderer,
@@ -21,6 +25,7 @@ import {
   parseCardRate,
   parseConversionQuote,
   parseConversionResponse,
+  type AccountBanState,
   type AdcodeAccountState,
   type AdcodeAdSettings,
   type AdcodeDeletionAnswer,
@@ -31,6 +36,8 @@ import {
   type AdcodeLinkOutcome,
   type AdService,
   type Balance,
+  type BanWatch,
+  type Standing,
   type CreditConversionQuoteResult,
   type CreditConversionResult,
   type FirebaseAuth,
@@ -95,6 +102,11 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
   const client = createAdClient({ http, tokens, clock, baseUrl: apiBaseUrl(), assetHost });
   const assets = createAssetCache({ http, store, clock, allowedHost: assetHost });
   const queue = createReceiptQueue({ store });
+  const BAN_HEARTBEAT_MS = 5 * 60_000;
+  const BAN_FIRST_CHECK_MS = 4_000;
+  let ban: BanWatch | null = null;
+  let banTimer: ReturnType<typeof setInterval> | null = null;
+  let originalFetch: typeof fetch | null = null;
   const gateway = createGateway({
     tokens,
     store: new DiskFileStore(NodePath.join(dir, "gateway")),
@@ -433,6 +445,7 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
 
   async function succeed(): Promise<AdcodeLinkOutcome> {
     pending = null;
+    ban?.accountChanged();
     const state = await accountState();
     emit({ type: "account", payload: state });
     void runtimeRefresh();
@@ -529,6 +542,7 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
     const account = auth();
     if (account !== null) await account.reset();
     pending = null;
+    ban?.accountChanged();
     const state = await accountState();
     emit({ type: "account", payload: state });
     void runtimeRefresh();
@@ -620,6 +634,58 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
     return pushEarnings();
   }
 
+  // ── ban watch ───────────────────────────────────────────────────────────────────────────
+  // Every API refusal of a banned account carries a header on a 403, so one wrapper around
+  // fetch notices it from any route. Only the API's own origin counts.
+  async function standing(): Promise<Standing> {
+    const account = auth();
+    if (account === null) return "unknown";
+    const token = await account.getToken();
+    if (!token.ok) return "unknown";
+    try {
+      const response = await fetch(`${apiBaseUrl()}/me`, {
+        headers: { authorization: `Bearer ${token.value}` },
+        signal: AbortSignal.timeout(10_000),
+      });
+      await response.body?.cancel().catch(() => undefined);
+      if (isBanRefusal(response.status, response.headers)) return "banned";
+      return response.ok ? "active" : "unknown";
+    } catch {
+      return "unknown";
+    }
+  }
+
+  function startBanWatch(): void {
+    if (ban !== null) return;
+    const watch = createBanWatch({
+      check: standing,
+      publish: (state: AccountBanState) => emit({ type: "ban", payload: state }),
+      uid: () => {
+        try {
+          return auth()?.uid() ?? null;
+        } catch {
+          return null;
+        }
+      },
+      now: () => Date.now(),
+      later: (run, ms) => {
+        const handle = setTimeout(run, ms);
+        handle.unref();
+        return () => clearTimeout(handle);
+      },
+    });
+    ban = watch;
+    originalFetch = globalThis.fetch;
+    globalThis.fetch = watchFetch(originalFetch.bind(globalThis), sameOrigin(apiOrigin()), () =>
+      watch.noteBanned(),
+    );
+    setTimeout(() => void watch.recheck(), BAN_FIRST_CHECK_MS).unref();
+    banTimer = setInterval(() => {
+      if (!watch.state().banned) void watch.recheck();
+    }, BAN_HEARTBEAT_MS);
+    banTimer.unref();
+  }
+
   // ── dispatch ────────────────────────────────────────────────────────────────────────────
   const text = (value: unknown, max = 200): string =>
     typeof value === "string" ? value.slice(0, max) : "";
@@ -638,6 +704,8 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
         return signOut();
       case "account.cancelLink":
         return cancelSignIn();
+      case "account.ban":
+        return args[0] === true ? ban?.recheck() : (ban?.state() ?? { banned: false });
       case "account.deletionPreview":
         return deletionCall("GET", "/account/deletion");
       case "account.reauth":
@@ -722,6 +790,7 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
     },
     async start(): Promise<void> {
       await loadSettings();
+      startBanWatch();
       void gateway.start();
       try {
         await service.start();
@@ -739,6 +808,12 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
       clearWatchdog();
       service.stop();
       gateway.stop();
+      ban?.stop();
+      ban = null;
+      if (banTimer !== null) clearInterval(banTimer);
+      banTimer = null;
+      if (originalFetch !== null) globalThis.fetch = originalFetch;
+      originalFetch = null;
     },
   };
 }

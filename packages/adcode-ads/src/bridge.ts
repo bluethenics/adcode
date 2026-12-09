@@ -68,6 +68,9 @@ export interface AdcodeAdSettings {
   readonly frequency: AdcodeFrequency;
 }
 
+import type { AccountBanState } from "./accountBan.ts";
+export type { AccountBanState };
+
 /** The server's answer to a deletion request, as it came; `parseDeletionPreview` reads it. */
 export interface AdcodeDeletionAnswer {
   readonly status: number;
@@ -86,6 +89,7 @@ export interface AdcodeCalls {
   "account.signInInstead": () => unknown;
   "account.signOut": () => unknown;
   "account.cancelLink": () => unknown;
+  "account.ban": (recheck: boolean) => unknown;
   "account.deletionPreview": () => unknown;
   "account.reauth": (method: "google" | "github" | { email: string; password: string }) => unknown;
   "account.delete": (confirm: string) => unknown;
@@ -110,6 +114,7 @@ export type AdcodeCallName = keyof AdcodeCalls;
 export type AdcodeEvent =
   | { readonly type: "account"; readonly payload: AdcodeAccountState }
   | { readonly type: "deviceCode"; readonly payload: AdcodeDeviceCode }
+  | { readonly type: "ban"; readonly payload: AccountBanState }
   | { readonly type: "earnings"; readonly payload: AdcodeEarnings }
   | { readonly type: "toast"; readonly payload: AdcodeToast }
   | { readonly type: "toastClear"; readonly payload: { readonly creativeId: string } };

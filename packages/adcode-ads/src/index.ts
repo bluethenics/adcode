@@ -5,6 +5,7 @@
  * whole client be built and tested before a window exists.
  */
 export * from "./types.ts";
+export * from "./accountBan.ts";
 
 export { decide, tightenCaps } from "./scheduler.ts";
 export {

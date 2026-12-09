@@ -1,4 +1,5 @@
 import type {
+  AccountBanState,
   AdcodeAccountState,
   AdcodeAdSettings,
   AdcodeDeviceCode,
@@ -14,6 +15,7 @@ import { adcode, hasAdcodeBridge } from "./client";
 interface AdcodeState {
   readonly available: boolean;
   readonly account: AdcodeAccountState | null;
+  readonly ban: AccountBanState;
   readonly earnings: AdcodeEarnings | null;
   readonly adSettings: AdcodeAdSettings | null;
   readonly toast: AdcodeToast | null;
@@ -31,6 +33,7 @@ export interface GatewayView {
 export const useAdcodeStore = create<AdcodeState>(() => ({
   available: hasAdcodeBridge(),
   account: null,
+  ban: { banned: false },
   earnings: null,
   adSettings: null,
   toast: null,
@@ -70,6 +73,9 @@ export function startAdcodeStore(): void {
         useAdcodeStore.setState({ account: event.payload, deviceCode: null });
         void refreshGateway();
         break;
+      case "ban":
+        useAdcodeStore.setState({ ban: event.payload });
+        break;
       case "earnings":
         useAdcodeStore.setState({ earnings: event.payload });
         break;
@@ -87,6 +93,7 @@ export function startAdcodeStore(): void {
     }
   });
   void adcode.accountStatus().then((account) => account && useAdcodeStore.setState({ account }));
+  void adcode.ban(false).then((ban) => ban && useAdcodeStore.setState({ ban }));
   void adcode.earnings().then((earnings) => earnings && useAdcodeStore.setState({ earnings }));
   void refreshGateway();
   void adcode
