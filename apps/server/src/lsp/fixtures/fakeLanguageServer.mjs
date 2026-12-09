@@ -58,6 +58,39 @@ const handle = (message) => {
         ],
       },
     });
+  } else if (message.method === "textDocument/references") {
+    const uri = message.params.textDocument.uri;
+    const at = (line) => ({ start: { line, character: 0 }, end: { line, character: 3 } });
+    send({
+      jsonrpc: "2.0",
+      id: message.id,
+      result: [
+        { uri, range: at(0) },
+        { uri, range: at(4) },
+      ],
+    });
+  } else if (message.method === "textDocument/codeAction") {
+    const uri = message.params.textDocument.uri;
+    send({
+      jsonrpc: "2.0",
+      id: message.id,
+      result: [
+        {
+          kind: "source.organizeImports",
+          title: "Organize Imports",
+          edit: {
+            changes: {
+              [uri]: [
+                {
+                  range: { start: { line: 0, character: 0 }, end: { line: 0, character: 1 } },
+                  newText: "// sorted\n",
+                },
+              ],
+            },
+          },
+        },
+      ],
+    });
   } else if (message.method === "textDocument/documentSymbol") {
     const at = (line, character) => ({
       start: { line, character },

@@ -218,9 +218,9 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
   {
     id: "language",
     group: "editor",
-    title: msg("Hover, go to definition, completions, format and outline"),
+    title: msg("Hover, go to definition, references, completions, format and imports"),
     plain: msg(
-      "Five keys ask the language server about the code under your cursor, and the answer shows in a strip under the editor.",
+      "A few keys ask the language server about the code under your cursor, and the answer shows in a strip under the editor.",
     ),
     why: msg(
       "You get the same answers an IDE gives, from the real language server for your project, without leaving the chat window. Nothing runs until you press a key.",
@@ -236,6 +236,9 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
       msg("Press Shift+Alt+F to format the file as its language server prefers."),
       msg(
         "Press Ctrl+Shift+O (Cmd+Shift+O on a Mac) for the file's outline, then pick a symbol to jump to it.",
+      ),
+      msg(
+        "Press Shift+F12 to list every use of the symbol, and Shift+Alt+O to sort and tidy the file's imports.",
       ),
     ],
   },

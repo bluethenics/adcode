@@ -1,6 +1,7 @@
 import type {
   EnvironmentId,
   ProjectLanguageCompletion,
+  ProjectLanguageLocation,
   ProjectLanguageQueryInput,
   ProjectLanguageResult,
   ProjectLanguageSymbol,
@@ -41,6 +42,11 @@ export type LanguagePanelState =
   | {
       readonly kind: "completions";
       readonly items: readonly ProjectLanguageCompletion[];
+      readonly index: number;
+    }
+  | {
+      readonly kind: "locations";
+      readonly items: readonly ProjectLanguageLocation[];
       readonly index: number;
     }
   | {
@@ -181,6 +187,48 @@ export function useLanguageActions(input: {
     setPanel(message(m(msg("Formatted."))));
   };
 
+  const findReferences = async () => {
+    setPanel({ kind: "working", label: m(msg("Finding references")) });
+    const result = await query("references");
+    if (result === null) return;
+    const problem = messageFor(result);
+    if (problem !== null) return setPanel(problem);
+    setPanel(
+      result.definitions.length === 0
+        ? message(m(msg("No references found.")))
+        : { kind: "locations", items: result.definitions, index: 0 },
+    );
+  };
+
+  const jumpToLocation = (item: ProjectLanguageLocation) => {
+    if (item.relativePath === undefined) {
+      return setPanel(message(`${m(msg("Defined outside this project:"))} ${item.path}`));
+    }
+    setPanel(NONE);
+    openLocation(item.relativePath, item.line);
+  };
+
+  const organizeImports = async () => {
+    setPanel({ kind: "working", label: m(msg("Organizing imports")) });
+    const result = await query("organize");
+    const editor = getEditor();
+    if (result === null || editor === null) return;
+    const problem = messageFor(result);
+    if (problem !== null) return setPanel(problem);
+    if (result.edits.length === 0)
+      return setPanel(message(m(msg("Imports are already in order."))));
+    editor.applyEdits(
+      result.edits.map((edit) => ({
+        range: {
+          start: { line: edit.startLine - 1, character: edit.startColumn - 1 },
+          end: { line: edit.endLine - 1, character: edit.endColumn - 1 },
+        },
+        newText: edit.text,
+      })),
+    );
+    setPanel(message(m(msg("Imports organized."))));
+  };
+
   const outline = async () => {
     setPanel({ kind: "working", label: m(msg("Reading the outline")) });
     const result = await query("symbols");
@@ -222,6 +270,19 @@ export function useLanguageActions(input: {
       run();
     };
 
+    if (panel.kind === "locations") {
+      const count = panel.items.length;
+      if (event.key === "ArrowDown") {
+        return take(() => setPanel({ ...panel, index: (panel.index + 1) % count }));
+      }
+      if (event.key === "ArrowUp") {
+        return take(() => setPanel({ ...panel, index: (panel.index - 1 + count) % count }));
+      }
+      if (event.key === "Enter") {
+        const chosen = panel.items[panel.index];
+        return take(() => (chosen === undefined ? setPanel(NONE) : jumpToLocation(chosen)));
+      }
+    }
     if (panel.kind === "symbols") {
       const count = panel.items.length;
       if (event.key === "ArrowDown") {
@@ -251,7 +312,11 @@ export function useLanguageActions(input: {
     if (panel.kind !== "none" && event.key === "Escape") return take(() => setPanel(NONE));
 
     if (event.key === "F1") return take(() => void hover());
+    if (event.key === "F12" && event.shiftKey) return take(() => void findReferences());
     if (event.key === "F12") return take(() => void goToDefinition());
+    if (event.shiftKey && event.altKey && event.code === "KeyO") {
+      return take(() => void organizeImports());
+    }
     if (mod && event.shiftKey && event.code === "KeyO") return take(() => void outline());
     if (mod && event.code === "Space") return take(() => void complete());
     if (event.shiftKey && event.altKey && event.code === "KeyF") return take(() => void format());
@@ -264,8 +329,9 @@ export function useLanguageActions(input: {
     close: () => setPanel(NONE),
     pick: accept,
     pickSymbol: jumpToSymbol,
+    pickLocation: jumpToLocation,
     onKeyDownCapture,
-    actions: { hover, goToDefinition, complete, format, outline },
+    actions: { hover, goToDefinition, complete, format, outline, findReferences, organizeImports },
   };
 }
 

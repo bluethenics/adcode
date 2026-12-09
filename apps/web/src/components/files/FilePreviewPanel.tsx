@@ -1292,6 +1292,7 @@ function EditableFileSurface({
           state={language.panel}
           onPick={language.pick}
           onPickSymbol={language.pickSymbol}
+          onPickLocation={language.pickLocation}
           onClose={language.close}
         />
         {onRevealLine === undefined ? null : (

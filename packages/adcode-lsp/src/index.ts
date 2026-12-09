@@ -49,6 +49,7 @@ export {
   snippetToPlainText,
   toCompletions,
   toHoverText,
+  toOrganizeEdits,
   toSymbols,
   wordBeforePosition,
   type EditorCompletion,

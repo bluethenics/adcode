@@ -601,7 +601,15 @@ export const ProjectLanguageQueryInput = Schema.Struct({
   cwd: TrimmedNonEmptyString,
   relativePath: Schema.NonEmptyString.check(Schema.isMaxLength(PROJECT_FILE_PATH_MAX_LENGTH)),
   contents: Schema.String.check(Schema.isMaxLength(4_000_000)),
-  kind: Schema.Literals(["hover", "definition", "completion", "format", "symbols"]),
+  kind: Schema.Literals([
+    "hover",
+    "definition",
+    "completion",
+    "format",
+    "symbols",
+    "references",
+    "organize",
+  ]),
   // One-based, as the editor shows them.
   line: PositiveInt,
   column: PositiveInt,

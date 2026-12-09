@@ -5,6 +5,7 @@ import {
   snippetToPlainText,
   toCompletions,
   toHoverText,
+  toOrganizeEdits,
   toSymbols,
   wordBeforePosition,
 } from "../src/queries.ts";
@@ -154,5 +155,57 @@ describe("wordBeforePosition", () => {
     expect(wordBeforePosition("foo.bar", 1, 8)).toBe("bar");
     expect(wordBeforePosition("foo.", 1, 5)).toBe("");
     expect(wordBeforePosition("", 3, 1)).toBe("");
+  });
+});
+
+describe("toOrganizeEdits", () => {
+  const range = {
+    start: { line: 0, character: 0 },
+    end: { line: 2, character: 0 },
+  };
+
+  it("reads edits under changes, matching the document however its URI is spelled", () => {
+    const edits = toOrganizeEdits(
+      [
+        { kind: "quickfix", title: "ignore me" },
+        {
+          kind: "source.organizeImports",
+          edit: { changes: { "file:///D%3A/p/a.ts": [{ range, newText: "import b;\n" }] } },
+        },
+      ],
+      "file:///d%3A/p/a.ts",
+    );
+    expect(edits).toEqual([
+      { startLine: 1, startColumn: 1, endLine: 3, endColumn: 1, text: "import b;\n" },
+    ]);
+  });
+
+  it("reads edits under documentChanges and skips other files", () => {
+    const edits = toOrganizeEdits(
+      [
+        {
+          kind: "source.organizeImports.ts",
+          edit: {
+            documentChanges: [
+              { textDocument: { uri: "file:///p/other.ts" }, edits: [{ range, newText: "x" }] },
+              { textDocument: { uri: "file:///p/a.ts" }, edits: [{ range, newText: "y" }] },
+            ],
+          },
+        },
+      ],
+      "file:///p/a.ts",
+    );
+    expect(edits?.map((edit) => edit.text)).toEqual(["y"]);
+  });
+
+  it("says no action was offered, and distinguishes that from nothing to change", () => {
+    expect(toOrganizeEdits(null, "file:///p/a.ts")).toBeNull();
+    expect(toOrganizeEdits([{ kind: "quickfix" }], "file:///p/a.ts")).toBeNull();
+    expect(
+      toOrganizeEdits(
+        [{ kind: "source.organizeImports", edit: { changes: {} } }],
+        "file:///p/a.ts",
+      ),
+    ).toEqual([]);
   });
 });

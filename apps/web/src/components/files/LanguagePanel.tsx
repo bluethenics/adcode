@@ -13,6 +13,7 @@ export function LanguagePanel({
   state,
   onPick,
   onPickSymbol,
+  onPickLocation,
   onClose,
 }: {
   readonly state: LanguagePanelState;
@@ -21,6 +22,9 @@ export function LanguagePanel({
   ) => void;
   readonly onPickSymbol: (
     item: Extract<LanguagePanelState, { kind: "symbols" }>["items"][number],
+  ) => void;
+  readonly onPickLocation: (
+    item: Extract<LanguagePanelState, { kind: "locations" }>["items"][number],
   ) => void;
   readonly onClose: () => void;
 }) {
@@ -64,6 +68,34 @@ export function LanguagePanel({
         <pre className="max-h-48 overflow-auto whitespace-pre-wrap px-3 py-2 pr-8 font-mono text-2xs leading-relaxed text-foreground">
           {withoutCodeFences(state.text)}
         </pre>
+      ) : null}
+
+      {state.kind === "locations" ? (
+        <ul role="listbox" aria-label={gt`References`} className="max-h-48 overflow-auto py-1">
+          {state.items.map((item, index) => (
+            <li
+              key={`${item.path}:${item.line}:${item.column}`}
+              role="option"
+              aria-selected={index === state.index}
+            >
+              <button
+                type="button"
+                tabIndex={-1}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => onPickLocation(item)}
+                className={cn(
+                  "flex w-full items-baseline gap-2 py-1 pl-3 pr-8 text-left outline-none transition-colors duration-100",
+                  index === state.index ? "bg-accent text-accent-foreground" : "hover:bg-accent/40",
+                )}
+              >
+                <span className="truncate font-mono">{item.relativePath ?? item.path}</span>
+                <span className="ml-auto text-muted-foreground tabular-nums">
+                  {item.line}:{item.column}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       {state.kind === "symbols" ? (

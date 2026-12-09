@@ -116,9 +116,9 @@ Words the language server flags get a wavy underline in the editor. Hover one to
 2. Underlines appear under errors and warnings a moment after you stop typing.
 3. Move the pointer over one to see the message and its code.
 
-### Hover, go to definition, completions, format and outline
+### Hover, go to definition, references, completions, format and imports
 
-Five keys ask the language server about the code under your cursor, and the answer shows in a strip under the editor.
+A few keys ask the language server about the code under your cursor, and the answer shows in a strip under the editor.
 
 **Why it is better.** You get the same answers an IDE gives, from the real language server for your project, without leaving the chat window. Nothing runs until you press a key.
 
@@ -127,3 +127,4 @@ Five keys ask the language server about the code under your cursor, and the answ
 3. Press Ctrl+Space (Cmd+Space on a Mac) for completions, then the arrow keys and Enter to accept one.
 4. Press Shift+Alt+F to format the file as its language server prefers.
 5. Press Ctrl+Shift+O (Cmd+Shift+O on a Mac) for the file's outline, then pick a symbol to jump to it.
+6. Press Shift+F12 to list every use of the symbol, and Shift+Alt+O to sort and tidy the file's imports.

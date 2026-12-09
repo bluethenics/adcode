@@ -26,6 +26,7 @@ import {
   toEditorEdits,
   toEditorLocations,
   toHoverText,
+  toOrganizeEdits,
   toSymbols,
   wordBeforePosition,
   type Diagnostic,
@@ -56,7 +57,14 @@ export interface DiagnoseRequest {
 }
 
 export interface LanguageRequest extends DiagnoseRequest {
-  readonly kind: "hover" | "definition" | "completion" | "format" | "symbols";
+  readonly kind:
+    | "hover"
+    | "definition"
+    | "completion"
+    | "format"
+    | "symbols"
+    | "references"
+    | "organize";
   /** One-based, as the editor shows them. */
   readonly line: number;
   readonly column: number;
@@ -439,13 +447,28 @@ export function createLspHost(options: LspHostOptions = {}): LspHost {
               ? "textDocument/completion"
               : input.kind === "symbols"
                 ? "textDocument/documentSymbol"
-                : "textDocument/formatting";
+                : input.kind === "references"
+                  ? "textDocument/references"
+                  : input.kind === "organize"
+                    ? "textDocument/codeAction"
+                    : "textDocument/formatting";
       const params =
         input.kind === "format"
           ? formattingParams(uri, { tabSize: input.tabSize, insertSpaces: input.insertSpaces })
           : input.kind === "symbols"
             ? { textDocument: { uri } }
-            : positionParams(uri, input.line, input.column);
+            : input.kind === "references"
+              ? {
+                  ...(positionParams(uri, input.line, input.column) as object),
+                  context: { includeDeclaration: true },
+                }
+              : input.kind === "organize"
+                ? {
+                    textDocument: { uri },
+                    range: wholeDocument(input.contents),
+                    context: { diagnostics: [], only: ["source.organizeImports"] },
+                  }
+                : positionParams(uri, input.line, input.column);
 
       live.lastError = null;
       const reply = await ask(live, method, params, QUERY_TIMEOUT_MS);
@@ -482,6 +505,20 @@ export function createLspHost(options: LspHostOptions = {}): LspHost {
               toCompletions(reply, wordBeforePosition(input.contents, input.line, input.column)) ??
               [],
           };
+        case "references":
+          return {
+            status: "ok",
+            server: spec.label,
+            ...empty,
+            definitions: toEditorLocations(reply) ?? [],
+          };
+        case "organize":
+          return {
+            status: "ok",
+            server: spec.label,
+            ...empty,
+            edits: toOrganizeEdits(reply, uri) ?? [],
+          };
         case "symbols":
           return { status: "ok", server: spec.label, ...empty, symbols: toSymbols(reply) ?? [] };
         case "format":
@@ -504,6 +541,15 @@ export function lspHost(): LspHost {
     shared = host;
   }
   return shared;
+}
+
+/** The range covering all of the text, zero-based, as a code-action request wants it. */
+function wholeDocument(text: string) {
+  const lines = text.split("\n");
+  return {
+    start: { line: 0, character: 0 },
+    end: { line: lines.length - 1, character: (lines[lines.length - 1] ?? "").length },
+  };
 }
 
 /** An outcome in the shape the RPC returns: positions only, the file is the caller's own. */

@@ -49,7 +49,7 @@ describe("language queries", () => {
   const ask = (
     host: LspHost,
     cwd: string,
-    kind: "hover" | "definition" | "completion" | "format" | "symbols",
+    kind: "hover" | "definition" | "completion" | "format" | "symbols" | "references" | "organize",
     contents = "const a = 1;\n",
   ) =>
     host.query({
@@ -96,6 +96,20 @@ describe("language queries", () => {
     expect(outcome.symbols).toEqual([
       { name: "Greeter", kind: "class", depth: 0, line: 1, column: 7 },
       { name: "hello", kind: "method", depth: 1, line: 2, column: 3 },
+    ]);
+  });
+
+  it("references come back as one-based locations", async () => {
+    const outcome = await ask(fakeHost(), project(), "references");
+    if (outcome.status !== "ok") throw new Error(outcome.status);
+    expect(outcome.definitions.map((one) => one.line)).toEqual([1, 5]);
+  });
+
+  it("organize imports returns the edits the server's code action makes", async () => {
+    const outcome = await ask(fakeHost(), project(), "organize");
+    if (outcome.status !== "ok") throw new Error(outcome.status);
+    expect(outcome.edits).toEqual([
+      { startLine: 1, startColumn: 1, endLine: 1, endColumn: 2, text: "// sorted\n" },
     ]);
   });
 

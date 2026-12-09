@@ -6,7 +6,8 @@
  * three are legal), or whether a completion carries an edit or only a label.
  */
 import type { LspCompletionItem, LspRange } from "./protocol.ts";
-import { toEditorColumn, toEditorLine } from "./protocol.ts";
+import type { EditorTextEdit } from "./protocol.ts";
+import { toEditorColumn, toEditorLine, uriKey } from "./protocol.ts";
 
 /** The most completions sent to the editor; a server may answer with thousands. */
 export const MAX_COMPLETIONS = 50;
@@ -256,4 +257,71 @@ export function wordBeforePosition(text: string, line: number, column: number): 
   const row = text.split("\n")[line - 1] ?? "";
   const before = row.slice(0, Math.max(0, column - 1));
   return /[\w$]*$/.exec(before)?.[0] ?? "";
+}
+
+function positionOk(value: unknown): value is { line: number; character: number } {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as { line?: unknown }).line === "number" &&
+    typeof (value as { character?: unknown }).character === "number"
+  );
+}
+
+function editsFrom(raw: unknown): EditorTextEdit[] {
+  if (!Array.isArray(raw)) return [];
+  const out: EditorTextEdit[] = [];
+  for (const entry of raw) {
+    const { range, newText } = (entry ?? {}) as { range?: unknown; newText?: unknown };
+    if (typeof newText !== "string" || typeof range !== "object" || range === null) continue;
+    const { start, end } = range as { start?: unknown; end?: unknown };
+    if (!positionOk(start) || !positionOk(end)) continue;
+    out.push({
+      startLine: toEditorLine(start.line),
+      startColumn: toEditorColumn(start.character),
+      endLine: toEditorLine(end.line),
+      endColumn: toEditorColumn(end.character),
+      text: newText,
+    });
+  }
+  return out;
+}
+
+/**
+ * The text edits an "organize imports" code action makes to one document.
+ *
+ * A code-action reply is a list of commands and actions. The one wanted carries a workspace edit,
+ * which a server writes either as `changes` (uri to edits) or `documentChanges` (a list of
+ * versioned edits); both are read, and edits to any other file are ignored, because this app
+ * applies edits to the open editor only. Null means no action was offered.
+ */
+export function toOrganizeEdits(raw: unknown, documentUri: string): EditorTextEdit[] | null {
+  if (!Array.isArray(raw)) return null;
+  const wanted = uriKey(documentUri);
+  for (const action of raw) {
+    if (typeof action !== "object" || action === null) continue;
+    const { kind, edit } = action as { kind?: unknown; edit?: unknown };
+    if (typeof kind !== "string" || !kind.startsWith("source.organizeImports")) continue;
+    if (typeof edit !== "object" || edit === null) continue;
+    const { changes, documentChanges } = edit as { changes?: unknown; documentChanges?: unknown };
+    const edits: EditorTextEdit[] = [];
+    if (typeof changes === "object" && changes !== null) {
+      for (const [uri, list] of Object.entries(changes)) {
+        if (uriKey(uri) === wanted) edits.push(...editsFrom(list));
+      }
+    }
+    if (Array.isArray(documentChanges)) {
+      for (const change of documentChanges) {
+        const { textDocument, edits: list } = (change ?? {}) as {
+          textDocument?: { uri?: unknown };
+          edits?: unknown;
+        };
+        if (typeof textDocument?.uri === "string" && uriKey(textDocument.uri) === wanted) {
+          edits.push(...editsFrom(list));
+        }
+      }
+    }
+    return edits;
+  }
+  return null;
 }
