@@ -283,8 +283,12 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
         "Leave a note for everyone or for one person. Press the refresh button to read what teammates have posted since.",
       ),
       msg("Press Leave team to remove your file. Nobody else's is touched."),
+      msg(
+        "Your agent can use the team too: ask it who else is working here before it starts, or to leave a note when it finishes.",
+      ),
     ],
     to: "/settings/team",
+    tryIt: msg("Check who else is working in this repository, then tell me what to avoid."),
   },
   {
     id: "fileHistory",

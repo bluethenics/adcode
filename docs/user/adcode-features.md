@@ -115,6 +115,9 @@ See who else is working on the same repository, what they are doing, and leave t
 2. Press Start team (or Join team if a teammate already did). Git must know your name and email.
 3. Leave a note for everyone or for one person. Press the refresh button to read what teammates have posted since.
 4. Press Leave team to remove your file. Nobody else's is touched.
+5. Your agent can use the team too: ask it who else is working here before it starts, or to leave a note when it finishes.
+
+Try saying: "Check who else is working in this repository, then tell me what to avoid."
 
 ## Editor
 

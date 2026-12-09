@@ -22,7 +22,7 @@ const invalid = (message: string) =>
   new OrchestratorMcpFailure({ code: "invalid_request", message });
 
 /** The memory lives in the project folder, shared by every worktree and every agent. */
-const workspaceOfCaller = Effect.gen(function* () {
+export const workspaceOfCaller = Effect.gen(function* () {
   const scope = yield* McpInvocationContext.McpInvocationContext;
   if (scope.thread === undefined) {
     return yield* invalid("Project memory is available to agents running in a thread.");
