@@ -105,6 +105,16 @@ function TeamPanel({
   }
 
   const teammates = result.people.filter((person) => !person.me);
+  const feedKindLabel = (kind: string): string =>
+    kind === "joined"
+      ? gt`Joined the team`
+      : kind === "stopped"
+        ? gt`Stopped working`
+        : kind === "done"
+          ? gt`Finished a task`
+          : kind === "shared"
+            ? gt`Shared code`
+            : gt`Left a note`;
   const presenceLabel = (presence: "working" | "here" | "away"): string =>
     presence === "working" ? gt`Working` : presence === "here" ? gt`Here` : gt`Away`;
 
@@ -259,7 +269,9 @@ function TeamPanel({
                 )}
                 <span className="text-muted-foreground"> · {agoFromMs(item.at)}</span>
               </p>
-              <p className="text-sm text-muted-foreground">{item.text}</p>
+              <p className="text-sm text-muted-foreground">
+                {item.text !== "" ? item.text : feedKindLabel(item.kind)}
+              </p>
             </div>
           ))}
         </div>

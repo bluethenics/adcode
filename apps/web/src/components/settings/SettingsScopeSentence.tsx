@@ -62,6 +62,7 @@ import { useRenderedSettingsPathname } from "./useRenderedSettingsPathname";
 export const SETTINGS_DEVICE_ONLY_PATHS: ReadonlySet<string> = new Set([
   "/settings/adcode",
   "/settings/features",
+  "/settings/team",
   "/settings/general",
   "/settings/appearance",
   "/settings/chat",
