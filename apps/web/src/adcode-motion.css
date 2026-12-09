@@ -89,3 +89,37 @@
     transform: scaleX(0);
   }
 }
+
+/* The sidebar header's playground: the coin's colours and the loops its sparkles and coins play. */
+:root {
+  --adcode-coin-light: #ffe48f;
+  --adcode-coin-mid: #f3b73d;
+  --adcode-coin-dark: #d48a0c;
+  --adcode-coin-ink: #8a5606;
+  --adcode-coin-shine: #ffffff;
+  --adcode-art-sky: #4f7cff;
+  --adcode-art-pink: #e25c9f;
+  --adcode-art-teal: #25b5a5;
+  --adcode-art-violet: #9076ec;
+  --adcode-art-gold: #f3b73d;
+}
+@keyframes adcode-art-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    scale: 0.7;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.15;
+  }
+}
+@keyframes adcode-art-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -2.5px;
+  }
+}

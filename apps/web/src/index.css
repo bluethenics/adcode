@@ -603,6 +603,27 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
 /* Stage-channel art needs a mask and pseudo-element gradient, so keep the
    behavior composable without tying it to the global components layer. */
+@utility adcode-art-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.8;
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-reduced-motion="true"]) & {
+      animation: adcode-art-twinkle 3.6s ease-in-out infinite;
+    }
+  }
+}
+
+@utility adcode-art-bob {
+  transform-box: fill-box;
+  transform-origin: center;
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-reduced-motion="true"]) & {
+      animation: adcode-art-bob 4.8s ease-in-out infinite;
+    }
+  }
+}
+
 @utility sidebar-stage-backdrop {
   --stage-fade: var(--sidebar-stage-fade, var(--app-chrome-background));
   mask-image: linear-gradient(to bottom, black 0%, black 55%, transparent 92%);
