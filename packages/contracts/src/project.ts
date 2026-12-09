@@ -686,6 +686,49 @@ export class ProjectLanguageError extends Schema.TaggedError<ProjectLanguageErro
   },
 ) {}
 
+// What git knows about one file: the commits that changed it and who last touched a line.
+export const ProjectFileHistoryInput = Schema.Struct({
+  cwd: TrimmedNonEmptyString,
+  relativePath: Schema.NonEmptyString.check(Schema.isMaxLength(PROJECT_FILE_PATH_MAX_LENGTH)),
+  // One-based. When given, the answer also names the commit that last changed that line.
+  line: Schema.optional(PositiveInt),
+});
+export type ProjectFileHistoryInput = typeof ProjectFileHistoryInput.Type;
+
+export const ProjectFileCommit = Schema.Struct({
+  hash: Schema.String,
+  shortHash: Schema.String,
+  author: Schema.String,
+  // ISO 8601.
+  date: Schema.String,
+  subject: Schema.String,
+});
+export type ProjectFileCommit = typeof ProjectFileCommit.Type;
+
+export const ProjectFileHistoryResult = Schema.Struct({
+  // "no-git": git is not installed or this is not a repository. "untracked": git has never seen
+  // the file. "failed": git answered with an error.
+  status: Schema.Literals(["ok", "no-git", "untracked", "failed"]),
+  message: Schema.optional(Schema.String),
+  commits: Schema.Array(ProjectFileCommit),
+  // The commit behind the requested line. Absent when no line was asked for or the line is not
+  // committed yet.
+  blame: Schema.optional(ProjectFileCommit),
+  // True when the requested line has changes that are not committed.
+  uncommitted: Schema.Boolean,
+});
+export type ProjectFileHistoryResult = typeof ProjectFileHistoryResult.Type;
+
+export class ProjectFileHistoryError extends Schema.TaggedError<ProjectFileHistoryError>()(
+  "ProjectFileHistoryError",
+  {
+    cwd: Schema.optional(TrimmedNonEmptyString),
+    relativePath: Schema.optional(Schema.NonEmptyString),
+    message: TrimmedNonEmptyString,
+    cause: Schema.optional(Schema.Defect()),
+  },
+) {}
+
 export const ProjectWriteFileInput = Schema.Struct({
   cwd: TrimmedNonEmptyString,
   relativePath: Schema.NonEmptyString.check(Schema.isMaxLength(PROJECT_FILE_PATH_MAX_LENGTH)),

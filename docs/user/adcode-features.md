@@ -128,3 +128,14 @@ A few keys ask the language server about the code under your cursor, and the ans
 4. Press Shift+Alt+F to format the file as its language server prefers.
 5. Press Ctrl+Shift+O (Cmd+Shift+O on a Mac) for the file's outline, then pick a symbol to jump to it.
 6. Press Shift+F12 to list every use of the symbol, and Shift+Alt+O to sort and tidy the file's imports.
+
+### File history and who changed this line
+
+One key shows the commits that changed the open file, and names the commit and person behind the line your cursor is on.
+
+**Why it is better.** You can see why a line looks the way it does without leaving the editor or opening a terminal. It reads your repository with git and changes nothing.
+
+1. Open a file that is in a git repository and click the line you are curious about.
+2. Press Shift+Alt+H. The strip under the editor says who last changed that line and when, then lists the file's recent commits. The commit behind your line is highlighted.
+3. A line you typed since the last commit says so. A file git has not recorded yet, or a folder that is not a repository, says that instead.
+4. Press Escape to close the strip.

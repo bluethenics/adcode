@@ -242,6 +242,27 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
       ),
     ],
   },
+  {
+    id: "fileHistory",
+    group: "editor",
+    title: msg("File history and who changed this line"),
+    plain: msg(
+      "One key shows the commits that changed the open file, and names the commit and person behind the line your cursor is on.",
+    ),
+    why: msg(
+      "You can see why a line looks the way it does without leaving the editor or opening a terminal. It reads your repository with git and changes nothing.",
+    ),
+    how: [
+      msg("Open a file that is in a git repository and click the line you are curious about."),
+      msg(
+        "Press Shift+Alt+H. The strip under the editor says who last changed that line and when, then lists the file's recent commits. The commit behind your line is highlighted.",
+      ),
+      msg(
+        "A line you typed since the last commit says so. A file git has not recorded yet, or a folder that is not a repository, says that instead.",
+      ),
+      msg("Press Escape to close the strip."),
+    ],
+  },
 ];
 
 /** The guide as markdown, kept in docs/user/adcode-features.md by featureTable.test.ts. */

@@ -15,6 +15,7 @@ import {
 import * as Context from "effect/Context";
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
+import { fileHistory } from "./git/FileHistory.ts";
 import { diagnoseResult, languageResult, lspHost } from "./lsp/LspHost.ts";
 import * as AgentMcpServers from "./mcp/AgentMcpServers.ts";
 import { listAgentTools } from "./mcp/resolveAgentTools.ts";
@@ -99,6 +100,7 @@ import {
   type ProjectMutation,
   ProjectListEntriesError,
   ProjectDiagnoseError,
+  ProjectFileHistoryError,
   ProjectLanguageError,
   ProjectReadFileError,
   ProjectSearchContentsError,
@@ -4012,6 +4014,17 @@ export const layerWsRpc = (
                 cause,
               }),
           }).pipe(Effect.map((outcome) => languageResult(outcome, input.cwd))),
+        [WS_METHODS.projectsFileHistory]: (input) =>
+          Effect.tryPromise({
+            try: () => fileHistory(input),
+            catch: (cause) =>
+              new ProjectFileHistoryError({
+                cwd: input.cwd,
+                relativePath: input.relativePath,
+                message: "Git could not answer.",
+                cause,
+              }),
+          }),
         [WS_METHODS.projectsWriteFile]: (input) =>
           workspaceFileSystem.writeFile(input).pipe(
             Effect.mapError(

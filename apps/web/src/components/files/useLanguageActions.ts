@@ -1,5 +1,6 @@
 import type {
   EnvironmentId,
+  ProjectFileCommit,
   ProjectLanguageCompletion,
   ProjectLanguageLocation,
   ProjectLanguageQueryInput,
@@ -48,6 +49,13 @@ export type LanguagePanelState =
       readonly kind: "locations";
       readonly items: readonly ProjectLanguageLocation[];
       readonly index: number;
+    }
+  | {
+      readonly kind: "history";
+      readonly line: number;
+      readonly blame: ProjectFileCommit | null;
+      readonly uncommitted: boolean;
+      readonly commits: readonly ProjectFileCommit[];
     }
   | {
       readonly kind: "symbols";
@@ -229,6 +237,37 @@ export function useLanguageActions(input: {
     setPanel(message(m(msg("Imports organized."))));
   };
 
+  const history = async () => {
+    const editor = getEditor();
+    if (editor === null) return;
+    const caret = editor.getViewState().selections?.[0]?.start ?? { line: 0, character: 0 };
+    setPanel({ kind: "working", label: m(msg("Reading the file's history")) });
+    const outcome = await runAtomCommand(appAtomRegistry, projectEnvironment.fileHistory, {
+      environmentId,
+      input: { cwd, relativePath, line: caret.line + 1 },
+    });
+    if (outcome._tag !== "Success") {
+      return setPanel(message(m(msg("Git could not be reached."))));
+    }
+    const result = outcome.value;
+    if (result.status === "no-git") {
+      return setPanel(message(m(msg("This folder is not a git repository."))));
+    }
+    if (result.status === "untracked") {
+      return setPanel(message(m(msg("Git has not recorded this file yet."))));
+    }
+    if (result.status === "failed") {
+      return setPanel(message(result.message ?? m(msg("Git could not read this file's history."))));
+    }
+    setPanel({
+      kind: "history",
+      line: caret.line + 1,
+      blame: result.blame ?? null,
+      uncommitted: result.uncommitted,
+      commits: result.commits,
+    });
+  };
+
   const outline = async () => {
     setPanel({ kind: "working", label: m(msg("Reading the outline")) });
     const result = await query("symbols");
@@ -317,6 +356,7 @@ export function useLanguageActions(input: {
     if (event.shiftKey && event.altKey && event.code === "KeyO") {
       return take(() => void organizeImports());
     }
+    if (event.shiftKey && event.altKey && event.code === "KeyH") return take(() => void history());
     if (mod && event.shiftKey && event.code === "KeyO") return take(() => void outline());
     if (mod && event.code === "Space") return take(() => void complete());
     if (event.shiftKey && event.altKey && event.code === "KeyF") return take(() => void format());
@@ -331,7 +371,16 @@ export function useLanguageActions(input: {
     pickSymbol: jumpToSymbol,
     pickLocation: jumpToLocation,
     onKeyDownCapture,
-    actions: { hover, goToDefinition, complete, format, outline, findReferences, organizeImports },
+    actions: {
+      hover,
+      goToDefinition,
+      complete,
+      format,
+      outline,
+      findReferences,
+      organizeImports,
+      history,
+    },
   };
 }
 

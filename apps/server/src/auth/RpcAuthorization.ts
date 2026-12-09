@@ -201,6 +201,7 @@ export const RPC_REQUIRED_SCOPES = {
   // Starts a language server for the project, so it needs more than read access.
   [WS_METHODS.projectsDiagnose]: AuthFilesystemWriteScope,
   [WS_METHODS.projectsLanguage]: AuthFilesystemWriteScope,
+  [WS_METHODS.projectsFileHistory]: AuthFilesystemReadScope,
   [WS_METHODS.projectsEnsureScratch]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectsCreateNew]: AuthOrchestrationOperateScope,
   [WS_METHODS.shellOpenInEditor]: AuthOrchestrationOperateScope,
