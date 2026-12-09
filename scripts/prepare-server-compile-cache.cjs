@@ -68,5 +68,27 @@ module.exports = async ({ appOutDir, electronPlatformName, arch, packager }) => 
   }
   if (result.status !== 0)
     throw new Error(`Server compile cache generation failed: ${result.error || result.stderr}`);
+  if (electronPlatformName === "win32") waitUntilWritable(executable);
   console.log("[server-compile-cache] Prepared server bytecode with packaged Electron");
 };
+
+// Windows scans a freshly run executable, and the fuse step that follows needs to write to it.
+function waitUntilWritable(file) {
+  const deadline = Date.now() + 120000;
+  const parked = `${file}.parked`;
+  const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  for (;;) {
+    try {
+      // A rename fails while a scanner holds the file, and unlike a write handle it starts no new scan.
+      if (fs.existsSync(parked)) fs.renameSync(parked, file);
+      fs.renameSync(file, parked);
+      fs.renameSync(parked, file);
+      pause(5000);
+      return;
+    } catch (error) {
+      if (error.code !== "EBUSY" && error.code !== "EPERM") throw error;
+      if (Date.now() > deadline) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
+    }
+  }
+}
