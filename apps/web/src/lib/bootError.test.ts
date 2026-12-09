@@ -21,7 +21,7 @@ describe("resolveTriageCommand", () => {
     );
     await expect(
       resolveTriageCommand(desktopWith(async () => notOnPath("/home/me/.t3/bin/t3"))),
-    ).resolves.toBe("/home/me/.t3/bin/adcode-studio triage");
+    ).resolves.toBe("/home/me/.t3/bin/t3 triage");
   });
 });
 
