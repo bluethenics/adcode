@@ -30,6 +30,14 @@ const FINGERPRINT_VARIABLE = "ADCODE_GATEWAY_FINGERPRINT";
 
 type Phase = "idle" | "working";
 
+const OFFLINE_CONFIG = {
+  json: JSON.stringify({
+    $schema: "https://opencode.ai/config.json",
+    enabled_providers: ["opencode"],
+  }),
+  fingerprint: "offline",
+} as const;
+
 /** The cloud labels paid models in their names; the groups below already say so. */
 const plainName = (name: string): string => name.replace(/\s*·\s*Paid credits$/i, "");
 
@@ -83,21 +91,25 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
     installedFingerprint !== fingerprint;
 
   const fail = (description: string) =>
-    toastManager.add({ type: "error", title: gt`Couldn't update ADCode models`, description });
+    toastManager.add({
+      type: "error",
+      title: gt`Couldn't update the OpenCode models`,
+      description,
+    });
 
   const install = async () => {
     setPhase("working");
-    const config = await adcode.openCodeConfig();
-    if (config === null) {
-      setPhase("idle");
-      return fail(gt`The model list isn't available yet. Check your connection and try again.`);
-    }
+    // Offline, the ADCode list can't be fetched; OpenCode's own free models still work.
+    const config = (await adcode.openCodeConfig()) ?? OFFLINE_CONFIG;
+    // An in-place update leaves the running OpenCode server on its old model list (seen with
+    // 2.4.1), so an existing instance is replaced rather than patched.
+    if (installed) await persist({ operation: "remove", instanceId: INSTANCE_ID });
     const result = await persist({
       operation: "upsert",
       instanceId: INSTANCE_ID,
       instance: {
         driver: OPENCODE_DRIVER,
-        displayName: "ADCode models",
+        displayName: "OpenCode",
         enabled: true,
         environment: [
           { name: CONFIG_VARIABLE, value: config.json, sensitive: true },
@@ -111,7 +123,7 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
       const error = squashAtomCommandFailure(result);
       return fail(error instanceof Error ? error.message : gt`The settings update failed.`);
     }
-    toastManager.add({ type: "success", title: gt`ADCode models are ready in OpenCode` });
+    toastManager.add({ type: "success", title: gt`OpenCode is ready with free models` });
   };
 
   const remove = async () => {
@@ -128,11 +140,11 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
   return (
     <>
       <SettingsRow
-        title={<T>Use ADCode models in OpenCode</T>}
+        title={<T>Set up OpenCode with free models</T>}
         description={
           <T>
-            Adds an OpenCode provider that runs on your ADCode account. Free models cost nothing;
-            paid ones draw down your credits.
+            Gives OpenCode its own free models, no key needed, plus the models on your ADCode
+            account. Free ones cost nothing; paid ones draw down your credits.
           </T>
         }
         control={
@@ -142,10 +154,7 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
                 <T>Remove</T>
               </Button>
             ) : null}
-            <Button
-              disabled={phase === "working" || !canManage || status?.available !== true}
-              onClick={install}
-            >
+            <Button disabled={phase === "working" || !canManage} onClick={install}>
               {phase === "working" ? <Spinner className="size-3.5" /> : null}
               {installed ? stale ? <T>Update</T> : <T>Reinstall</T> : <T>Add to OpenCode</T>}
             </Button>
@@ -154,7 +163,10 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
       />
       {signedIn ? null : (
         <p className="px-4 pb-3 text-xs text-muted-foreground sm:px-5">
-          <T>These models need an ADCode account. Sign in above and they work in OpenCode too.</T>
+          <T>
+            OpenCode's own free models work without an account. Sign in above to add the ADCode
+            ones.
+          </T>
         </p>
       )}
       {stale ? (
@@ -197,7 +209,7 @@ export function ModelsRows() {
   if (environmentId === null) {
     return (
       <SettingsRow
-        title={<T>ADCode models</T>}
+        title={<T>OpenCode models</T>}
         description={<T>Connect to a workspace to add these to OpenCode.</T>}
       />
     );

@@ -1637,7 +1637,7 @@ const SETTINGS_SEARCH_ITEMS = [
   },
   {
     id: "adcode-models",
-    title: msg("ADCode models in OpenCode"),
+    title: msg("OpenCode with free models"),
     to: "/settings/adcode",
     searchTerms: [msg("opencode models free tagflow gateway provider key credits")],
   },

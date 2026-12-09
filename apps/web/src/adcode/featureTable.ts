@@ -87,16 +87,18 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
   {
     id: "models",
     group: "models",
-    title: msg("ADCode models in OpenCode"),
-    plain: msg("Run OpenCode on ADCode's free and credit-paid models without an API key."),
+    title: msg("OpenCode with free models"),
+    plain: msg(
+      "OpenCode with its own free models, plus the models on your ADCode account, and no API key.",
+    ),
     why: msg(
-      "OpenCode normally needs a key for every provider. This gives it one provider that works with your ADCode account, with the free models first.",
+      "OpenCode normally needs a key for every provider. Here its own free models just work, and your ADCode account adds more without a key.",
     ),
     how: [
-      msg("Sign in under Settings, ADCode account."),
-      msg("Scroll to ADCode models and press Add to OpenCode."),
+      msg("Optional: sign in under Settings, ADCode account, to add the ADCode models."),
+      msg("Scroll to OpenCode models and press Add to OpenCode."),
       msg(
-        "Start a thread and pick a model from ADCode models. Press Update there after the model list changes.",
+        "Start a thread and pick a model from OpenCode. Press Update there after the model list changes.",
       ),
     ],
     to: "/settings/adcode",

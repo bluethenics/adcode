@@ -389,7 +389,7 @@ export function AdcodeSettings() {
           <SettingsSection title={gt`Earnings & credits`}>
             <EarningsRows />
           </SettingsSection>
-          <SettingsSection title={gt`ADCode models`}>
+          <SettingsSection title={gt`OpenCode models`}>
             <ModelsRows />
           </SettingsSection>
           <SettingsSection title={gt`Sponsored cards`}>

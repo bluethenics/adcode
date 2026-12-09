@@ -36,15 +36,15 @@ Convert what the cards paid you into credits for the paid models, or withdraw it
 
 ## Models and accounts
 
-### ADCode models in OpenCode
+### OpenCode with free models
 
-Run OpenCode on ADCode's free and credit-paid models without an API key.
+OpenCode with its own free models, plus the models on your ADCode account, and no API key.
 
-**Why it is better.** OpenCode normally needs a key for every provider. This gives it one provider that works with your ADCode account, with the free models first.
+**Why it is better.** OpenCode normally needs a key for every provider. Here its own free models just work, and your ADCode account adds more without a key.
 
-1. Sign in under Settings, ADCode account.
-2. Scroll to ADCode models and press Add to OpenCode.
-3. Start a thread and pick a model from ADCode models. Press Update there after the model list changes.
+1. Optional: sign in under Settings, ADCode account, to add the ADCode models.
+2. Scroll to OpenCode models and press Add to OpenCode.
+3. Start a thread and pick a model from OpenCode. Press Update there after the model list changes.
 
 ### Several Claude Code accounts
 

@@ -83,19 +83,21 @@ export function buildOpenCodeConfig(input: {
   );
   const json = JSON.stringify({
     $schema: "https://opencode.ai/config.json",
-    // Without this OpenCode merges its whole built-in catalogue into the instance.
-    enabled_providers: ["adcode"],
+    // Without this OpenCode merges its whole built-in catalogue (hundreds of models that need
+    // keys) into the instance. "opencode" is OpenCode's own Zen provider: with no key it offers
+    // only its free models, which is exactly the set people expect to find here.
+    enabled_providers: ["opencode", "adcode"],
     provider: {
       adcode: {
         npm: "@ai-sdk/openai-compatible",
-        name: "ADCode models",
+        name: "ADCode",
         options: { baseURL: `http://127.0.0.1:${input.port}/v1`, apiKey: input.key },
         models,
       },
     },
   });
   const fingerprint = NodeCrypto.createHash("sha256")
-    .update(`v3|${input.port}|${input.models.map((model) => model.id).join(",")}`)
+    .update(`v4|${input.port}|${input.models.map((model) => model.id).join(",")}`)
     .digest("hex")
     .slice(0, 16);
   return { json, fingerprint };

@@ -138,6 +138,7 @@ describe("ADCode gateway bridge", () => {
       };
     };
     expect((JSON.parse(config.json) as { enabled_providers: string[] }).enabled_providers).toEqual([
+      "opencode",
       "adcode",
     ]);
     expect(parsed.provider.adcode.models["paid-1"]?.name).toBe("Paid One (credits)");
