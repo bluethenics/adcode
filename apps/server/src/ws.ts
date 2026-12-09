@@ -16,6 +16,7 @@ import * as Context from "effect/Context";
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import { fileHistory } from "./git/FileHistory.ts";
+import { teamAction } from "./team/TeamHost.ts";
 import { diagnoseResult, languageResult, lspHost } from "./lsp/LspHost.ts";
 import * as AgentMcpServers from "./mcp/AgentMcpServers.ts";
 import { listAgentTools } from "./mcp/resolveAgentTools.ts";
@@ -102,6 +103,7 @@ import {
   ProjectDiagnoseError,
   ProjectFileHistoryError,
   ProjectLanguageError,
+  ProjectTeamError,
   ProjectReadFileError,
   ProjectSearchContentsError,
   ProjectSearchEntriesError,
@@ -4022,6 +4024,16 @@ export const layerWsRpc = (
                 cwd: input.cwd,
                 relativePath: input.relativePath,
                 message: "Git could not answer.",
+                cause,
+              }),
+          }),
+        [WS_METHODS.projectsTeam]: (input) =>
+          Effect.tryPromise({
+            try: () => teamAction(input),
+            catch: (cause) =>
+              new ProjectTeamError({
+                cwd: input.cwd,
+                message: "The team could not be read.",
                 cause,
               }),
           }),

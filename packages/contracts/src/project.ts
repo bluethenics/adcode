@@ -729,6 +729,69 @@ export class ProjectFileHistoryError extends Schema.TaggedError<ProjectFileHisto
   },
 ) {}
 
+// Team on GitHub: several people, and their agents, working on one repository. The status
+// lives on an adcode-team branch of the repository itself, so the only service is GitHub.
+export const ProjectTeamInput = Schema.Struct({
+  cwd: TrimmedNonEmptyString,
+  action: Schema.Literals(["status", "join", "leave", "note"]),
+  // For "note": what to say, and optionally the id of the one teammate it is for.
+  text: Schema.optional(Schema.String.check(Schema.isMaxLength(600))),
+  to: Schema.optional(Schema.String.check(Schema.isMaxLength(120))),
+});
+export type ProjectTeamInput = typeof ProjectTeamInput.Type;
+
+export const ProjectTeamPerson = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  me: Schema.Boolean,
+  presence: Schema.Literals(["working", "here", "away"]),
+  stale: Schema.Boolean,
+  doing: Schema.String,
+  branch: Schema.String,
+  files: Schema.Array(Schema.String),
+  at: Schema.Number,
+  last: Schema.String,
+});
+export type ProjectTeamPerson = typeof ProjectTeamPerson.Type;
+
+export const ProjectTeamFeedItem = Schema.Struct({
+  at: Schema.Number,
+  kind: Schema.Literals(["joined", "done", "stopped", "note", "shared"]),
+  who: Schema.String,
+  whoId: Schema.String,
+  text: Schema.String,
+  files: Schema.Array(Schema.String),
+  toName: Schema.optional(Schema.String),
+  toMe: Schema.Boolean,
+});
+export type ProjectTeamFeedItem = typeof ProjectTeamFeedItem.Type;
+
+export const ProjectTeamResult = Schema.Struct({
+  // "not-github": the folder has no github.com remote (message says the next step).
+  // "no-identity": git does not know the person's name and email.
+  // "team": the answer below. "failed": git or GitHub refused (message says why).
+  status: Schema.Literals(["team", "not-github", "no-identity", "failed"]),
+  message: Schema.optional(Schema.String),
+  repository: Schema.optional(Schema.String),
+  // The repository has an adcode-team branch.
+  exists: Schema.Boolean,
+  // This person has a file in it.
+  joined: Schema.Boolean,
+  me: Schema.optional(Schema.Struct({ id: Schema.String, name: Schema.String })),
+  people: Schema.Array(ProjectTeamPerson),
+  feed: Schema.Array(ProjectTeamFeedItem),
+  branch: Schema.String,
+  // Set when GitHub could not be reached and this is the team as last seen.
+  warning: Schema.optional(Schema.String),
+});
+export type ProjectTeamResult = typeof ProjectTeamResult.Type;
+
+export class ProjectTeamError extends Schema.TaggedError<ProjectTeamError>()("ProjectTeamError", {
+  cwd: Schema.optional(TrimmedNonEmptyString),
+  message: TrimmedNonEmptyString,
+  cause: Schema.optional(Schema.Defect()),
+}) {}
+
 export const ProjectWriteFileInput = Schema.Struct({
   cwd: TrimmedNonEmptyString,
   relativePath: Schema.NonEmptyString.check(Schema.isMaxLength(PROJECT_FILE_PATH_MAX_LENGTH)),

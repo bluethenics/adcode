@@ -334,6 +334,9 @@ import {
   ProjectFileHistoryResult,
   ProjectLanguageError,
   ProjectLanguageQueryInput,
+  ProjectTeamError,
+  ProjectTeamInput,
+  ProjectTeamResult,
   ProjectLanguageResult,
   ProjectReadFileError,
   ProjectReadFileInput,
@@ -535,6 +538,7 @@ export const WS_METHODS = {
   projectsDiagnose: "projects.diagnose",
   projectsLanguage: "projects.language",
   projectsFileHistory: "projects.fileHistory",
+  projectsTeam: "projects.team",
   projectsMutate: "projects.mutate",
   projectsEnsureScratch: "projects.ensureScratch",
   projectsCreateNew: "projects.createNew",
@@ -1785,6 +1789,12 @@ const WsProjectsFileHistoryRpc = Rpc.make(WS_METHODS.projectsFileHistory, {
   error: Schema.Union([ProjectFileHistoryError, EnvironmentAuthorizationError]),
 });
 
+const WsProjectsTeamRpc = Rpc.make(WS_METHODS.projectsTeam, {
+  payload: ProjectTeamInput,
+  success: ProjectTeamResult,
+  error: Schema.Union([ProjectTeamError, EnvironmentAuthorizationError]),
+});
+
 const WsProjectsDiagnoseRpc = Rpc.make(WS_METHODS.projectsDiagnose, {
   payload: ProjectDiagnoseInput,
   success: ProjectDiagnoseResult,
@@ -2884,6 +2894,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsDiagnoseRpc,
   WsProjectsLanguageRpc,
   WsProjectsFileHistoryRpc,
+  WsProjectsTeamRpc,
   WsProjectsSearchEntriesRpc,
   WsProjectsEnsureScratchRpc,
   WsProjectsCreateNewRpc,
