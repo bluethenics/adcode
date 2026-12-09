@@ -43,7 +43,9 @@ import {
 } from "@pierre/diffs/edit";
 import { EditProvider, File, Virtualizer } from "@pierre/diffs/react";
 import { DiffWorkerPoolProvider } from "../DiffWorkerPoolProvider";
+import { FileProblemsBar } from "./FileProblemsBar";
 import { useEditableAfterHighlight } from "./useEditableAfterHighlight";
+import { useFileDiagnostics } from "./useFileDiagnostics";
 import { useFilesystemReadAccess } from "~/state/filesystem";
 import {
   isAtomCommandInterrupted,
@@ -937,6 +939,8 @@ interface EditableFileSurfaceProps {
   onPostRender: FilePostRender;
   onPendingChange: (relativePath: string, pending: boolean) => void;
   onEditorChange: (editor: FileEditor | null) => void;
+  /** Scrolls the file to a line, as a link to that line would. */
+  onRevealLine?: (line: number) => void;
 }
 
 interface FileSelectionOverride {
@@ -957,6 +961,7 @@ function EditableFileSurface({
   onPostRender,
   onPendingChange,
   onEditorChange,
+  onRevealLine,
 }: EditableFileSurfaceProps) {
   const diffThemeName = useDiffThemeName(resolvedTheme);
   const messages = useMessages();
@@ -1004,6 +1009,12 @@ function EditableFileSurface({
   const { ready: editable, onPostRender: onEditablePostRender } =
     useEditableAfterHighlight(externalFile);
   const editorRef = useRef<FileEditor | null>(null);
+  const diagnostics = useFileDiagnostics({
+    environmentId,
+    cwd,
+    relativePath,
+    contents: editedContents ?? externalFile.contents,
+  });
   const editorOptions: EditorOptions<"file", FileCommentAnnotationGroup, undefined> = {
     onAttach: (editor) => {
       editorRef.current = editor;
@@ -1177,69 +1188,78 @@ function EditableFileSurface({
 
   return (
     <EditProvider createEditor={createFileEditor}>
-      <div ref={surfaceRef} className="flex min-h-0 flex-1">
-        <Virtualizer
-          className="file-preview-virtualizer min-h-0 flex-1 overflow-auto"
-          config={{
-            overscrollSize: 600,
-            intersectionObserverMargin: 1200,
-          }}
-        >
-          <File<FileCommentAnnotationGroup>
-            file={externalFile}
-            edit={editable}
-            editorOptions={editorOptions}
-            onEditChange={handleEditChange}
-            options={{
-              disableFileHeader: true,
-              enableGutterUtility: !hasOpenCommentForm,
-              enableLineSelection: !hasOpenCommentForm,
-              onGutterUtilityClick: setSelectedRange,
-              onLineSelectionChange: setSelectedRange,
-              onLineSelectionEnd: handleLineSelectionEnd,
-              overflow: wordWrap ? "wrap" : "scroll",
-              theme: diffThemeName,
-              preferredHighlighter: PREFERRED_HIGHLIGHTER,
-              themeType: resolvedTheme,
-              unsafeCSS: FILE_LINK_REVEAL_UNSAFE_CSS,
-              onPostRender: handlePostRender,
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div ref={surfaceRef} className="flex min-h-0 flex-1">
+          <Virtualizer
+            className="file-preview-virtualizer min-h-0 flex-1 overflow-auto"
+            config={{
+              overscrollSize: 600,
+              intersectionObserverMargin: 1200,
             }}
-            selectedLines={selectedRange}
-            lineAnnotations={lineAnnotations}
-            renderAnnotation={(annotation) => {
-              // Sent comments stay annotated so a failed send can restore them at remapped lines.
-              const entries = promptFileCommentEntries(
-                annotation.metadata.entries,
-                promptCommentIds,
-              );
-              if (entries.length === 0) return null;
-              return (
-                <div className="py-1">
-                  {entries.map((entry) => (
-                    <DiffCommentAnnotation
-                      key={entry.id}
-                      environmentId={environmentId}
-                      projectId={projectId}
-                      ownerKey={JSON.stringify([
-                        environmentId,
-                        composerDraftTarget,
-                        relativePath,
-                        entry.id,
-                      ])}
-                      kind={entry.kind}
-                      rangeLabel={formatFileCommentRange(entry.startLine, entry.endLine, messages)}
-                      text={entry.text}
-                      onCancel={() => removeAnnotationEntry(entry.id)}
-                      onComment={(text) => submitAnnotationEntry(entry.id, text)}
-                      onDelete={() => removeAnnotationEntry(entry.id)}
-                    />
-                  ))}
-                </div>
-              );
-            }}
-            className="min-h-full"
-          />
-        </Virtualizer>
+          >
+            <File<FileCommentAnnotationGroup>
+              file={externalFile}
+              edit={editable}
+              editorOptions={editorOptions}
+              onEditChange={handleEditChange}
+              options={{
+                disableFileHeader: true,
+                enableGutterUtility: !hasOpenCommentForm,
+                enableLineSelection: !hasOpenCommentForm,
+                onGutterUtilityClick: setSelectedRange,
+                onLineSelectionChange: setSelectedRange,
+                onLineSelectionEnd: handleLineSelectionEnd,
+                overflow: wordWrap ? "wrap" : "scroll",
+                theme: diffThemeName,
+                preferredHighlighter: PREFERRED_HIGHLIGHTER,
+                themeType: resolvedTheme,
+                unsafeCSS: FILE_LINK_REVEAL_UNSAFE_CSS,
+                onPostRender: handlePostRender,
+              }}
+              selectedLines={selectedRange}
+              lineAnnotations={lineAnnotations}
+              renderAnnotation={(annotation) => {
+                // Sent comments stay annotated so a failed send can restore them at remapped lines.
+                const entries = promptFileCommentEntries(
+                  annotation.metadata.entries,
+                  promptCommentIds,
+                );
+                if (entries.length === 0) return null;
+                return (
+                  <div className="py-1">
+                    {entries.map((entry) => (
+                      <DiffCommentAnnotation
+                        key={entry.id}
+                        environmentId={environmentId}
+                        projectId={projectId}
+                        ownerKey={JSON.stringify([
+                          environmentId,
+                          composerDraftTarget,
+                          relativePath,
+                          entry.id,
+                        ])}
+                        kind={entry.kind}
+                        rangeLabel={formatFileCommentRange(
+                          entry.startLine,
+                          entry.endLine,
+                          messages,
+                        )}
+                        text={entry.text}
+                        onCancel={() => removeAnnotationEntry(entry.id)}
+                        onComment={(text) => submitAnnotationEntry(entry.id, text)}
+                        onDelete={() => removeAnnotationEntry(entry.id)}
+                      />
+                    ))}
+                  </div>
+                );
+              }}
+              className="min-h-full"
+            />
+          </Virtualizer>
+        </div>
+        {onRevealLine === undefined ? null : (
+          <FileProblemsBar state={diagnostics} onReveal={onRevealLine} />
+        )}
       </div>
     </EditProvider>
   );
@@ -2068,6 +2088,9 @@ function FilePreviewPanelContent({
                   onPostRender={fileLineReveal("virtualizer")}
                   onPendingChange={handlePendingChange}
                   onEditorChange={handleEditorChangeStable}
+                  onRevealLine={(line) =>
+                    useRightPanelStore.getState().openFile(threadRef, relativePath, line)
+                  }
                 />
               </DiffWorkerPoolProvider>
             )

@@ -554,6 +554,47 @@ export class ProjectReadFileError extends Schema.TaggedError<ProjectReadFileErro
   }
 }
 
+// Language-server diagnostics for the text in an editor, which may differ from what is on disk.
+export const ProjectDiagnoseInput = Schema.Struct({
+  cwd: TrimmedNonEmptyString,
+  relativePath: Schema.NonEmptyString.check(Schema.isMaxLength(PROJECT_FILE_PATH_MAX_LENGTH)),
+  contents: Schema.String.check(Schema.isMaxLength(4_000_000)),
+});
+export type ProjectDiagnoseInput = typeof ProjectDiagnoseInput.Type;
+
+export const ProjectDiagnostic = Schema.Struct({
+  line: PositiveInt,
+  column: PositiveInt,
+  endLine: PositiveInt,
+  endColumn: PositiveInt,
+  severity: Schema.Literals(["error", "warning", "info"]),
+  source: Schema.String,
+  code: Schema.String,
+  message: Schema.String,
+});
+export type ProjectDiagnostic = typeof ProjectDiagnostic.Type;
+
+export const ProjectDiagnoseResult = Schema.Struct({
+  // "unsupported": no server speaks this file type. "not-installed": there is one, and
+  // installHint is the command that adds it. "failed": it did not start or died.
+  status: Schema.Literals(["ok", "unsupported", "not-installed", "failed"]),
+  server: Schema.optional(Schema.String),
+  installHint: Schema.optional(Schema.String),
+  message: Schema.optional(Schema.String),
+  diagnostics: Schema.Array(ProjectDiagnostic),
+});
+export type ProjectDiagnoseResult = typeof ProjectDiagnoseResult.Type;
+
+export class ProjectDiagnoseError extends Schema.TaggedError<ProjectDiagnoseError>()(
+  "ProjectDiagnoseError",
+  {
+    cwd: Schema.optional(TrimmedNonEmptyString),
+    relativePath: Schema.optional(Schema.NonEmptyString),
+    message: TrimmedNonEmptyString,
+    cause: Schema.optional(Schema.Defect()),
+  },
+) {}
+
 export const ProjectWriteFileInput = Schema.Struct({
   cwd: TrimmedNonEmptyString,
   relativePath: Schema.NonEmptyString.check(Schema.isMaxLength(PROJECT_FILE_PATH_MAX_LENGTH)),

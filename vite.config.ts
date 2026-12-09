@@ -352,6 +352,7 @@ export default defineConfig({
         files: [
           "packages/adcode-ads/**",
           "packages/adcode-memory/**",
+          "packages/adcode-lsp/**",
           "apps/desktop/src/adcode/{oauth,ports,googleBrowserFlow}.ts",
         ],
         rules: {
@@ -359,6 +360,11 @@ export default defineConfig({
           "t3code/namespace-node-imports": "off",
           "t3code/no-test-in-loop": "off",
         },
+      },
+      {
+        // Plain Node process code that reads the host environment as its defaults; tests inject both.
+        files: ["apps/server/src/lsp/**"],
+        rules: { "t3code/no-global-process-runtime": "off" },
       },
       {
         files: ["apps/web/src/**", "apps/mobile/src/**", "apps/desktop/src/**"],

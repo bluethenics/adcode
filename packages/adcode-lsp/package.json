@@ -1,0 +1,22 @@
+{
+  "name": "@adcode/lsp",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Language Server Protocol framing, messages and position conversion. Pure functions: no spawning, no disk.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

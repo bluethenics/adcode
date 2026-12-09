@@ -93,3 +93,15 @@ Agents write down decisions and conventions, and every other agent in the projec
 3. Find the notes in .adcode/memory inside the project. Edit them like any other file.
 
 Try saying: "Read the project memory first, and record any decision we make in this thread."
+
+## Editor
+
+### Problems in the file you are editing
+
+A bar under the editor lists the errors and warnings a language server finds in your text as you type.
+
+**Why it is better.** You see a type error before you run anything or ask an agent. It checks what is in the editor, saved or not, and each row jumps to its line.
+
+1. Open a file from the file tree. A bar at the bottom of the editor shows its problems.
+2. Click the bar to open the list, then click a problem to jump to its line.
+3. If the bar says the server is not installed, it shows the one command that installs it. TypeScript, JavaScript, Python, Rust, Go, C and C++, Lua, Ruby, PHP, shell, YAML and Markdown are covered.

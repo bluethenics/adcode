@@ -15,6 +15,7 @@ import {
 import * as Context from "effect/Context";
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
+import { diagnoseResult, lspHost } from "./lsp/LspHost.ts";
 import * as AgentMcpServers from "./mcp/AgentMcpServers.ts";
 import { listAgentTools } from "./mcp/resolveAgentTools.ts";
 import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
@@ -97,6 +98,7 @@ import {
   type ProjectFileOperation,
   type ProjectMutation,
   ProjectListEntriesError,
+  ProjectDiagnoseError,
   ProjectReadFileError,
   ProjectSearchContentsError,
   ProjectSearchEntriesError,
@@ -3987,6 +3989,17 @@ export const layerWsRpc = (
                 }),
             ),
           ),
+        [WS_METHODS.projectsDiagnose]: (input) =>
+          Effect.tryPromise({
+            try: () => lspHost().diagnose(input),
+            catch: (cause) =>
+              new ProjectDiagnoseError({
+                cwd: input.cwd,
+                relativePath: input.relativePath,
+                message: "Language diagnostics failed.",
+                cause,
+              }),
+          }).pipe(Effect.map(diagnoseResult)),
         [WS_METHODS.projectsWriteFile]: (input) =>
           workspaceFileSystem.writeFile(input).pipe(
             Effect.mapError(

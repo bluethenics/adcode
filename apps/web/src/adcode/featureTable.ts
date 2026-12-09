@@ -9,7 +9,7 @@ import { msg } from "gt-react";
 
 import { m } from "../i18n/messages";
 
-export type FeatureGroup = "earn" | "models" | "agents";
+export type FeatureGroup = "earn" | "models" | "agents" | "editor";
 
 export interface AdcodeFeature {
   readonly id: string;
@@ -30,6 +30,7 @@ export const FEATURE_GROUPS: Readonly<Record<FeatureGroup, string>> = {
   earn: msg("Earn and spend"),
   models: msg("Models and accounts"),
   agents: msg("Agents"),
+  editor: msg("Editor"),
 };
 
 export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
@@ -179,6 +180,24 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
       msg("Find the notes in .adcode/memory inside the project. Edit them like any other file."),
     ],
     tryIt: msg("Read the project memory first, and record any decision we make in this thread."),
+  },
+  {
+    id: "problems",
+    group: "editor",
+    title: msg("Problems in the file you are editing"),
+    plain: msg(
+      "A bar under the editor lists the errors and warnings a language server finds in your text as you type.",
+    ),
+    why: msg(
+      "You see a type error before you run anything or ask an agent. It checks what is in the editor, saved or not, and each row jumps to its line.",
+    ),
+    how: [
+      msg("Open a file from the file tree. A bar at the bottom of the editor shows its problems."),
+      msg("Click the bar to open the list, then click a problem to jump to its line."),
+      msg(
+        "If the bar says the server is not installed, it shows the one command that installs it. TypeScript, JavaScript, Python, Rust, Go, C and C++, Lua, Ruby, PHP, shell, YAML and Markdown are covered.",
+      ),
+    ],
   },
 ];
 
