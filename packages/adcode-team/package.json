@@ -1,0 +1,22 @@
+{
+  "name": "@adcode/team",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Team on GitHub: the rules for a shared project's status files, and the git plumbing that keeps them on an adcode-team branch.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "test": "vp test run --config ../../vite.config.ts --dir ."
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
