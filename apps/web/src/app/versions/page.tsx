@@ -4,7 +4,7 @@ import { GITHUB_REPO, SITE, url } from "@/lib/site";
 import { InstallCommand } from "@/components/InstallCommand";
 import { Buck } from "@/components/buck/Buck";
 import { HeroInstall } from "@/components/HeroInstall";
-import { LINUX_DOWNLOADS, MICROSOFT_STORE } from "@/lib/platform";
+import { WINDOWS_INSTALLER } from "@/lib/platform";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbs, changelog, faqPage, installHowTo } from "@/lib/schema";
@@ -116,15 +116,15 @@ export default async function VersionsPage() {
           <dl>
             <div>
               <dt>Windows 10 and 11</dt>
-              <dd><a href={MICROSOFT_STORE.installerUrl("versions-list")}>ADCode Installer.exe</a> from the Microsoft Store · <a href={MICROSOFT_STORE.pageUrl} rel="noreferrer">Store page</a></dd>
+              <dd><a href={WINDOWS_INSTALLER(GITHUB_REPO).url}>ADCode-Studio-{WINDOWS_INSTALLER(GITHUB_REPO).version}-x64.exe</a> · <a href={WINDOWS_INSTALLER(GITHUB_REPO).releaseUrl} rel="noreferrer">Release page</a></dd>
             </div>
             <div>
               <dt>Linux, Debian and Ubuntu</dt>
-              <dd><a href={LINUX_DOWNLOADS(GITHUB_REPO).deb}>ADCode-amd64.deb</a></dd>
+              <dd>Coming soon. ADCode 3.0 is Windows only for now.</dd>
             </div>
             <div>
               <dt>Linux, any distribution</dt>
-              <dd><a href={LINUX_DOWNLOADS(GITHUB_REPO).appImage}>ADCode-x86_64.AppImage</a></dd>
+              <dd>Coming soon. ADCode 3.0 is Windows only for now.</dd>
             </div>
             <div>
               <dt>macOS</dt>

@@ -44,6 +44,14 @@ export const MICROSOFT_STORE = {
   appUrl: "ms-windows-store://pdp/?productid=9MSW2N027GJX",
 } as const;
 
+/** The Windows installer of the current release. The file name carries the version, so change it with each release. */
+export const WINDOWS_INSTALLER = (repo: string) =>
+  ({
+    version: "3.0.0",
+    url: `https://github.com/${repo}/releases/download/v3.0.0/ADCode-Studio-3.0.0-x64.exe`,
+    releaseUrl: `https://github.com/${repo}/releases/tag/v3.0.0`,
+  }) as const;
+
 /**
  * Direct Linux downloads. `releases/latest/download/<name>` always resolves to the newest
  * published release, so these never go stale between site deploys.
@@ -56,9 +64,9 @@ export const LINUX_DOWNLOADS = (repo: string) => ({
 /**
  * How this platform should install, which is not the same question as what it can run.
  *
- * - `store` - Windows. One button, the Microsoft Store's signed installer. The terminal
- *   command stays available for people who prefer it.
- * - `download` - Linux. The .deb for Debian and Ubuntu, the AppImage for everything else.
+ * - `store` - Windows. One button, the ADCode 3.0 installer from GitHub (the route keeps its
+ *   old name). The terminal command stays available for people who prefer it.
+ * - `download` - Linux. 3.0 has no Linux build yet, so this route says so instead of linking.
  * - `soon` - macOS. Notarisation needs a paid Apple membership and an un-notarised app is
  *   refused rather than warned about, so there is nothing honest to offer yet.
  * - `send` - a phone or tablet. ADCode is a desktop app; the useful thing to offer someone

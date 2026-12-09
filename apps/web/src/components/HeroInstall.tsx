@@ -2,7 +2,7 @@
 
 import Link from "@/components/IntentLink";
 import { useEffect, useState } from "react";
-import { detectPlatform, installCommand, installRoute, LINUX_DOWNLOADS, MICROSOFT_STORE, type Platform } from "@/lib/platform";
+import { detectPlatform, installCommand, installRoute, WINDOWS_INSTALLER, type Platform } from "@/lib/platform";
 import { installLinkFor, SEND_SUBJECT, SEND_TEXT, sendInstallLink } from "@/lib/sendToDesktop";
 import { GITHUB_REPO, SITE } from "@/lib/site";
 import { trackWebsiteEvent } from "@/lib/websiteAnalytics";
@@ -27,11 +27,10 @@ function carryInvite(invite: string | undefined): void {
 /**
  * The one thing the page asks a visitor to do, chosen for the machine they are on.
  *
- * - **Windows** gets one button: the Microsoft Store's web installer. The Store package is
- *   signed by Microsoft, so the download raises no SmartScreen dialog, and the Store keeps
- *   ADCode updated. After the click the button turns into the three steps that remain,
+ * - **Windows** gets one button: the ADCode 3.0 installer. It is not code-signed yet, so the
+ *   steps say what SmartScreen will show. After the click the button turns into the steps that remain,
  *   because a download that finished in a tray nobody looked at is where installs are lost.
- * - **Linux** gets the .deb and the AppImage as direct downloads.
+ * - **Linux** is told 3.0 has no Linux build yet.
  * - **Phones** - most of the visitors a post brings - cannot run a desktop editor, so they
  *   get a way to send the link to their computer instead of a page of commands.
  * - **macOS** gets the truth: notarisation is pending.
@@ -68,7 +67,7 @@ export function HeroInstall({ source = "hero", advertise = true, tour, invite, s
   const advertiseNote = advertise && tour !== undefined ? <AdvertisePill onClick={trackAdvertise} /> : null;
 
   if (route === "store") return <WindowsInstall source={source} secondary={secondary} advertiseNote={advertiseNote} invite={invite} compact={compact} />;
-  if (route === "download") return <LinuxInstall source={source} secondary={secondary} advertiseNote={advertiseNote} invite={invite} />;
+  if (route === "download") return <LinuxInstall secondary={secondary} advertiseNote={advertiseNote} />;
   if (route === "send") return <SendToDesktop source={source} advertise={advertise} invite={invite} secondaryLink={secondaryLink} />;
 
   if (route === "soon") {
@@ -122,12 +121,13 @@ function WindowsLogo() {
 function WindowsInstall({ source, secondary, advertiseNote, invite, compact }: { source: string; secondary: React.ReactNode; advertiseNote: React.ReactNode; invite: string | undefined; compact: boolean }) {
   const [started, setStarted] = useState(false);
   const [terminal, setTerminal] = useState(false);
+  const installer = WINDOWS_INSTALLER(GITHUB_REPO);
 
   return (
     <div className="hero-install" data-started={started}>
       <div className="marketplace-hero-actions">
         <a
-          href={MICROSOFT_STORE.installerUrl(source)}
+          href={installer.url}
           className="marketplace-primary install-cta"
           data-tracked
           onClick={() => {
@@ -139,7 +139,7 @@ function WindowsInstall({ source, secondary, advertiseNote, invite, compact }: {
           <WindowsLogo />
           <span className="install-cta-label">
             Download for Windows
-            <small>Free · Microsoft Store</small>
+            <small>Free · Windows 10 &amp; 11 · x64</small>
           </span>
         </a>
         {secondary}
@@ -147,16 +147,16 @@ function WindowsInstall({ source, secondary, advertiseNote, invite, compact }: {
 
       {started ? (
         <ol className="install-next" aria-live="polite">
-          <li><span><strong>Open ADCode Installer.exe</strong> from your browser&apos;s downloads.</span></li>
-          <li><span><strong>Click Install.</strong> The Microsoft Store downloads ADCode and keeps it updated.</span></li>
-          <li><span><strong>ADCode opens.</strong> Open a folder and build. You earn from the first sponsored card, no account needed.</span></li>
+          <li><span><strong>Open ADCode-Studio-{installer.version}-x64.exe</strong> from your browser&apos;s downloads. Windows may warn about an unknown publisher: choose <strong>More info</strong>, then <strong>Run anyway</strong>.</span></li>
+          <li><span><strong>It replaces the old ADCode.</strong> The installer removes the previous version for you and keeps your data folder.</span></li>
+          <li><span><strong>ADCode {installer.version} opens.</strong> Open a folder and build. You earn from the first sponsored card, no account needed.</span></li>
           <li className="install-next-fallback">
-            Download didn&apos;t start? <a href={MICROSOFT_STORE.appUrl}>Open ADCode in the Microsoft Store app</a> or <a href={MICROSOFT_STORE.pageUrl} target="_blank" rel="noreferrer">the Store website</a>.
+            Download didn&apos;t start? <a href={installer.releaseUrl} target="_blank" rel="noreferrer">Open the release page</a>.
           </li>
         </ol>
       ) : (
         <p className="hero-install-note">
-          {compact ? "Windows 10 & 11 · Microsoft Store." : "Signed by Microsoft, so Windows installs it without a warning. Windows 10 and 11."}{" "}
+          {compact ? "Windows 10 & 11 · x64." : "Windows 10 and 11. Windows may ask you to confirm the download."}{" "}
           <button type="button" className="install-link-button" aria-expanded={terminal} onClick={() => setTerminal((open) => !open)}>
             {terminal ? "Hide the terminal command" : "Prefer a terminal?"}
           </button>
@@ -169,27 +169,16 @@ function WindowsInstall({ source, secondary, advertiseNote, invite, compact }: {
   );
 }
 
-function LinuxInstall({ source, secondary, advertiseNote, invite }: { source: string; secondary: React.ReactNode; advertiseNote: React.ReactNode; invite: string | undefined }) {
-  const [terminal, setTerminal] = useState(false);
-  const downloads = LINUX_DOWNLOADS(GITHUB_REPO);
+function LinuxInstall({ secondary, advertiseNote }: { secondary: React.ReactNode; advertiseNote: React.ReactNode }) {
   return (
     <div className="hero-install">
       <div className="marketplace-hero-actions">
-        <a href={downloads.deb} className="marketplace-primary install-cta" data-tracked onClick={() => { carryInvite(invite); trackWebsiteEvent("download_click", 0, undefined, source); }}>
-          <span className="install-cta-label">
-            Download for Ubuntu / Debian
-            <small>Free · .deb · x86_64</small>
-          </span>
-        </a>
+        <Link href="/versions" className="marketplace-primary is-soon">ADCode 3.0 for Linux is coming soon</Link>
         {secondary}
       </div>
       <p className="hero-install-note">
-        Another distribution? <a href={downloads.appImage} data-tracked onClick={() => { carryInvite(invite); trackWebsiteEvent("download_click", 0, undefined, source); }}>Download the AppImage</a>.{" "}
-        <button type="button" className="install-link-button" aria-expanded={terminal} onClick={() => setTerminal((open) => !open)}>
-          {terminal ? "Hide the terminal command" : "Prefer a terminal?"}
-        </button>
+        The 3.0 release is Windows only for now. See <Link href="/versions">every install option</Link>.
       </p>
-      {terminal && <TerminalCommand platform="linux" source={source} />}
       {advertiseNote}
     </div>
   );

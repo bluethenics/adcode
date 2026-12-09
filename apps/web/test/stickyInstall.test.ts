@@ -9,18 +9,14 @@ import { stickyInstallAction } from "../src/lib/stickyInstall";
  * away a slim bar offers the same install, routed for the machine the reader is on.
  */
 describe("stickyInstallAction", () => {
-  it("gives Windows the Store's signed installer, tagged as the sticky bar", () => {
+  it("gives Windows the 3.0 installer", () => {
     const action = stickyInstallAction("windows", "bluethenics/adcode");
     expect(action).toMatchObject({ kind: "download", label: "Download for Windows" });
-    expect(action?.href).toContain("get.microsoft.com/installer/download/9MSW2N027GJX");
-    expect(action?.href).toContain("cid=sticky");
+    expect(action?.href).toBe("https://github.com/bluethenics/adcode/releases/download/v3.0.0/ADCode-Studio-3.0.0-x64.exe");
   });
 
-  it("gives Linux the .deb", () => {
-    expect(stickyInstallAction("linux", "bluethenics/adcode")).toMatchObject({
-      kind: "download",
-      href: "https://github.com/bluethenics/adcode/releases/latest/download/ADCode-amd64.deb",
-    });
+  it("tells Linux the 3.0 build is coming instead of linking to a file that does not exist", () => {
+    expect(stickyInstallAction("linux", "bluethenics/adcode")).toMatchObject({ kind: "link", href: "/versions" });
   });
 
   it("lets a phone send the link to its computer in one tap", () => {

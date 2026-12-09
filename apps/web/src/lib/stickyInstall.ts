@@ -7,7 +7,7 @@
  * reader's computer in one tap (sendToDesktop.ts). Pure, so the routing is tested rather than
  * eyed.
  */
-import { installRoute, LINUX_DOWNLOADS, MICROSOFT_STORE, type Platform } from "./platform";
+import { installRoute, WINDOWS_INSTALLER, type Platform } from "./platform";
 
 export interface StickyInstallAction {
   /**
@@ -23,9 +23,9 @@ export interface StickyInstallAction {
 export function stickyInstallAction(platform: Platform, repo: string): StickyInstallAction {
   switch (installRoute(platform)) {
     case "store":
-      return { kind: "download", label: "Download for Windows", detail: "Free · Microsoft Store", href: MICROSOFT_STORE.installerUrl("sticky") };
+      return { kind: "download", label: "Download for Windows", detail: "Free · Windows 10 & 11", href: WINDOWS_INSTALLER(repo).url };
     case "download":
-      return { kind: "download", label: "Download for Linux", detail: "Free · .deb", href: LINUX_DOWNLOADS(repo).deb };
+      return { kind: "link", label: "Linux is coming soon", detail: "ADCode 3.0 is Windows only for now", href: "/versions" };
     case "send":
       return { kind: "send", label: "Send to my computer", detail: "It runs on Windows and Linux", href: "#earn" };
     default:

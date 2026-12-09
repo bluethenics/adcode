@@ -57,7 +57,7 @@ const SOURCES: readonly PostSource[] = [
     slug: "installing-adcode",
     title: "Installing ADCode",
     description:
-      "One click on Windows from the Microsoft Store, a .deb or AppImage on Linux, or one terminal command on either - and how to update or remove the editor afterwards.",
+      "One click on Windows, Linux builds coming with 3.0, or one terminal command on Windows - and how to update or remove the editor afterwards.",
     published: "2026-08-30",
     surface: "docs",
     section: "Start here",
@@ -66,16 +66,15 @@ const SOURCES: readonly PostSource[] = [
     body: `
 ADCode is free and needs no account. This page is the whole of installing it: the quickest way on each system, the terminal alternative, where things land, and how to look after the editor afterwards.
 
-## Windows: the Microsoft Store
+## Windows: the installer
 
-On the [download page](/versions), click **Download for Windows**. Your browser downloads \`ADCode Installer.exe\`, a small installer from the Microsoft Store. Open it and click **Install** - the Store downloads ADCode, and keeps it updated from then on.
+On the [download page](/versions), click **Download for Windows**. Your browser downloads \`ADCode-Studio-3.0.0-x64.exe\`. Open it and follow the installer. If you have an older ADCode, the installer removes it for you and keeps your data folder.
 
-The Store package is certified and signed by Microsoft, so Windows installs it without a SmartScreen warning. You can also search for ADCode in the Microsoft Store app, or [open its Store page](https://apps.microsoft.com/detail/9MSW2N027GJX).
+Windows SmartScreen may say it protected your PC. Choose **More info**, then **Run anyway**.
 
 ## Linux: a package
 
-- **Debian and Ubuntu** - download \`ADCode-amd64.deb\` from the [download page](/versions) and open it with your software installer.
-- **Any other distribution** - download \`ADCode-x86_64.AppImage\`, make it executable with \`chmod +x\`, and run it.
+ADCode 3.0 has no Linux build yet. Linux packages (a .deb and an AppImage) will return with a later release; the [download page](/versions) will list them when they do.
 
 ## Or one terminal command
 
@@ -95,7 +94,7 @@ The command checks the download before installing it. If that check fails, nothi
 
 - **Debian and Ubuntu** - an ordinary package, with \`adcode\` on your PATH.
 - **Other Linux** - the AppImage goes to \`~/.local/bin/adcode\`. If that is not on your PATH the script says so, and how to add it.
-- **Windows, from the Microsoft Store** - in the Start menu, and updated by the Store.
+- **Windows, from the installer** - in the Start menu, and it updates itself.
 - **Windows, from the command** - a per-user install, in the Start menu and on your PATH as \`adcode\`.
 
 ## Using it

@@ -6,6 +6,7 @@ import {
   installRoute,
   LINUX_DOWNLOADS,
   MICROSOFT_STORE,
+  WINDOWS_INSTALLER,
   type Platform,
 } from "../src/lib/platform";
 
@@ -75,6 +76,14 @@ describe("how each platform should install", () => {
     expect(LINUX_DOWNLOADS("bluethenics/adcode")).toEqual({
       deb: "https://github.com/bluethenics/adcode/releases/latest/download/ADCode-amd64.deb",
       appImage: "https://github.com/bluethenics/adcode/releases/latest/download/ADCode-x86_64.AppImage",
+    });
+  });
+
+  it("points Windows at the 3.0 installer on its release", () => {
+    expect(WINDOWS_INSTALLER("bluethenics/adcode")).toEqual({
+      version: "3.0.0",
+      url: "https://github.com/bluethenics/adcode/releases/download/v3.0.0/ADCode-Studio-3.0.0-x64.exe",
+      releaseUrl: "https://github.com/bluethenics/adcode/releases/tag/v3.0.0",
     });
   });
 
