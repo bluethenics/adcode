@@ -162,7 +162,7 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
         }
       />
       {signedIn ? null : (
-        <p className="px-4 pb-3 text-xs text-muted-foreground sm:px-5">
+        <p className="px-3 pb-3 text-xs text-muted-foreground sm:px-4">
           <T>
             OpenCode's own free models work without an account. Sign in above to add the ADCode
             ones.
@@ -170,11 +170,11 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
         </p>
       )}
       {stale ? (
-        <p className="px-4 pb-3 text-xs text-warning-foreground sm:px-5">
+        <p className="px-3 pb-3 text-xs text-warning-foreground sm:px-4">
           <T>The model list or port changed. Update to keep OpenCode in step.</T>
         </p>
       ) : null}
-      <div className="grid gap-2 px-4 py-3.5 sm:px-5">
+      <div className="grid gap-2 px-3 py-3.5 sm:px-4">
         {!loaded ? (
           <div className="grid gap-2" aria-busy>
             <Skeleton className="h-4 w-40" />
@@ -186,8 +186,21 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
           </p>
         ) : (
           <>
-            <ModelGroup label={<T>Free</T>} models={free} variant="success" />
-            <ModelGroup label={<T>Uses credits</T>} models={paid} variant="outline" />
+            <ModelGroup
+              label={<T>ADCode models that are free</T>}
+              models={free}
+              variant="success"
+            />
+            <ModelGroup
+              label={<T>ADCode models that use credits</T>}
+              models={paid}
+              variant="outline"
+            />
+            {installed ? (
+              <p className="text-xs text-muted-foreground">
+                <T>OpenCode's own free models are in the same list, with no account needed.</T>
+              </p>
+            ) : null}
             <p className="text-xs text-muted-foreground">
               {allowance === null ? (
                 <T>Sign in to see today's allowance.</T>

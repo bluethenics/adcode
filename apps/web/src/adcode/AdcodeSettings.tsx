@@ -54,7 +54,7 @@ function AccountSection() {
 
   if (account === null && available) {
     return (
-      <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5" aria-busy>
+      <div className="flex items-center gap-3 px-3 py-3.5 sm:px-4" aria-busy>
         <Skeleton className="size-10" />
         <div className="grid flex-1 gap-2">
           <Skeleton className="h-3.5 w-28" />
@@ -77,7 +77,7 @@ function AccountSection() {
 
   return (
     <div className="grid gap-0">
-      <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
+      <div className="flex items-center gap-3 px-3 py-3.5 sm:px-4">
         <span
           aria-hidden
           className={cn(
@@ -114,7 +114,7 @@ function AccountSection() {
         ) : null}
       </div>
       {linked ? null : (
-        <div className="grid gap-3 border-t border-border/60 px-4 py-3.5 sm:px-5">
+        <div className="grid gap-3 border-t border-border/60 px-3 py-3.5 sm:px-4">
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
@@ -324,7 +324,7 @@ function AdsRows() {
           />
         }
       />
-      <div className="grid gap-2 px-4 py-3.5 sm:px-5">
+      <div className="grid gap-2 px-3 py-3.5 sm:px-4">
         <p className="text-sm font-medium text-foreground">
           <T>How often</T>
         </p>
@@ -356,9 +356,9 @@ function AdsRows() {
                 <span className="text-sm font-medium text-foreground">
                   {FREQUENCY_LABELS[frequency]}
                 </span>
-                {detail === undefined ? null : (
+                {detail === undefined || detail === null ? null : (
                   <span className="truncate text-2xs leading-4 text-muted-foreground">
-                    {detail}
+                    {gt`${detail} an hour`}
                   </span>
                 )}
               </button>
