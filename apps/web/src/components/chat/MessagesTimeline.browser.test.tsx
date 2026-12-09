@@ -297,7 +297,7 @@ it("opens Edit on the first destination prompt and only offers a conversation re
         parentCheckpointId: null,
         ordinalWithinScope: 1,
         appRunOrdinal: null,
-        ref: CheckpointRef.make("refs/t3/baseline"),
+        ref: CheckpointRef.make("refs/adcode/baseline"),
         status: "ready" as const,
         files: [],
         capturedAt,

@@ -49,7 +49,7 @@ export class ServiceLauncherClientError extends Schema.TaggedError<ServiceLaunch
       case "decode-context":
         return "The service launcher supplied invalid startup context.";
       case "version-mismatch":
-        return "The service launcher started a different t3 version.";
+        return "The service launcher started a different adcode-studio version.";
       case "unmanaged":
         return "This server is not managed by the launcher.";
       case "send":
@@ -164,7 +164,7 @@ const repointWindowsShims = Effect.fn("cloud.service_launcher_client.repoint_win
     const versionsDir = pinnedRuntimeVersionsDir(path, input.baseDir);
     const target = pinnedRuntimePaths(path, input.baseDir, input.targetVersion, "win32");
     const installBinDir =
-      environment["T3CODE_INSTALL_BIN_DIR"] ||
+      environment["ADCODE_INSTALL_BIN_DIR"] ||
       (environment["USERPROFILE"]
         ? path.join(environment["USERPROFILE"], ".local", "bin")
         : undefined);
@@ -197,7 +197,7 @@ const repointWindowsShims = Effect.fn("cloud.service_launcher_client.repoint_win
         Effect.catchCause((cause) =>
           Cause.hasInterrupts(cause)
             ? Effect.interrupt
-            : Effect.logWarning("Could not move the t3 command to the updated version", {
+            : Effect.logWarning("Could not move the adcode-studio command to the updated version", {
                 launchedAs: shim,
                 cause,
               }),
@@ -216,7 +216,7 @@ export const repointLaunchers = Effect.fn("cloud.service_launcher_client.repoint
     if (platform === "win32") return yield* repointWindowsShims(input);
     if (platform !== "linux" && platform !== "darwin") return;
     const installBinDir =
-      environment["T3CODE_INSTALL_BIN_DIR"] ||
+      environment["ADCODE_INSTALL_BIN_DIR"] ||
       (environment["HOME"] ? path.join(environment["HOME"], ".local", "bin") : undefined);
     const candidates = new Set<string>();
     if (installBinDir !== undefined) candidates.add(path.join(installBinDir, "adcode-studio"));
@@ -238,7 +238,7 @@ export const repointLaunchers = Effect.fn("cloud.service_launcher_client.repoint
       if (
         yield* fs.exists(candidate).pipe(
           Effect.catch((cause) =>
-            Effect.logWarning("Could not check the t3 command on PATH", {
+            Effect.logWarning("Could not check the adcode-studio command on PATH", {
               launchedAs: candidate,
               cause,
             }).pipe(Effect.as(false)),
@@ -295,7 +295,7 @@ export const repointLaunchers = Effect.fn("cloud.service_launcher_client.repoint
         Effect.catchCause((cause) =>
           Cause.hasInterrupts(cause)
             ? Effect.interrupt
-            : Effect.logWarning("Could not move the t3 command to the updated version", {
+            : Effect.logWarning("Could not move the adcode-studio command to the updated version", {
                 launchedAs,
                 cause,
               }),

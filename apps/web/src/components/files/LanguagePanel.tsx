@@ -1,0 +1,97 @@
+import { useGT } from "gt-react";
+import { XIcon } from "lucide-react";
+
+import { Spinner } from "~/components/ui/spinner";
+import { cn } from "~/lib/utils";
+import type { LanguagePanelState } from "./useLanguageActions";
+
+/**
+ * The answer to a hover, go-to-definition, completion or format request, shown between the
+ * editor and the Problems bar. Nothing renders until one is asked for.
+ */
+export function LanguagePanel({
+  state,
+  onPick,
+  onClose,
+}: {
+  readonly state: LanguagePanelState;
+  readonly onPick: (
+    item: Extract<LanguagePanelState, { kind: "completions" }>["items"][number],
+  ) => void;
+  readonly onClose: () => void;
+}) {
+  const gt = useGT();
+  if (state.kind === "none") return null;
+
+  return (
+    <div
+      role="status"
+      className="relative border-t border-border/60 bg-popover/60 text-xs backdrop-blur-sm"
+    >
+      <button
+        type="button"
+        aria-label={gt`Close`}
+        onClick={onClose}
+        className="absolute right-1.5 top-1.5 rounded p-0.5 text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        <XIcon className="size-3.5" />
+      </button>
+
+      {state.kind === "working" ? (
+        <div className="flex items-center gap-2 px-3 py-2 text-muted-foreground">
+          <Spinner className="size-3" />
+          <span>{state.label}…</span>
+        </div>
+      ) : null}
+
+      {state.kind === "message" ? (
+        <div className="px-3 py-2 pr-8 text-muted-foreground">
+          {state.text}
+          {state.installHint === undefined ? null : (
+            <>
+              {" "}
+              <code className="rounded bg-muted px-1 py-0.5">{state.installHint}</code>
+            </>
+          )}
+        </div>
+      ) : null}
+
+      {state.kind === "hover" ? (
+        <pre className="max-h-48 overflow-auto whitespace-pre-wrap px-3 py-2 pr-8 font-mono text-2xs leading-relaxed text-foreground">
+          {state.text}
+        </pre>
+      ) : null}
+
+      {state.kind === "completions" ? (
+        <ul role="listbox" aria-label={gt`Completions`} className="max-h-48 overflow-auto py-1">
+          {state.items.map((item, index) => (
+            <li
+              key={`${item.label}:${item.kind}:${item.detail ?? ""}`}
+              role="option"
+              aria-selected={index === state.index}
+            >
+              <button
+                type="button"
+                tabIndex={-1}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => onPick(item)}
+                className={cn(
+                  "flex w-full items-baseline gap-2 px-3 py-1 text-left outline-none transition-colors duration-100",
+                  index === state.index ? "bg-accent text-accent-foreground" : "hover:bg-accent/40",
+                )}
+              >
+                <span className="font-mono">{item.label}</span>
+                <span className="text-muted-foreground/70">{item.kind}</span>
+                {item.detail === undefined ? null : (
+                  <span className="ml-auto max-w-[50%] truncate text-muted-foreground">
+                    {item.detail}
+                  </span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}

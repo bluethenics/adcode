@@ -109,14 +109,14 @@ function shellSingleQuote(value) {
 function makeDevelopmentEnvironmentScript(environment) {
   const envEntries = [
     ["VITE_DEV_SERVER_URL", environment.VITE_DEV_SERVER_URL],
-    ["T3CODE_PORT", environment.T3CODE_PORT],
-    ["T3CODE_HOME", environment.T3CODE_HOME],
-    ["T3CODE_COMMIT_HASH", environment.T3CODE_COMMIT_HASH],
-    ["T3CODE_OTLP_TRACES_URL", environment.T3CODE_OTLP_TRACES_URL],
-    ["T3CODE_OTLP_EXPORT_INTERVAL_MS", environment.T3CODE_OTLP_EXPORT_INTERVAL_MS],
-    ["T3CODE_OTLP_HEADERS", environment.T3CODE_OTLP_HEADERS],
-    ["T3CODE_OTLP_PROTOCOL", environment.T3CODE_OTLP_PROTOCOL],
-    ["T3CODE_DESKTOP_APP_USER_MODEL_ID", APP_BUNDLE_ID],
+    ["ADCODE_PORT", environment.ADCODE_PORT],
+    ["ADCODE_HOME", environment.ADCODE_HOME],
+    ["ADCODE_COMMIT_HASH", environment.ADCODE_COMMIT_HASH],
+    ["ADCODE_OTLP_TRACES_URL", environment.ADCODE_OTLP_TRACES_URL],
+    ["ADCODE_OTLP_EXPORT_INTERVAL_MS", environment.ADCODE_OTLP_EXPORT_INTERVAL_MS],
+    ["ADCODE_OTLP_HEADERS", environment.ADCODE_OTLP_HEADERS],
+    ["ADCODE_OTLP_PROTOCOL", environment.ADCODE_OTLP_PROTOCOL],
+    ["ADCODE_DESKTOP_APP_USER_MODEL_ID", APP_BUNDLE_ID],
   ].filter((entry) => typeof entry[1] === "string" && entry[1].trim().length > 0);
   return [
     ...envEntries.map(

@@ -46,7 +46,7 @@ import { mcpAppRelayDocument } from "./mcpAppRelayDocument.ts";
 import { useSafeArea } from "../../ui/safeArea.ts";
 
 const ROW_BOTTOM_MARGIN = 8;
-const PRODUCT_NAME = "T3 Code";
+const PRODUCT_NAME = "ADCode Studio";
 const INLINE_MAX_HEIGHT = 420;
 const MAX_DOWNLOAD_BYTES = 25 * 1024 * 1024;
 
@@ -346,7 +346,7 @@ export function McpAppFrame(props: {
         });
       },
       openLink: async (url) => {
-        // WebViews cannot prove user activation; confirm links so a timer cannot leave T3.
+        // WebViews cannot prove user activation; confirm links so a timer cannot leave ADCode.
         if (
           !(await confirm(
             mNow(msg`Open a link from ${{ server: app.server }}?`),

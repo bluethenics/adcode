@@ -35,7 +35,7 @@
   "1f0546c43b56fda7": "ADCode will use the Windows backend for this launch and retry WSL the next time the app starts.",
   "1d2cdba7f33a334f": "WSL backend couldn't start",
   "c3833e8fb4e7d79b": "Falling back to the Windows backend so ADCode can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed.",
-  "f2fcf18e12c0e62e": "Another ADCode server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `adcode-studio update`. If the older launcher cannot update, run `adcode-studio service uninstall` and optionally reinstall with `adcode-studio service install` from a current CLI. Use `npx t3@latest` if `adcode-studio` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen ADCode. You can also set a separate T3CODE_HOME and pair with the running server.",
+  "f2fcf18e12c0e62e": "Another ADCode server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `adcode-studio update`. If the older launcher cannot update, run `adcode-studio service uninstall` and optionally reinstall with `adcode-studio service install` from a current CLI. Use `npx t3@latest` if `adcode-studio` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen ADCode. You can also set a separate ADCODE_HOME and pair with the running server.",
   "f8a451b31416092a": [
     "The ADCode background service is using this T3 home (PID ",
     ["pid"],
@@ -43,14 +43,14 @@
     ["port"],
     ", version ",
     ["version"],
-    "). Stop it with `adcode-studio service uninstall`, passing `--base-dir` with this T3 home, and reopen ADCode. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). Stop it with `adcode-studio service uninstall`, passing `--base-dir` with this T3 home, and reopen ADCode. You can also set a separate ADCODE_HOME and pair with the running server."
   ],
   "d330689bf4d09b3c": [
     "The ADCode background service is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Stop it with `adcode-studio service uninstall`, passing `--base-dir` with this T3 home, and reopen ADCode. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). Stop it with `adcode-studio service uninstall`, passing `--base-dir` with this T3 home, and reopen ADCode. You can also set a separate ADCODE_HOME and pair with the running server."
   ],
   "57a607f86f2e172e": [
     "Another ADCode server (for example `adcode-studio serve`, or one started over SSH) is using this T3 home (PID ",
@@ -59,14 +59,14 @@
     ["port"],
     ", version ",
     ["version"],
-    "). If a ADCode app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen ADCode. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). If a ADCode app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen ADCode. You can also set a separate ADCODE_HOME and pair with the running server."
   ],
   "ced465c680b76749": [
     "Another ADCode server (for example `adcode-studio serve`, or one started over SSH) is using this T3 home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). If a ADCode app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen ADCode. You can also set a separate T3CODE_HOME and pair with the running server."
+    "). If a ADCode app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen ADCode. You can also set a separate ADCODE_HOME and pair with the running server."
   ],
   "90ccaf218f2b1927": "Set up Screen Recording",
   "bec9cd92b8557fb9": "Set up Accessibility",

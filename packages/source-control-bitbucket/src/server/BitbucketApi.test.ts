@@ -143,9 +143,9 @@ function makeLayer(input: {
       ConfigProvider.layer(
         ConfigProvider.fromEnv({
           env: input.env ?? {
-            T3CODE_BITBUCKET_API_BASE_URL: "https://api.test.local/2.0",
-            T3CODE_BITBUCKET_EMAIL: "user@example.com",
-            T3CODE_BITBUCKET_API_TOKEN: "token",
+            ADCODE_BITBUCKET_API_BASE_URL: "https://api.test.local/2.0",
+            ADCODE_BITBUCKET_EMAIL: "user@example.com",
+            ADCODE_BITBUCKET_API_TOKEN: "token",
           },
         }),
       ),
@@ -462,8 +462,8 @@ it.effect("sends a self-hosted Bitbucket remote nowhere unless an API base url i
       remoteUrl,
     };
     const cloudEnv = {
-      T3CODE_BITBUCKET_EMAIL: "user@example.com",
-      T3CODE_BITBUCKET_API_TOKEN: "t",
+      ADCODE_BITBUCKET_EMAIL: "user@example.com",
+      ADCODE_BITBUCKET_API_TOKEN: "t",
     };
     const response = (request: HttpClientRequest.HttpClientRequest) =>
       Response.json(request.url.endsWith("/branching-model") ? {} : repositoryJson);

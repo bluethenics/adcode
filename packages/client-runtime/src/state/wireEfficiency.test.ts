@@ -99,8 +99,8 @@ const CLIENT_WIRE_CEILINGS = {
   "pr-unrelated-refresh-refetches": 0,
 } as const;
 
-const CLIENT_WIRE_REPORT_PATH_ENV = "T3CODE_CLIENT_WIRE_BENCHMARK_REPORT_PATH";
-const CLIENT_WIRE_RESULT_PATH_ENV = "T3CODE_CLIENT_WIRE_BENCHMARK_RESULT_PATH";
+const CLIENT_WIRE_REPORT_PATH_ENV = "ADCODE_CLIENT_WIRE_BENCHMARK_REPORT_PATH";
+const CLIENT_WIRE_RESULT_PATH_ENV = "ADCODE_CLIENT_WIRE_BENCHMARK_RESULT_PATH";
 
 const ENV_ID = EnvironmentId.make("environment-wire-efficiency");
 const PROJECT_ID = ProjectId.make("project-wire-efficiency");
@@ -538,7 +538,7 @@ function makeRichCommandProjection(): OrchestrationV2ThreadProjection {
     parentCheckpointId: null,
     ordinalWithinScope: 1,
     appRunOrdinal: 1,
-    ref: CheckpointRef.make("refs/t3/checkpoints/cp-1"),
+    ref: CheckpointRef.make("refs/adcode/checkpoints/cp-1"),
     status: "ready",
     files: Array.from({ length: 12 }, (_, index) => ({
       path: `src/changed-${index}.ts`,

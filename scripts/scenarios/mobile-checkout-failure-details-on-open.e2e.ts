@@ -9,7 +9,7 @@ test(
   IOS,
   async ({ t3, app, screen }) => {
     const project = await t3.project("failed-checkout", {
-      "t3.json": JSON.stringify({ worktreeSparsePatternsPath: "missing-patterns.txt" }),
+      "adcode.json": JSON.stringify({ worktreeSparsePatternsPath: "missing-patterns.txt" }),
     });
     // A local simulator keeps the last run's pairing.
     await app.clearState().catch(() => {});
@@ -18,7 +18,7 @@ test(
     await screen.getByText("failed-checkout", { exact: false }).first().waitFor({
       timeout: 240_000,
     });
-    const primary = makeState(MOBILE_T3_HOME, { T3CODE_PORT: String(MOBILE.serverPort) });
+    const primary = makeState(MOBILE_T3_HOME, { ADCODE_PORT: String(MOBILE.serverPort) });
     await runPromise(
       primary.cli(
         [

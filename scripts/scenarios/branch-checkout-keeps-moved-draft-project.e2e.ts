@@ -8,7 +8,7 @@ test(
   "A late branch checkout leaves the draft in the project chosen while it was pending",
   WEB,
   async ({ t3, app, browser, screen }) => {
-    const settings = { "t3.json": JSON.stringify({ defaultThreadEnvMode: "local" }) };
+    const settings = { "adcode.json": JSON.stringify({ defaultThreadEnvMode: "local" }) };
     const project = await t3.project("demo", settings);
     await t3.project("other-project", settings);
     await runPromise(run("git", ["branch", "feature"], { cwd: project }));

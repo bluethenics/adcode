@@ -11,7 +11,7 @@ test(
   async ({ t3, app, browser, screen }) => {
     const project = await t3.project("monorepo", {
       "package/README.md": "The package is a project inside the monorepo.\n",
-      "package/t3.json": JSON.stringify({ defaultThreadEnvMode: "local" }),
+      "package/adcode.json": JSON.stringify({ defaultThreadEnvMode: "local" }),
     });
     const nested = `${project}/package`;
     const upstream = `${project}-upstream.git`;

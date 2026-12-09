@@ -45,6 +45,14 @@ export {
 } from "./protocol.ts";
 
 export {
+  MAX_COMPLETIONS,
+  snippetToPlainText,
+  toCompletions,
+  toHoverText,
+  type EditorCompletion,
+} from "./queries.ts";
+
+export {
   SERVERS,
   languageIdForPath,
   languagesWithServers,

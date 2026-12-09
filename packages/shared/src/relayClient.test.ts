@@ -397,7 +397,7 @@ describe("RelayClient", () => {
         Effect.provideService(
           ConfigProvider.ConfigProvider,
           ConfigProvider.fromEnv({
-            env: { PATH: "", T3CODE_CLOUDFLARED_PATH: executablePath },
+            env: { PATH: "", ADCODE_CLOUDFLARED_PATH: executablePath },
           }),
         ),
         Effect.provideService(HostProcess.Environment, { PATH: "" }),

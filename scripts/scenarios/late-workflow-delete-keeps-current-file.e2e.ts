@@ -17,7 +17,7 @@ declare global {
 
 const definition = (
   name: string,
-) => `export default T3.workflow("${name}", { version: 1, payload: Schema.Struct({}) },
+) => `export default ADCode.workflow("${name}", { version: 1, payload: Schema.Struct({}) },
   Effect.fn(function* () { return "${name}"; }));
 `;
 

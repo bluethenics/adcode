@@ -596,7 +596,7 @@ it.effect("re-import leaves an import thread that has runs at its stored message
     continued.source.size = 200;
     continued.source.mtimeMs = 3;
     continued.thread.messages.push(
-      { role: "user", text: "Continue outside T3", createdAt: timestamp },
+      { role: "user", text: "Continue outside ADCode", createdAt: timestamp },
       { role: "assistant", text: "Native continuation", createdAt: timestamp },
     );
 

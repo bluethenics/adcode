@@ -13,7 +13,7 @@ const stopRowToggle = (event: KeyboardEvent<HTMLElement>) => event.stopPropagati
 
 /**
  * Signs an MCP server in from the notice that says it needs one. The agent keeps the
- * credential, or T3 does when the Labs MCP gateway serves the server.
+ * credential, or ADCode does when the Labs MCP gateway serves the server.
  */
 export function McpSignInAction({
   environmentId,

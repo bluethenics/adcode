@@ -4019,7 +4019,7 @@ describe("AntigravityAdapterV2 executed model", () => {
             type: "PLANNER_RESPONSE",
             status: "DONE",
             model: "gemini-test-high",
-            content: "T3 READY",
+            content: "ADCode READY",
           },
         ]
           .map((line) => JSON.stringify(line))

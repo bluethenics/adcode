@@ -1,7 +1,7 @@
 internal import NitroModules
 public import UIKit
 
-/// Global hardware keyboard command manager for T3 Nitro.
+/// Global hardware keyboard command manager for ADCode Nitro.
 /// `AppDelegate` exposes its `keyCommands` so shortcuts work across every tab, pushed screen,
 /// focused text field, and presented sheet without injecting hidden first-responder views.
 @MainActor

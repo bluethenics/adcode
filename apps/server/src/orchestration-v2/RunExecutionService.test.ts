@@ -2913,7 +2913,7 @@ it.effect("fails the run when a released session's interrupt exits interrupted",
 
 it.effect.each([
   { ended: true },
-  // T3 ending the stream proves no dead runtime; Stop settles the work it releases.
+  // ADCode ending the stream proves no dead runtime; Stop settles the work it releases.
   { ended: false, raisedByT3: true },
   // A Stop that already settled the subagent keeps its result.
   { ended: false, stopped: true },

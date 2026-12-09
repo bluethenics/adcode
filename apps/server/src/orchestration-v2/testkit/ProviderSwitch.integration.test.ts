@@ -2495,7 +2495,7 @@ describe("orchestration v2 provider switching", () => {
     }),
   );
 
-  // regression: #44152 agy lost the trajectory while T3 still held the thread as loaded.
+  // regression: #44152 agy lost the trajectory while ADCode still held the thread as loaded.
   it.live(
     "recovers in a fresh native session when the turn start finds the native session gone",
     () =>

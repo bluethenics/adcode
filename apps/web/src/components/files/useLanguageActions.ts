@@ -1,0 +1,248 @@
+import type {
+  EnvironmentId,
+  ProjectLanguageCompletion,
+  ProjectLanguageQueryInput,
+  ProjectLanguageResult,
+} from "@t3tools/contracts";
+import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { msg } from "gt-react";
+import { useState, type KeyboardEvent } from "react";
+
+import { m } from "~/i18n/messages";
+import { appAtomRegistry } from "~/rpc/atomRegistry";
+import { projectEnvironment } from "~/state/projects";
+
+/** The slice of the editor these actions use; the real editor satisfies it. */
+export interface LanguageEditorHandle {
+  getText(): string;
+  getViewState(): {
+    readonly selections?: readonly {
+      readonly start: { readonly line: number; readonly character: number };
+      readonly end: { readonly line: number; readonly character: number };
+    }[];
+  };
+  applyEdits(
+    edits: {
+      readonly range: {
+        readonly start: { readonly line: number; readonly character: number };
+        readonly end: { readonly line: number; readonly character: number };
+      };
+      readonly newText: string;
+    }[],
+  ): void;
+}
+
+export type LanguagePanelState =
+  | { readonly kind: "none" }
+  | { readonly kind: "working"; readonly label: string }
+  | { readonly kind: "hover"; readonly text: string }
+  | { readonly kind: "message"; readonly text: string; readonly installHint?: string }
+  | {
+      readonly kind: "completions";
+      readonly items: readonly ProjectLanguageCompletion[];
+      readonly index: number;
+    };
+
+const NONE: LanguagePanelState = { kind: "none" };
+
+type Kind = ProjectLanguageQueryInput["kind"];
+
+const message = (text: string): LanguagePanelState => ({ kind: "message", text });
+
+/** Why a query produced nothing to show, in the words a person needs. */
+function messageFor(result: ProjectLanguageResult): LanguagePanelState | null {
+  switch (result.status) {
+    case "ok":
+      return null;
+    case "unsupported":
+      return message(m(msg("No language server covers this kind of file.")));
+    case "not-installed":
+      return {
+        kind: "message",
+        text: `${m(msg("Not installed:"))} ${result.server ?? ""}`.trim(),
+        ...(result.installHint === undefined ? {} : { installHint: result.installHint }),
+      };
+    case "failed":
+      return message(result.message ?? m(msg("The language server did not answer.")));
+  }
+}
+
+/**
+ * Hover, go to definition, completion and format for the file in the editor.
+ *
+ * Keys, chosen to match what people already press: F1 shows information about the symbol at
+ * the cursor, F12 goes to its definition, Ctrl/Cmd+Space lists completions, Shift+Alt+F formats
+ * the file. They are caught before the editor sees them, and only while this file is open.
+ */
+export function useLanguageActions(input: {
+  readonly environmentId: EnvironmentId;
+  readonly cwd: string;
+  readonly relativePath: string;
+  readonly getEditor: () => LanguageEditorHandle | null;
+  readonly openLocation: (relativePath: string, line: number) => void;
+}) {
+  const { environmentId, cwd, relativePath, getEditor, openLocation } = input;
+  const [panel, setPanel] = useState<LanguagePanelState>(NONE);
+
+  const query = async (kind: Kind): Promise<ProjectLanguageResult | null> => {
+    const editor = getEditor();
+    if (editor === null) return null;
+    const caret = editor.getViewState().selections?.[0]?.start ?? { line: 0, character: 0 };
+    const outcome = await runAtomCommand(appAtomRegistry, projectEnvironment.language, {
+      environmentId,
+      input: {
+        cwd,
+        relativePath,
+        contents: editor.getText(),
+        kind,
+        line: caret.line + 1,
+        column: caret.character + 1,
+        tabSize: 2,
+        insertSpaces: true,
+      },
+    });
+    if (outcome._tag !== "Success") {
+      setPanel(message(m(msg("The language server could not be reached."))));
+      return null;
+    }
+    return outcome.value;
+  };
+
+  const hover = async () => {
+    setPanel({ kind: "working", label: m(msg("Looking up")) });
+    const result = await query("hover");
+    if (result === null) return;
+    const problem = messageFor(result);
+    if (problem !== null) return setPanel(problem);
+    setPanel(
+      result.hover === undefined
+        ? message(m(msg("Nothing is known about what is under the cursor.")))
+        : { kind: "hover", text: result.hover },
+    );
+  };
+
+  const goToDefinition = async () => {
+    setPanel({ kind: "working", label: m(msg("Finding the definition")) });
+    const result = await query("definition");
+    if (result === null) return;
+    const problem = messageFor(result);
+    if (problem !== null) return setPanel(problem);
+    const inside = result.definitions.find((one) => one.relativePath !== undefined);
+    if (inside?.relativePath !== undefined) {
+      setPanel(NONE);
+      return openLocation(inside.relativePath, inside.line);
+    }
+    const outside = result.definitions[0];
+    setPanel(
+      message(
+        outside === undefined
+          ? m(msg("No definition was found."))
+          : `${m(msg("Defined outside this project:"))} ${outside.path}`,
+      ),
+    );
+  };
+
+  const complete = async () => {
+    setPanel({ kind: "working", label: m(msg("Asking for completions")) });
+    const result = await query("completion");
+    if (result === null) return;
+    const problem = messageFor(result);
+    if (problem !== null) return setPanel(problem);
+    setPanel(
+      result.completions.length === 0
+        ? message(m(msg("No completions here.")))
+        : { kind: "completions", items: result.completions, index: 0 },
+    );
+  };
+
+  const format = async () => {
+    setPanel({ kind: "working", label: m(msg("Formatting")) });
+    const result = await query("format");
+    const editor = getEditor();
+    if (result === null || editor === null) return;
+    const problem = messageFor(result);
+    if (problem !== null) return setPanel(problem);
+    if (result.edits.length === 0) return setPanel(message(m(msg("Already formatted."))));
+    editor.applyEdits(
+      result.edits.map((edit) => ({
+        range: {
+          start: { line: edit.startLine - 1, character: edit.startColumn - 1 },
+          end: { line: edit.endLine - 1, character: edit.endColumn - 1 },
+        },
+        newText: edit.text,
+      })),
+    );
+    setPanel(message(m(msg("Formatted."))));
+  };
+
+  const accept = (item: ProjectLanguageCompletion) => {
+    const editor = getEditor();
+    if (editor === null) return;
+    const caret = editor.getViewState().selections?.[0]?.start ?? { line: 0, character: 0 };
+    const range =
+      item.replace === undefined
+        ? wordBefore(editor.getText(), caret)
+        : {
+            start: { line: item.replace.startLine - 1, character: item.replace.startColumn - 1 },
+            end: { line: item.replace.endLine - 1, character: item.replace.endColumn - 1 },
+          };
+    editor.applyEdits([{ range, newText: item.insertText }]);
+    setPanel(NONE);
+  };
+
+  const onKeyDownCapture = (event: KeyboardEvent) => {
+    const mod = event.ctrlKey || event.metaKey;
+    const take = (run: () => void) => {
+      event.preventDefault();
+      event.stopPropagation();
+      run();
+    };
+
+    if (panel.kind === "completions") {
+      const count = panel.items.length;
+      if (event.key === "ArrowDown") {
+        return take(() => setPanel({ ...panel, index: (panel.index + 1) % count }));
+      }
+      if (event.key === "ArrowUp") {
+        return take(() => setPanel({ ...panel, index: (panel.index - 1 + count) % count }));
+      }
+      if (event.key === "Enter" || event.key === "Tab") {
+        const chosen = panel.items[panel.index];
+        return take(() => (chosen === undefined ? setPanel(NONE) : accept(chosen)));
+      }
+    }
+    if (panel.kind !== "none" && event.key === "Escape") return take(() => setPanel(NONE));
+
+    if (event.key === "F1") return take(() => void hover());
+    if (event.key === "F12") return take(() => void goToDefinition());
+    if (mod && event.code === "Space") return take(() => void complete());
+    if (event.shiftKey && event.altKey && event.code === "KeyF") return take(() => void format());
+    // Any other key means the person has moved on from a hover or message.
+    if (panel.kind === "hover" || panel.kind === "message") setPanel(NONE);
+  };
+
+  return {
+    panel,
+    close: () => setPanel(NONE),
+    pick: accept,
+    onKeyDownCapture,
+    actions: { hover, goToDefinition, complete, format },
+  };
+}
+
+/** The identifier characters immediately before the caret, which a completion replaces. */
+function wordBefore(
+  text: string,
+  caret: { readonly line: number; readonly character: number },
+): {
+  readonly start: { readonly line: number; readonly character: number };
+  readonly end: { readonly line: number; readonly character: number };
+} {
+  const line = text.split("\n")[caret.line] ?? "";
+  let start = caret.character;
+  while (start > 0 && /[\w$]/.test(line[start - 1] ?? "")) start -= 1;
+  return {
+    start: { line: caret.line, character: start },
+    end: { line: caret.line, character: caret.character },
+  };
+}

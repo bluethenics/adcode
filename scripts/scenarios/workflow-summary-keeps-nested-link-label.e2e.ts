@@ -6,9 +6,9 @@ import * as Path from "effect/Path";
 import { T3_HOME } from "../e2e.config.ts";
 import { makeState, rpcClient, runPromise, test, WEB } from "./t3.ts";
 
-const DEFINITION = `export default T3.workflow("review-links", { version: 1, payload: Schema.Struct({}) },
+const DEFINITION = `export default ADCode.workflow("review-links", { version: 1, payload: Schema.Struct({}) },
   Effect.fn(function* () {
-    yield* T3.step("Check draft", { returns: Schema.String },
+    yield* ADCode.step("Check draft", { returns: Schema.String },
       Effect.fail("See [Review [draft]](https://example.com/a_(b))."));
   }));
 `;

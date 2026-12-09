@@ -2868,7 +2868,7 @@ const postModel = Effect.fn("evaluateMcpToolUse.postModel")(function* (
       times: 8,
     }),
   );
-  const anthropicUrl = yield* Config.String("T3CODE_EVAL_ANTHROPIC_URL").pipe(
+  const anthropicUrl = yield* Config.String("ADCODE_EVAL_ANTHROPIC_URL").pipe(
     Config.withDefault("https://api.anthropic.com/v1"),
   );
   const response = yield* HttpClientRequest.post(
@@ -3430,7 +3430,7 @@ const main = Effect.gen(function* () {
   const out = flags.out;
   if ((!apiKey && !codex) || out === undefined) {
     const message =
-      "Set ANTHROPIC_API_KEY and pass --out <directory>. ANTHROPIC_AUTH_TOKEN and ANTHROPIC_BASE_URL are never used; set T3CODE_EVAL_ANTHROPIC_URL to use another endpoint.";
+      "Set ANTHROPIC_API_KEY and pass --out <directory>. ANTHROPIC_AUTH_TOKEN and ANTHROPIC_BASE_URL are never used; set ADCODE_EVAL_ANTHROPIC_URL to use another endpoint.";
     return yield* Effect.die(new Error(message));
   }
   const config: Config = {

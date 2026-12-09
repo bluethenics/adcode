@@ -593,7 +593,7 @@ let releaseFirstDiscovery = () => {};
 const firstInstall = new Promise<void>((resolve) => (releaseFirstDiscovery = resolve));
 globalThis.fetch = (input, init) =>
   new URL(input instanceof Request ? input.url : String(input), window.location.href).pathname ===
-  "/.well-known/t3/environment"
+  "/.well-known/adcode-studio/environment"
     ? firstInstall.then(() => globalThis.fetch(input, init))
     : realFetch(input, init);
 const encodedDescriptor = Schema.encodeSync(ExecutionEnvironmentDescriptor)(
@@ -639,7 +639,7 @@ export function installFakeEnvironment(
   globalThis.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
     if (url.origin !== window.location.origin) return realFetch(input, init);
-    if (url.pathname === "/.well-known/t3/environment") return json(encodedDescriptor);
+    if (url.pathname === "/.well-known/adcode-studio/environment") return json(encodedDescriptor);
     if (url.pathname === "/api/auth/session") {
       return json({
         authenticated: true,

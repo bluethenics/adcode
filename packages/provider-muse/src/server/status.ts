@@ -124,7 +124,7 @@ export const checkMuseProviderStatus = Effect.fn("checkMuseProviderStatus")(func
       version,
       status: "error",
       auth: { status: "unknown" },
-      // T3 runs Muse with MUSE_NO_AUTO_UPDATE=1, so a launcher whose runtime was never fetched
+      // ADCode runs Muse with MUSE_NO_AUTO_UPDATE=1, so a launcher whose runtime was never fetched
       // (common after a mise upgrade) refuses to install it; a manual run completes setup.
       message: versionOutput.stderr.includes("installed binary is missing")
         ? "Muse Code has not finished installing. Run `muse --version` on this ADCode server host, then refresh its status."

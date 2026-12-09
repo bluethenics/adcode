@@ -14,7 +14,11 @@ import * as McpToolAccessTestkit from "../../McpToolAccess.testkit.ts";
 import * as WorkflowHandlers from "./handlers.ts";
 import { WorkflowToolkit } from "./tools.ts";
 
-const fullAccess = { sessionId: "session-1", label: "t3 CLI", access: "full-access" } as const;
+const fullAccess = {
+  sessionId: "session-1",
+  label: "adcode-studio CLI",
+  access: "full-access",
+} as const;
 const supervised = { sessionId: "session-2", label: "Bot", access: "approval-required" } as const;
 
 const handlersWith = (
@@ -214,6 +218,6 @@ it.effect(
         "Tool 't3_workflow' not found",
       ]);
       expect(result.sent).toBe(false);
-      expect(named).toEqual(["t3 CLI"]);
+      expect(named).toEqual(["adcode-studio CLI"]);
     }),
 );

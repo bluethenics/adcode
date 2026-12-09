@@ -187,12 +187,12 @@ private struct AccountSheet: SwiftUI.View {
         UserProfileView(isDismissible: true)
           .userProfileRows([
             UserProfileCustomRow(
-              route: "t3-connect", title: "T3 Connect", icon: .system(name: "globe"))
+              route: "t3-connect", title: "ADCode Connect", icon: .system(name: "globe"))
           ])
           .userProfileDestination { (_: String) in
             HostedPage(controller: connectPage)
               .background(theme.colors.muted)
-              .navigationTitle("T3 Connect")
+              .navigationTitle("ADCode Connect")
               .navigationBarTitleDisplayMode(.inline)
           }
       } else {

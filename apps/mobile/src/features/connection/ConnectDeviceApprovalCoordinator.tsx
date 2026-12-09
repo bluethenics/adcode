@@ -27,7 +27,7 @@ import {
 } from "./connectDeviceApproval";
 
 /**
- * Asks to approve T3 Connect devices waiting on hosts that require it and this phone manages,
+ * Asks to approve ADCode Connect devices waiting on hosts that require it and this phone manages,
  * and tells it about devices that got in on hosts that do not.
  */
 export function ConnectDeviceApprovalCoordinator() {
@@ -137,7 +137,7 @@ const newDeviceNotices = createApprovalPromptQueue<NewDeviceNotice>((_notice, an
       notice.hosts.length === 1
         ? notice.devices.length === 1
           ? m(
-              msg`${{ device: firstDevice }} connected through ${{ product: "T3 Connect" }}. If this was not you, remove it in Settings → Access in T3 Code on that computer.`,
+              msg`${{ device: firstDevice }} connected through ${{ product: "ADCode Connect" }}. If this was not you, remove it in Settings → Access in ADCode Studio on that computer.`,
             )
           : m(
               msg`${plural(
@@ -146,11 +146,11 @@ const newDeviceNotices = createApprovalPromptQueue<NewDeviceNotice>((_notice, an
                   one: part`${{ count: notice.devices.length }} device`,
                   other: part`${{ count: notice.devices.length }} devices`,
                 },
-              )} connected through ${{ product: "T3 Connect" }}. If this was not you, remove them in Settings → Access in T3 Code on that computer.`,
+              )} connected through ${{ product: "ADCode Connect" }}. If this was not you, remove them in Settings → Access in ADCode Studio on that computer.`,
             )
         : notice.devices.length === 1
           ? m(
-              msg`${{ device: firstDevice }} connected through ${{ product: "T3 Connect" }}. If this was not you, remove it in Settings → Access in T3 Code on each computer.`,
+              msg`${{ device: firstDevice }} connected through ${{ product: "ADCode Connect" }}. If this was not you, remove it in Settings → Access in ADCode Studio on each computer.`,
             )
           : m(
               msg`${plural(
@@ -159,7 +159,7 @@ const newDeviceNotices = createApprovalPromptQueue<NewDeviceNotice>((_notice, an
                   one: part`${{ count: notice.devices.length }} device`,
                   other: part`${{ count: notice.devices.length }} devices`,
                 },
-              )} connected through ${{ product: "T3 Connect" }}. If this was not you, remove them in Settings → Access in T3 Code on each computer.`,
+              )} connected through ${{ product: "ADCode Connect" }}. If this was not you, remove them in Settings → Access in ADCode Studio on each computer.`,
             ),
       [
         {

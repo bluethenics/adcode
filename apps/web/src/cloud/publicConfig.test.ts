@@ -11,7 +11,7 @@ describe("hasCloudPublicConfig", () => {
   it("rejects an insecure relay URL", () => {
     vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", "pk_test_example");
     vi.stubEnv("VITE_CLERK_JWT_TEMPLATE", "t3-relay");
-    vi.stubEnv("VITE_T3CODE_RELAY_URL", "http://relay.example.test");
+    vi.stubEnv("VITE_ADCODE_RELAY_URL", "http://relay.example.test");
 
     expect(hasCloudPublicConfig()).toBe(false);
   });
@@ -20,7 +20,7 @@ describe("hasCloudPublicConfig", () => {
     beforeEach(() => {
       vi.stubEnv("VITE_CLERK_PUBLISHABLE_KEY", `pk_live_${btoa("clerk.example.com$")}`);
       vi.stubEnv("VITE_CLERK_JWT_TEMPLATE", "t3-relay");
-      vi.stubEnv("VITE_T3CODE_RELAY_URL", "https://relay.example.test");
+      vi.stubEnv("VITE_ADCODE_RELAY_URL", "https://relay.example.test");
     });
 
     it.each(["https://example.com", "https://nightly.app.example.com:443"])(

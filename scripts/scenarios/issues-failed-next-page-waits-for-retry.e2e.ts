@@ -109,7 +109,7 @@ test(
         { cwd: repository },
       ),
     );
-    const primary = makeState(MOBILE_T3_HOME, { T3CODE_PORT: String(MOBILE.serverPort) });
+    const primary = makeState(MOBILE_T3_HOME, { ADCODE_PORT: String(MOBILE.serverPort) });
     await runPromise(primary.cli(["project", "add", repository, "--title", "Release"]));
     try {
       // A local simulator keeps the last run's pairing.

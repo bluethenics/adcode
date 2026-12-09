@@ -127,12 +127,12 @@ export class FeedbackStorageError extends Schema.TaggedError<FeedbackStorageErro
 }
 
 /** The MCP client label `adcode-studio feedback` signs in with, so its reports count as `cli`. */
-export const FEEDBACK_CLI_CLIENT_LABEL = "t3 feedback cli";
+export const FEEDBACK_CLI_CLIENT_LABEL = "adcode-studio feedback cli";
 
 /** Listed `adcode-studio` command paths a report may name. */
 const T3_CLI_COMMANDS: ReadonlyArray<string> = [
-  "t3",
-  "t3 help",
+  "adcode-studio",
+  "adcode-studio help",
   "adcode-studio serve",
   "adcode-studio app",
   "adcode-studio pair",
@@ -149,38 +149,38 @@ const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "adcode-studio auth session issue",
   "adcode-studio auth session list",
   "adcode-studio auth session revoke",
-  "t3 environment",
-  "t3 environment name",
-  "t3 environment link",
-  "t3 environment list",
-  "t3 environment unlink",
-  "t3 browser",
-  "t3 browser setup",
+  "adcode-studio environment",
+  "adcode-studio environment name",
+  "adcode-studio environment link",
+  "adcode-studio environment list",
+  "adcode-studio environment unlink",
+  "adcode-studio browser",
+  "adcode-studio browser setup",
   "adcode-studio project",
   "adcode-studio project add",
   "adcode-studio project remove",
   "adcode-studio project rename",
-  "t3 thread",
-  "t3 thread list",
-  "t3 thread start",
-  "t3 thread send",
-  "t3 thread show",
-  "t3 feedback",
-  "t3 feedback list",
-  "t3 workflow",
-  "t3 workflow start",
-  "t3 workflow list",
-  "t3 workflow show",
-  "t3 workflow resume",
-  "t3 workflow cancel",
-  "t3 workflow signal",
-  "t3 workflow withdraw",
-  "t3 workflow questions",
-  "t3 workflow hooks",
-  "t3 workflow store",
-  "t3 workflow store list",
-  "t3 workflow store set",
-  "t3 workflow store delete",
+  "adcode-studio thread",
+  "adcode-studio thread list",
+  "adcode-studio thread start",
+  "adcode-studio thread send",
+  "adcode-studio thread show",
+  "adcode-studio feedback",
+  "adcode-studio feedback list",
+  "adcode-studio workflow",
+  "adcode-studio workflow start",
+  "adcode-studio workflow list",
+  "adcode-studio workflow show",
+  "adcode-studio workflow resume",
+  "adcode-studio workflow cancel",
+  "adcode-studio workflow signal",
+  "adcode-studio workflow withdraw",
+  "adcode-studio workflow questions",
+  "adcode-studio workflow hooks",
+  "adcode-studio workflow store",
+  "adcode-studio workflow store list",
+  "adcode-studio workflow store set",
+  "adcode-studio workflow store delete",
   "adcode-studio up",
   "t3 status",
   "adcode-studio service",
@@ -221,7 +221,7 @@ export type FeedbackInput = typeof FeedbackInput.Type;
 export type FeedbackReport = typeof FeedbackReport.Type;
 
 // The shared resolver knows the presented tools; the prefix covers the rest, such as these.
-// Codex also registers `t3-code-direct` for T3 tools it keeps out of Code Mode.
+// Codex also registers `t3-code-direct` for ADCode tools it keeps out of Code Mode.
 const T3_PREFIX = /^(?:mcp__t3[-_]?code(?:[-_]direct)?__|t3[-_]?code(?:[-_]direct)?[.:/])/iu;
 
 /** The bare name of a registered ADCode tool however a provider prefixed it, else undefined. */

@@ -110,7 +110,7 @@ function tool(
   return { displayName, labels, icon, summaryAction };
 }
 
-// Codex registers "t3-code-direct" for T3 tools kept out of Code Mode.
+// Codex registers "t3-code-direct" for ADCode tools kept out of Code Mode.
 const T3_MCP_SERVER_ALIASES = new Set([
   "t3-code",
   "t3_code",
@@ -242,9 +242,9 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
     "schedule-delete",
   ),
   request_secret: tool(["Ask for", "Asking for", "Asked for", "a secret"], "secret-request"),
-  create_threads: tool(["Create", "Creating", "Created", "T3 threads"], "thread-create"),
+  create_threads: tool(["Create", "Creating", "Created", "ADCode threads"], "thread-create"),
   t3_thread_start: tool(["Start", "Starting", "Started", "an ADCode thread"], "thread-create"),
-  t3_thread_list: tool(["List", "Listing", "Listed", "T3 threads"], "thread-list"),
+  t3_thread_list: tool(["List", "Listing", "Listed", "ADCode threads"], "thread-list"),
   t3_thread_read: tool(["Read", "Reading", "Read", "an ADCode thread"], "thread-read"),
   t3_thread_send: tool(["Send", "Sending", "Sent", "to an ADCode thread"], "thread-send"),
   t3_thread_wait: tool(["Wait", "Waiting", "Waited", "for an ADCode thread"], "thread-wait"),
@@ -518,7 +518,8 @@ function parseT3McpToolName(value: string): string | null {
     return namespaceMatch.groups.tool ?? null;
   }
 
-  const prefixed = /^(?:mcp[-_]{1,2})?t3[-_ ]?code(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(label);
+  const prefixed =
+    /^(?:mcp[-_]{1,2})?(?:t3[-_ ]?code|adcode[-_ ]?studio)(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(label);
   const candidate = prefixed?.groups?.tool ?? label;
   if (Object.hasOwn(T3_MCP_TOOLS, candidate)) return candidate;
   // OpenCode 2 thread prefixes can contain underscores; choose the longest known tool-name suffix.

@@ -159,7 +159,7 @@ export class HandoffGit extends Context.Service<
       readonly branch: string | null;
       readonly tip: string;
       readonly snapshot: string;
-      /** Project's saved worktreeSubmodules setting; null falls back to repoRoot's HEAD:t3.json. */
+      /** Project's saved worktreeSubmodules setting; null falls back to repoRoot's HEAD:adcode.json. */
       readonly submodules?: WorktreeSubmodules | null | undefined;
       /** True when the move arrived over a non-full-access peer link. */
       readonly fenced?: boolean | undefined;

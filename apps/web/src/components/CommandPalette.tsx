@@ -2016,7 +2016,7 @@ function OpenCommandPaletteDialog(props: {
         "grouping",
         "checkout",
         "remove",
-        "t3.json",
+        "adcode.json",
       ],
       title: gt`Project settings`,
       description: contextualProjectGroup.displayName,

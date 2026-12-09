@@ -15,7 +15,7 @@ import {
 import * as Context from "effect/Context";
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
-import { diagnoseResult, lspHost } from "./lsp/LspHost.ts";
+import { diagnoseResult, languageResult, lspHost } from "./lsp/LspHost.ts";
 import * as AgentMcpServers from "./mcp/AgentMcpServers.ts";
 import { listAgentTools } from "./mcp/resolveAgentTools.ts";
 import * as Orchestrator from "./orchestration-v2/Orchestrator.ts";
@@ -99,6 +99,7 @@ import {
   type ProjectMutation,
   ProjectListEntriesError,
   ProjectDiagnoseError,
+  ProjectLanguageError,
   ProjectReadFileError,
   ProjectSearchContentsError,
   ProjectSearchEntriesError,
@@ -4000,6 +4001,17 @@ export const layerWsRpc = (
                 cause,
               }),
           }).pipe(Effect.map(diagnoseResult)),
+        [WS_METHODS.projectsLanguage]: (input) =>
+          Effect.tryPromise({
+            try: () => lspHost().query(input),
+            catch: (cause) =>
+              new ProjectLanguageError({
+                cwd: input.cwd,
+                relativePath: input.relativePath,
+                message: "The language server could not answer.",
+                cause,
+              }),
+          }).pipe(Effect.map((outcome) => languageResult(outcome, input.cwd))),
         [WS_METHODS.projectsWriteFile]: (input) =>
           workspaceFileSystem.writeFile(input).pipe(
             Effect.mapError(

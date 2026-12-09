@@ -1535,7 +1535,7 @@ describe("AcpRegistryAdapterV2", () => {
         expectedAgyStdio,
       );
       // Command Code cannot start the stdio bridge on Windows: it spawns MCP commands through
-      // cmd.exe, which splits the unquoted T3 executable path at the space.
+      // cmd.exe, which splits the unquoted ADCode executable path at the space.
       const commandCode = {
         source: "local",
         commandPath: "C:\\tools\\cmdc.exe",
@@ -1634,7 +1634,7 @@ describe("AcpRegistryAdapterV2", () => {
         (environment) => environment?.T3_ACP_SESSION_LIFECYCLE === "1",
       );
       assert.isDefined(agentEnvironment, "the agent itself must have been spawned");
-      assert.equal(agentEnvironment?.T3CODE_THREAD_ID, "thread-acp-registry-thread-env");
+      assert.equal(agentEnvironment?.ADCODE_THREAD_ID, "thread-acp-registry-thread-env");
       assert.equal(agentEnvironment?.T3_ACP_MCP_ENDPOINT, endpoint);
       assert.equal(agentEnvironment?.T3_ACP_MCP_AUTHORIZATION, "Bearer thread-env-token");
     }).pipe(Effect.provide(layerTest)),

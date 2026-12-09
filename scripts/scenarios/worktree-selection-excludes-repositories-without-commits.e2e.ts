@@ -23,7 +23,7 @@ test(
         yield* fs.makeDirectory(api);
         yield* fs.makeDirectory(scratch);
         yield* fs.writeFileString(
-          path.join(folder, "t3.json"),
+          path.join(folder, "adcode.json"),
           '{"defaultThreadEnvMode":"worktree"}',
         );
         yield* run("git", ["init", "--quiet", "--initial-branch=main"], { cwd: api });

@@ -100,8 +100,8 @@ export function CliCommandSettingsRow() {
             onClick={() => run(installed ? "uninstall" : "install")}
           >
             {installed
-              ? resolve(msg({ context: "verb, uninstalls the t3 command" })`Remove`)
-              : resolve(msg({ context: "verb, installs the t3 command" })`Install`)}
+              ? resolve(msg({ context: "verb, uninstalls the adcode-studio command" })`Remove`)
+              : resolve(msg({ context: "verb, installs the adcode-studio command" })`Install`)}
           </Button>
         </div>
       }

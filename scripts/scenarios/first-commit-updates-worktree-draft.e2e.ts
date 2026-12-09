@@ -19,7 +19,10 @@ test(
         const folder = yield* fs.makeTempDirectory({ directory: T3_HOME, prefix: "services-" });
         const repository = path.join(folder, "api");
         yield* fs.makeDirectory(repository);
-        yield* fs.writeFileString(path.join(folder, "t3.json"), '{"defaultThreadEnvMode":"local"}');
+        yield* fs.writeFileString(
+          path.join(folder, "adcode.json"),
+          '{"defaultThreadEnvMode":"local"}',
+        );
         yield* run("git", ["init", "--initial-branch=main"], { cwd: repository });
         const { stdout } = yield* makeState(T3_HOME).cli(["project", "add", folder]);
         const projectId = /Added project (\S+) /.exec(stdout)?.[1];

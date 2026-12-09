@@ -10,10 +10,10 @@ import {
 import { ProviderDriverKind, ProviderInstanceId } from "./providerInstance.ts";
 
 /**
- * MCP servers and skill switches that T3 applies to every provider session.
+ * MCP servers and skill switches that ADCode applies to every provider session.
  *
  * A server here is injected into each session next to the built-in `t3-code`
- * server; T3 never writes a provider's own config files. Servers a provider
+ * server; ADCode never writes a provider's own config files. Servers a provider
  * already loads from its own config keep working untouched.
  */
 
@@ -250,14 +250,14 @@ export type AgentMcpServerSource = typeof AgentMcpServerSource.Type;
  * `${NAME}` references come along as they are.
  */
 export const AgentMcpServer = Schema.Struct({
-  /** The agent's name for it, which T3 may not accept as is. */
+  /** The agent's name for it, which ADCode may not accept as is. */
   name: Schema.String,
-  /** Absent when T3 can't run it: `sse` servers predate the HTTP transport T3 speaks. */
+  /** Absent when ADCode can't run it: `sse` servers predate the HTTP transport ADCode speaks. */
   transport: Schema.optionalKey(McpServerTransport),
   unsupported: Schema.optionalKey(Schema.Literal("sse")),
   /** Variables and headers whose written values the user enters again. */
   valuesToEnter: Schema.Array(Schema.String),
-  /** Settings T3 keeps no place for, such as a working folder or timeouts. */
+  /** Settings ADCode keeps no place for, such as a working folder or timeouts. */
   dropped: Schema.Array(Schema.String),
   sources: Schema.Array(AgentMcpServerSource),
   /** Its icon as a small data URL: the one it advertises, else its site's favicon. */
@@ -268,7 +268,7 @@ export type AgentMcpServer = typeof AgentMcpServer.Type;
 export const AgentMcpServers = Schema.Struct({ servers: Schema.Array(AgentMcpServer) });
 export type AgentMcpServers = typeof AgentMcpServers.Type;
 
-/** A name T3 accepts for a server an agent named `name`, unused among `taken`. */
+/** A name ADCode accepts for a server an agent named `name`, unused among `taken`. */
 export function suggestMcpServerName(name: string, taken: ReadonlySet<string>): string {
   const base =
     name

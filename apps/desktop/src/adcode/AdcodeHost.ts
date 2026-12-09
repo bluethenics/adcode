@@ -1,6 +1,6 @@
 // @effect-diagnostics globalTimers:off -- The ad runtime keeps its own unref'd timers outside Effect fibers.
 /**
- * The one seam between ADCode's account, credits and ads runtime and T3's desktop layers.
+ * The one seam between ADCode's account, credits and ads runtime and ADCode's desktop layers.
  *
  * Everything else lives in `runtime.ts`, which knows nothing about Effect. This layer only
  * starts it once Electron is ready, registers the single `adcode:call` channel, and fans

@@ -439,10 +439,67 @@
         height: 96px;
       }
 
+      /* The mark draws itself, once, then breathes. Each stroke is one path with pathLength=1,
+         so a single dash animation works for all of them. Colour comes from the theme. */
       #boot-shell-logo {
-        width: 64px;
-        height: 64px;
-        object-fit: contain;
+        width: 76px;
+        height: 46px;
+        overflow: visible;
+        color: inherit;
+        --boot-accent: #6ea8fe;
+        animation: boot-breathe 2.4s ease-in-out 1.4s infinite;
+      }
+
+      #boot-shell-logo .bs {
+        fill: none;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        animation: boot-draw 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      #boot-shell-logo .bs-left {
+        animation-delay: 0.05s;
+      }
+
+      #boot-shell-logo .bs-right {
+        animation-delay: 0.2s;
+      }
+
+      #boot-shell-logo .bs-bar {
+        animation-delay: 0.45s;
+      }
+
+      #boot-shell-logo .bs-dollar {
+        stroke: var(--boot-accent);
+        animation-delay: 0.35s;
+        animation-duration: 0.9s;
+      }
+
+      @keyframes boot-draw {
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+
+      @keyframes boot-breathe {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.55;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #boot-shell-logo,
+        #boot-shell-logo .bs {
+          animation: none;
+          stroke-dashoffset: 0;
+        }
       }
 
       #boot-shell-progress {
@@ -696,7 +753,33 @@
     <div id="root">
       <div id="boot-shell">
         <div id="boot-shell-card" aria-label="ADCode splash screen">
-          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="ADCode" />
+          <svg
+            id="boot-shell-logo"
+            viewBox="120 280 784 464"
+            xmlns="http://www.w3.org/2000/svg"
+            role="img"
+            aria-label="ADCode"
+          >
+            <path
+              class="bs bs-left"
+              pathLength="1"
+              stroke-width="96"
+              d="M320 348L140 512L320 676"
+            />
+            <path
+              class="bs bs-right"
+              pathLength="1"
+              stroke-width="96"
+              d="M704 348L884 512L704 676"
+            />
+            <path class="bs bs-bar" pathLength="1" stroke-width="64" d="M512 296V388M512 636V728" />
+            <path
+              class="bs bs-dollar"
+              pathLength="1"
+              stroke-width="92"
+              d="M584 405C563 374 531 356 494 356C446 356 413 383 413 423C413 463 444 484 505 500C569 517 606 541 606 590C606 641 565 671 511 671C466 671 429 651 405 619"
+            />
+          </svg>
           <p id="boot-shell-progress" role="status" aria-live="polite"></p>
         </div>
       </div>

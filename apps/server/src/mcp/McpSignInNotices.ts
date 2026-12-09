@@ -13,8 +13,8 @@ export class McpSignInNotices extends Context.Service<
   McpSignInNotices,
   {
     /**
-     * Shows the thread a Sign in notice for a server T3 holds no usable grant for. The agent's
-     * own client never sees the upstream, so only T3 can ask; once per run. `requested` marks
+     * Shows the thread a Sign in notice for a server ADCode holds no usable grant for. The agent's
+     * own client never sees the upstream, so only ADCode can ask; once per run. `requested` marks
      * the sign-in that finishes a server an agent just added for the user.
      */
     readonly announce: (

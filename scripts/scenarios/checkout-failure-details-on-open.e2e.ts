@@ -11,7 +11,7 @@ test(
   WEB,
   async ({ t3, app, browser, screen }) => {
     const project = await t3.project("failed-checkout", {
-      "t3.json": JSON.stringify({ worktreeSparsePatternsPath: "missing-patterns.txt" }),
+      "adcode.json": JSON.stringify({ worktreeSparsePatternsPath: "missing-patterns.txt" }),
     });
     await runPromise(
       Effect.gen(function* () {

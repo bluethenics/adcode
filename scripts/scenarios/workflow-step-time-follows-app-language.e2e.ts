@@ -6,9 +6,9 @@ import * as Path from "effect/Path";
 import { T3_HOME } from "../e2e.config.ts";
 import { makeState, rpcClient, runPromise, test, WEB } from "./t3.ts";
 
-const DEFINITION = `export default T3.workflow("slow-step", { version: 1, payload: Schema.Struct({}) },
+const DEFINITION = `export default ADCode.workflow("slow-step", { version: 1, payload: Schema.Struct({}) },
   Effect.fn(function* () {
-    yield* T3.step("Wait a bit", { returns: Schema.Void }, Effect.sleep("1500 millis"));
+    yield* ADCode.step("Wait a bit", { returns: Schema.Void }, Effect.sleep("1500 millis"));
   }));
 `;
 

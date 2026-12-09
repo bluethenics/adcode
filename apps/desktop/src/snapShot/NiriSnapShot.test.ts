@@ -127,12 +127,12 @@ it("selects the native adapter without needing a portal or GNOME extension", asy
   expect(await NodeFSP.stat(NodePath.dirname(capturePath!)).catch(() => undefined)).toBeUndefined();
 });
 
-it("does not activate T3 until requested, then matches PID and title", async () => {
+it("does not activate ADCode until requested, then matches PID and title", async () => {
   const snapshot = await captureNiriWindow(socketPath);
   expect(calls.some((call) => typeof call !== "string" && call.Action.FocusWindow)).toBe(false);
   windows = [
     { ...window, id: 1, pid: 999, title: "ADCode" },
-    { ...window, id: 2, pid: process.pid, title: "Other T3" },
+    { ...window, id: 2, pid: process.pid, title: "Other ADCode" },
     { ...window, id: 3, pid: process.pid, title: "ADCode" },
   ];
   await snapshot.feedback!.activate("ADCode");

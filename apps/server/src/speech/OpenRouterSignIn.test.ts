@@ -83,7 +83,7 @@ it.effect("asks for a code to paste without a callback, and reports a refused co
   const fake = setup(() => new Response("Invalid code or code_verifier", { status: 403 }));
   return Effect.gen(function* () {
     const signIn = yield* OpenRouterSignIn.OpenRouterSignIn;
-    const { authorizationUrl, state } = yield* signIn.start({ callbackUrl: null, label: "T3" });
+    const { authorizationUrl, state } = yield* signIn.start({ callbackUrl: null, label: "ADCode" });
     expect(new URL(authorizationUrl).searchParams.has("callback_url")).toBe(false);
     const refused = yield* signIn.finish(state, "typo").pipe(Effect.flip);
     expect(refused.reason).toBe("rejected");

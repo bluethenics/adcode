@@ -17,7 +17,7 @@ effectIt.effect("hydrates PATH when the desktop handoff is absent", () =>
     Effect.sync(() =>
       vi
         .spyOn(NodeChildProcess, "execFileSync")
-        .mockReturnValue("__T3CODE_ENV_PATH_START__\n/opt/tools/bin\n__T3CODE_ENV_PATH_END__\n"),
+        .mockReturnValue("__ADCODE_ENV_PATH_START__\n/opt/tools/bin\n__ADCODE_ENV_PATH_END__\n"),
     ),
     (probe) =>
       Effect.gen(function* () {
@@ -59,7 +59,7 @@ effectIt.effect("falls back to existing CLI dirs when probes return no PATH", ()
       {
         localBin: true,
         inherited: () => "/usr/bin",
-        probe: "__T3CODE_ENV_PATH_START__\n/opt/tools/bin\n__T3CODE_ENV_PATH_END__\n",
+        probe: "__ADCODE_ENV_PATH_START__\n/opt/tools/bin\n__ADCODE_ENV_PATH_END__\n",
         expected: () => "/opt/tools/bin:/usr/bin",
       },
     ];
@@ -101,7 +101,7 @@ effectIt.effect("waits longer for a login shell that times out at startup", () =
       vi.spyOn(NodeChildProcess, "execFileSync").mockImplementation((file, _args, options) => {
         // This profile takes 8 seconds while the machine is under load.
         if ((options?.timeout ?? 0) < 8_000) throw timedOut(String(file));
-        return "__T3CODE_ENV_PATH_START__\n/opt/tools/bin\n__T3CODE_ENV_PATH_END__\n";
+        return "__ADCODE_ENV_PATH_START__\n/opt/tools/bin\n__ADCODE_ENV_PATH_END__\n";
       }),
     ),
     () =>

@@ -63,7 +63,7 @@ Deployment and Clerk configuration live in the [Connect setup runbook](../operat
 
 ## Host requests
 
-`t3 connect --for <email>` lets a host wait for approval after the CLI exits. The usual device
+`adcode-studio connect --for <email>` lets a host wait for approval after the CLI exits. The usual device
 grant expires too soon for unattended setup and would sign the host into the account.
 
 The relay matches a verified account address and binds approval to the host key the user saw.

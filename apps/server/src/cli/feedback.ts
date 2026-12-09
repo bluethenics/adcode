@@ -127,7 +127,7 @@ export const feedbackCommand = Command.make("feedback", {
   ),
   subject: Flag.String("subject").pipe(
     Flag.withDescription(
-      "The ADCode tool name, t3 command such as `adcode-studio thread send`, or `general`.",
+      "The ADCode tool name, adcode-studio command such as `adcode-studio thread send`, or `general`.",
     ),
   ),
   expected: Flag.String("expected").pipe(Flag.withDescription("What you expected.")),

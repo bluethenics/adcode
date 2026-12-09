@@ -595,6 +595,78 @@ export class ProjectDiagnoseError extends Schema.TaggedError<ProjectDiagnoseErro
   },
 ) {}
 
+// One question to the language server about the text in an editor: what is under the cursor,
+// where is it defined, what could go here, or how should this file be laid out.
+export const ProjectLanguageQueryInput = Schema.Struct({
+  cwd: TrimmedNonEmptyString,
+  relativePath: Schema.NonEmptyString.check(Schema.isMaxLength(PROJECT_FILE_PATH_MAX_LENGTH)),
+  contents: Schema.String.check(Schema.isMaxLength(4_000_000)),
+  kind: Schema.Literals(["hover", "definition", "completion", "format"]),
+  // One-based, as the editor shows them.
+  line: PositiveInt,
+  column: PositiveInt,
+  tabSize: PositiveInt,
+  insertSpaces: Schema.Boolean,
+});
+export type ProjectLanguageQueryInput = typeof ProjectLanguageQueryInput.Type;
+
+export const ProjectLanguageCompletion = Schema.Struct({
+  label: Schema.String,
+  kind: Schema.String,
+  detail: Schema.optional(Schema.String),
+  insertText: Schema.String,
+  replace: Schema.optional(
+    Schema.Struct({
+      startLine: PositiveInt,
+      startColumn: PositiveInt,
+      endLine: PositiveInt,
+      endColumn: PositiveInt,
+    }),
+  ),
+});
+export type ProjectLanguageCompletion = typeof ProjectLanguageCompletion.Type;
+
+export const ProjectLanguageLocation = Schema.Struct({
+  // Absolute, as the server reported it.
+  path: Schema.String,
+  // Set only when the location is inside the project, so the app can open it.
+  relativePath: Schema.optional(Schema.String),
+  line: PositiveInt,
+  column: PositiveInt,
+});
+export type ProjectLanguageLocation = typeof ProjectLanguageLocation.Type;
+
+export const ProjectLanguageEdit = Schema.Struct({
+  startLine: PositiveInt,
+  startColumn: PositiveInt,
+  endLine: PositiveInt,
+  endColumn: PositiveInt,
+  text: Schema.String,
+});
+export type ProjectLanguageEdit = typeof ProjectLanguageEdit.Type;
+
+export const ProjectLanguageResult = Schema.Struct({
+  status: Schema.Literals(["ok", "unsupported", "not-installed", "failed"]),
+  server: Schema.optional(Schema.String),
+  installHint: Schema.optional(Schema.String),
+  message: Schema.optional(Schema.String),
+  hover: Schema.optional(Schema.String),
+  definitions: Schema.Array(ProjectLanguageLocation),
+  completions: Schema.Array(ProjectLanguageCompletion),
+  edits: Schema.Array(ProjectLanguageEdit),
+});
+export type ProjectLanguageResult = typeof ProjectLanguageResult.Type;
+
+export class ProjectLanguageError extends Schema.TaggedError<ProjectLanguageError>()(
+  "ProjectLanguageError",
+  {
+    cwd: Schema.optional(TrimmedNonEmptyString),
+    relativePath: Schema.optional(Schema.NonEmptyString),
+    message: TrimmedNonEmptyString,
+    cause: Schema.optional(Schema.Defect()),
+  },
+) {}
+
 export const ProjectWriteFileInput = Schema.Struct({
   cwd: TrimmedNonEmptyString,
   relativePath: Schema.NonEmptyString.check(Schema.isMaxLength(PROJECT_FILE_PATH_MAX_LENGTH)),

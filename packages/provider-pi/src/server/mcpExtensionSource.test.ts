@@ -413,7 +413,7 @@ describe("Pi MCP tool schemas", () => {
     },
   );
 
-  it("records each T3 schema once on Pi, which keeps hidden alias declarations in the transcript", async () => {
+  it("records each ADCode schema once on Pi, which keeps hidden alias declarations in the transcript", async () => {
     const inputSchema = {
       type: "object",
       properties: { depth: { type: "number", description: "Snapshot depth" } },
@@ -504,7 +504,7 @@ describe("Pi tool discovery permissions", () => {
   });
 
   it.each(["approval-required", "auto-accept-edits"])(
-    "allows annotated T3 reads in %s while gating mutations and replacements",
+    "allows annotated ADCode reads in %s while gating mutations and replacements",
     async (runtimeMode) => {
       const bridge = await loadMcpBridge({ modern: true, runtimeMode });
       const hook = bridge.handlers.get("tool_call") as unknown as (

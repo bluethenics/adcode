@@ -347,7 +347,7 @@ export type SettingsRoutes = {
   Legal: undefined;
   Labs: undefined;
   Archive: undefined;
-  /** apps/mobile's ConnectOnboarding: the account's environments, after a T3 Connect sign-in. */
+  /** apps/mobile's ConnectOnboarding: the account's environments, after an ADCode Connect sign-in. */
   ConnectOnboarding: undefined;
   /** Overflow navigation tabs opened from the top of Settings when not pinned to the tab bar. */
   OverflowChats: undefined;

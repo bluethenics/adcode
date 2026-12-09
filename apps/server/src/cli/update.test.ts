@@ -644,7 +644,7 @@ it.layer(NodeServices.layer)("adcode-studio update checks the database before sw
       Effect.provideService(HostProcess.Environment, {
         PATH: "",
         GH_TOKEN: "gh-secret",
-        T3CODE_RELEASE_BASE_URL: "https://mirror.example.com/t3code",
+        ADCODE_RELEASE_BASE_URL: "https://mirror.example.com/t3code",
       }),
     ),
   );

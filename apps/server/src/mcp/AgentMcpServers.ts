@@ -1,6 +1,6 @@
 /**
  * Reads the MCP servers agents load from their own config files, so Settings → Tools can offer
- * to add them to ADCode's list. Read-only: T3 never writes a provider's config.
+ * to add them to ADCode's list. Read-only: ADCode never writes a provider's config.
  */
 import {
   ProviderDriverKind,
@@ -256,7 +256,7 @@ const configFiles = Effect.gen(function* () {
   ] satisfies ReadonlyArray<ConfigFile>;
 });
 
-/** Two files name the same server when everything T3 would save matches. */
+/** Two files name the same server when everything ADCode would save matches. */
 function sameServerKey({ name, transport, unsupported }: Omit<FoundMcpServer, "disabled">) {
   if (transport === undefined) return [name, unsupported].join("\n");
   const values = transport.type === "stdio" ? transport.env : transport.headers;
@@ -334,7 +334,7 @@ const listFrom = Effect.fn("AgentMcpServers.listFrom")(function* (
         merged.set(key, { server: { ...server, sources, dropped }, sources, dropped });
       } else {
         existing.sources.push(source);
-        // Every file's settings T3 leaves out are named, not just the first's.
+        // Every file's settings ADCode leaves out are named, not just the first's.
         for (const setting of server.dropped) {
           if (!existing.dropped.includes(setting)) existing.dropped.push(setting);
         }

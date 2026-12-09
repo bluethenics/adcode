@@ -34,7 +34,7 @@ export interface HostStorageSummary {
     readonly usedPercent: number;
   };
   readonly primarySource: "t3" | "disks";
-  /** All mounted local disks reported by the server, sorted with T3 storage first. */
+  /** All mounted local disks reported by the server, sorted with ADCode storage first. */
   readonly disks: ReadonlyArray<HostDiskEntry>;
   readonly totalAllBytes: number;
   readonly freeAllBytes: number;

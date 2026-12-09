@@ -1,6 +1,6 @@
 /**
  * MCP server icons for Settings → Tools, sent as data URLs so clients load no arbitrary hosts. A
- * server T3 is signed in to is asked for the icon it advertises (`serverInfo.icons`, over
+ * server ADCode is signed in to is asked for the icon it advertises (`serverInfo.icons`, over
  * `effect/ai`'s McpClient); otherwise, or failing that, the configured address's favicon.
  */
 import * as Clock from "effect/Clock";
@@ -151,7 +151,7 @@ const make = Effect.gen(function* () {
   );
 
   /**
-   * An advertised icon T3 may fetch: inline data, or an address on the server's own origin. One
+   * An advertised icon ADCode may fetch: inline data, or an address on the server's own origin. One
    * elsewhere could name a private address behind a public host, so it isn't followed.
    */
   const advertisedImage = (
@@ -201,7 +201,7 @@ const make = Effect.gen(function* () {
     ) {
       return cached.icon;
     }
-    // Only addresses T3 would contact for the server itself.
+    // Only addresses ADCode would contact for the server itself.
     const destination = parseCredentialDestination(url);
     if (destination === undefined) return undefined;
     const icon = yield* lookUp(destination, headers);

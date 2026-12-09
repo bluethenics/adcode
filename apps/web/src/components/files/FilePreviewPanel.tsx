@@ -46,6 +46,8 @@ import { DiffWorkerPoolProvider } from "../DiffWorkerPoolProvider";
 import { FileProblemsBar } from "./FileProblemsBar";
 import { useEditableAfterHighlight } from "./useEditableAfterHighlight";
 import { useFileDiagnostics } from "./useFileDiagnostics";
+import { LanguagePanel } from "./LanguagePanel";
+import { useLanguageActions } from "./useLanguageActions";
 import { useFilesystemReadAccess } from "~/state/filesystem";
 import {
   isAtomCommandInterrupted,
@@ -941,6 +943,8 @@ interface EditableFileSurfaceProps {
   onEditorChange: (editor: FileEditor | null) => void;
   /** Scrolls the file to a line, as a link to that line would. */
   onRevealLine?: (line: number) => void;
+  /** Opens another file of the project at a line, as go-to-definition does. */
+  onOpenLocation?: (relativePath: string, line: number) => void;
 }
 
 interface FileSelectionOverride {
@@ -962,6 +966,7 @@ function EditableFileSurface({
   onPendingChange,
   onEditorChange,
   onRevealLine,
+  onOpenLocation,
 }: EditableFileSurfaceProps) {
   const diffThemeName = useDiffThemeName(resolvedTheme);
   const messages = useMessages();
@@ -1014,6 +1019,16 @@ function EditableFileSurface({
     cwd,
     relativePath,
     contents: editedContents ?? externalFile.contents,
+  });
+  const language = useLanguageActions({
+    environmentId,
+    cwd,
+    relativePath,
+    getEditor: () => editorRef.current,
+    openLocation: (target, line) => {
+      if (target === relativePath) onRevealLine?.(line);
+      else onOpenLocation?.(target, line);
+    },
   });
   const editorOptions: EditorOptions<"file", FileCommentAnnotationGroup, undefined> = {
     onAttach: (editor) => {
@@ -1188,7 +1203,7 @@ function EditableFileSurface({
 
   return (
     <EditProvider createEditor={createFileEditor}>
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col" onKeyDownCapture={language.onKeyDownCapture}>
         <div ref={surfaceRef} className="flex min-h-0 flex-1">
           <Virtualizer
             className="file-preview-virtualizer min-h-0 flex-1 overflow-auto"
@@ -1257,6 +1272,7 @@ function EditableFileSurface({
             />
           </Virtualizer>
         </div>
+        <LanguagePanel state={language.panel} onPick={language.pick} onClose={language.close} />
         {onRevealLine === undefined ? null : (
           <FileProblemsBar state={diagnostics} onReveal={onRevealLine} />
         )}
@@ -2090,6 +2106,9 @@ function FilePreviewPanelContent({
                   onEditorChange={handleEditorChangeStable}
                   onRevealLine={(line) =>
                     useRightPanelStore.getState().openFile(threadRef, relativePath, line)
+                  }
+                  onOpenLocation={(target, line) =>
+                    useRightPanelStore.getState().openFile(threadRef, target, line)
                   }
                 />
               </DiffWorkerPoolProvider>

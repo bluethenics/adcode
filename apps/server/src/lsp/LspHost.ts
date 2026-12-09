@@ -13,14 +13,23 @@ import {
   didChangeParams,
   didOpenParams,
   encodeMessage,
+  formattingParams,
   initializeParams,
   languageIdForPath,
   notification,
   pathToUri,
+  positionParams,
   request,
   resolveServer,
+  toCompletions,
   toDiagnostic,
+  toEditorEdits,
+  toEditorLocations,
+  toHoverText,
   type Diagnostic,
+  type EditorCompletion,
+  type EditorLocation,
+  type EditorTextEdit,
   type LspDiagnostic,
   type ServerSpec,
   uriKey,
@@ -43,6 +52,34 @@ export interface DiagnoseRequest {
   readonly contents: string;
 }
 
+export interface LanguageRequest extends DiagnoseRequest {
+  readonly kind: "hover" | "definition" | "completion" | "format";
+  /** One-based, as the editor shows them. */
+  readonly line: number;
+  readonly column: number;
+  readonly tabSize: number;
+  readonly insertSpaces: boolean;
+}
+
+export type LanguageOutcome =
+  | {
+      readonly status: "ok";
+      readonly server: string;
+      readonly hover?: string;
+      readonly definitions: readonly EditorLocation[];
+      readonly completions: readonly EditorCompletion[];
+      readonly edits: readonly EditorTextEdit[];
+    }
+  | { readonly status: "unsupported" }
+  | {
+      readonly status: "not-installed";
+      readonly server: string;
+      readonly installHint: string;
+    }
+  | { readonly status: "failed"; readonly server: string; readonly message: string };
+
+/** How long one hover, definition, completion or format request may take. */
+const QUERY_TIMEOUT_MS = 8_000;
 const INITIALIZE_TIMEOUT_MS = 20_000;
 /** How long to wait for the first diagnostics after a change. */
 const DIAGNOSTICS_TIMEOUT_MS = 6_000;
@@ -104,6 +141,7 @@ export interface LspHostOptions {
 
 export interface LspHost {
   diagnose(input: DiagnoseRequest): Promise<DiagnoseOutcome>;
+  query(input: LanguageRequest): Promise<LanguageOutcome>;
   dispose(): void;
 }
 
@@ -288,56 +326,88 @@ export function createLspHost(options: LspHostOptions = {}): LspHost {
       wake();
     });
 
-  return {
-    async diagnose(input): Promise<DiagnoseOutcome> {
-      const languageId = languageIdForPath(input.relativePath);
-      if (languageId === null) return { status: "unsupported" };
-      const spec = resolve(languageId);
-      if (spec === null) return { status: "unsupported" };
-
-      const key = `${input.cwd}\u0000${spec.id}`;
-      let session = sessions.get(key);
-      if (session === undefined || session.dead) {
-        const executable = findExecutable(spec.command, searchDirsFor(env), platform);
-        if (executable === null) {
-          return { status: "not-installed", server: spec.label, installHint: spec.installHint };
-        }
-        const started = start(spec, input.cwd, executable, key);
-        if (typeof started === "string") {
-          return { status: "failed", server: spec.label, message: started };
-        }
-        session = started;
-        sessions.set(key, session);
+  type Acquired =
+    | {
+        readonly ok: true;
+        readonly session: Session;
+        readonly spec: ServerSpec;
+        readonly languageId: string;
       }
-      const live = session;
-      if (live.idle !== null) clearTimeout(live.idle);
-      live.idle = setTimeout(() => stop(live), idleStopMs);
-      live.idle.unref();
+    | { readonly ok: false; readonly outcome: Exclude<DiagnoseOutcome, { status: "ok" }> };
 
-      if (!(await live.ready)) {
-        stop(live);
+  /** The running server for this file's language and folder, started if need be. */
+  const acquire = async (input: DiagnoseRequest): Promise<Acquired> => {
+    const languageId = languageIdForPath(input.relativePath);
+    if (languageId === null) return { ok: false, outcome: { status: "unsupported" } };
+    const spec = resolve(languageId);
+    if (spec === null) return { ok: false, outcome: { status: "unsupported" } };
+
+    const key = `${input.cwd}\u0000${spec.id}`;
+    let session = sessions.get(key);
+    if (session === undefined || session.dead) {
+      const executable = findExecutable(spec.command, searchDirsFor(env), platform);
+      if (executable === null) {
         return {
+          ok: false,
+          outcome: { status: "not-installed", server: spec.label, installHint: spec.installHint },
+        };
+      }
+      const started = start(spec, input.cwd, executable, key);
+      if (typeof started === "string") {
+        return { ok: false, outcome: { status: "failed", server: spec.label, message: started } };
+      }
+      session = started;
+      sessions.set(key, session);
+    }
+    const live = session;
+    if (live.idle !== null) clearTimeout(live.idle);
+    live.idle = setTimeout(() => stop(live), idleStopMs);
+    live.idle.unref();
+
+    if (!(await live.ready)) {
+      stop(live);
+      return {
+        ok: false,
+        outcome: {
           status: "failed",
           server: spec.label,
           message:
             live.lastError ?? "The language server did not start. Check that it runs on its own.",
-        };
-      }
+        },
+      };
+    }
+    return { ok: true, session: live, spec, languageId };
+  };
 
-      const absolute = NodePath.join(input.cwd, ...input.relativePath.split("/"));
-      const uri = pathToUri(absolute);
-      const before = live.seq;
-      const version = (live.versions.get(uri) ?? 0) + 1;
-      live.versions.set(uri, version);
-      send(
-        live,
-        version === 1
-          ? notification(
-              "textDocument/didOpen",
-              didOpenParams(uri, languageId, version, input.contents),
-            )
-          : notification("textDocument/didChange", didChangeParams(uri, version, input.contents)),
-      );
+  /** Tell the server what the editor holds right now; returns the document's URI. */
+  const sync = (
+    live: Session,
+    languageId: string,
+    input: DiagnoseRequest,
+  ): { readonly uri: string; readonly before: number } => {
+    const absolute = NodePath.join(input.cwd, ...input.relativePath.split("/"));
+    const uri = pathToUri(absolute);
+    const before = live.seq;
+    const version = (live.versions.get(uri) ?? 0) + 1;
+    live.versions.set(uri, version);
+    send(
+      live,
+      version === 1
+        ? notification(
+            "textDocument/didOpen",
+            didOpenParams(uri, languageId, version, input.contents),
+          )
+        : notification("textDocument/didChange", didChangeParams(uri, version, input.contents)),
+    );
+    return { uri, before };
+  };
+
+  return {
+    async diagnose(input): Promise<DiagnoseOutcome> {
+      const got = await acquire(input);
+      if (!got.ok) return got.outcome;
+      const { session: live, spec, languageId } = got;
+      const { uri, before } = sync(live, languageId, input);
       await waitForDiagnostics(live, uri, before);
       if (live.dead) {
         return { status: "failed", server: spec.label, message: "The language server stopped." };
@@ -348,6 +418,63 @@ export function createLspHost(options: LspHostOptions = {}): LspHost {
         server: spec.label,
         diagnostics: list.map((item) => toDiagnostic(item, input.relativePath, spec.id)),
       };
+    },
+    async query(input): Promise<LanguageOutcome> {
+      const got = await acquire(input);
+      if (!got.ok) return got.outcome;
+      const { session: live, spec, languageId } = got;
+      const { uri } = sync(live, languageId, input);
+      const empty = { definitions: [], completions: [], edits: [] } as const;
+
+      const method =
+        input.kind === "hover"
+          ? "textDocument/hover"
+          : input.kind === "definition"
+            ? "textDocument/definition"
+            : input.kind === "completion"
+              ? "textDocument/completion"
+              : "textDocument/formatting";
+      const params =
+        input.kind === "format"
+          ? formattingParams(uri, { tabSize: input.tabSize, insertSpaces: input.insertSpaces })
+          : positionParams(uri, input.line, input.column);
+
+      live.lastError = null;
+      const reply = await ask(live, method, params, QUERY_TIMEOUT_MS);
+      if (live.dead) {
+        return { status: "failed", server: spec.label, message: "The language server stopped." };
+      }
+      if (reply === undefined && live.lastError !== null) {
+        return { status: "failed", server: spec.label, message: live.lastError };
+      }
+
+      switch (input.kind) {
+        case "hover": {
+          const hover = toHoverText(reply);
+          return {
+            status: "ok",
+            server: spec.label,
+            ...empty,
+            ...(hover === null ? {} : { hover }),
+          };
+        }
+        case "definition":
+          return {
+            status: "ok",
+            server: spec.label,
+            ...empty,
+            definitions: toEditorLocations(reply) ?? [],
+          };
+        case "completion":
+          return {
+            status: "ok",
+            server: spec.label,
+            ...empty,
+            completions: toCompletions(reply) ?? [],
+          };
+        case "format":
+          return { status: "ok", server: spec.label, ...empty, edits: toEditorEdits(reply) ?? [] };
+      }
     },
     dispose(): void {
       for (const session of Array.from(sessions.values())) stop(session, true);
@@ -392,6 +519,53 @@ export function diagnoseResult(outcome: DiagnoseOutcome) {
         server: outcome.server,
         message: outcome.message,
         diagnostics: none,
+      };
+  }
+}
+
+/**
+ * An outcome in the shape the RPC returns. A definition inside the project carries its
+ * workspace-relative path so the app can open it; one outside (a library) carries the absolute path only.
+ */
+export function languageResult(outcome: LanguageOutcome, cwd: string) {
+  const none = { definitions: [], completions: [], edits: [] } as const;
+  switch (outcome.status) {
+    case "ok": {
+      const root = NodePath.resolve(cwd);
+      return {
+        status: "ok" as const,
+        server: outcome.server,
+        ...(outcome.hover === undefined ? {} : { hover: outcome.hover }),
+        definitions: outcome.definitions.map((one) => {
+          const relative = NodePath.relative(root, one.path);
+          const inside =
+            relative.length > 0 && !relative.startsWith("..") && !NodePath.isAbsolute(relative);
+          return {
+            path: one.path,
+            ...(inside ? { relativePath: relative.split(NodePath.sep).join("/") } : {}),
+            line: one.line,
+            column: one.column,
+          };
+        }),
+        completions: outcome.completions,
+        edits: outcome.edits,
+      };
+    }
+    case "unsupported":
+      return { status: "unsupported" as const, ...none };
+    case "not-installed":
+      return {
+        status: "not-installed" as const,
+        server: outcome.server,
+        installHint: outcome.installHint,
+        ...none,
+      };
+    case "failed":
+      return {
+        status: "failed" as const,
+        server: outcome.server,
+        message: outcome.message,
+        ...none,
       };
   }
 }

@@ -51,7 +51,7 @@ export interface T3ApprovalRequest {
   readonly state?: string | undefined;
 }
 
-/** A request T3 is waiting on, and what the person answered once an adapter has shown it. */
+/** A request ADCode is waiting on, and what the person answered once an adapter has shown it. */
 export interface KeptApprovalRequest extends T3ApprovalRequest {
   readonly id: string;
   readonly approved?: boolean | undefined;
@@ -113,8 +113,8 @@ export class McpProviderSessions extends Context.Service<
     ) => Effect.Effect<Record<string, unknown> | undefined>;
     readonly clearToolResults: (threadId: ThreadId) => Effect.Effect<void>;
     // The provider's client hands an adapter a server name and the message. This is how the
-    // adapter learns a request is ADCode's own, and what it names, from T3 itself: kept from when
-    // T3 asks until it has the answer. Recording returns the request's own id, and only that id
+    // adapter learns a request is ADCode's own, and what it names, from ADCode itself: kept from when
+    // ADCode asks until it has the answer. Recording returns the request's own id, and only that id
     // forgets it: two calls may ask the same thing at once, and one may outlive its session.
     readonly recordApprovalRequest: (
       threadId: ThreadId,
@@ -128,7 +128,7 @@ export class McpProviderSessions extends Context.Service<
     // An adapter that shows ADCode's own requests says so for its provider instance and passes on
     // each answer the person gave in the app. It is handed the message and no id, so the answer
     // counts for every request of the thread asking `message` that has none yet. For those
-    // instances that answer, not the client's reply, is what T3 goes by.
+    // instances that answer, not the client's reply, is what ADCode goes by.
     readonly showsApprovalRequests: (providerInstanceId: ProviderInstanceId) => Effect.Effect<void>;
     // An adapter that recovers ADCode tool results says so for its provider instance, so screenshot
     // results are kept only where something will take them back out.

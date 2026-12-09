@@ -45,6 +45,66 @@ const fakeHost = (): LspHost => {
   return host;
 };
 
+describe("language queries", () => {
+  const ask = (
+    host: LspHost,
+    cwd: string,
+    kind: "hover" | "definition" | "completion" | "format",
+    contents = "const a = 1;\n",
+  ) =>
+    host.query({
+      cwd,
+      relativePath: "src/a.ts",
+      contents,
+      kind,
+      line: 2,
+      column: 5,
+      tabSize: 2,
+      insertSpaces: true,
+    });
+
+  it("hover sends the caret as a zero-based position and returns the server's text", async () => {
+    const outcome = await ask(fakeHost(), project(), "hover");
+    expect(outcome).toMatchObject({ status: "ok", hover: "at 1:4" });
+  });
+
+  it("definition comes back in one-based editor coordinates", async () => {
+    const outcome = await ask(fakeHost(), project(), "definition");
+    if (outcome.status !== "ok") throw new Error(outcome.status);
+    expect(outcome.definitions).toHaveLength(1);
+    expect(outcome.definitions[0]).toMatchObject({ line: 1, column: 1 });
+  });
+
+  it("completion returns a checked, ordered list", async () => {
+    const outcome = await ask(fakeHost(), project(), "completion");
+    if (outcome.status !== "ok") throw new Error(outcome.status);
+    expect(outcome.completions.map((item) => item.label)).toEqual(["alpha", "beta"]);
+    expect(outcome.completions[0]?.kind).toBe("function");
+  });
+
+  it("format returns the edits for the text it was handed, not what is on disk", async () => {
+    const outcome = await ask(fakeHost(), project(), "format", "const a = 1;   \n");
+    if (outcome.status !== "ok") throw new Error(outcome.status);
+    expect(outcome.edits).toEqual([
+      { startLine: 1, startColumn: 13, endLine: 1, endColumn: 16, text: "" },
+    ]);
+  });
+
+  it("says plainly when no server covers the file", async () => {
+    const outcome = await fakeHost().query({
+      cwd: project(),
+      relativePath: "notes.txt",
+      contents: "",
+      kind: "hover",
+      line: 1,
+      column: 1,
+      tabSize: 2,
+      insertSpaces: true,
+    });
+    expect(outcome).toEqual({ status: "unsupported" });
+  });
+});
+
 describe("the language-server host", () => {
   it("reports what the server finds in the text it was given, with one-based positions", async () => {
     const cwd = project();

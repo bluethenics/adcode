@@ -24,7 +24,7 @@ const KIRO_ACP_ARGS = ["acp", "--agent-engine=v3", "--auth-method=cli"] as const
 
 /**
  * Kiro's `autopilot` session option. Off (Supervised), Kiro also asks the user
- * to review a turn's file changes before it ends. Sessions start "on", so T3
+ * to review a turn's file changes before it ends. Sessions start "on", so ADCode
  * sets it from the thread's runtime mode.
  */
 export const KIRO_AUTOPILOT_CONFIG_ID = "autopilot";

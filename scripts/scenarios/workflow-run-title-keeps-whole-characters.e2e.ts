@@ -8,9 +8,9 @@ import { makeState, rpcClient, runPromise, test, WEB } from "./t3.ts";
 
 const KEPT = "a".repeat(199);
 // The emoji's two UTF-16 units straddle unit 200, where the server cuts a run's title.
-const DEFINITION = `export default T3.workflow("titled", { version: 1, payload: Schema.Struct({}) },
+const DEFINITION = `export default ADCode.workflow("titled", { version: 1, payload: Schema.Struct({}) },
   Effect.fn(function* () {
-    yield* T3.title("${KEPT}😀 and the rest of the title");
+    yield* ADCode.title("${KEPT}😀 and the rest of the title");
   }));
 `;
 

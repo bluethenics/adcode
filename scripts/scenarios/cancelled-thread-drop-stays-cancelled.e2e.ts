@@ -21,7 +21,7 @@ test(
             Effect.andThen(
               fs.writeFileString(
                 file,
-                'export default T3.workflow("drop-test", { version: 1, payload: Schema.Struct({}) }, Effect.fn(function* () { return "Done"; }));\n',
+                'export default ADCode.workflow("drop-test", { version: 1, payload: Schema.Struct({}) }, Effect.fn(function* () { return "Done"; }));\n',
               ),
             ),
           ),

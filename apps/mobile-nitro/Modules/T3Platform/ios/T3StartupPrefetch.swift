@@ -112,7 +112,7 @@ private final class T3PreconnectDelegate: NSObject, URLSessionWebSocketDelegate,
 }
 
 /// Reads the saved connection catalog in `AppDelegate` before Hermes finishes booting, prefetches
-/// `/.well-known/t3/environment` for enabled LAN/direct environments in parallel, and immediately
+/// `/.well-known/adcode-studio/environment` for enabled LAN/direct environments in parallel, and immediately
 /// pre-connects their verified direct-header WebSockets while JS is still booting.
 public final class T3StartupPrefetch: @unchecked Sendable {
   public static let shared = T3StartupPrefetch()
@@ -407,7 +407,7 @@ public final class T3StartupPrefetch: @unchecked Sendable {
         let connectionId = target["connectionId"] as? String,
         let profile = profileById[connectionId],
         let baseUrl = URL(string: profile.httpBaseUrl),
-        let descriptorUrl = URL(string: ".well-known/t3/environment", relativeTo: baseUrl)?.absoluteURL
+        let descriptorUrl = URL(string: ".well-known/adcode-studio/environment", relativeTo: baseUrl)?.absoluteURL
       else { continue }
       let normalized = normalize(url: descriptorUrl.absoluteString)
       if seen.insert(normalized).inserted {

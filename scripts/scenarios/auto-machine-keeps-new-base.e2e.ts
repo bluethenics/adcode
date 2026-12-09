@@ -13,7 +13,7 @@ test(
   async ({ t3, app, screen, browser }) => {
     const repository = {
       ".git/config": '[remote "origin"]\n\turl = https://github.com/scenario/demo.git\n',
-      "t3.json": JSON.stringify({ defaultThreadEnvMode: "worktree" }),
+      "adcode.json": JSON.stringify({ defaultThreadEnvMode: "worktree" }),
     };
     await t3.project("demo", repository);
     const configure = (home: string, origin: string) =>

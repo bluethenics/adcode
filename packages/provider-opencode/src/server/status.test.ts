@@ -624,7 +624,7 @@ it.layer(layerTest)("checkOpenCodeProviderStatus", (it) => {
           ? goVariant.options.find((option) => option.isDefault)?.id
           : undefined,
         "high",
-        "an OpenCode Go model badges the default reasoning variant T3 infers",
+        "an OpenCode Go model badges the default reasoning variant ADCode infers",
       );
       NodeAssert.equal(runtimeMock.state.sdkClientInputs.length, 0);
     }),

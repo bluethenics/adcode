@@ -174,7 +174,7 @@ export interface McpInvocationScope {
    * see the URL they were configured with, so links they must fetch carry it. Unset in-process.
    */
   readonly origin?: string | undefined;
-  /** False when the calling thread's project is on no forge T3 reads; `/mcp` reads it per request. */
+  /** False when the calling thread's project is on no forge ADCode reads; `/mcp` reads it per request. */
   readonly forge?: boolean;
   /** Set from `t3-tool-exposure` when an ACP client defers optional ADCode MCP tools. */
   readonly toolExposure?: McpToolExposureMode | undefined;
@@ -207,7 +207,7 @@ export const pendingUploadOwner = (scope: McpInvocationScope): string =>
 
 /**
  * `McpSchema.EnabledWhen` for tools a delegated child must not see or call.
- * EnabledWhen only receives the MCP client profile, so read the T3 caller from the request fiber.
+ * EnabledWhen only receives the MCP client profile, so read the ADCode caller from the request fiber.
  */
 export const hiddenFromSubagents = (): boolean => {
   const fiber = Fiber.getCurrent();

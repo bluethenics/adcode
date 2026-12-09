@@ -55,7 +55,7 @@ export async function readT3ProjectFile(
   );
 }
 
-/** The project's settled t3.json, or `undefined` while none has loaded or a refresh is in flight. */
+/** The project's settled adcode.json, or `undefined` while none has loaded or a refresh is in flight. */
 export function peekT3ProjectFile(
   environmentId: EnvironmentId,
   workspaceRoot: string,

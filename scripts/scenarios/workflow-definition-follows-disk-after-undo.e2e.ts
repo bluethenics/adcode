@@ -20,7 +20,7 @@ afterEach(({ app }) =>
   ),
 );
 const definition = (comment: string) => `// ${comment}
-export default T3.workflow("notes", { version: 1, payload: Schema.Struct({}) },
+export default ADCode.workflow("notes", { version: 1, payload: Schema.Struct({}) },
   Effect.fn(function* () { return "Done"; }));
 `;
 

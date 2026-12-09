@@ -21,7 +21,7 @@ import * as HtmlRender from "./HtmlRender.ts";
 import * as ThreadViewers from "../orchestration-v2/ThreadViewers.ts";
 import * as PreviewBrowser from "../preview/PreviewBrowser.ts";
 
-const TEST_BROWSER_ENV = "T3CODE_TEST_HEADLESS_SHELL";
+const TEST_BROWSER_ENV = "ADCODE_TEST_HEADLESS_SHELL";
 
 const layerHtmlRender = (
   executable?: string,

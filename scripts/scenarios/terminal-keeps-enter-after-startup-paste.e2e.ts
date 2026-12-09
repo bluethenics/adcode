@@ -83,7 +83,7 @@ test(
             threadId: ThreadId.make(thread.threadId),
             terminalId: DEFAULT_TERMINAL_ID,
             cwd,
-            env: { T3CODE_TERMINAL_SHELL: shell },
+            env: { ADCODE_TERMINAL_SHELL: shell },
           }),
         ),
         Effect.scoped,

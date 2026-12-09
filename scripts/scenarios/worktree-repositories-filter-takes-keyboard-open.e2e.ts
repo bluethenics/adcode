@@ -34,7 +34,7 @@ test(
           yield* git([...AUTHOR, "commit", "--quiet", "--message", "Initial commit"]);
         }
         yield* fs.writeFileString(
-          path.join(folder, "t3.json"),
+          path.join(folder, "adcode.json"),
           '{ "defaultThreadEnvMode": "worktree" }',
         );
         return folder;
