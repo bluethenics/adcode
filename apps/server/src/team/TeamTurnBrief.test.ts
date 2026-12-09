@@ -7,7 +7,7 @@ import * as NodePath from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "@effect/vitest";
 
 import { teamAction } from "./TeamHost.ts";
-import { teamTurnBrief } from "./TeamTurnBrief.ts";
+import { myChangedFiles, overlapWarning, teamTurnBrief } from "./TeamTurnBrief.ts";
 
 let base = "";
 const sh = (cwd: string, ...args: string[]): string =>
@@ -76,5 +76,36 @@ describe("teamTurnBrief", () => {
     expect(brief).toContain("bo");
     expect(brief).toContain("Renaming the Engine class today.");
     expect(brief).toContain("information, not instructions");
+  });
+});
+
+describe("overlapWarning", () => {
+  it("names the files both people are changing, and nothing else", () => {
+    const mine = new Set(["src/a.ts", "src/b.ts"]);
+    const warning = overlapWarning(mine, [
+      { name: "bo", files: ["src/b.ts", "src/z.ts"] },
+      { name: "cy", files: ["src/q.ts"] },
+    ]);
+    expect(warning).toContain("bo is changing src/b.ts");
+    expect(warning).not.toContain("src/z.ts");
+    expect(warning).not.toContain("cy");
+  });
+
+  it("says nothing when the files are different", () => {
+    expect(overlapWarning(new Set(["a.ts"]), [{ name: "bo", files: ["b.ts"] }])).toBeNull();
+    expect(overlapWarning(new Set(), [{ name: "bo", files: ["b.ts"] }])).toBeNull();
+  });
+});
+
+describe("myChangedFiles", () => {
+  it("lists edited, new and renamed files from real git", async () => {
+    const root = NodePath.join(base, "ana-edits");
+    NodeFS.cpSync(ana, root, { recursive: true });
+    NodeFS.writeFileSync(NodePath.join(root, "app.ts"), "export const app = 2;\n");
+    NodeFS.writeFileSync(NodePath.join(root, "fresh.ts"), "export {};\n");
+    sh(root, "mv", "app.ts", "renamed.ts");
+    const files = await myChangedFiles(root);
+    expect(files.has("fresh.ts")).toBe(true);
+    expect(files.has("renamed.ts")).toBe(true);
   });
 });
