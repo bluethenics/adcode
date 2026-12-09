@@ -26,9 +26,12 @@ import {
   toEditorEdits,
   toEditorLocations,
   toHoverText,
+  toSymbols,
+  wordBeforePosition,
   type Diagnostic,
   type EditorCompletion,
   type EditorLocation,
+  type EditorSymbol,
   type EditorTextEdit,
   type LspDiagnostic,
   type ServerSpec,
@@ -53,7 +56,7 @@ export interface DiagnoseRequest {
 }
 
 export interface LanguageRequest extends DiagnoseRequest {
-  readonly kind: "hover" | "definition" | "completion" | "format";
+  readonly kind: "hover" | "definition" | "completion" | "format" | "symbols";
   /** One-based, as the editor shows them. */
   readonly line: number;
   readonly column: number;
@@ -69,6 +72,7 @@ export type LanguageOutcome =
       readonly definitions: readonly EditorLocation[];
       readonly completions: readonly EditorCompletion[];
       readonly edits: readonly EditorTextEdit[];
+      readonly symbols: readonly EditorSymbol[];
     }
   | { readonly status: "unsupported" }
   | {
@@ -424,7 +428,7 @@ export function createLspHost(options: LspHostOptions = {}): LspHost {
       if (!got.ok) return got.outcome;
       const { session: live, spec, languageId } = got;
       const { uri } = sync(live, languageId, input);
-      const empty = { definitions: [], completions: [], edits: [] } as const;
+      const empty = { definitions: [], completions: [], edits: [], symbols: [] } as const;
 
       const method =
         input.kind === "hover"
@@ -433,11 +437,15 @@ export function createLspHost(options: LspHostOptions = {}): LspHost {
             ? "textDocument/definition"
             : input.kind === "completion"
               ? "textDocument/completion"
-              : "textDocument/formatting";
+              : input.kind === "symbols"
+                ? "textDocument/documentSymbol"
+                : "textDocument/formatting";
       const params =
         input.kind === "format"
           ? formattingParams(uri, { tabSize: input.tabSize, insertSpaces: input.insertSpaces })
-          : positionParams(uri, input.line, input.column);
+          : input.kind === "symbols"
+            ? { textDocument: { uri } }
+            : positionParams(uri, input.line, input.column);
 
       live.lastError = null;
       const reply = await ask(live, method, params, QUERY_TIMEOUT_MS);
@@ -470,8 +478,12 @@ export function createLspHost(options: LspHostOptions = {}): LspHost {
             status: "ok",
             server: spec.label,
             ...empty,
-            completions: toCompletions(reply) ?? [],
+            completions:
+              toCompletions(reply, wordBeforePosition(input.contents, input.line, input.column)) ??
+              [],
           };
+        case "symbols":
+          return { status: "ok", server: spec.label, ...empty, symbols: toSymbols(reply) ?? [] };
         case "format":
           return { status: "ok", server: spec.label, ...empty, edits: toEditorEdits(reply) ?? [] };
       }
@@ -528,7 +540,7 @@ export function diagnoseResult(outcome: DiagnoseOutcome) {
  * workspace-relative path so the app can open it; one outside (a library) carries the absolute path only.
  */
 export function languageResult(outcome: LanguageOutcome, cwd: string) {
-  const none = { definitions: [], completions: [], edits: [] } as const;
+  const none = { definitions: [], completions: [], edits: [], symbols: [] } as const;
   switch (outcome.status) {
     case "ok": {
       const root = NodePath.resolve(cwd);
@@ -549,6 +561,7 @@ export function languageResult(outcome: LanguageOutcome, cwd: string) {
         }),
         completions: outcome.completions,
         edits: outcome.edits,
+        symbols: outcome.symbols,
       };
     }
     case "unsupported":

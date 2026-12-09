@@ -45,7 +45,7 @@ import { EditProvider, File, Virtualizer } from "@pierre/diffs/react";
 import { DiffWorkerPoolProvider } from "../DiffWorkerPoolProvider";
 import { FileProblemsBar } from "./FileProblemsBar";
 import { useEditableAfterHighlight } from "./useEditableAfterHighlight";
-import { useFileDiagnostics } from "./useFileDiagnostics";
+import { diagnosticMarkers, useFileDiagnostics } from "./useFileDiagnostics";
 import { LanguagePanel } from "./LanguagePanel";
 import { useLanguageActions } from "./useLanguageActions";
 import { useFilesystemReadAccess } from "~/state/filesystem";
@@ -1020,6 +1020,21 @@ function EditableFileSurface({
     relativePath,
     contents: editedContents ?? externalFile.contents,
   });
+  // Squiggles under the words the language server flagged, with its message on hover.
+  const showMarkers = (editor: FileEditor | null) =>
+    editor?.setMarkers(
+      diagnosticMarkers(diagnostics).map((marker) => ({
+        severity: marker.severity,
+        message: marker.message,
+        source: marker.source,
+        start: marker.start,
+        end: marker.end,
+      })),
+    );
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Pushes the server's diagnostics into the editor, which owns its own marker layer.
+  useEffect(() => {
+    editorRef.current?.setMarkers(diagnosticMarkers(diagnostics).map((marker) => ({ ...marker })));
+  }, [diagnostics]);
   const language = useLanguageActions({
     environmentId,
     cwd,
@@ -1033,6 +1048,7 @@ function EditableFileSurface({
   const editorOptions: EditorOptions<"file", FileCommentAnnotationGroup, undefined> = {
     onAttach: (editor) => {
       editorRef.current = editor;
+      showMarkers(editor);
       onEditorChange(editor);
     },
     onComplete: () => {
@@ -1272,7 +1288,12 @@ function EditableFileSurface({
             />
           </Virtualizer>
         </div>
-        <LanguagePanel state={language.panel} onPick={language.pick} onClose={language.close} />
+        <LanguagePanel
+          state={language.panel}
+          onPick={language.pick}
+          onPickSymbol={language.pickSymbol}
+          onClose={language.close}
+        />
         {onRevealLine === undefined ? null : (
           <FileProblemsBar state={diagnostics} onReveal={onRevealLine} />
         )}

@@ -3,6 +3,7 @@ import type {
   ProjectLanguageCompletion,
   ProjectLanguageQueryInput,
   ProjectLanguageResult,
+  ProjectLanguageSymbol,
 } from "@t3tools/contracts";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { msg } from "gt-react";
@@ -40,6 +41,11 @@ export type LanguagePanelState =
   | {
       readonly kind: "completions";
       readonly items: readonly ProjectLanguageCompletion[];
+      readonly index: number;
+    }
+  | {
+      readonly kind: "symbols";
+      readonly items: readonly ProjectLanguageSymbol[];
       readonly index: number;
     };
 
@@ -175,6 +181,24 @@ export function useLanguageActions(input: {
     setPanel(message(m(msg("Formatted."))));
   };
 
+  const outline = async () => {
+    setPanel({ kind: "working", label: m(msg("Reading the outline")) });
+    const result = await query("symbols");
+    if (result === null) return;
+    const problem = messageFor(result);
+    if (problem !== null) return setPanel(problem);
+    setPanel(
+      result.symbols.length === 0
+        ? message(m(msg("This file has no symbols.")))
+        : { kind: "symbols", items: result.symbols, index: 0 },
+    );
+  };
+
+  const jumpToSymbol = (item: ProjectLanguageSymbol) => {
+    setPanel(NONE);
+    openLocation(relativePath, item.line);
+  };
+
   const accept = (item: ProjectLanguageCompletion) => {
     const editor = getEditor();
     if (editor === null) return;
@@ -198,6 +222,19 @@ export function useLanguageActions(input: {
       run();
     };
 
+    if (panel.kind === "symbols") {
+      const count = panel.items.length;
+      if (event.key === "ArrowDown") {
+        return take(() => setPanel({ ...panel, index: (panel.index + 1) % count }));
+      }
+      if (event.key === "ArrowUp") {
+        return take(() => setPanel({ ...panel, index: (panel.index - 1 + count) % count }));
+      }
+      if (event.key === "Enter") {
+        const chosen = panel.items[panel.index];
+        return take(() => (chosen === undefined ? setPanel(NONE) : jumpToSymbol(chosen)));
+      }
+    }
     if (panel.kind === "completions") {
       const count = panel.items.length;
       if (event.key === "ArrowDown") {
@@ -215,6 +252,7 @@ export function useLanguageActions(input: {
 
     if (event.key === "F1") return take(() => void hover());
     if (event.key === "F12") return take(() => void goToDefinition());
+    if (mod && event.shiftKey && event.code === "KeyO") return take(() => void outline());
     if (mod && event.code === "Space") return take(() => void complete());
     if (event.shiftKey && event.altKey && event.code === "KeyF") return take(() => void format());
     // Any other key means the person has moved on from a hover or message.
@@ -225,8 +263,9 @@ export function useLanguageActions(input: {
     panel,
     close: () => setPanel(NONE),
     pick: accept,
+    pickSymbol: jumpToSymbol,
     onKeyDownCapture,
-    actions: { hover, goToDefinition, complete, format },
+    actions: { hover, goToDefinition, complete, format, outline },
   };
 }
 

@@ -49,7 +49,7 @@ describe("language queries", () => {
   const ask = (
     host: LspHost,
     cwd: string,
-    kind: "hover" | "definition" | "completion" | "format",
+    kind: "hover" | "definition" | "completion" | "format" | "symbols",
     contents = "const a = 1;\n",
   ) =>
     host.query({
@@ -87,6 +87,15 @@ describe("language queries", () => {
     if (outcome.status !== "ok") throw new Error(outcome.status);
     expect(outcome.edits).toEqual([
       { startLine: 1, startColumn: 13, endLine: 1, endColumn: 16, text: "" },
+    ]);
+  });
+
+  it("outline returns a flat, nested-aware list in editor coordinates", async () => {
+    const outcome = await ask(fakeHost(), project(), "symbols");
+    if (outcome.status !== "ok") throw new Error(outcome.status);
+    expect(outcome.symbols).toEqual([
+      { name: "Greeter", kind: "class", depth: 0, line: 1, column: 7 },
+      { name: "hello", kind: "method", depth: 1, line: 2, column: 3 },
     ]);
   });
 

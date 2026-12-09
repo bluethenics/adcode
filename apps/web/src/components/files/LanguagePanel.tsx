@@ -12,11 +12,15 @@ import type { LanguagePanelState } from "./useLanguageActions";
 export function LanguagePanel({
   state,
   onPick,
+  onPickSymbol,
   onClose,
 }: {
   readonly state: LanguagePanelState;
   readonly onPick: (
     item: Extract<LanguagePanelState, { kind: "completions" }>["items"][number],
+  ) => void;
+  readonly onPickSymbol: (
+    item: Extract<LanguagePanelState, { kind: "symbols" }>["items"][number],
   ) => void;
   readonly onClose: () => void;
 }) {
@@ -58,8 +62,36 @@ export function LanguagePanel({
 
       {state.kind === "hover" ? (
         <pre className="max-h-48 overflow-auto whitespace-pre-wrap px-3 py-2 pr-8 font-mono text-2xs leading-relaxed text-foreground">
-          {state.text}
+          {withoutCodeFences(state.text)}
         </pre>
+      ) : null}
+
+      {state.kind === "symbols" ? (
+        <ul role="listbox" aria-label={gt`Outline`} className="max-h-48 overflow-auto py-1">
+          {state.items.map((item, index) => (
+            <li
+              key={`${item.line}:${item.column}:${item.name}`}
+              role="option"
+              aria-selected={index === state.index}
+            >
+              <button
+                type="button"
+                tabIndex={-1}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => onPickSymbol(item)}
+                style={{ paddingLeft: 12 + item.depth * 12 }}
+                className={cn(
+                  "flex w-full items-baseline gap-2 py-1 pr-8 text-left outline-none transition-colors duration-100",
+                  index === state.index ? "bg-accent text-accent-foreground" : "hover:bg-accent/40",
+                )}
+              >
+                <span className="font-mono">{item.name}</span>
+                <span className="text-muted-foreground/70">{item.kind}</span>
+                <span className="ml-auto text-muted-foreground tabular-nums">{item.line}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       {state.kind === "completions" ? (
@@ -76,7 +108,7 @@ export function LanguagePanel({
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => onPick(item)}
                 className={cn(
-                  "flex w-full items-baseline gap-2 px-3 py-1 text-left outline-none transition-colors duration-100",
+                  "flex w-full items-baseline gap-2 py-1 pl-3 pr-8 text-left outline-none transition-colors duration-100",
                   index === state.index ? "bg-accent text-accent-foreground" : "hover:bg-accent/40",
                 )}
               >
@@ -94,4 +126,13 @@ export function LanguagePanel({
       ) : null}
     </div>
   );
+}
+
+/** A signature arrives as a fenced block; the strip shows monospace already, so the fence goes. */
+function withoutCodeFences(text: string): string {
+  return text
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("```"))
+    .join("\n")
+    .trim();
 }

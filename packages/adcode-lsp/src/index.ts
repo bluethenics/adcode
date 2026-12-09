@@ -49,7 +49,10 @@ export {
   snippetToPlainText,
   toCompletions,
   toHoverText,
+  toSymbols,
+  wordBeforePosition,
   type EditorCompletion,
+  type EditorSymbol,
 } from "./queries.ts";
 
 export {

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { MAX_COMPLETIONS, snippetToPlainText, toCompletions, toHoverText } from "../src/queries.ts";
+import {
+  MAX_COMPLETIONS,
+  snippetToPlainText,
+  toCompletions,
+  toHoverText,
+  toSymbols,
+  wordBeforePosition,
+} from "../src/queries.ts";
 
 describe("toHoverText", () => {
   it("reads the markup form", () => {
@@ -80,6 +87,15 @@ describe("toCompletions", () => {
     expect(toCompletions(many)).toHaveLength(MAX_COMPLETIONS);
   });
 
+  it("keeps only names that begin with the typed word, before the cap", () => {
+    const many = [
+      ...Array.from({ length: 80 }, (_, i) => ({ label: `alpha${i}`, sortText: "0" })),
+      { label: "Greet", sortText: "9" },
+      { label: "greeting", sortText: "9" },
+    ];
+    expect(toCompletions(many, "gre")?.map((item) => item.label)).toEqual(["Greet", "greeting"]);
+  });
+
   it("distinguishes no answer from an empty answer", () => {
     expect(toCompletions(null)).toBeNull();
     expect(toCompletions({ nothing: true })).toBeNull();
@@ -88,5 +104,55 @@ describe("toCompletions", () => {
 
   it("ignores entries that are not completions", () => {
     expect(toCompletions([null, 4, { kind: 1 }, { label: "ok" }])).toHaveLength(1);
+  });
+});
+
+describe("toSymbols", () => {
+  const at = (line: number, character: number) => ({
+    start: { line, character },
+    end: { line, character: character + 1 },
+  });
+
+  it("flattens a tree with depth, one-based positions and kind names", () => {
+    const symbols = toSymbols([
+      {
+        name: "Greeter",
+        kind: 5,
+        range: at(0, 0),
+        selectionRange: at(0, 6),
+        children: [{ name: "hello", kind: 6, range: at(1, 2), selectionRange: at(1, 2) }],
+      },
+    ]);
+    expect(symbols).toEqual([
+      { name: "Greeter", kind: "class", depth: 0, line: 1, column: 7 },
+      { name: "hello", kind: "method", depth: 1, line: 2, column: 3 },
+    ]);
+  });
+
+  it("reads a flat list of symbol information and keeps it in file order", () => {
+    const symbols = toSymbols([
+      { name: "b", kind: 12, location: { uri: "file:///x", range: at(5, 0) } },
+      { name: "a", kind: 13, location: { uri: "file:///x", range: at(1, 0) } },
+    ]);
+    expect(symbols?.map((one) => one.name)).toEqual(["a", "b"]);
+  });
+
+  it("distinguishes no answer from an empty file", () => {
+    expect(toSymbols(null)).toBeNull();
+    expect(toSymbols({})).toBeNull();
+    expect(toSymbols([])).toEqual([]);
+  });
+
+  it("skips entries it cannot place", () => {
+    expect(toSymbols([{ name: "x" }, { kind: 5 }, null])).toEqual([]);
+  });
+});
+
+describe("wordBeforePosition", () => {
+  it("reads the identifier ending at a one-based caret", () => {
+    expect(wordBeforePosition("const a = 1;\ngre", 2, 4)).toBe("gre");
+    expect(wordBeforePosition("foo.bar", 1, 8)).toBe("bar");
+    expect(wordBeforePosition("foo.", 1, 5)).toBe("");
+    expect(wordBeforePosition("", 3, 1)).toBe("");
   });
 });

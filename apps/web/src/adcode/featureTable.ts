@@ -199,6 +199,46 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
       ),
     ],
   },
+  {
+    id: "underlines",
+    group: "editor",
+    title: msg("Red underlines where the code is wrong"),
+    plain: msg(
+      "Words the language server flags get a wavy underline in the editor. Hover one to read what it says.",
+    ),
+    why: msg(
+      "You see the exact word at fault while you type, not only a count at the bottom. It reads the text in the editor, so it works before you save.",
+    ),
+    how: [
+      msg("Open a file of a language that has a server, such as TypeScript."),
+      msg("Underlines appear under errors and warnings a moment after you stop typing."),
+      msg("Move the pointer over one to see the message and its code."),
+    ],
+  },
+  {
+    id: "language",
+    group: "editor",
+    title: msg("Hover, go to definition, completions, format and outline"),
+    plain: msg(
+      "Five keys ask the language server about the code under your cursor, and the answer shows in a strip under the editor.",
+    ),
+    why: msg(
+      "You get the same answers an IDE gives, from the real language server for your project, without leaving the chat window. Nothing runs until you press a key.",
+    ),
+    how: [
+      msg("Click a word in an open file. Press F1 to see its type and documentation."),
+      msg(
+        "Press F12 to jump to where it is defined. A definition in another project file opens that file at the line.",
+      ),
+      msg(
+        "Press Ctrl+Space (Cmd+Space on a Mac) for completions, then the arrow keys and Enter to accept one.",
+      ),
+      msg("Press Shift+Alt+F to format the file as its language server prefers."),
+      msg(
+        "Press Ctrl+Shift+O (Cmd+Shift+O on a Mac) for the file's outline, then pick a symbol to jump to it.",
+      ),
+    ],
+  },
 ];
 
 /** The guide as markdown, kept in docs/user/adcode-features.md by featureTable.test.ts. */

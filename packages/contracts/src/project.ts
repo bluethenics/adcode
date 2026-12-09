@@ -601,7 +601,7 @@ export const ProjectLanguageQueryInput = Schema.Struct({
   cwd: TrimmedNonEmptyString,
   relativePath: Schema.NonEmptyString.check(Schema.isMaxLength(PROJECT_FILE_PATH_MAX_LENGTH)),
   contents: Schema.String.check(Schema.isMaxLength(4_000_000)),
-  kind: Schema.Literals(["hover", "definition", "completion", "format"]),
+  kind: Schema.Literals(["hover", "definition", "completion", "format", "symbols"]),
   // One-based, as the editor shows them.
   line: PositiveInt,
   column: PositiveInt,
@@ -645,6 +645,16 @@ export const ProjectLanguageEdit = Schema.Struct({
 });
 export type ProjectLanguageEdit = typeof ProjectLanguageEdit.Type;
 
+export const ProjectLanguageSymbol = Schema.Struct({
+  name: Schema.String,
+  kind: Schema.String,
+  detail: Schema.optional(Schema.String),
+  depth: Schema.Number,
+  line: PositiveInt,
+  column: PositiveInt,
+});
+export type ProjectLanguageSymbol = typeof ProjectLanguageSymbol.Type;
+
 export const ProjectLanguageResult = Schema.Struct({
   status: Schema.Literals(["ok", "unsupported", "not-installed", "failed"]),
   server: Schema.optional(Schema.String),
@@ -654,6 +664,7 @@ export const ProjectLanguageResult = Schema.Struct({
   definitions: Schema.Array(ProjectLanguageLocation),
   completions: Schema.Array(ProjectLanguageCompletion),
   edits: Schema.Array(ProjectLanguageEdit),
+  symbols: Schema.Array(ProjectLanguageSymbol),
 });
 export type ProjectLanguageResult = typeof ProjectLanguageResult.Type;
 

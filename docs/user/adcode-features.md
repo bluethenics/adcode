@@ -105,3 +105,25 @@ A bar under the editor lists the errors and warnings a language server finds in 
 1. Open a file from the file tree. A bar at the bottom of the editor shows its problems.
 2. Click the bar to open the list, then click a problem to jump to its line.
 3. If the bar says the server is not installed, it shows the one command that installs it. TypeScript, JavaScript, Python, Rust, Go, C and C++, Lua, Ruby, PHP, shell, YAML and Markdown are covered.
+
+### Red underlines where the code is wrong
+
+Words the language server flags get a wavy underline in the editor. Hover one to read what it says.
+
+**Why it is better.** You see the exact word at fault while you type, not only a count at the bottom. It reads the text in the editor, so it works before you save.
+
+1. Open a file of a language that has a server, such as TypeScript.
+2. Underlines appear under errors and warnings a moment after you stop typing.
+3. Move the pointer over one to see the message and its code.
+
+### Hover, go to definition, completions, format and outline
+
+Five keys ask the language server about the code under your cursor, and the answer shows in a strip under the editor.
+
+**Why it is better.** You get the same answers an IDE gives, from the real language server for your project, without leaving the chat window. Nothing runs until you press a key.
+
+1. Click a word in an open file. Press F1 to see its type and documentation.
+2. Press F12 to jump to where it is defined. A definition in another project file opens that file at the line.
+3. Press Ctrl+Space (Cmd+Space on a Mac) for completions, then the arrow keys and Enter to accept one.
+4. Press Shift+Alt+F to format the file as its language server prefers.
+5. Press Ctrl+Shift+O (Cmd+Shift+O on a Mac) for the file's outline, then pick a symbol to jump to it.

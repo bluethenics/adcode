@@ -58,6 +58,24 @@ const handle = (message) => {
         ],
       },
     });
+  } else if (message.method === "textDocument/documentSymbol") {
+    const at = (line, character) => ({
+      start: { line, character },
+      end: { line, character: character + 1 },
+    });
+    send({
+      jsonrpc: "2.0",
+      id: message.id,
+      result: [
+        {
+          name: "Greeter",
+          kind: 5,
+          range: at(0, 0),
+          selectionRange: at(0, 6),
+          children: [{ name: "hello", kind: 6, range: at(1, 2), selectionRange: at(1, 2) }],
+        },
+      ],
+    });
   } else if (message.method === "textDocument/formatting") {
     const lines = (texts.get(message.params.textDocument.uri) ?? "").split("\n");
     const edits = [];
