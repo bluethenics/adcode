@@ -147,6 +147,7 @@ import { isApplicationStatus, parseProviderApplication, type ProviderApplication
 import { keyHint, parseProviderModels, submissionKeyId, type ProviderModelStore } from "./providerModels.ts";
 import { adNetworkEncryptionKeys, encryptAdNetworkKey } from "./adNetworkCrypto.ts";
 import { clickKeySource, clickTrackingCache, signServe, trackedLink } from "./advertiserClicks.ts";
+import { bucketMsForHours, normalizeHealthHours, summarizeAdHealth } from "./adHealth.ts";
 import { growthToWire } from "./growth.ts";
 import { parseModelCatalog, readModelCatalog, saveModelCatalog } from "./modelCatalog.ts";
 import { parseModelOutcomes, readModelHealth, recordModelOutcomes } from "./modelOutcomes.ts";
@@ -2150,6 +2151,36 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
 
     if (path === "/v1/admin/active-ads" && req.method === "GET") {
       send(res, 200, await handleAdminActiveAds({ store, clock }, auth.uid), { ...cors, "cache-control": "no-store" });
+      return;
+    }
+
+    if (path === "/v1/admin/ad-health" && req.method === "GET") {
+      if (store.adHealth === undefined) {
+        send(res, 503, { error: "unavailable", message: "Ad health store is not wired on this deployment." }, { ...cors, "cache-control": "no-store" });
+        return;
+      }
+      const now = clock.now();
+      const windowHours = normalizeHealthHours(url.searchParams.get("hours"));
+      const since = now - windowHours * 3_600_000;
+      const bucketMs = bucketMsForHours(windowHours);
+      await store.writeAudit({ adminUid: auth.uid, action: "read-ad-health", subjectUid: "*", at: now });
+      const started = Date.now();
+      const snap = await store.adHealth.snapshot(since, now, bucketMs).catch(() => null);
+      const dbLatencyMs = Math.max(0, Date.now() - started);
+      if (snap === null) {
+        send(res, 503, { error: "not-ready", message: "Run migration 20261210150000_admin_ad_health.sql to enable real-time ad health." }, { ...cors, "cache-control": "no-store" });
+        return;
+      }
+      const report = summarizeAdHealth(snap, {
+        now,
+        windowHours,
+        since,
+        bucketMs,
+        dbLatencyMs,
+        advertiserApiReady: store.advertiserApi !== undefined,
+        clickSigningConfigured: clickKey() !== null,
+      });
+      send(res, 200, report, { ...cors, "cache-control": "no-store" });
       return;
     }
 

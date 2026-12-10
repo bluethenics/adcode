@@ -12,6 +12,8 @@ import { Icon } from "@/components/Icon";
 import { RefreshStamp } from "@/components/RefreshStamp";
 import { useCachedResource } from "@/lib/adminCache";
 import { ArrowRight, ArrowUpRight } from "lucide";
+import type { AdHealthReportView } from "./_sections/AdHealthPanel";
+import "@/components/adminAdHealth.css";
 
 /**
  * The front desk: what needs a decision, how ADCode is doing, and whether the AI is up.
@@ -28,7 +30,7 @@ import { ArrowRight, ArrowUpRight } from "lucide";
 export default function AdminPage() {
   const data = useOverviewData();
   return (
-    <AdminShell title="Overview" subtitle="What needs you, how ADCode is doing, and whether the AI is up."
+    <AdminShell title="Overview" subtitle="Queues waiting on you, live ad delivery & API health, growth pulse, and AI status."
       actions={<RefreshStamp asOf={data.asOf} refreshing={data.refreshing} fromCache={data.fromCache} onRefresh={() => void data.refresh()} />}>
       <Overview data={data} />
     </AdminShell>
@@ -36,20 +38,33 @@ export default function AdminPage() {
 }
 
 /** Raw API answers, kept as they came so the browser can show them again instantly. */
-interface OverviewBundle { overview: AdminOverviewView | null; growth: unknown; status: unknown; subscribers: Subscribers | null }
+interface OverviewBundle {
+  overview: AdminOverviewView | null;
+  growth: unknown;
+  status: unknown;
+  subscribers: Subscribers | null;
+  adHealth: AdHealthReportView | null;
+}
 
 function useOverviewData() {
   const { token } = useAuth();
   const load = useCallback(async (): Promise<OverviewBundle | null> => {
     const auth = await token();
-    const [overview, growth, status, subscribers] = await Promise.all([
+    const [overview, growth, status, subscribers, adHealth] = await Promise.all([
       apiFetch<AdminOverviewView>({ path: "/admin/overview", token: auth }),
       apiFetch<unknown>({ path: "/admin/growth", token: auth }),
       apiFetch<unknown>({ path: "/status", token: auth }),
       apiFetch<Subscribers>({ path: "/admin/status/subscribers", token: auth }),
+      apiFetch<AdHealthReportView>({ path: "/admin/ad-health?hours=24", token: auth }),
     ]);
-    if (!overview.ok && !growth.ok && !status.ok) return null;
-    return { overview: overview.ok ? overview.value : null, growth: growth.ok ? growth.value : null, status: status.ok ? status.value : null, subscribers: subscribers.ok ? subscribers.value : null };
+    if (!overview.ok && !growth.ok && !status.ok && !adHealth.ok) return null;
+    return {
+      overview: overview.ok ? overview.value : null,
+      growth: growth.ok ? growth.value : null,
+      status: status.ok ? status.value : null,
+      subscribers: subscribers.ok ? subscribers.value : null,
+      adHealth: adHealth.ok ? adHealth.value : null,
+    };
   }, [token]);
   return useCachedResource("overview", load);
 }
@@ -78,20 +93,22 @@ function Overview({ data }: { data: ReturnType<typeof useOverviewData> }) {
   const growth = useMemo<Growth | null>(() => bundle?.growth == null ? null : parseGrowth(bundle.growth), [bundle]);
   const status = useMemo<StatusView | null>(() => bundle?.status == null ? null : parseStatusView(bundle.status), [bundle]);
   const subscribers = bundle?.subscribers ?? null;
+  const adHealth = bundle?.adHealth ?? null;
   const loaded = data.asOf !== null;
   const asOf = data.asOf;
   const load = data.refresh;
 
   return (
     <div className="adm-overview">
-      <Queues counts={counts} />
+      <Queues counts={counts} adHealth={adHealth} />
+      <AdHealthOverviewCard adHealth={adHealth} loaded={loaded} />
       <Pulse growth={growth} loaded={loaded} asOf={asOf} onRefresh={() => void load()} />
       <div className="adm-split">
         <ModelHealth status={status} loaded={loaded} />
         <Alerts subscribers={subscribers} loaded={loaded} />
       </div>
       <p className="adm-footnote">
-        Paste any id into the box in the sidebar - or press <kbd>/</kbd> - and it opens the screen that shows it.
+        Press <kbd>Ctrl K</kbd> to open any page, or press <kbd>/</kbd> to paste any id or email.
       </p>
     </div>
   );
@@ -99,8 +116,10 @@ function Overview({ data }: { data: ReturnType<typeof useOverviewData> }) {
 
 /* ── Needs you ───────────────────────────────────────────────────────────── */
 
-function Queues({ counts }: { counts: AdminOverviewView | null }) {
+function Queues({ counts, adHealth }: { counts: AdminOverviewView | null; adHealth: AdHealthReportView | null }) {
+  const adProblems = adHealth === null ? undefined : adHealth.overall.errorCount + adHealth.overall.warningCount;
   const queues = [
+    { href: "/admin/ads", count: adProblems, label: "Ad traffic alerts", hint: adHealth === null ? "Live delivery & API" : adHealth.overall.summary, clear: "Ad delivery healthy" },
     { href: "/admin/review", count: counts?.creativesWaiting, label: "Creatives to review", hint: "Ads waiting before delivery", clear: "No ads waiting" },
     { href: "/admin/money", count: counts?.withdrawalsPending, label: "Payouts to send", hint: counts === null ? "Withdrawals" : `${money(counts.pendingWithdrawalMicros)} held`, clear: "No withdrawals waiting" },
     { href: "/admin/review?tab=feedback", count: counts?.reportsOpen, label: "Reports to answer", hint: "From inside ADCode", clear: "Inbox zero" },
@@ -122,7 +141,7 @@ function Queues({ counts }: { counts: AdminOverviewView | null }) {
               </span>
               <span className="adm-queue-label">{queue.label}</span>
               <span className="adm-queue-hint">{busy || queue.count === undefined ? queue.hint : queue.clear}</span>
-              <span className="adm-queue-go" aria-hidden="true">{busy ? "Review" : "Open"} <Icon node={ArrowRight} /></span>
+              <span className="adm-queue-go" aria-hidden="true">{busy ? "Inspect" : "Open"} <Icon node={ArrowRight} /></span>
             </Link>
           );
         })}
@@ -130,10 +149,61 @@ function Queues({ counts }: { counts: AdminOverviewView | null }) {
           <span className="adm-queue-label">Live in the editor</span>
           <span className="adm-queue-facts">
             <Link href="/admin/content?tab=notices">{counts === null ? "— notices" : plural(counts.noticesActive, "notice", "notices")}</Link>
-            <Link href="/admin/money?tab=advertisers">{counts === null ? "— advertisers" : plural(counts.advertisers, "advertiser", "advertisers")}</Link>
+            <Link href="/admin/ads?tab=advertisers">{counts === null ? "— advertisers" : plural(counts.advertisers, "advertiser", "advertisers")}</Link>
           </span>
         </div>
       </div>
+    </section>
+  );
+}
+
+/* ── Ad engine & Advertiser API health ───────────────────────────────────── */
+
+function AdHealthOverviewCard({ adHealth, loaded }: { adHealth: AdHealthReportView | null; loaded: boolean }) {
+  return (
+    <section className="adm-card" aria-labelledby="adm-ad-health-heading">
+      <header className="adm-card-head">
+        <div>
+          <h2 id="adm-ad-health-heading">Ad delivery &amp; Advertiser API (24h)</h2>
+          <p>Exact SQL counts across active campaigns, serve-to-view conversion, and API keys.</p>
+        </div>
+        {adHealth !== null && (
+          <span className="adm-state" data-state={adHealth.overall.state}>
+            <span className="adm-dot" data-state={adHealth.overall.state} aria-hidden="true" />
+            {adHealth.overall.state === "operational" ? "Operational" : adHealth.overall.state === "degraded" ? "Degraded" : "Outage"}
+          </span>
+        )}
+      </header>
+      {adHealth === null ? (
+        <p className="adm-empty">{loaded ? "Ad health snapshot could not be loaded. Open Ad health & delivery or refresh." : "Checking ad engine…"}</p>
+      ) : (
+        <>
+          <dl className="adm-facts">
+            <div><dt>Ad fetches (24h)</dt><dd>{number.format(adHealth.windowTotals.serves)}</dd></div>
+            <div><dt>Verified views (24h)</dt><dd>{number.format(adHealth.windowTotals.impressions)}</dd></div>
+            <div><dt>Serve → view</dt><dd>{adHealth.windowTotals.verificationRate === null ? "—" : `${(adHealth.windowTotals.verificationRate * 100).toFixed(1)}%`}</dd></div>
+            <div><dt>Clicks (24h)</dt><dd>{number.format(adHealth.windowTotals.clicks)}</dd></div>
+            <div><dt>Delivering campaigns</dt><dd>{number.format(adHealth.summary.deliveringCampaigns)} / {number.format(adHealth.summary.activeCampaigns)}</dd></div>
+            <div><dt>Advertiser API</dt><dd>{adHealth.advertiserApi.status === "operational" ? `OK (${adHealth.advertiserApi.liveKeys} live keys)` : adHealth.advertiserApi.status}</dd></div>
+          </dl>
+          {adHealth.alerts.length > 0 && (
+            <div className="adh-alerts" style={{ marginTop: 12 }}>
+              {adHealth.alerts.slice(0, 3).map((alert) => (
+                <div key={alert.id} className="adh-alert" data-severity={alert.severity}>
+                  <div className="adh-alert-main">
+                    <strong>{alert.title}</strong>
+                    <p>{alert.detail}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      <footer className="adm-card-foot">
+        <Link href="/admin/ads" className="adm-cta">Open Ad health &amp; delivery</Link>
+        <Link href="/admin/ads?tab=active">Active ads <Icon node={ArrowRight} /></Link>
+      </footer>
     </section>
   );
 }

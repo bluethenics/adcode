@@ -101,12 +101,84 @@
 
 /* Twenty destinations at 42px each made the rail twice the height of most pages. */
 .admin .admin-rail .app-side-item {
+  position: relative;
   min-height: 34px;
   padding-block: 7px;
+  border-radius: 9px;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.admin .admin-rail .app-side-item[aria-current="page"] {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  color: var(--text);
+  font-weight: 550;
+}
+
+.admin .admin-rail .app-side-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 99px;
+  background: var(--adm-info);
 }
 
 .admin .admin-rail .app-side-group + .app-side-group {
-  margin-top: 4px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--hairline) 70%, transparent);
+}
+
+.admin .admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.admin .admin-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin .admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: -6px 0 22px;
+  padding: 4px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 2.5%, transparent);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.admin .admin-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.admin .admin-tab[aria-current="page"] {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .08), inset 0 0 0 1px var(--hairline);
 }
 
 /* ── (rail, continued) the jump box's shortcut, and the live status line ─────────── */
@@ -138,18 +210,26 @@
   opacity: 0;
 }
 
+.admin-rail-health {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+}
+
 .admin-rail-status {
   display: flex;
   align-items: center;
   gap: 9px;
-  margin-top: 18px;
-  padding: 10px 12px;
+  padding: 8px 11px;
   border: 1px solid var(--hairline);
   border-radius: 10px;
   color: var(--muted);
   font-size: 11.5px;
-  line-height: 1.4;
-  transition: border-color 160ms ease, color 160ms ease;
+  line-height: 1.35;
+  background: color-mix(in srgb, var(--text) 2%, transparent);
+  transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
 }
 
 .admin-rail-status span {

@@ -63,13 +63,18 @@ export function AdvertiserBehaviour() {
     <>
       <div className="adm-behaviour-head">
         <p className="muted">Advertisers who opened an account in the window, and what they have done since.</p>
-        <div className="adm-segmented" role="radiogroup" aria-label="Window">
-          {WINDOWS.map((window) => (
-            <label key={window.days} data-on={days === window.days}>
-              <input type="radio" name="behaviour-window" checked={days === window.days} onChange={() => setDays(window.days)} />
-              {window.label}
-            </label>
-          ))}
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          <div className="adm-segmented" role="radiogroup" aria-label="Window">
+            {WINDOWS.map((window) => (
+              <label key={window.days} data-on={days === window.days}>
+                <input type="radio" name="behaviour-window" checked={days === window.days} onChange={() => setDays(window.days)} />
+                {window.label}
+              </label>
+            ))}
+          </div>
+          <button type="button" className="btn btn-small btn-outline" onClick={() => void load()} disabled={loading}>
+            {loading ? "Refreshing…" : "Refresh"}
+          </button>
         </div>
       </div>
 

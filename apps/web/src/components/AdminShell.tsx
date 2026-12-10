@@ -58,70 +58,62 @@ export interface AdminNavGroup {
 }
 
 /*
- * Six groups, seventeen doors - down from seven groups and twenty. A page with tabs of its own
- * (Growth, Content) is one entry here and lit on every tab, because its tabs are one click away
- * on the page itself; two rail rows for the same page was the clutter.
+ * Five clear groups organized by job — Command, Advertising, Money, Users & Growth, AI & Site.
+ * Advertising has its own dedicated hub (/admin/ads) instead of living inside Money, and pages
+ * with tabs of their own stand as a single clean row in the rail.
  */
 export const ADMIN_NAV: AdminNavGroup[] = [
   {
-    label: "Today",
+    label: "Command",
     items: [
-      { href: "/admin", label: "Overview", hint: "Every queue, at a glance", icon: "grid" },
-      { href: "/admin/analytics", label: "Analytics", hint: "People, ads shown, and how the website converts", icon: "chart", wholePage: true },
-      {
-        href: "/admin/review?tab=feedback",
-        label: "Feedback",
-        hint: "Reports and questions from inside ADCode",
-        tab: "feedback",
-        icon: "bubble",
-        badge: (c) => c.reportsOpen,
-      },
-      { href: "/admin/status", label: "Status page", hint: "Incidents and model health, in public", icon: "clock" },
+      { href: "/admin", label: "Overview", hint: "Queues, live ad health, growth pulse, and AI status", icon: "grid" },
+      { href: "/admin/analytics", label: "Analytics", hint: "People, AI models, website traffic, and conversion", icon: "chart", wholePage: true },
+      { href: "/admin/status", label: "Status & incidents", hint: "Public status page, incidents, and model uptime", icon: "clock" },
     ],
   },
   {
-    label: "People",
+    label: "Advertising",
     items: [
-      { href: "/admin/people", label: "Users", hint: "Search any account by uid or email, and act on it", tab: "users", icon: "person" },
-      { href: "/admin/abuse", label: "Abuse and bans", hint: "Farmed accounts by domain and network, suspensions, blocked domains", icon: "shield" },
-      { href: "/admin/retention", label: "Retention", hint: "Who stops coming back, where new people drop, and why", icon: "chart", wholePage: true },
-      { href: "/admin/campaigns", label: "Email campaigns", hint: "Write a message, cap it, and send it a few a day", tab: "campaigns", icon: "send" },
-      { href: "/admin/people?tab=admins", label: "Administrators", hint: "Who can operate this panel", tab: "admins", icon: "shield" },
-    ],
-  },
-  {
-    label: "AI",
-    items: [
-      { href: "/admin/tagflow", label: "Free models", hint: "Server connections, models, allowances, plans and usage", icon: "bubble" },
-      { href: "/admin/models", label: "BYOK models", hint: "New models, recommendations and visibility", icon: "list" },
-    ],
-  },
-  {
-    /* Where ads come from, what waits for approval, who pays, and a safe test. */
-    label: "Ads",
-    items: [
-      { href: "/admin/ad-networks", label: "Ad networks", hint: "Providers, API keys, on and off, per-view and per-click pay", icon: "target" },
-      { href: "/admin/safety", label: "Ad safety", hint: "Pause a network, review new advertisers, release held earnings", icon: "shield" },
-      { href: "/admin/review", label: "Creatives", hint: "Ads waiting on a decision", tab: "creatives", icon: "doc", badge: (c) => c.creativesWaiting },
-      { href: "/admin/money?tab=advertisers", label: "Advertisers", hint: "Funding, campaigns, delivery", tab: "advertisers", icon: "card" },
-      { href: "/admin/money?tab=active", label: "Active ads", hint: "Campaigns live now, their cards, delivery, and what holds one back", tab: "active", icon: "list" },
-      { href: "/admin/money?tab=behaviour", label: "Advertiser behaviour", hint: "Funnel, drop-off, checkouts, choices, why campaigns stop", tab: "behaviour", icon: "chart" },
-      { href: "/admin/tools", label: "Test delivery", hint: "Show a test ad, no money moves", icon: "wrench" },
+      { href: "/admin/ads", label: "Ad health & delivery", hint: "Live traffic, errors, campaign diagnostics, advertisers, and Advertiser API health", icon: "target", wholePage: true },
+      { href: "/admin/review", label: "Review creatives", hint: "Submitted ad cards waiting on approval", tab: "creatives", icon: "doc", badge: (c) => c.creativesWaiting },
+      { href: "/admin/ad-networks", label: "Ad networks", hint: "Fallback ad partners, keys, and payout rates", icon: "globe" },
+      { href: "/admin/safety", label: "Ad safety", hint: "Circuit breakers, integrity alerts, and held earnings", icon: "shield" },
+      { href: "/admin/tools", label: "Test delivery", hint: "Send a test ad to one account without spending", icon: "wrench" },
     ],
   },
   {
     label: "Money",
     items: [
-      { href: "/admin/money", label: "Payouts", hint: "Withdrawals to review and pay", tab: "payouts", icon: "card", badge: (c) => c.withdrawalsPending },
-      { href: "/admin/money?tab=review", label: "Earnings review", hint: "Accounts held for looking like ad farming", tab: "review", icon: "shield" },
-      { href: "/admin/money?tab=countries", label: "Payout countries", hint: "Where payouts can go", tab: "countries", icon: "globe" },
+      { href: "/admin/money", label: "Payouts", hint: "Developer withdrawals to review and pay", tab: "payouts", icon: "card", badge: (c) => c.withdrawalsPending },
+      { href: "/admin/money?tab=review", label: "Earnings review", hint: "Accounts held for unusual ad activity", tab: "review", icon: "shield" },
+      { href: "/admin/money?tab=countries", label: "Payout countries", hint: "Eligible destinations and required bank fields", tab: "countries", icon: "globe" },
     ],
   },
   {
-    label: "Grow and publish",
+    label: "Users & growth",
     items: [
-      { href: "/admin/growth", label: "Growth", hint: "Sources, partners, links, share loops and terms", tab: "overview", icon: "tag", wholePage: true },
-      { href: "/admin/content", label: "Content", hint: "Blog and docs, releases, and notices in the editor", tab: "writing", icon: "doc", wholePage: true },
+      { href: "/admin/people", label: "Users", hint: "Look up any account by uid or email", tab: "users", icon: "person" },
+      { href: "/admin/abuse", label: "Abuse & bans", hint: "Suspensions, farmed domains, and blocks", icon: "shield" },
+      { href: "/admin/retention", label: "Retention", hint: "Who returns, where new users drop, and why", icon: "chart", wholePage: true },
+      { href: "/admin/campaigns", label: "Email campaigns", hint: "Drip messages sent through Resend", tab: "campaigns", icon: "send" },
+      { href: "/admin/growth", label: "Growth", hint: "Sources, partners, invites, and share loops", tab: "overview", icon: "tag", wholePage: true },
+    ],
+  },
+  {
+    label: "AI & site",
+    items: [
+      { href: "/admin/tagflow", label: "Free models", hint: "Providers, models, allowances, plans, and usage", icon: "bubble" },
+      { href: "/admin/models", label: "BYOK models", hint: "Catalog curation, recommendations, and visibility", icon: "list" },
+      {
+        href: "/admin/review?tab=feedback",
+        label: "Feedback",
+        hint: "Reports and questions sent from inside ADCode",
+        tab: "feedback",
+        icon: "bubble",
+        badge: (c) => c.reportsOpen,
+      },
+      { href: "/admin/content", label: "Content", hint: "Blog posts, docs, releases, and in-app notices", tab: "writing", icon: "doc", wholePage: true },
+      { href: "/admin/people?tab=admins", label: "Administrators", hint: "Who can access this admin panel", tab: "admins", icon: "shield" },
     ],
   },
 ];
@@ -141,7 +133,7 @@ export function jumpTarget(raw: string): string | null {
   if (value.startsWith("wd-")) return `/admin/money?${query}`;
   if (value.startsWith("rep-")) return `/admin/review?tab=feedback&${query}`;
   if (value.startsWith("adv-") || value.startsWith("camp-")) {
-    return `/admin/money?tab=advertisers&${query}`;
+    return `/admin/ads?tab=advertisers&${query}`;
   }
   // A uid, an address, or a name. People is also the right home for anything unrecognised:
   // almost every question that starts with a pasted string is a question about a person.
@@ -150,7 +142,7 @@ export function jumpTarget(raw: string): string | null {
 
 const FOLD_KEY = "adcode.admin-rail-folded";
 /** The phone dock's four destinations, by `href` in ADMIN_NAV. */
-const DOCK = ["/admin", "/admin/people", "/admin/campaigns", "/admin/review?tab=feedback"];
+const DOCK = ["/admin", "/admin/ads", "/admin/money", "/admin/people"];
 
 export function AdminShell({
   title,
@@ -174,6 +166,8 @@ export function AdminShell({
   const [drawer, setDrawer] = useState(false);
   const [counts, setCounts] = useState<AdminOverviewView | null>(null);
   const [health, setHealth] = useState<StatusView["overall"] | null>(null);
+  const [adHealthState, setAdHealthState] = useState<"operational" | "degraded" | "outage" | null>(null);
+  const [adHealthLabel, setAdHealthLabel] = useState<string>("Checking ad engine…");
   const [jump, setJump] = useState("");
   const [palette, setPalette] = useState(false);
   // The rail folded to its icons, remembered per browser. A convenience, so storage may fail.
@@ -188,18 +182,37 @@ export function AdminShell({
 
   const loadCounts = useCallback(async () => {
     // The rail's badges draw from the last copy at once, then catch up (lib/adminCache.ts).
-    const cached = readCached<{ counts: AdminOverviewView | null; status: unknown }>("rail");
+    const cached = readCached<{ counts: AdminOverviewView | null; status: unknown; adState?: "operational" | "degraded" | "outage" | null; adSummary?: string }>("rail");
     if (cached !== null) {
       if (cached.value.counts !== null) setCounts(cached.value.counts);
       if (cached.value.status != null) setHealth(parseStatusView(cached.value.status)?.overall ?? null);
+      if (cached.value.adState !== undefined) setAdHealthState(cached.value.adState);
+      if (cached.value.adSummary !== undefined) setAdHealthLabel(cached.value.adSummary);
     }
-    const [found, status] = await Promise.all([
-      apiFetch<AdminOverviewView>({ path: "/admin/overview", token: await token() }),
-      apiFetch<unknown>({ path: "/status", token: await token() }),
+    const auth = await token();
+    const [found, status, adHealth] = await Promise.all([
+      apiFetch<AdminOverviewView>({ path: "/admin/overview", token: auth }),
+      apiFetch<unknown>({ path: "/status", token: auth }),
+      apiFetch<{ overall: { state: "operational" | "degraded" | "outage"; summary: string } }>({ path: "/admin/ad-health?hours=1", token: auth }),
     ]);
     if (found.ok) setCounts(found.value);
     if (status.ok) setHealth(parseStatusView(status.value)?.overall ?? null);
-    if (found.ok || status.ok) writeCached("rail", { counts: found.ok ? found.value : cached?.value.counts ?? null, status: status.ok ? status.value : cached?.value.status ?? null }, Date.now());
+    const nextAdState = adHealth.ok ? adHealth.value.overall.state : cached?.value.adState ?? null;
+    const nextAdSummary = adHealth.ok
+      ? adHealth.value.overall.state === "operational" ? "Ad engine & API healthy" : adHealth.value.overall.summary
+      : cached?.value.adSummary ?? "Ad health unavailable";
+    if (adHealth.ok) {
+      setAdHealthState(nextAdState);
+      setAdHealthLabel(nextAdSummary);
+    }
+    if (found.ok || status.ok || adHealth.ok) {
+      writeCached("rail", {
+        counts: found.ok ? found.value : cached?.value.counts ?? null,
+        status: status.ok ? status.value : cached?.value.status ?? null,
+        adState: nextAdState,
+        adSummary: nextAdSummary,
+      }, Date.now());
+    }
   }, [token]);
 
   useEffect(() => {
@@ -400,11 +413,17 @@ export function AdminShell({
           </div>
         ))}
       </nav>
-      {/* The public status, one glance from every page - the thing an outage needs first. */}
-      <Link href="/admin/status" className="admin-rail-status" data-state={health?.state ?? "unknown"} title={health?.title ?? "Status unknown"}>
-        <i aria-hidden="true" />
-        <span>{health === null ? "Status unknown" : health.state === "operational" ? "All systems operational" : health.title}</span>
-      </Link>
+      {/* Live health glance at the bottom of the rail: both Ad Engine and Included AI. */}
+      <div className="admin-rail-health">
+        <Link href="/admin/ads" className="admin-rail-status" data-state={adHealthState ?? "unknown"} title={adHealthLabel}>
+          <i aria-hidden="true" />
+          <span>{adHealthState === null ? "Checking ad engine…" : adHealthLabel}</span>
+        </Link>
+        <Link href="/admin/status" className="admin-rail-status" data-state={health?.state ?? "unknown"} title={health?.title ?? "Status unknown"}>
+          <i aria-hidden="true" />
+          <span>{health === null ? "AI status unknown" : health.state === "operational" ? "Included AI operational" : health.title}</span>
+        </Link>
+      </div>
       {/* The website's own nav steps aside on /admin, so the way out lives here. */}
       <Link href="/" className="admin-rail-exit"><span aria-hidden="true">←</span> Back to the website</Link>
     </>

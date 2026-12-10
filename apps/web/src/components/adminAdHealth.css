@@ -1,0 +1,373 @@
+/*
+ * Real-time Advertising Delivery, Traffic Diagnostics & Advertiser API Health panel styles.
+ * Scoped under `.admin` to blend cleanly with adminPanel.css tokens.
+ */
+
+.admin .adh-root {
+  display: grid;
+  gap: 20px;
+}
+
+.admin .adh-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.admin .adh-toolbar-left,
+.admin .adh-toolbar-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin .adh-auto-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.admin .adh-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin .adh-banner {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--hairline);
+  border-left-width: 4px;
+  border-radius: var(--adm-radius);
+  background: var(--card);
+}
+
+.admin .adh-banner[data-state="operational"] {
+  border-left-color: var(--adm-ok);
+}
+
+.admin .adh-banner[data-state="degraded"] {
+  border-left-color: var(--adm-warn);
+}
+
+.admin .adh-banner[data-state="outage"] {
+  border-left-color: var(--adm-bad);
+}
+
+.admin .adh-banner-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.admin .adh-banner-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.admin .adh-config-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin .adh-config-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin .adh-config-chip strong {
+  color: var(--text);
+  font-weight: 550;
+}
+
+.admin .adh-config-chip[data-tone="bad"] {
+  border-color: color-mix(in srgb, var(--adm-bad) 45%, transparent);
+  color: var(--adm-bad);
+}
+
+.admin .adh-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 980px) {
+  .admin .adh-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .admin .adh-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+.admin .adh-kpi {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--adm-radius);
+  background: var(--card);
+}
+
+.admin .adh-kpi-label {
+  font-size: 12px;
+  color: var(--faint);
+  font-weight: 500;
+}
+
+.admin .adh-kpi-value {
+  font-size: 26px;
+  line-height: 1.15;
+  font-weight: 650;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin .adh-kpi-sub {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin .adh-alerts {
+  display: grid;
+  gap: 8px;
+}
+
+.admin .adh-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--hairline);
+  border-left-width: 3px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text) 2%, transparent);
+}
+
+.admin .adh-alert[data-severity="error"] {
+  border-left-color: var(--adm-bad);
+  background: color-mix(in srgb, var(--adm-bad) 6%, transparent);
+}
+
+.admin .adh-alert[data-severity="warn"] {
+  border-left-color: var(--adm-warn);
+  background: color-mix(in srgb, var(--adm-warn) 6%, transparent);
+}
+
+.admin .adh-alert[data-severity="info"] {
+  border-left-color: var(--adm-info);
+}
+
+.admin .adh-alert-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin .adh-alert-main strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.admin .adh-alert-main p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.admin .adh-all-clear {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--adm-ok) 35%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--adm-ok) 7%, transparent);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.admin .adh-table-wrap {
+  overflow-x: auto;
+  margin-inline: -4px;
+  padding-inline: 4px;
+}
+
+.admin .adh-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.admin .adh-filter-bar .input {
+  max-width: 280px;
+}
+
+.admin .adh-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 550;
+  white-space: nowrap;
+  border: 1px solid var(--hairline);
+}
+
+.admin .adh-pill[data-tone="ok"] {
+  color: var(--adm-ok);
+  border-color: color-mix(in srgb, var(--adm-ok) 40%, transparent);
+  background: color-mix(in srgb, var(--adm-ok) 10%, transparent);
+}
+
+.admin .adh-pill[data-tone="warn"] {
+  color: var(--adm-warn);
+  border-color: color-mix(in srgb, var(--adm-warn) 40%, transparent);
+  background: color-mix(in srgb, var(--adm-warn) 10%, transparent);
+}
+
+.admin .adh-pill[data-tone="bad"] {
+  color: var(--adm-bad);
+  border-color: color-mix(in srgb, var(--adm-bad) 45%, transparent);
+  background: color-mix(in srgb, var(--adm-bad) 10%, transparent);
+}
+
+.admin .adh-pill[data-tone="info"] {
+  color: var(--adm-info);
+  border-color: color-mix(in srgb, var(--adm-info) 40%, transparent);
+  background: color-mix(in srgb, var(--adm-info) 10%, transparent);
+}
+
+.admin .adh-pill[data-tone="quiet"] {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+.admin .adh-issues-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 300px;
+}
+
+.admin .adh-camp-name {
+  display: grid;
+  gap: 2px;
+}
+
+.admin .adh-camp-name strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.admin .adh-camp-name small {
+  font-size: 11.5px;
+  color: var(--faint);
+}
+
+.admin .adh-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 980px) {
+  .admin .adh-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.admin .adh-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.admin .adh-mini-stat {
+  padding: 10px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text) 2%, transparent);
+}
+
+.admin .adh-mini-stat span {
+  display: block;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.admin .adh-mini-stat strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin .adh-subhead {
+  margin: 14px 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--faint);
+}
+
+.admin .adh-event-list {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.admin .adh-event-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 9px;
+  font-size: 12.5px;
+}
+
+.admin .adh-event-list small {
+  color: var(--faint);
+  font-size: 11.5px;
+}

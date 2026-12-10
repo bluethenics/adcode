@@ -740,6 +740,8 @@ export interface Store extends TagflowStore {
   advertiserApi?: import("./advertiserApiStore.ts").AdvertiserApiStore<CampaignRecord>;
   /** Advertisers' changes and the rows their funnel is read from (advertiserBehaviour.ts). */
   advertiserBehaviour?: import("./advertiserBehaviour.ts").AdvertiserBehaviourStore;
+  /** Real-time ad delivery diagnostics and Advertiser API health (adHealth.ts). */
+  adHealth?: import("./adHealth.ts").AdHealthStore;
   /** Earnings held while an ad partner reviews them (adSafety.ts). Absent: nothing is held here. */
   earningHolds?: import("./adSafety.ts").EarningHoldStore;
   /** The first-deposit match settings (advertiserOffer.ts). Absent: the offer is off. */

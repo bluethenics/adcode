@@ -23,20 +23,23 @@ export function AdvertisersBody({ initialQuery = "" }: { initialQuery?: string }
   const { token } = useAuth();
   const [rows, setRows] = useState<AdvertiserRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [countedAt, setCountedAt] = useState<number | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState(initialQuery);
   const [openAdvertiser, setOpenAdvertiser] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
     const found = await apiFetch<{ advertisers: AdvertiserRow[] }>({
       path: "/admin/advertisers",
       token: await token(),
     });
-    if (found.ok) { setRows(found.value.advertisers); setCountedAt(Date.now()); }
+    if (found.ok) { setRows(found.value.advertisers); setCountedAt(Date.now()); setError(null); }
     else setError(MESSAGES[found.error]);
     setLoading(false);
+    setRefreshing(false);
   }, [token]);
 
   useEffect(() => {
@@ -105,6 +108,14 @@ export function AdvertisersBody({ initialQuery = "" }: { initialQuery?: string }
           aria-label="Filter advertisers"
           onChange={(event) => setQuery(event.target.value)}
         />
+        <button
+          type="button"
+          className="btn btn-outline btn-small"
+          disabled={refreshing}
+          onClick={() => void load(true)}
+        >
+          {refreshing ? "Refreshing…" : "Refresh"}
+        </button>
       </div>
 
       {shown.length === 0 ? (

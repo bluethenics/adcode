@@ -79,8 +79,8 @@ describe("the admin jump box", () => {
   it("routes each kind of id to the screen that shows it", () => {
     expect(jumpTarget("wd-42")).toBe("/admin/money?q=wd-42");
     expect(jumpTarget("rep-9")).toBe("/admin/review?tab=feedback&q=rep-9");
-    expect(jumpTarget("adv-3")).toBe("/admin/money?tab=advertisers&q=adv-3");
-    expect(jumpTarget("camp-3")).toBe("/admin/money?tab=advertisers&q=camp-3");
+    expect(jumpTarget("adv-3")).toBe("/admin/ads?tab=advertisers&q=adv-3");
+    expect(jumpTarget("camp-3")).toBe("/admin/ads?tab=advertisers&q=camp-3");
   });
 
   it("sends anything else to People, where most pasted strings belong", () => {
@@ -102,42 +102,45 @@ describe("the admin rail", () => {
    */
   const items = ADMIN_NAV.flatMap((group) => group.items);
 
-  it("keeps every destination in six groups, one row per page with tabs", () => {
+  it("keeps every destination in five clear groups, one row per hub page with tabs", () => {
     expect(ADMIN_NAV.map((group) => group.label)).toEqual([
-      "Today",
-      "People",
-      "AI",
-      "Ads",
+      "Command",
+      "Advertising",
       "Money",
-      "Grow and publish",
+      "Users & growth",
+      "AI & site",
     ]);
     expect(items.map((item) => item.href)).toEqual([
       "/admin",
       "/admin/analytics",
-      "/admin/review?tab=feedback",
       "/admin/status",
-      "/admin/people",
-      "/admin/abuse",
-      "/admin/retention",
-      "/admin/campaigns",
-      "/admin/people?tab=admins",
-      "/admin/tagflow",
-      "/admin/models",
+      "/admin/ads",
+      "/admin/review",
       "/admin/ad-networks",
       "/admin/safety",
-      "/admin/review",
-      "/admin/money?tab=advertisers",
-      "/admin/money?tab=active",
-      "/admin/money?tab=behaviour",
       "/admin/tools",
       "/admin/money",
       "/admin/money?tab=review",
       "/admin/money?tab=countries",
+      "/admin/people",
+      "/admin/abuse",
+      "/admin/retention",
+      "/admin/campaigns",
+      "/admin/growth",
+      "/admin/tagflow",
+      "/admin/models",
+      "/admin/review?tab=feedback",
+      "/admin/content",
+      "/admin/people?tab=admins",
+    ]);
+    // Hub pages with tabs of their own stand as a single rail row.
+    expect(items.filter((item) => item.wholePage === true).map((item) => item.href)).toEqual([
+      "/admin/analytics",
+      "/admin/ads",
+      "/admin/retention",
       "/admin/growth",
       "/admin/content",
     ]);
-    // Growth and Content stand for every tab on their page.
-    expect(items.filter((item) => item.wholePage === true).map((item) => item.href)).toEqual(["/admin/analytics", "/admin/retention", "/admin/growth", "/admin/content"]);
   });
 
   it("counts the three queues that can block somebody else", () => {
@@ -151,11 +154,11 @@ describe("the admin rail", () => {
     };
     const badged = items.filter((item) => item.badge !== undefined);
     expect(badged.map((item) => item.href)).toEqual([
-      "/admin/review?tab=feedback",
       "/admin/review",
       "/admin/money",
+      "/admin/review?tab=feedback",
     ]);
-    expect(badged.map((item) => item.badge?.(counts))).toEqual([4, 2, 3]);
+    expect(badged.map((item) => item.badge?.(counts))).toEqual([2, 3, 4]);
   });
 
   it("marks each destination with the tab its page shows by default", () => {
