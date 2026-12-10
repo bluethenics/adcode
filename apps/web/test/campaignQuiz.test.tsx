@@ -16,7 +16,6 @@ const BASE: Answers = {
   logo: null,
   ads: [{ headline: "", body: "" }],
   budget: "100",
-  bid: "1.00",
 };
 
 const DONE: Answers = {
@@ -38,7 +37,7 @@ describe("the new-campaign questionnaire", () => {
 
   it("asks the ad and the budget one question at a time too, and nothing on the review", () => {
     expect(quizQuestions(BASE, 2)).toEqual(["url", "brand", "logo", "message"]);
-    expect(quizQuestions(BASE, 3)).toEqual(["budget", "bid"]);
+    expect(quizQuestions(BASE, 3)).toEqual(["budget"]);
     expect(quizQuestions(BASE, 4)).toEqual([]);
     for (const step of [1, 2, 3] as const) {
       for (const question of quizQuestions({ audience: "stack", where: "regions" }, step)) expect(stepOf(question)).toBe(step);
@@ -65,8 +64,6 @@ describe("the new-campaign questionnaire", () => {
     expect(quizProblem({ ...BASE, budget: "0.5" }, "budget")).toBe("The smallest budget is $1.");
     expect(quizProblem({ ...BASE, budget: "100001" }, "budget")).toMatch(/largest budget/);
     expect(quizProblem({ ...BASE, budget: "250" }, "budget")).toBeNull();
-    expect(quizProblem({ ...BASE, bid: "0.01" }, "bid")).toMatch(/lowest bid/);
-    expect(quizProblem({ ...BASE, bid: "51" }, "bid")).toBe("The highest bid is $50 per 500 views.");
   });
 
   it("reopens a step at its first unanswered question", () => {

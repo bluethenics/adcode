@@ -42,14 +42,14 @@ async function marketCampaign(id: string, bid: bigint, status: "active" | "pause
 }
 
 describe("readDemand", () => {
-  it("returns only a redacted indicative market aggregate", async () => {
+  it("returns only a redacted flat-rate market aggregate", async () => {
     await marketCampaign("high", 8_000_000n);
     await marketCampaign("runner", 5_000_000n);
     await marketCampaign("paused-secret", 20_000_000n, "paused");
 
     const result = await readDemand(store, 1234);
     expect(result).toEqual({
-      clearingCpmMicros: "5020000",
+      clearingCpmMicros: "2000000",
       activeCampaigns: 2,
       demandLevel: "medium",
       floorCpmMicros: "2000000",

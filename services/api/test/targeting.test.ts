@@ -16,7 +16,7 @@ const campaign = (id: string, cpm: bigint, tags: string[], budget = 1_000_000n):
 const candidate = (c: CampaignRecord, spent = 0n): Candidate => ({ campaign: c, spentMicros: spent });
 
 describe("selectCampaigns", () => {
-  it("ranks by CPM, highest first", () => {
+  it("gives every matching campaign equal priority regardless of legacy CPM", () => {
     const picked = selectCampaigns(
       [
         candidate(campaign("low", 2_000_000n, ["lang:rust"])),
@@ -26,7 +26,7 @@ describe("selectCampaigns", () => {
       ["lang:rust"],
       3,
     );
-    expect(picked.map((c) => c.campaignId)).toEqual(["high", "mid", "low"]);
+    expect(picked.map((c) => c.campaignId)).toEqual(["high", "low", "mid"]);
   });
 
   it("breaks a CPM tie deterministically, so serving is reproducible", () => {
@@ -114,30 +114,35 @@ describe("runAuction", () => {
       tieSeed,
     });
 
-  it("charges the winner one increment above the runner-up, capped at its bid", () => {
+  it("charges every eligible campaign the flat network rate regardless of legacy bids", () => {
     const [winner] = auction([
       candidate(campaign("high", 8_000_000n, ["lang:rust"])),
       candidate(campaign("runner-up", 5_000_000n, ["lang:rust"])),
     ]);
 
     expect(winner).toMatchObject({
-      maxBidCpmMicros: 8_000_000n,
-      clearingCpmMicros: 5_010_000n,
-      costMicros: 5_010n,
+      maxBidCpmMicros: 3_000_000n,
+      clearingCpmMicros: 3_000_000n,
+      costMicros: 3_000n,
     });
   });
 
-  it("uses the floor when there is no competing eligible bid", () => {
+  it("uses the flat rate when there is no other eligible campaign", () => {
     const [winner] = auction([candidate(campaign("only", 8_000_000n, ["lang:rust"]))]);
     expect(winner?.clearingCpmMicros).toBe(3_000_000n);
     expect(winner?.costMicros).toBe(3_000n);
   });
 
-  it("excludes bids below the market floor", () => {
-    expect(auction([candidate(campaign("too-low", 2_990_000n, ["lang:rust"]))])).toEqual([]);
+  it("includes campaigns regardless of legacy CPM value and bills them at the flat rate", () => {
+    const winners = auction([candidate(campaign("legacy-low", 2_990_000n, ["lang:rust"]))]);
+    expect(winners).toHaveLength(1);
+    expect(winners[0]).toMatchObject({
+      clearingCpmMicros: 3_000_000n,
+      costMicros: 3_000n,
+    });
   });
 
-  it("charges each batched winner from the next-ranked bid", () => {
+  it("charges every batched winner the same flat rate", () => {
     const winners = auction(
       [
         candidate(campaign("first", 9_000_000n, ["lang:rust"])),
@@ -148,8 +153,8 @@ describe("runAuction", () => {
     );
 
     expect(winners.map((winner) => winner.clearingCpmMicros)).toEqual([
-      7_010_000n,
-      4_010_000n,
+      3_000_000n,
+      3_000_000n,
     ]);
   });
 

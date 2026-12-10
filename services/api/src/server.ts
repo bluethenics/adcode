@@ -20,7 +20,7 @@ import { createTagflowHandler, isTagflowPath } from "./tagflow.ts";
 import { createRelayCleaner, deleteAccount, readDeletionPreview, type AccountDeletionDeps } from "./accountDeletion.ts";
 import { authenticate, type TokenVerifier } from "./auth.ts";
 import { handleAdNetworkAdmin, servesTestCards, type AdNetworkRuntime } from "./adNetworks.ts";
-import { readAdNetworkArtwork } from "./adNetworkArtwork.ts";
+import { readAdNetworkArtwork, readCreativeArtwork } from "./adNetworkArtwork.ts";
 import { relayImprezia } from "./impreziaProxy.ts";
 import { MANUAL_PAUSE_REASON, UNVERIFIED_CARD_MESSAGE, parseAdSafety, parseHoldRelease, readAdSafety } from "./adSafety.ts";
 import { placeViewRows, type AdPlacesAnswer } from "./adPlaces.ts";
@@ -35,7 +35,7 @@ import { IMPREZIA_CARD_PREFIX, creditNetworkImpression, parseNetworkImpression, 
 import { HELD_MESSAGE, TOO_FAST_PER_DAY, earningsHeld, isHeld, reviewAccount } from "./earningReview.ts";
 import { handleDecideEarningReview, handleListEarningReviews } from "./earningReviewRoutes.ts";
 import { handleServe } from "./serve.ts";
-import { edgeCountry, edgeNetwork, requestRegionTag } from "./regions.ts";
+import { edgeCountry, edgeNetwork, regionTag } from "./regions.ts";
 import { TRAFFIC_MESSAGE, assessTraffic, connectionHash, connectionOf } from "./adTraffic.ts";
 import { isStopReason, summarizeAdvertiserBehaviour } from "./advertiserBehaviour.ts";
 import { handleReceipts } from "./receipts.ts";
@@ -498,8 +498,15 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       }
 
       const isNetworkArtwork = key.startsWith("network_an_");
+      const isCreativeProxy = key.startsWith("creative_");
       let asset;
-      try { asset = isNetworkArtwork ? await readAdNetworkArtwork(store, key, options.adNetworks?.fetchImpl) : await store.getAsset(key); }
+      try {
+        asset = isNetworkArtwork
+          ? await readAdNetworkArtwork(store, key, options.adNetworks?.fetchImpl)
+          : isCreativeProxy
+            ? await readCreativeArtwork(store, key, options.adNetworks?.fetchImpl)
+            : await store.getAsset(key);
+      }
       catch { send(res, 503, { error: "artwork temporarily unavailable" }, cors); return; }
       if (asset === null) {
         send(res, 404, { error: "not found" }, cors);
@@ -512,7 +519,7 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         "content-length": String(asset.bytes.byteLength),
         // Keyed by creative id and content, so a given key's bytes never change meaning.
         // The editor caches these on disk too; this is for everything in between.
-        "cache-control": isNetworkArtwork ? "public, max-age=3600" : "public, max-age=31536000, immutable",
+        "cache-control": isNetworkArtwork || isCreativeProxy ? "public, max-age=3600" : "public, max-age=31536000, immutable",
         "x-content-type-options": "nosniff",
       });
       res.end(req.method === "HEAD" ? undefined : Buffer.from(asset.bytes));
@@ -2499,9 +2506,10 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       // limiter just used, and re-reading it would cost another round trip on the
       // path with the tightest budget. Kill-switch timing is unchanged - this config
       // was read milliseconds ago in this same request.
-      // The country is the edge's, never the client's: a region-targeted campaign serves
-      // only where Cloudflare places the connection, and the tag lives for this auction only.
-      const region = requestRegionTag(firstHeader(req.headers["cf-ipcountry"]));
+      // The country is the edge's, never the client's: use `edgeCountry` so Cloudflare's
+      // stamped `request.cf.country` is honored even if `cf-ipcountry` is not forwarded.
+      const country = edgeCountry(req);
+      const region = country === null ? null : regionTag(country);
       const tags = region === null ? body.tags : [...body.tags, region];
       send(res, 200, await handleServe({ store, clock, ids, ...options.adNetworks, assetOrigin: requestOrigin(req), trackClick: trackClick(siteOrigin) }, auth.uid, { ...body, tags }, config), cors);
       return;

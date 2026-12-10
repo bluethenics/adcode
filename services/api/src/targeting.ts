@@ -1,8 +1,8 @@
 /**
- * Which campaigns may be served, and in what order.
+ * Which campaigns may be served, at the flat network rate.
  *
- * Pure: takes candidates and returns winners with the captured price for this serve. No
- * store and no clock; the caller provides the tie seed and market controls explicitly.
+ * Pure: takes candidates and returns eligible campaigns priced at the flat CPM rate.
+ * Every active, matching, funded campaign has equal priority regardless of legacy bid values.
  */
 import { advertiserCostMicros } from "./money.ts";
 import type { CampaignRecord } from "./store.ts";
@@ -17,7 +17,9 @@ export interface AuctionInput {
   candidates: readonly Candidate[];
   tags: readonly string[];
   count: number;
+  /** Flat CPM rate applied to every served impression. */
   floorCpmMicros: bigint;
+  /** Kept for wire/signature compatibility; unused under flat-rate equal-priority serving. */
   incrementCpmMicros: bigint;
   tieSeed: string;
 }
@@ -41,65 +43,50 @@ function hashSeed(value: string): number {
 function eligibleCandidates(
   candidates: readonly Candidate[],
   tags: readonly string[],
-  floorCpmMicros = 0n,
+  flatRateCpmMicros?: bigint,
 ): Candidate[] {
   return candidates.filter(({ campaign, spentMicros }) => {
-    if (campaign.status !== "active" || campaign.cpmMicros < floorCpmMicros) return false;
+    if (campaign.status !== "active") return false;
 
     // Context tags any-of, and regions required on top: see `regions.ts`.
     if (!campaignMatches(campaign.targetTags, tags)) return false;
 
+    const rateCpmMicros = flatRateCpmMicros ?? campaign.cpmMicros;
     const remaining = campaign.budgetMicros - spentMicros;
-    return remaining >= advertiserCostMicros(campaign.cpmMicros) && remaining > 0n;
+    return remaining >= advertiserCostMicros(rateCpmMicros) && remaining > 0n;
   });
 }
 
-function rankCandidates(candidates: Candidate[], tieSeed: string): Candidate[] {
-  const byBid = new Map<bigint, Candidate[]>();
-  for (const candidate of candidates) {
-    const group = byBid.get(candidate.campaign.cpmMicros) ?? [];
-    group.push(candidate);
-    byBid.set(candidate.campaign.cpmMicros, group);
-  }
-
-  const bids = [...byBid.keys()].sort((a, b) => (a === b ? 0 : a > b ? -1 : 1));
-  return bids.flatMap((bid) => {
-    const group = byBid.get(bid) ?? [];
-    group.sort((a, b) => a.campaign.campaignId.localeCompare(b.campaign.campaignId));
-    if (group.length < 2) return group;
-    const offset = hashSeed(`${tieSeed}:${bid}`) % group.length;
-    return [...group.slice(offset), ...group.slice(0, offset)];
-  });
+function rotateDeterministically(candidates: Candidate[], tieSeed: string): Candidate[] {
+  const ordered = [...candidates].sort((a, b) => a.campaign.campaignId.localeCompare(b.campaign.campaignId));
+  if (ordered.length < 2) return ordered;
+  const offset = hashSeed(tieSeed) % ordered.length;
+  return [...ordered.slice(offset), ...ordered.slice(0, offset)];
 }
 
 /**
- * A generalized second-price auction for one serving batch.
+ * Equal-priority, flat-rate selection for one serving batch.
  *
- * Each winner pays one increment above the next ranked bid. The price can never exceed
- * its own maximum bid, and never falls below the configured market floor.
+ * Bidding has been removed: every active, matching, funded campaign is eligible
+ * regardless of its stored CPM and is billed at the flat network rate (`floorCpmMicros`).
  */
 export function runAuction(input: AuctionInput): AuctionWinner[] {
   if (input.count <= 0) return [];
 
-  const ranked = rankCandidates(
+  const eligible = rotateDeterministically(
     eligibleCandidates(input.candidates, input.tags, input.floorCpmMicros),
     input.tieSeed,
   );
 
-  return ranked.slice(0, input.count).map(({ campaign }, index) => {
-    const nextBid = ranked[index + 1]?.campaign.cpmMicros;
-    const competitivePrice =
-      nextBid === undefined ? input.floorCpmMicros : nextBid + input.incrementCpmMicros;
-    const clearingCpmMicros =
-      competitivePrice > campaign.cpmMicros ? campaign.cpmMicros : competitivePrice;
+  const flatRate = input.floorCpmMicros;
+  const costMicros = advertiserCostMicros(flatRate);
 
-    return {
-      campaign,
-      maxBidCpmMicros: campaign.cpmMicros,
-      clearingCpmMicros,
-      costMicros: advertiserCostMicros(clearingCpmMicros),
-    };
-  });
+  return eligible.slice(0, input.count).map(({ campaign }) => ({
+    campaign,
+    maxBidCpmMicros: flatRate,
+    clearingCpmMicros: flatRate,
+    costMicros,
+  }));
 }
 
 export function selectCampaigns(
@@ -110,15 +97,7 @@ export function selectCampaigns(
   if (count <= 0) return [];
 
   const eligible = eligibleCandidates(candidates, tags);
-
-  eligible.sort((a, b) => {
-    if (a.campaign.cpmMicros === b.campaign.cpmMicros) {
-      // A stable tiebreak keeps serving reproducible, which matters when a test or a
-      // support ticket asks why a particular user saw a particular ad.
-      return a.campaign.campaignId.localeCompare(b.campaign.campaignId);
-    }
-    return a.campaign.cpmMicros > b.campaign.cpmMicros ? -1 : 1;
-  });
+  eligible.sort((a, b) => a.campaign.campaignId.localeCompare(b.campaign.campaignId));
 
   return eligible.slice(0, count).map((c) => c.campaign);
 }

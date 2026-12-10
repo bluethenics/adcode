@@ -79,7 +79,7 @@ Errors are JSON, \`{ "error": "code", "message": "a sentence" }\`. Retry \`429\`
 | \`GET /campaigns/{id}\` | read | One campaign and its cards |
 | \`GET /campaigns/{id}/cards\` | read | A campaign's cards, with their review status |
 | \`POST /campaigns\` | manage | Create a campaign. It starts paused |
-| \`PATCH /campaigns/{id}\` | manage | Change a paused campaign's name, bid, budget or targeting |
+| \`PATCH /campaigns/{id}\` | manage | Change a paused campaign's name, budget or targeting |
 | \`POST /campaigns/{id}/pause\` | manage | Pause it, which releases its unspent budget |
 | \`POST /campaigns/{id}/resume\` | manage | Set it live, which reserves its budget from your paid balance |
 | \`POST /campaigns/{id}/cards\` | manage | Add a card |
@@ -96,10 +96,10 @@ A campaign is created **paused**, as it is on the website. Resuming it reserves 
 \`\`\`bash
 curl -X POST ${base}/campaigns \\
   -H "Authorization: Bearer $ADCODE_ADS_KEY" -H "Content-Type: application/json" \\
-  -d '{"name":"Launch week","cpmMicros":"5000000","budgetMicros":"100000000","targetTags":["lang:typescript","geo:US"]}'
+  -d '{"name":"Launch week","budgetMicros":"100000000","targetTags":["lang:typescript","geo:US"]}'
 \`\`\`
 
-- \`cpmMicros\` is the most you pay per 1,000 verified views, and \`budgetMicros\` is the total. Both must sit inside the limits shown in the portal.
+- All active advertisers run at the same flat rate ($1 per 500 verified views / $2 CPM) with equal priority — no bidding. \`budgetMicros\` is the total budget in micro-dollars (inside the limits shown in the portal); \`cpmMicros\` is optional and ignored for priority.
 - \`targetTags\` takes stack tags and countries written as \`geo:XX\`. An empty list means everyone.
 - \`PATCH\` changes only a **paused** campaign, and only the fields you send. An active campaign answers \`409 invalid_state\`, because its budget is held against your balance.
 

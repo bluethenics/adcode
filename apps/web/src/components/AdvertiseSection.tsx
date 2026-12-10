@@ -15,10 +15,10 @@ export function AdvertiseSection({ eyebrow }: { eyebrow: ReactNode }) {
         <header className="marketplace-section-intro">
           <p className="marketplace-eyebrow" data-testid="advertise-eyebrow"><span /> {eyebrow}</p>
           <h1>Reach developers<br />while they build.</h1>
-          <p>Bid from <strong>$1 per 500 verified impressions</strong>. Live demand sets the price, and a winning campaign can pay less than its maximum bid.</p>
+          <p>Flat rate of <strong>$1 per 500 verified impressions</strong>. No bidding — every active advertiser gets equal priority and rotates across all users.</p>
           <dl>
             <div><dt>50%</dt><dd>paid to developers</dd></div>
-            <div><dt>$1</dt><dd>minimum block bid</dd></div>
+            <div><dt>$1</dt><dd>per 500 verified views</dd></div>
             <div><dt>0</dt><dd>personal code collected</dd></div>
           </dl>
         </header>

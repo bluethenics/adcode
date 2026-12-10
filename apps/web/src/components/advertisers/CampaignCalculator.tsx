@@ -86,7 +86,7 @@ export function CampaignCalculator() {
       <div className="adv-calc-out" aria-live="polite">
         <dl>
           <div className="adv-calc-views">
-            <dt>Verified views at the floor bid</dt>
+            <dt>Verified views at the flat rate</dt>
             <dd><Count value={result.views} /></dd>
             {matched > 0 && offer !== null && <dd className="adv-calc-match">including {whole(matched)} from the {offerDollars(offer.bonusMicros)} first-deposit match</dd>}
             <dd className="adv-calc-bar" aria-hidden="true">{bar((stop + 1) * (24 / STOPS.length), 24)}</dd>
@@ -98,8 +98,8 @@ export function CampaignCalculator() {
           {result.back !== null && <div className="adv-calc-back"><dt>Worth to you</dt><dd className="money"><Dollars value={result.back} /></dd></div>}
         </dl>
         <p className="adv-calc-note">
-          Views are what the budget buys at the $1 floor bid per 500. A higher maximum wins
-          more slots when demand rises, and still pays only just over the next bid. Clicks and
+          Views are what the budget buys at the flat $1 per 500 views rate. Every active
+          advertiser rotates with equal priority — no bidding required. Clicks and
           sign-ups use your rates, not ours.
         </p>
         <AdvertiseLink placement="budget-calculator" value={budget} href="/portal/campaigns/new" className="adv-primary" onClick={carry}>

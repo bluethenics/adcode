@@ -114,13 +114,16 @@ export function regionsOf(tags: readonly string[]): string[] {
 /**
  * Whether a campaign's targeting admits a request's tags.
  *
- * Context tags are any-of: a campaign for Rust or Go serves to someone in either. Regions
- * are any-of too, but required on top: a campaign for Rust in Germany serves to a Rust
- * developer in Germany, never to a Rust developer elsewhere or a Python one in Berlin.
- * No tags of a kind means no restriction of that kind.
+ * Context tags are any-of: a campaign for Rust or Go serves to someone in either.
+ * When a client sends no workspace context tags at all (e.g. before opening a code file,
+ * or in chat-only sessions), stack-targeted campaigns remain eligible so advertisers are
+ * not starved on clients that do not report language tags.
+ * Regions are any-of too, and always required on top: a campaign for Germany serves only
+ * to requests from Germany. No tags of a kind means no restriction of that kind.
  */
 export function campaignMatches(targetTags: readonly string[], requestTags: readonly string[]): boolean {
   const wanted = new Set(requestTags);
+  const requestHasContext = requestTags.some((tag) => !isRegionTag(tag));
   let contexts = 0;
   let contextHit = false;
   let regions = 0;
@@ -134,5 +137,5 @@ export function campaignMatches(targetTags: readonly string[], requestTags: read
       if (wanted.has(tag)) contextHit = true;
     }
   }
-  return (contexts === 0 || contextHit) && (regions === 0 || regionHit);
+  return (contexts === 0 || !requestHasContext || contextHit) && (regions === 0 || regionHit);
 }

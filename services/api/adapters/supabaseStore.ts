@@ -409,12 +409,11 @@ export function createSupabaseStore(options: SupabaseStoreOptions = {}): Store {
       return rows.map(toCampaign);
     },
 
-    async activeCampaignsFor(tags) {
-      // A function rather than a filter chain: the rule is "no tags means match everyone,
-      // otherwise overlap", and PostgREST's `or=` syntax for that is a string that nobody
-      // can read six months later.
+    async activeCampaignsFor(_tags) {
+      // Return every active campaign and let `campaignMatches` enforce context + region
+      // rules in one place (including when a client sends no workspace context tags).
       const rows = await many<CampaignRow>("activeCampaignsFor", (db) =>
-        db.rpc("active_campaigns_for", { p_tags: [...tags] }).select(CAMPAIGN_COLS),
+        db.from("campaigns").select(CAMPAIGN_COLS).eq("status", "active"),
       );
       return rows.map(toCampaign);
     },
@@ -1581,7 +1580,7 @@ function withHotCaches(store: Store): Store {
   // Every ad serve reads the live campaigns for its tags and each one's approved artwork; both
   // change only when an advertiser or administrator edits them. Spend is never cached, so a
   // campaign that runs out of budget still stops at once.
-  const campaigns = cachedBy((tags) => store.activeCampaignsFor(JSON.parse(tags) as string[]), { ttlMs: 30_000, staleMs: 600_000, max: 500 });
+  const campaigns = cachedBy((_key) => store.activeCampaignsFor([]), { ttlMs: 30_000, staleMs: 600_000, max: 16 });
   const artwork = cachedBy((campaignId) => store.creativesForCampaign(campaignId), { ttlMs: 30_000, staleMs: 600_000, max: 2_000 });
   // Every paid-model request reads the account's plan and boost. Plans carry their own end time,
   // so a cached plan never outlives its period; a new gift or boost applies within 30 s.
@@ -1599,7 +1598,7 @@ function withHotCaches(store: Store): Store {
     publicStats: () => stats.get(),
     async putUser(user) { await store.putUser(user); users.forget(user.uid); },
     getTagflowPolicy: (uid) => policies.get(uid),
-    activeCampaignsFor: (tags) => campaigns.get(JSON.stringify([...tags].sort())),
+    activeCampaignsFor: (_tags) => campaigns.get("all"),
     creativesForCampaign: (campaignId) => artwork.get(campaignId),
     async putCampaign(campaign) { await store.putCampaign(campaign); campaigns.clear(); },
     async transitionCampaignCommitment(input) { const result = await store.transitionCampaignCommitment(input); campaigns.clear(); return result; },

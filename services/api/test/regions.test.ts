@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseCampaign, parseServeRequest } from "../src/contract.ts";
+import { createFetchHandler } from "../src/fetchHandler.ts";
 import { createMemoryStore } from "../src/memoryStore.ts";
 import { MAX_REGIONS, campaignMatches, regionsOf, requestRegionTag } from "../src/regions.ts";
 import { handleServe } from "../src/serve.ts";
@@ -17,6 +18,11 @@ describe("region targeting", () => {
     expect(campaignMatches(["geo:US", "geo:CA"], ["lang:go", "geo:CA"])).toBe(true);
     expect(campaignMatches(["lang:go"], ["lang:go", "geo:IN"])).toBe(true);
     expect(campaignMatches([], ["geo:IN"])).toBe(true);
+    // When a client sends no workspace context tags (e.g. ADCode 3.0 or Vibe chat),
+    // stack-targeted campaigns remain eligible while region rules are still enforced.
+    expect(campaignMatches(["lang:javascript", "lang:typescript", "geo:US"], ["geo:US"])).toBe(true);
+    expect(campaignMatches(["lang:javascript", "lang:typescript", "geo:US"], ["geo:DE"])).toBe(false);
+    expect(campaignMatches(["lang:javascript", "lang:typescript", "geo:US"], ["lang:python", "geo:US"])).toBe(false);
   });
 
   it("reads the country from the edge header only, ignoring unknown ones", () => {
@@ -52,5 +58,48 @@ describe("region targeting", () => {
     expect(inGermany.creatives.map((c) => c.creativeId)).toEqual(["c-de"]);
     expect(elsewhere.creatives.filter((c) => c.creativeId === "c-de")).toEqual([]);
     expect(unknown.creatives.filter((c) => c.creativeId === "c-de")).toEqual([]);
+  });
+
+  it("reads the edge country from Cloudflare cf.country even when cf-ipcountry header is absent, and proxies external creative logos", async () => {
+    const store = createMemoryStore();
+    await store.putCampaign({ campaignId: "camp-de", advertiserId: "adv-1", name: "DE", createdAt: 0, cpmMicros: 2_000_000n, budgetMicros: 1_000_000n, targetTags: ["geo:DE"], status: "active" });
+    await store.putCreative({ creativeId: "c-de", campaignId: "camp-de", advertiser: "Acme", headline: "Hallo", body: null, clickUrl: "https://acme.test/x", logoLight: "https://cdn.acme.com/logo.png", logoDark: "https://cdn.acme.com/logo.png", status: "approved" });
+
+    const pngBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
+    const fakeFetch: typeof fetch = async () =>
+      new Response(pngBytes, { status: 200, headers: { "content-type": "image/png" } });
+
+    const handler = createFetchHandler({
+      store,
+      verifier: { verify: async () => ({ uid: "u-de", claims: {} }) },
+      clock: { now: () => 5_000 },
+      tagflow: { country: () => "DE" },
+      adNetworks: { fetchImpl: fakeFetch },
+    });
+
+    const serveRes = await handler(new Request("https://adcode.bluethenics.com/v1/serve", {
+      method: "POST",
+      headers: { authorization: "Bearer tok", "content-type": "application/json" },
+      body: JSON.stringify({ tags: [], themeKind: "dark", count: 1 }),
+    }));
+    expect(serveRes.status).toBe(200);
+    const served = (await serveRes.json()) as { creatives: Array<{ creativeId: string; logoLight: string }> };
+    expect(served.creatives).toHaveLength(1);
+    expect(served.creatives[0]?.creativeId).toBe("c-de");
+    expect(served.creatives[0]?.logoLight).toBe("https://adcode.bluethenics.com/assets/creative_c-de_light.png");
+
+    const logoRes = await handler(new Request("https://adcode.bluethenics.com/assets/creative_c-de_light.png"));
+    expect(logoRes.status).toBe(200);
+    expect(logoRes.headers.get("content-type")).toBe("image/png");
+  });
+
+  it("allows creating a campaign without a bid (flat rate default)", () => {
+    const parsed = parseCampaign({ name: "Flat campaign", budgetMicros: "10000000", targetTags: [] });
+    expect(parsed).toEqual({
+      name: "Flat campaign",
+      cpmMicros: "2000000",
+      budgetMicros: "10000000",
+      targetTags: [],
+    });
   });
 });

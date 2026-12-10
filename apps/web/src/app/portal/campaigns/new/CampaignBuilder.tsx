@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Coins, Globe, History, Layers, MapPin, PencilLine, Plus, RotateCcw, TrendingUp, Users, X } from "lucide";
+import { ArrowLeft, ArrowRight, Check, Coins, Globe, History, Layers, MapPin, PencilLine, Plus, RotateCcw, Users, X } from "lucide";
 import { useAuth } from "@/components/AuthProvider";
 import { Icon } from "@/components/Icon";
 import { LogoDrop, imageToSquarePng } from "@/components/LogoDrop";
@@ -11,7 +11,6 @@ import { suggestHeadline, type SiteInfo } from "@/lib/siteInfo";
 import { SignInCard } from "@/components/SignInCard";
 import { CardPreviewPanel } from "@/components/advertisers/PlacementPreview";
 import { TagPicker } from "@/components/TagPicker";
-import { ClearingPrice } from "@/components/advertisers/ClearingPrice";
 import { MatchOffer } from "@/components/advertisers/MatchOffer";
 import { useNetworkStats } from "@/components/advertisers/NetworkStats";
 import { AdPreviews } from "@/components/advertisers/portal/AdPreviews";
@@ -23,8 +22,7 @@ import { apiFetch, MESSAGES, type AdvertiserView, type CampaignView, type Creati
 import { signupRefBody } from "@/lib/invite";
 import { previewNetworkStats } from "@/lib/portalPreview";
 import { compact, defaultCampaignName, domainOf, estimateReach, isHttpsUrl, range } from "@/lib/portalModel";
-import { fetchDemand, type DemandView } from "@/lib/demand";
-import { ECONOMICS, cpmMicrosToBlockMicros } from "@/lib/site";
+import { ECONOMICS } from "@/lib/site";
 import { trackWebsiteEvent } from "@/lib/websiteAnalytics";
 // Shared with the advertiser page, which seeds this draft from what a visitor picked there.
 import { DRAFT_KEY, DRAFT_SET_ASIDE_KEY } from "@/lib/campaignDraft";
@@ -160,9 +158,9 @@ function stackSummary(tags: readonly string[]): string {
  * on by themselves; the rest (a list to pick from, an address, a name, a logo, the message)
  * wait for Next. Which questions are asked depends on the answers so far.
  */
-export type Question = "audience" | "tags" | "where" | "regions" | "url" | "brand" | "logo" | "message" | "budget" | "bid";
+export type Question = "audience" | "tags" | "where" | "regions" | "url" | "brand" | "logo" | "message" | "budget";
 
-type QuizDraft = Pick<Draft, "audience" | "tags" | "where" | "regions" | "url" | "brand" | "logo" | "ads" | "budget" | "bid">;
+type QuizDraft = Pick<Draft, "audience" | "tags" | "where" | "regions" | "url" | "brand" | "logo" | "ads" | "budget">;
 
 /** The questions of one step, in order, for the answers given so far. Step 4 (review) asks none. */
 export function quizQuestions(draft: Pick<Draft, "audience" | "where">, step: Step = 1): Question[] {
@@ -175,14 +173,14 @@ export function quizQuestions(draft: Pick<Draft, "audience" | "where">, step: St
     ];
   }
   if (step === 2) return ["url", "brand", "logo", "message"];
-  if (step === 3) return ["budget", "bid"];
+  if (step === 3) return ["budget"];
   return [];
 }
 
 /** The step a question belongs to. */
 export function stepOf(question: Question): Step {
   if (question === "audience" || question === "tags" || question === "where" || question === "regions") return 1;
-  if (question === "budget" || question === "bid") return 3;
+  if (question === "budget") return 3;
   return 2;
 }
 
@@ -212,12 +210,6 @@ export function quizProblem(draft: QuizDraft, question: Question): string | null
       const budget = dollarsToMicros(draft.budget);
       if (budget === null || BigInt(budget) < 1_000_000n) return "The smallest budget is $1.";
       if (BigInt(budget) > 100_000_000_000n) return "The largest budget one campaign can carry is $100,000.";
-      return null;
-    }
-    case "bid": {
-      const bid = dollarsToMicros(draft.bid);
-      if (bid === null || BigInt(bid) < ECONOMICS.floorBlockMicros) return `The lowest bid is $${FLOOR.toFixed(2)} per 500 views.`;
-      if (BigInt(bid) > 50_000_000n) return "The highest bid is $50 per 500 views.";
       return null;
     }
   }
@@ -299,9 +291,8 @@ export function CampaignBuilder() {
   const noticeAction = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const advance = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // "Another amount" and "Set my own maximum" open a field instead of answering.
+  // "Another amount" opens a field instead of answering.
   const [budgetOwnPicked, setBudgetOwn] = useState(false);
-  const [bidOwnPicked, setBidOwn] = useState(false);
   useEffect(() => () => { if (advance.current !== null) clearTimeout(advance.current); }, []);
 
   useEffect(() => {
@@ -432,15 +423,14 @@ export function CampaignBuilder() {
   const reachable = (step: Step) => step < draft.step || ([1, 2, 3] as Step[]).slice(0, step - 1).every((s) => problem(draft, s) === null);
 
   const budgetMicros = dollarsToMicros(draft.budget);
-  const bidMicros = dollarsToMicros(draft.bid);
   const yours = useMemo(() => {
     const views = portal.campaigns.reduce((sum, c) => sum + c.impressions, 0);
     const clicks = portal.campaigns.reduce((sum, c) => sum + c.clicks, 0);
     return { views, clicks };
   }, [portal.campaigns]);
-  const estimate = budgetMicros === null || bidMicros === null || problem(draft, 3) !== null
+  const estimate = budgetMicros === null || problem(draft, 3) !== null
     ? null
-    : estimateReach(BigInt(budgetMicros), BigInt(bidMicros), { yours, network: stats });
+    : estimateReach(BigInt(budgetMicros), ECONOMICS.floorBlockMicros, { yours, network: stats });
 
   const previewAds = draft.ads.map((ad) => ({ brand: draft.brand, headline: ad.headline, body: ad.body, logo: draft.logo, darkLogo: draft.darkLogo }));
   const signedIn = portal.status !== "signed-out" && portal.status !== "checking";
@@ -475,14 +465,13 @@ export function CampaignBuilder() {
     }
 
     setLaunching("Creating the campaign");
-    const bidBlock = BigInt(dollarsToMicros(draft.bid) ?? "0");
     const campaign = await apiFetch<CampaignView>({
       path: "/portal/campaigns",
       token: t,
       method: "POST",
       body: {
         name: draft.name.trim().length > 0 ? draft.name.trim() : defaultCampaignName(brand),
-        cpmMicros: (bidBlock * 2n).toString(),
+        cpmMicros: ECONOMICS.floorCpmMicros.toString(),
         budgetMicros: dollarsToMicros(draft.budget),
         targetTags: [...(draft.audience === "stack" ? draft.tags : []), ...(draft.where === "regions" ? draft.regions.map((code) => `geo:${code}`) : [])],
       },
@@ -586,20 +575,13 @@ export function CampaignBuilder() {
       if (quizProblem(answered, from) === null) onwards(from, answered);
     }, 280);
   };
-  const demand = useDemand();
-  /** What slots clear at now, in dollars per 500 views, when that is above the floor. */
-  const going = demand === null ? null : (() => {
-    const cents = Math.ceil(Number(cpmMicrosToBlockMicros(BigInt(demand.clearingCpmMicros))) / 10_000);
-    return cents / 100 > FLOOR ? cents / 100 : null;
-  })();
   const budgetOwn = budgetOwnPicked || !(BUDGETS as readonly string[]).includes(draft.budget);
-  const bidOwn = bidOwnPicked || !(Number(draft.bid) === FLOOR || (going !== null && Number(draft.bid) === going));
-  /** One budget answer's reach at the bid chosen so far. */
+  /** One budget answer's verified views at the flat network rate. */
   const viewsFor = (amount: string): string => {
     const micros = dollarsToMicros(amount);
-    if (micros === null || bidMicros === null || quizProblem(draft, "bid") !== null) return "Choose your bid next.";
-    const reach = estimateReach(BigInt(micros), BigInt(bidMicros), { yours, network: stats });
-    return `About ${range(reach.viewsLow, reach.viewsHigh)} verified views.`;
+    if (micros === null) return "";
+    const reach = estimateReach(BigInt(micros), ECONOMICS.floorBlockMicros, { yours, network: stats });
+    return `${compact(reach.viewsHigh)} verified views at $${FLOOR.toFixed(2)} per 500.`;
   };
   const reviewNext = toReview && complete(question === "url" ? { ...draft, url: withScheme(draft.url) } : draft);
   const nextLabel = reviewNext ? "Back to review" : toReview ? "Next" : questionAt < questions.length - 1 ? "Next question" : draft.step === 1 ? "Continue to your ad" : draft.step === 2 ? "Continue to budget" : "Review campaign";
@@ -612,7 +594,6 @@ export function CampaignBuilder() {
     filledBySite.current = {};
     dismissSite();
     setBudgetOwn(false);
-    setBidOwn(false);
     setEditing(0);
     setToReview(false);
     setShownError(null);
@@ -874,7 +855,7 @@ export function CampaignBuilder() {
             {question === "budget" && (
               <>
                 <h1 ref={heading} tabIndex={-1} className="ap-quiz-q">How much do you want to spend in total?</h1>
-                <p className="ap-step-lede">The campaign stops the moment this is used. Nothing is charged until you add credits.</p>
+                <p className="ap-step-lede">Flat rate of ${FLOOR.toFixed(2)} per 500 verified views with equal priority for every advertiser. No bidding. Stops the moment this budget is used.</p>
                 <div className="ap-choices" role="radiogroup" aria-label="How much do you want to spend in total?">
                   {BUDGETS.map((amount) => (
                     <QuizChoice
@@ -906,59 +887,17 @@ export function CampaignBuilder() {
               </>
             )}
 
-            {question === "bid" && (
-              <>
-                <h1 ref={heading} tabIndex={-1} className="ap-quiz-q">What is the most you will pay per 500 views?</h1>
-                <p className="ap-step-lede">Every slot is a second-price auction, so you often pay less than this.</p>
-                <div className="ap-choices" role="radiogroup" aria-label="What is the most you will pay per 500 views?">
-                  <QuizChoice
-                    checked={!bidOwn && Number(draft.bid) === FLOOR}
-                    icon={Coins}
-                    title={`$${FLOOR.toFixed(2)}, the lowest bid`}
-                    body="The cheapest views. When demand is high, you win fewer slots."
-                    onPick={() => { setBidOwn(false); answer({ bid: FLOOR.toFixed(2) }); }}
-                  />
-                  {going !== null && (
-                    <QuizChoice
-                      checked={!bidOwn && Number(draft.bid) === going}
-                      icon={TrendingUp}
-                      title={`$${going.toFixed(2)}, what slots clear at now`}
-                      body="Keeps your card in rotation while other advertisers bid."
-                      onPick={() => { setBidOwn(false); answer({ bid: going.toFixed(2) }); }}
-                    />
-                  )}
-                  <QuizChoice
-                    checked={bidOwn}
-                    icon={PencilLine}
-                    title="Set my own maximum"
-                    body={`From $${FLOOR.toFixed(2)} to $50 per 500 views.`}
-                    onPick={() => { setBidOwn(true); requestAnimationFrame(() => document.getElementById("ap-bid")?.focus()); }}
-                  />
-                </div>
-                {bidOwn && (
-                  <div className="field ap-quiz-own">
-                    <label htmlFor="ap-bid">Maximum bid per 500 verified views</label>
-                    <div className="ap-money">
-                      <span aria-hidden="true">$</span>
-                      <input id="ap-bid" className="input" inputMode="decimal" value={draft.bid} onChange={(event) => update({ bid: event.target.value.replace(/^\$/, "") })} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); forward(); } }} />
-                    </div>
-                  </div>
-                )}
-                <ClearingPrice />
-              </>
-            )}
-
             <StepActions error={shownError} onBack={backward()} onNext={forward} nextLabel={nextLabel} />
           </div>
           <aside className="ap-live-preview ap-estimate-side" aria-label="What this budget buys">
             <h2>What it buys</h2>
             {estimate === null ? (
-              <p>Choose a budget and a bid to see the range.</p>
+              <p>Choose a budget to see how many verified views it buys.</p>
             ) : (
               <>
-                <strong>{range(estimate.viewsLow, estimate.viewsHigh)}</strong>
+                <strong>{compact(estimate.viewsHigh)}</strong>
                 <span>verified views</span>
-                <p>From all blocks clearing at your bid to all clearing at the ${FLOOR.toFixed(2)} floor.</p>
+                <p>Flat rate of ${FLOOR.toFixed(2)} per 500 verified views. Every active advertiser rotates with equal priority.</p>
               </>
             )}
           </aside>
@@ -988,7 +927,6 @@ export function CampaignBuilder() {
               { q: "logo", label: "Logo", value: draft.logo === null ? "None" : draft.darkLogo !== null ? "Added, with a version for dark themes" : "Added, used on light and dark themes", logo: draft.logo },
               { q: "message", label: draft.ads.length > 1 ? `Messages (${draft.ads.length})` : "Message", value: `"${draft.ads[0]?.headline.trim() ?? ""}"${draft.ads.length > 1 ? ` and ${draft.ads.length - 1} more` : ""}` },
               { q: "budget", label: "Total budget", value: money(dollarsToMicros(draft.budget) ?? "0"), money: true },
-              { q: "bid", label: "Most per 500 views", value: `${Number(draft.bid).toFixed(2)}`, money: true },
             ] satisfies { q: Question; label: string; value: string; logo?: string | null; money?: boolean }[]).map((row) => (
               <li key={row.q}>
                 <span className="ap-review-label">{row.label}</span>
@@ -1006,12 +944,12 @@ export function CampaignBuilder() {
 
           {estimate !== null && (
             <dl className="ap-estimate">
-              <div><dt>Verified views</dt><dd>{range(estimate.viewsLow, estimate.viewsHigh)}</dd></div>
+              <div><dt>Verified views</dt><dd>{compact(estimate.viewsHigh)}</dd></div>
               {estimate.clicksLow !== null && estimate.clicksHigh !== null && (
                 <div><dt>Clicks</dt><dd>{range(estimate.clicksLow, estimate.clicksHigh)}</dd></div>
               )}
               <p>
-                Over the whole budget, from every block clearing at your ${Number(draft.bid).toFixed(2)} bid to every block at the floor.
+                Over the whole budget at the flat rate of ${FLOOR.toFixed(2)} per 500 verified views. Every active advertiser rotates with equal priority.
                 {estimate.clickRateSource === "yours" && " Clicks use your campaigns' click rate so far."}
                 {estimate.clickRateSource === "network" && " Clicks use the click rate across ADCode right now."}
               </p>
@@ -1087,17 +1025,4 @@ function FundingNote({ budgetMicros }: { budgetMicros: string | null }) {
 function titleFromDomain(domain: string): string {
   const name = domain.split(".")[0] ?? "";
   return name.length === 0 ? "" : name.slice(0, 1).toUpperCase() + name.slice(1, LIMITS.brand);
-}
-
-/** The auction's clearing price, refreshed each minute; null until `/v1/demand` answers. */
-function useDemand(): DemandView | null {
-  const [demand, setDemand] = useState<DemandView | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    const load = () => void fetchDemand(controller.signal).then((next) => { if (next !== null) setDemand(next); });
-    load();
-    const timer = setInterval(load, 60_000);
-    return () => { controller.abort(); clearInterval(timer); };
-  }, []);
-  return demand;
 }

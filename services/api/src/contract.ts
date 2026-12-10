@@ -438,13 +438,18 @@ export function parseCreateAdvertiser(raw: unknown): CreateAdvertiserBody | null
   return typeof ref === "string" && ref.length > 0 && ref.length <= 200 ? { name, ref } : { name };
 }
 
+export const DEFAULT_FLAT_CPM_MICROS = "2000000";
+
 export function parseCampaign(raw: unknown): CampaignBody | null {
   if (!isRecord(raw)) return null;
 
   const name = boundedText(raw["name"], ADVERTISER_LIMITS.campaignName);
   if (name === null) return null;
 
-  const cpm = raw["cpmMicros"];
+  // Bidding is removed: `cpmMicros` is optional and defaults to the flat network rate.
+  // Legacy callers that still send `cpmMicros` remain accepted as long as the string is valid.
+  const rawCpm = raw["cpmMicros"];
+  const cpm = rawCpm === undefined ? DEFAULT_FLAT_CPM_MICROS : rawCpm;
   const budget = raw["budgetMicros"];
   if (typeof cpm !== "string" || typeof budget !== "string") return null;
   if (!/^[0-9]{1,19}$/.test(cpm) || !/^[0-9]{1,19}$/.test(budget)) return null;

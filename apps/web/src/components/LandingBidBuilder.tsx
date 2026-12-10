@@ -31,7 +31,6 @@ export function LandingBidBuilder() {
   const [clickUrl, setClickUrl] = useState("");
   const [company, setCompany] = useState("");
   const [logo, setLogo] = useState<string | null>(null);
-  const [bid, setBid] = useState("1.00");
   const [blocks, setBlocks] = useState("10");
   const [country, setCountry] = useState("");
   const [audience, setAudience] = useState<"everywhere" | "selected">("everywhere");
@@ -54,7 +53,7 @@ export function LandingBidBuilder() {
   // afterwards always has its entry in the same session.
   const trackEntry = () => trackWebsiteEventOnce("landing-bid-entry", "advertise_click", "landing-form");
 
-  const numbers = useMemo(() => campaignNumbers(bid, blocks), [bid, blocks]);
+  const numbers = useMemo(() => campaignNumbers("1.00", blocks), [blocks]);
 
   useEffect(() => {
     if (email === "" && user?.email != null) setEmail(user.email);
@@ -70,7 +69,7 @@ export function LandingBidBuilder() {
       return "Use a complete https destination URL.";
     }
     if (!/^[A-Z]{2}$/.test(billingCountryCode(country))) return BILLING_COUNTRY_HINT;
-    if (numbers === null) return "Bid at least $1.00 and choose one or more 500-impression blocks.";
+    if (numbers === null) return "Choose one or more 500-impression blocks ($1.00 each).";
     if (audience === "selected" && tags.length === 0) return "Select at least one developer context, or choose everyone.";
     return null;
   }, [audience, clickUrl, country, email, headline, numbers, tags.length]);
@@ -202,8 +201,8 @@ export function LandingBidBuilder() {
     <div className="landing-bid-shell">
       <form className="landing-bid-form" onSubmit={submit} onFocusCapture={trackEntry} noValidate>
         <div className="bid-form-head">
-          <div><span className="market-kicker">Create an ad</span><h2>Bid in one screen.</h2></div>
-          <p>Choose your maximum. The auction may charge less.</p>
+          <div><span className="market-kicker">Create an ad</span><h2>Launch in one screen.</h2></div>
+          <p>Flat rate of $1.00 per 500 verified views. Every advertiser gets equal priority.</p>
         </div>
 
         {error !== null && <div className="bid-notice" data-tone="error" role="alert">{error}</div>}
@@ -219,8 +218,8 @@ export function LandingBidBuilder() {
         <LogoDrop label="Brand icon (optional)" hint="PNG, JPEG, or WebP. Square works best." value={logo} onChange={setLogo} />
 
         <div className="bid-price-grid">
-          <label className="bid-field"><span>Bid per block <b>min $1.00</b></span><div className="bid-money-input"><i>$</i><input inputMode="decimal" value={bid} onChange={(event) => setBid(event.target.value)} /></div><small>One block = 500 verified impressions</small></label>
-          <label className="bid-field"><span>Number of blocks</span><input inputMode="numeric" value={blocks} onChange={(event) => setBlocks(event.target.value)} /><small>{numbers?.impressions.toLocaleString("en-US") ?? "—"} maximum impressions</small></label>
+          <div className="bid-field"><span>Flat price per block</span><div className="bid-money-input"><strong>$1.00</strong></div><small>One block = 500 verified impressions · Equal priority</small></div>
+          <label className="bid-field"><span>Number of blocks</span><input inputMode="numeric" value={blocks} onChange={(event) => setBlocks(event.target.value)} /><small>{numbers?.impressions.toLocaleString("en-US") ?? "—"} verified impressions</small></label>
         </div>
 
         <fieldset className="bid-audience"><legend>Audience</legend><label data-selected={audience === "everywhere"}><input type="radio" name="audience" checked={audience === "everywhere"} onChange={() => setAudience("everywhere")} />Every developer</label><label data-selected={audience === "selected"}><input type="radio" name="audience" checked={audience === "selected"} onChange={() => setAudience("selected")} />Selected contexts</label></fieldset>
@@ -231,7 +230,7 @@ export function LandingBidBuilder() {
           <div className="bid-preview"><AdPreviewMark logo={logo} company={company} /><span><b>{company.trim() || "Your company"}</b>{headline.trim() || "Your ad line appears here."}</span><em>Sponsored</em></div>
         </div>
 
-        <div className="bid-total"><span><small>Estimated maximum</small><strong>{numbers === null ? "—" : formatUsdMicros(numbers.budgetMicros)}</strong></span><p>Delivery depends on demand. Your creative is reviewed before it can run.</p></div>
+        <div className="bid-total"><span><small>Total budget</small><strong>{numbers === null ? "—" : formatUsdMicros(numbers.budgetMicros)}</strong></span><p>All active advertisers rotate equally. Your creative is reviewed before it can run.</p></div>
         <button className="bid-checkout" type="submit" disabled={busy || loading} aria-busy={busy || loading}>{busy ? (status ?? "Preparing…") : loading ? "Loading account…" : user === null ? "Sign in to continue" : "Continue to secure checkout"}<Icon node={ArrowRight} /></button>
         {user === null && <p className="bid-provider">Sign in first, then review your payment at checkout. Your form stays filled in.</p>}
         <p className="bid-provider">Checkout by Dodo Payments · Credits are added only after a signed payment confirmation.</p>

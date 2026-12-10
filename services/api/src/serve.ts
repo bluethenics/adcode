@@ -11,11 +11,38 @@ import type { Clock, IdGen, ServingConfig, Store } from "./store.ts";
 import { runAuction, type Candidate } from "./targeting.ts";
 import { paidServeAllowed } from "./ownPace.ts";
 
+/**
+ * Ensure a creative's logo URL lives on ADCode's own asset origin when `assetOrigin` is known.
+ *
+ * The desktop app enforces exact-hostname equality on logo URLs; an external https URL
+ * (such as one created through the advertiser API) is rewritten to the safe server-side
+ * creative artwork proxy so every approved creative passes client validation.
+ */
+function servedLogoUrl(
+  assetOrigin: string | undefined,
+  creativeId: string,
+  variant: "light" | "dark",
+  url: string,
+): string {
+  if (assetOrigin === undefined) return url;
+  try {
+    const allowedHost = new URL(assetOrigin).hostname;
+    const parsed = new URL(url);
+    if (parsed.protocol === "https:" && parsed.hostname === allowedHost) return url;
+    if (parsed.protocol === "https:") {
+      return `${assetOrigin.replace(/\/$/, "")}/assets/creative_${creativeId}_${variant}.png`;
+    }
+  } catch {
+    // Fall through to original value if assetOrigin or url is not a full URL (e.g. unit tests).
+  }
+  return url;
+}
+
 export interface ServeDeps extends AdNetworkRuntime {
   store: Store;
   clock: Clock;
   ids: IdGen;
-  /** Independent draw in [0, 1) for equal-share campaign delivery. */
+  /** Independent draw in [0, 1) for equal-share advertiser and creative delivery. */
   random?: () => number;
   /**
    * The link to hand the app instead of the card's own, for an advertiser who tracks conversions
@@ -43,23 +70,17 @@ export async function handleServe(
   if (effective.killSwitch || body.count <= 0) return { creatives: [] };
 
   /*
-   * An admin test serve, if one is queued for this user.
+   * The queue drain and the candidate read are independent - a queued test skips
+   * normal selection, and normal selection never reads the queue - so they go out
+   * together rather than as two sequential round trips.
    *
-   * Deliberately ahead of targeting and budget: the point of a test is to prove delivery
-   * works, which means it must not depend on the campaign it belongs to being live or
-   * matching the tester's tags. Single-use - `takeTestServe` clears it - and flagged, so
-   * the resulting receipt bills nobody.
+   * `paidServeAllowed` is checked only once we know a paid card can actually be
+   * served, so an empty fetch (e.g. on startup before workspace tags load) never
+   * burns the account's serve window.
    */
-  /*
-   * The queue drain and the candidate read are independent - a queued test skips the
-   * auction, and the auction never reads the queue - so they go out together rather
-   * than as two sequential round trips.
-   */
-  const [testCreativeId, campaigns, paced] = await Promise.all([
+  const [testCreativeId, campaigns] = await Promise.all([
     deps.store.takeTestServe(uid),
     deps.store.activeCampaignsFor(body.tags),
-    // One paid card per account per minimum gap, on the server (ownPace.ts, 2026-12-06).
-    paidServeAllowed(deps.store, effective, uid, deps.clock.now()),
   ]);
 
   if (testCreativeId !== null) {
@@ -87,9 +108,9 @@ export async function handleServe(
             headline: creative.headline,
             body: creative.body,
             clickUrl: creative.clickUrl,
-            logoLight: creative.logoLight,
-            logoDark: creative.logoDark,
-          ttlMs: effective.serveTtlMs,
+            logoLight: servedLogoUrl(deps.assetOrigin, creative.creativeId, "light", creative.logoLight),
+            logoDark: servedLogoUrl(deps.assetOrigin, creative.creativeId, "dark", creative.logoDark),
+            ttlMs: effective.serveTtlMs,
             // So the client can show it now rather than at the next scheduled slot.
             test: true,
           },
@@ -98,13 +119,10 @@ export async function handleServe(
     }
   }
 
-  // Asked again too soon: no card, from ADCode or a partner, until the gap has passed.
-  if (!paced) return { creatives: [] };
-
   /*
-   * Spend and artwork per candidate, in one wave rather than two: the auction needs
-   * both the spend (eligibility) and the first approved creative (the payload) for
-   * every candidate, and neither depends on the other.
+   * Spend and artwork per candidate, in one wave rather than two: eligibility needs
+   * both the spend and the approved creatives for every candidate, and neither
+   * depends on the other.
    */
   const enriched = await Promise.all(
     campaigns.map(async (campaign) => ({
@@ -120,33 +138,73 @@ export async function handleServe(
   }));
   const artwork = new Map(enriched.map(({ campaign, approved }) => [campaign.campaignId, approved] as const));
 
-  const ranked = runAuction({
+  const flatCandidates = runAuction({
     candidates,
     tags: body.tags,
     count: candidates.length,
     floorCpmMicros: effective.floorCpmMicros,
     incrementCpmMicros: effective.auctionIncrementCpmMicros,
-    tieSeed: deps.ids.next("auction"),
+    tieSeed: deps.ids.next("serve"),
   });
 
   const now = deps.clock.now();
 
-  // The editor has one display slot. Older clients ask for ten creatives, but a
-  // runner-up expires before the next standard slot (both are ten minutes apart).
-  // Keep the auction's captured prices, but share delivery equally across all
-  // eligible campaigns with approved artwork. Always taking ranked[0] starves
-  // every lower bidder. Draw afresh per request, independent of user, bid, or ID
-  // counters, so every funded eligible campaign can reach the same audience.
-  const eligible = ranked.filter(
+  // Equal priority for every advertiser, and rotation across all approved ads:
+  // 1. Group eligible campaigns by advertiserId so an advertiser with many campaigns
+  //    never crowds out an advertiser with one campaign.
+  // 2. Draw an advertiser uniformly at random, then one of their eligible campaigns,
+  //    then one of that campaign's approved creatives (rotating all versions, not just [0]).
+  // 3. Everyone pays the same flat rate (no bidding).
+  const eligible = flatCandidates.filter(
     (winner) => (artwork.get(winner.campaign.campaignId)?.length ?? 0) > 0,
   );
-  const selected = eligible.length > 0
-    ? eligible[Math.floor((deps.random ?? Math.random)() * eligible.length)]
-    : undefined;
+
+  if (eligible.length === 0) {
+    if (!deps.store.adNetworks) return { creatives: [] };
+    const hasFallback = (await deps.store.adNetworks.list().catch(() => [])).some(
+      (c) => c.enabled && (c.provider === "http-json" || (c.provider === "house" && c.house !== undefined)),
+    );
+    if (!hasFallback) return { creatives: [] };
+    const paced = await paidServeAllowed(deps.store, effective, uid, now);
+    if (!paced) return { creatives: [] };
+    return serveAdNetwork(deps, uid, body, effective.serveTtlMs);
+  }
+
+  // One paid card per account per minimum gap, on the server (ownPace.ts, 2026-12-06).
+  const paced = await paidServeAllowed(deps.store, effective, uid, now);
+  if (!paced) return { creatives: [] };
+
+  const byAdvertiser = new Map<string, typeof eligible>();
+  for (const entry of eligible) {
+    const group = byAdvertiser.get(entry.campaign.advertiserId) ?? [];
+    group.push(entry);
+    byAdvertiser.set(entry.campaign.advertiserId, group);
+  }
+
+  // Extract independent uniform picks across advertiser -> campaign -> creative
+  // from a single [0, 1) draw so both Math.random and deterministic test sweeps
+  // distribute evenly at every level.
+  let unit = Math.min(1 - Number.EPSILON, Math.max(0, (deps.random ?? Math.random)()));
+  const pick = <T>(items: readonly T[]): T => {
+    const index = Math.min(items.length - 1, Math.floor(unit * items.length));
+    unit = Math.min(1 - Number.EPSILON, Math.max(0, unit * items.length - index));
+    return items[index]!;
+  };
+
+  const advertiserIds = [...byAdvertiser.keys()].sort((a, b) => a.localeCompare(b));
+  const chosenAdvertiserId = pick(advertiserIds);
+  const advertiserCampaigns = [...(byAdvertiser.get(chosenAdvertiserId) ?? [])].sort((a, b) =>
+    a.campaign.campaignId.localeCompare(b.campaign.campaignId),
+  );
+  const selected = advertiserCampaigns.length > 0 ? pick(advertiserCampaigns) : undefined;
   const winners = selected === undefined ? [] : [selected];
+
   const served = await Promise.all(
     winners.map(async (winner) => {
-      const creative = artwork.get(winner.campaign.campaignId)?.[0];
+      const approvedList = [...(artwork.get(winner.campaign.campaignId) ?? [])].sort((a, b) =>
+        a.creativeId.localeCompare(b.creativeId),
+      );
+      const creative = approvedList.length > 0 ? pick(approvedList) : undefined;
       if (creative === undefined) return null;
 
       // Awaited, not fire-and-forget: the serve record is what makes a later
@@ -172,8 +230,8 @@ export async function handleServe(
         headline: creative.headline,
         body: creative.body,
         clickUrl: (await tracked) ?? creative.clickUrl,
-        logoLight: creative.logoLight,
-        logoDark: creative.logoDark,
+        logoLight: servedLogoUrl(deps.assetOrigin, creative.creativeId, "light", creative.logoLight),
+        logoDark: servedLogoUrl(deps.assetOrigin, creative.creativeId, "dark", creative.logoDark),
         ttlMs: effective.serveTtlMs,
       };
       return servedCreative;

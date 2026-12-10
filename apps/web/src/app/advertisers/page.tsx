@@ -10,7 +10,6 @@ import { AdvertiserQuote } from "@/components/advertisers/AdvertiserQuote";
 import { BuilderTabs } from "@/components/advertisers/BuilderTabs";
 import { CampaignCalculator } from "@/components/advertisers/CampaignCalculator";
 import { CardPlayground } from "@/components/advertisers/CardPlayground";
-import { ClearingPrice } from "@/components/advertisers/ClearingPrice";
 import { EarlyAdvantage } from "@/components/advertisers/EarlyAdvantage";
 import { HeroStage } from "@/components/advertisers/HeroStage";
 import { MatchOffer } from "@/components/advertisers/MatchOffer";
@@ -84,14 +83,14 @@ function sparkline(values: readonly number[], width = 320, height = 88): string 
 const LAUNCH: readonly { title: string; body: string }[] = [
   { title: "Pick who sees it", body: "Every developer, or only those in the languages, frameworks and tools you choose. Worldwide, or only the countries you sell in." },
   { title: "Write the card", body: "Paste your site and the builder drafts it for you: a link, your logo and one line. Up to three versions share the budget." },
-  { title: "Set a budget", body: `Any total from $1, and a maximum bid from ${FLOOR.block} per ${FLOOR.views} views. It stops the moment the budget is spent.` },
+  { title: "Set a budget", body: `Any total from $1, at a flat rate of ${FLOOR.block} per ${FLOOR.views} views. Every advertiser gets equal priority, and it stops the moment the budget is spent.` },
   { title: "Review and launch", body: "See every ad in the desktop app and the browser editor first. A person checks a new advertiser's first ads, usually within a day." },
 ];
 
 /* Why a dollar here buys attention, in the order an advertiser worries about it. */
 const REASONS: readonly { icon: typeof Eye; title: string; body: string }[] = [
   { icon: Eye, title: "You pay for attention, not fetches", body: "A view bills only after four seconds on screen in a focused editor, and only once its receipt syncs. Hidden windows and expired cards cost nothing." },
-  { icon: Gauge, title: "Second-price auction", body: "Set a maximum. When you win a slot you pay just enough to beat the next bid, never more than your own." },
+  { icon: Gauge, title: "Equal priority, no bidding", body: `One flat price of ${FLOOR.block} per ${FLOOR.views} views. Every active advertiser rotates with equal priority, so smaller budgets are never outbid.` },
   { icon: Coins, title: "Developers are paid to see you", body: `Half of every verified view is credited to the developer who saw it, ${ECONOMICS.revSharePercent}% on the ledger. Your card is the reason their editor is free.` },
   { icon: ShieldCheck, title: "Nothing about them to leak", body: "Targeting uses 45 generic tags picked on the device. No source code, file names or personal data reach the ad server." },
   { icon: BadgeCheck, title: "A person checks new advertisers", body: "Cards pass automated checks on submit, and a new advertiser's first ads are looked at by a person, so the cards beside yours are real too." },
@@ -118,7 +117,7 @@ export default async function AdvertisersPage() {
         <div className="adv-hero-copy">
           <p className="adv-eyebrow">Advertise on ADCode</p>
           <ReachHeadline initial={stats} />
-          <p className="adv-hero-lede">One native card inside a free AI code editor. Pay only for verified views, from {FLOOR.block} per {FLOOR.views}.</p>
+          <p className="adv-hero-lede">One native card inside a free AI code editor. Pay a flat {FLOOR.block} per {FLOOR.views} verified views, with equal priority for every advertiser.</p>
           <MatchOffer initial={offer} />
           <div className="adv-actions">
             <AdvertiseLink placement="advertisers-hero" className="adv-primary" href="/portal/campaigns/new">Start a campaign <Icon node={ArrowRight} /></AdvertiseLink>
@@ -235,7 +234,7 @@ export default async function AdvertisersPage() {
                       </div>
                     </div>
                   </div>
-                  <figcaption>Sample campaign with illustrative figures, priced at the {FLOOR.cpm} floor CPM. Pause, top up or swap the card whenever you like.</figcaption>
+                  <figcaption>Sample campaign with illustrative figures, priced at the flat {FLOOR.cpm} CPM. Pause, top up or swap the card whenever you like.</figcaption>
                 </figure>
               </div>
             ),
@@ -248,11 +247,10 @@ export default async function AdvertisersPage() {
         <div className="adv-pricing-lead">
           <h2 id="adv-pricing-title">Priced so you can try it today.</h2>
           <p className="adv-price"><strong className="money">{FLOOR.block}</strong> per {FLOOR.views} verified views</p>
-          <p>That is a {FLOOR.cpm} CPM, with no minimum spend, no contract and no setup fee. Credits you do not use stay in your balance.</p>
-          <ClearingPrice />
+          <p>Flat {FLOOR.cpm} CPM for every advertiser — no bidding, no minimum spend, no contract and no setup fee. Every active advertiser rotates with equal priority, and credits you do not use stay in your balance.</p>
           <MatchOffer initial={offer} variant="panel" />
           <table className="adv-budget">
-            <caption>What a budget buys at the floor bid</caption>
+            <caption>What a budget buys at the flat rate</caption>
             <thead><tr><th scope="col">Budget</th><th scope="col">Verified views</th></tr></thead>
             <tbody>
               {examples.map((row) => (
@@ -295,10 +293,6 @@ export default async function AdvertisersPage() {
           <figure className="ascii-panel">
             <AsciiScene scene="checks" label="What counts as a billed view: the card is drawn, the editor window is focused, the card stays on screen for four seconds, and the receipt syncs. A hidden window or a missing receipt is never billed." />
             <figcaption>What a view has to pass before it bills.</figcaption>
-          </figure>
-          <figure className="ascii-panel">
-            <AsciiScene scene="auction" label="An example second-price auction: three bids arrive, the highest wins and pays just over the second bid, never more than its own maximum." />
-            <figcaption>The highest bid wins and pays just over the next one.</figcaption>
           </figure>
         </div>
         <ul className="adv-reasons-list">

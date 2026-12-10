@@ -17,7 +17,7 @@ import { SignInCard } from "@/components/SignInCard";
 import { apiFetch, MESSAGES, type CampaignView, type CreativeView } from "@/lib/api";
 import { DRAFT_KEY, DRAFT_SET_ASIDE_KEY, seedCampaignDraft } from "@/lib/campaignDraft";
 import { calendar, campaignState, ctr, dollarsFromMicros, domainOf, seriesTotals } from "@/lib/portalModel";
-import { cpmMicrosToBlockMicros } from "@/lib/site";
+import { ECONOMICS } from "@/lib/site";
 import { REGION_PREFIX } from "@adcode/api/src/regions.ts";
 import { STOP_REASONS, STOP_REASON_LABEL, type StopReason } from "@adcode/api/src/advertiserBehaviour.ts";
 import "@/components/advertisers/portal/stopReason.css";
@@ -329,11 +329,11 @@ export default function CampaignPage() {
             <span className="ap-meter" aria-hidden="true"><i style={{ width: `${Math.round(used * 100)}%` }} /></span>
           </div>
           <div><dt>Left to spend</dt><dd className="money">{money((left > 0n ? left : 0n).toString())}</dd></div>
-          <div><dt>Most per 500 views</dt><dd className="money">{money(cpmMicrosToBlockMicros(BigInt(campaign.cpmMicros)).toString())}</dd></div>
+          <div><dt>Price per 500 views</dt><dd className="money">{money(ECONOMICS.floorBlockMicros.toString())}</dd></div>
         </dl>
         <p className="ap-note">
           {campaign.clicks > 0 && <>Each click has cost {money((BigInt(campaign.spentMicros) / BigInt(campaign.clicks)).toString())} on average so far. </>}
-          Each slot is a second-price auction, so most views cost less than your maximum. Spend comes out of your balance as views are verified.
+          Flat rate with equal priority across all advertisers. Spend comes out of your balance as views are verified.
         </p>
         {canMove ? (
           <section className="ap-panel ap-move" aria-label="Move credits to another campaign">

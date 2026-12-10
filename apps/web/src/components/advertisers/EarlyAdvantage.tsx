@@ -24,13 +24,8 @@ export function EarlyAdvantage() {
   }, []);
 
   if (demand === null) return null;
-  const block = usd(cpmMicrosToBlockMicros(BigInt(demand.clearingCpmMicros)));
-  const message =
-    demand.demandLevel === "low"
-      ? `The auction is quiet right now. A ${block} bid per 500 views wins most card slots, so early campaigns get the most views for the least.`
-      : demand.demandLevel === "medium"
-        ? `Demand is steady. Slots are clearing at about ${block} per 500 views.`
-        : `Demand is high. Slots are clearing at about ${block} per 500 views; bid above it to stay in rotation.`;
+  const block = usd(cpmMicrosToBlockMicros(BigInt(demand.floorCpmMicros)));
+  const message = `Flat rate of ${block} per 500 verified views. No bidding — every active advertiser rotates with equal priority.`;
 
   return (
     <p className="adv-early" role="status" data-level={demand.demandLevel}>

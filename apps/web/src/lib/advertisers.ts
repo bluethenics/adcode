@@ -75,7 +75,7 @@ export const ADVERTISER_FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "How much does it cost?",
-    a: `Bids start at ${FLOOR.block} per ${FLOOR.views} verified views, which is a ${FLOOR.cpm} CPM. Each slot runs a second-price auction, so when you win you pay just enough to beat the next bid, never more than your maximum.`,
+    a: `A flat rate of ${FLOOR.block} per ${FLOOR.views} verified views (${FLOOR.cpm} CPM). There is no bidding or auction — every active advertiser gets equal priority and rotates across matching developers.`,
   },
   {
     q: "Who will see my ad?",

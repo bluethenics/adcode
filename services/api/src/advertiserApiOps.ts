@@ -136,7 +136,7 @@ export async function getCampaign(ctx: OpContext, campaignId: string): Promise<O
 
 export async function createCampaignOp(ctx: OpContext, raw: unknown): Promise<OpResult> {
   const body = parseCampaign(raw);
-  if (body === null) return refuse(400, "invalid_request", "A campaign needs name (1-80 characters), cpmMicros and budgetMicros (whole micro-dollars as strings, inside the limits on /portal) and targetTags (an array, may be empty).");
+  if (body === null) return refuse(400, "invalid_request", "A campaign needs name (1-80 characters), budgetMicros (whole micro-dollars as a string, inside the limits on /portal) and targetTags (an array, may be empty).");
   // Created paused, as on the website: money is committed only when it is resumed.
   return settle(await createCampaign(deps(ctx), uid(ctx), body), (campaign) => ({ campaign }), 201);
 }

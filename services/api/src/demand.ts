@@ -11,12 +11,13 @@ export interface DemandView {
 }
 
 /**
- * The maximum bid of every campaign that could win the next slot: an active, funded
- * advertiser, budget left for one more view, and an approved card. A campaign still
- * marked active after its budget is spent serves nothing, so it is not counted.
+ * The flat CPM rate for every campaign that can serve right now: an active, funded
+ * advertiser, budget left for one more view at the flat rate, and an approved card.
+ * A campaign still marked active after its budget is spent serves nothing, so it is not counted.
  */
 export async function servableBids(store: Store, config: ServingConfig): Promise<bigint[]> {
-  const bids: bigint[] = [];
+  const rates: bigint[] = [];
+  const flatCost = advertiserCostMicros(config.floorCpmMicros);
 
   for (const advertiser of await store.listAdvertisers()) {
     if (
@@ -27,14 +28,14 @@ export async function servableBids(store: Store, config: ServingConfig): Promise
       continue;
     }
     for (const campaign of await store.campaignsForAdvertiser(advertiser.advertiserId)) {
-      if (campaign.status !== "active" || campaign.cpmMicros < config.floorCpmMicros) continue;
+      if (campaign.status !== "active") continue;
       const spent = await store.getSpend(campaign.campaignId);
-      if (campaign.budgetMicros - spent < advertiserCostMicros(campaign.cpmMicros)) continue;
+      if (campaign.budgetMicros - spent < flatCost) continue;
       if (!(await store.creativesForCampaign(campaign.campaignId)).some((creative) => creative.status === "approved")) continue;
-      bids.push(campaign.cpmMicros);
+      rates.push(config.floorCpmMicros);
     }
   }
-  return bids;
+  return rates;
 }
 
 export async function readDemand(store: Store, now: number): Promise<DemandView> {
@@ -42,18 +43,12 @@ export async function readDemand(store: Store, now: number): Promise<DemandView>
     store.getConfig(),
     store.marketPriceHistory(now - 24 * 60 * 60 * 1000),
   ]);
-  const bids = await servableBids(store, config);
-
-  bids.sort((a, b) => (a === b ? 0 : a > b ? -1 : 1));
-  const top = bids[0];
-  const runnerUp = bids[1];
-  const competitive =
-    runnerUp === undefined ? config.floorCpmMicros : runnerUp + config.auctionIncrementCpmMicros;
-  const clearing = top !== undefined && competitive > top ? top : competitive;
-  const activeCampaigns = bids.length;
+  const active = await servableBids(store, config);
+  const activeCampaigns = active.length;
 
   return {
-    clearingCpmMicros: formatMicros(clearing),
+    // Fixed flat rate: no bidding or auction clearing price.
+    clearingCpmMicros: formatMicros(config.floorCpmMicros),
     activeCampaigns,
     demandLevel: activeCampaigns >= 5 ? "high" : activeCampaigns >= 2 ? "medium" : "low",
     floorCpmMicros: formatMicros(config.floorCpmMicros),

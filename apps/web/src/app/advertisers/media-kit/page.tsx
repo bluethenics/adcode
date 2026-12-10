@@ -38,9 +38,9 @@ const EXAMPLE = {
 
 /** The facts a buyer copies into an approval request, each one something the server enforces. */
 const GLANCE: readonly { term: string; detail: string }[] = [
-  { term: "Price", detail: `${FLOOR.block} per ${FLOOR.views} verified views, a ${FLOOR.cpm} CPM floor` },
+  { term: "Price", detail: `${FLOOR.block} flat per ${FLOOR.views} verified views (${FLOOR.cpm} CPM)` },
   { term: "Minimum spend", detail: "$1. No contract and no setup fee" },
-  { term: "Auction", detail: "Second price: the winner pays just over the next bid" },
+  { term: "Delivery", detail: "Equal priority for every active advertiser — no bidding" },
   { term: "A billed view", detail: "Four seconds on screen in a focused editor, with a receipt the server checks" },
   { term: "Frequency", detail: `At most ${ECONOMICS.adsPerHourStandard} cards an hour per developer at the default setting` },
   { term: "Placements", detail: "The desktop app on Windows, macOS and Linux, and the browser editor" },
@@ -143,12 +143,13 @@ export default async function MediaKitPage() {
         <div>
           <h2 id="mk-price-title"><span className="mk-num" aria-hidden="true">04</span> Prices</h2>
           <p className="mk-copy">
-            You set a total budget and a maximum bid per {FLOOR.views} views. Each slot goes to the highest bid, which pays just
-            over the next one, or the {FLOOR.block} floor when it is alone. Credits you do not spend stay in your balance.
+            Every active advertiser pays the same flat rate of {FLOOR.block} per {FLOOR.views} verified views
+            and rotates with equal priority — there is no bidding or auction. You set a total budget, and credits
+            you do not spend stay in your balance.
           </p>
         </div>
         <table className="mk-table">
-          <caption>What a budget buys at the floor bid</caption>
+          <caption>What a budget buys at the flat rate</caption>
           <thead>
             <tr><th scope="col">Budget</th><th scope="col">Verified views</th></tr>
           </thead>

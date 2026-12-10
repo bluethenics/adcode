@@ -50,7 +50,7 @@ describe("handleServe", () => {
     expect(await store.findServe("u-1", "c-1", 5_500)).not.toBeNull();
   });
 
-  it("snapshots the winning bid and clearing price on the serve record", async () => {
+  it("snapshots the flat rate on the serve record regardless of legacy bids", async () => {
     await store.putCampaign({
       campaignId: "camp-2",
       advertiserId: "adv-2",
@@ -66,9 +66,9 @@ describe("handleServe", () => {
     const serve = await store.findServe("u-1", "c-1", 5_500);
 
     expect(serve).toMatchObject({
-      maxBidCpmMicros: 8_000_000n,
-      clearingCpmMicros: 5_020_000n,
-      costMicros: 5_020n,
+      maxBidCpmMicros: DEFAULT_CONFIG.floorCpmMicros,
+      clearingCpmMicros: DEFAULT_CONFIG.floorCpmMicros,
+      costMicros: DEFAULT_CONFIG.floorCpmMicros / 1_000n,
     });
   });
 
@@ -99,8 +99,8 @@ describe("handleServe", () => {
 
     expect(res.creatives.map((creative) => creative.creativeId)).toEqual(["c-1"]);
     expect(await store.findServe("u-1", "c-1", 5_500)).toMatchObject({
-      clearingCpmMicros: 5_020_000n,
-      costMicros: 5_020n,
+      clearingCpmMicros: DEFAULT_CONFIG.floorCpmMicros,
+      costMicros: DEFAULT_CONFIG.floorCpmMicros / 1_000n,
     });
     expect(await store.findServe("u-1", "c-2", 5_500)).toBeNull();
   });
@@ -123,43 +123,90 @@ describe("handleServe", () => {
     expect(await store.findServe("u-1", "c-1", 5_500)).not.toBeNull();
   });
 
-  it("gives every eligible campaign an equal share of draws despite different bids", async () => {
-    for (const [id, bid] of [[2, 5_000_000n], [3, 2_000_000n]] as const) {
-      await store.putCampaign({
-        ...(await store.getCampaign("camp-1"))!,
-        campaignId: `camp-${id}`,
-        cpmMicros: bid,
-      });
-      await store.putCreative({
-        ...(await store.getCreative("c-1"))!,
-        creativeId: `c-${id}`,
-        campaignId: `camp-${id}`,
-      });
-    }
+  it("gives every eligible advertiser an equal share regardless of bids or campaign count", async () => {
+    // adv-1 already has camp-1; give adv-1 two extra campaigns and adv-2 only one campaign with a lower bid.
+    await store.putCampaign({
+      ...(await store.getCampaign("camp-1"))!,
+      campaignId: "camp-1b",
+      advertiserId: "adv-1",
+      cpmMicros: 9_000_000n,
+    });
+    await store.putCreative({ ...(await store.getCreative("c-1"))!, creativeId: "c-1b", campaignId: "camp-1b" });
+    await store.putCampaign({
+      ...(await store.getCampaign("camp-1"))!,
+      campaignId: "camp-1c",
+      advertiserId: "adv-1",
+      cpmMicros: 9_000_000n,
+    });
+    await store.putCreative({ ...(await store.getCreative("c-1"))!, creativeId: "c-1c", campaignId: "camp-1c" });
 
-    const counts = new Map<string, number>();
-    // Sweep the draw range without relying on luck or a fixed user assignment.
-    // One account per draw: the server gives one account one paid card per minimum gap (ownPace.ts).
+    await store.putCampaign({
+      ...(await store.getCampaign("camp-1"))!,
+      campaignId: "camp-2",
+      advertiserId: "adv-2",
+      cpmMicros: 500_000n, // even below legacy floor
+    });
+    await store.putCreative({ ...(await store.getCreative("c-1"))!, creativeId: "c-2", campaignId: "camp-2" });
+
+    const byAdvertiser = new Map<string, number>();
+    const byCreative = new Map<string, number>();
     for (let draw = 0; draw < 300; draw += 1) {
       const res = await handleServe({ ...deps(), random: () => draw / 300 }, draw === 250 ? "u-1" : `u-${draw + 1000}`, {
         tags: ["lang:rust"], themeKind: "dark", count: 10,
       });
       expect(res.creatives).toHaveLength(1);
       const id = res.creatives[0]!.creativeId;
-      counts.set(id, (counts.get(id) ?? 0) + 1);
+      byCreative.set(id, (byCreative.get(id) ?? 0) + 1);
+      const adv = id === "c-2" ? "adv-2" : "adv-1";
+      byAdvertiser.set(adv, (byAdvertiser.get(adv) ?? 0) + 1);
     }
 
-    expect(Object.fromEntries(counts)).toEqual({ "c-1": 100, "c-2": 100, "c-3": 100 });
-    expect(await store.findServe("u-1", "c-3", 5_500)).toMatchObject({
-      campaignId: "camp-3",
-      maxBidCpmMicros: 2_000_000n,
+    // Equal 50/50 split between advertisers even though adv-1 has 3 campaigns and higher bids.
+    expect(Object.fromEntries(byAdvertiser)).toEqual({ "adv-1": 150, "adv-2": 150 });
+    expect(Object.fromEntries(byCreative)).toEqual({ "c-1": 50, "c-1b": 50, "c-1c": 50, "c-2": 150 });
+    expect(await store.findServe("u-1", "c-2", 5_500)).toMatchObject({
+      campaignId: "camp-2",
+      maxBidCpmMicros: DEFAULT_CONFIG.floorCpmMicros,
       clearingCpmMicros: DEFAULT_CONFIG.floorCpmMicros,
       costMicros: DEFAULT_CONFIG.floorCpmMicros / 1_000n,
     });
-    // Fetching a card alone must not bill any campaign.
-    for (const id of ["camp-1", "camp-2", "camp-3"]) {
+    for (const id of ["camp-1", "camp-1b", "camp-1c", "camp-2"]) {
       expect(await store.getSpend(id)).toBe(0n);
     }
+  });
+
+  it("rotates across all approved creatives within a campaign instead of only serving the first", async () => {
+    const base = (await store.getCreative("c-1"))!;
+    await store.putCreative({ ...base, creativeId: "c-2", headline: "Second message" });
+    await store.putCreative({ ...base, creativeId: "c-3", headline: "Third message" });
+
+    const counts = new Map<string, number>();
+    for (let draw = 0; draw < 90; draw += 1) {
+      const res = await handleServe({ ...deps(), random: () => draw / 90 }, `u-${draw}`, {
+        tags: ["lang:rust"], themeKind: "dark", count: 1,
+      });
+      const id = res.creatives[0]!.creativeId;
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    expect(Object.fromEntries(counts)).toEqual({ "c-1": 30, "c-2": 30, "c-3": 30 });
+  });
+
+  it("rewrites external https logos onto the asset origin so desktop validation never drops them", async () => {
+    const res = await handleServe(
+      { ...deps(), assetOrigin: "https://adcode.bluethenics.com" },
+      "u-1",
+      { tags: ["lang:rust"], themeKind: "dark", count: 1 },
+    );
+    expect(res.creatives[0]?.logoLight).toBe("https://adcode.bluethenics.com/assets/creative_c-1_light.png");
+    expect(res.creatives[0]?.logoDark).toBe("https://adcode.bluethenics.com/assets/creative_c-1_dark.png");
+  });
+
+  it("does not burn the serve pace window when no campaign matches", async () => {
+    const empty = await handleServe(deps(), "u-pace", { tags: ["lang:php"], themeKind: "dark", count: 1 });
+    expect(empty.creatives).toEqual([]);
+    // Immediately afterwards, once workspace tags match, the user still gets a card.
+    const matched = await handleServe(deps(), "u-pace", { tags: ["lang:rust"], themeKind: "dark", count: 1 });
+    expect(matched.creatives.map((c) => c.creativeId)).toEqual(["c-1"]);
   });
 
   it("shares delivery only among funded, matching, live campaigns with approved artwork", async () => {
@@ -170,7 +217,6 @@ describe("handleServe", () => {
       { ...original, campaignId: "spent", budgetMicros: 0n },
       { ...original, campaignId: "insufficient", budgetMicros: 1n },
       { ...original, campaignId: "unmatched", targetTags: ["lang:php"] },
-      { ...original, campaignId: "below-floor", cpmMicros: DEFAULT_CONFIG.floorCpmMicros - 1n },
       { ...original, campaignId: "pending" },
     ];
     for (const campaign of ineligible) {

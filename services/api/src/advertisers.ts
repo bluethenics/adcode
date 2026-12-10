@@ -178,14 +178,17 @@ export async function createCampaign(
   const found = await requireAdvertiser(deps, uid);
   if (!found.ok) return found;
 
+  const config = await deps.store.getConfig();
+
   // Created paused. Activation is where money is committed, and doing both at once would
   // mean a typo in a budget starts spending before it can be re-read.
+  // Flat-rate pricing: every campaign runs at the network's flat CPM rate with equal priority.
   const campaign: CampaignRecord = {
     campaignId: deps.ids.next("camp"),
     advertiserId: found.value.advertiserId,
     name: body.name,
     createdAt: deps.clock.now(),
-    cpmMicros: BigInt(body.cpmMicros),
+    cpmMicros: config.floorCpmMicros,
     budgetMicros: BigInt(body.budgetMicros),
     targetTags: body.targetTags,
     status: "paused",

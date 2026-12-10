@@ -11,6 +11,7 @@ import { planBudgetMove } from "./campaignBudget.ts";
 import { createTagflowMemoryStore } from "./tagflowMemoryStore.ts";
 import type { EarningsConversionRecord } from "./earningsConversion.ts";
 import { utcDay } from "./day.ts";
+import { campaignMatches } from "./regions.ts";
 import { countDevelopers, sightings, summarizeGrowth, type MilestoneRow, type PresenceRow } from "./growth.ts";
 import { applyEntry, EMPTY_BALANCE, type Balance, type LedgerEntry } from "./ledger.ts";
 import {
@@ -383,13 +384,8 @@ export function createMemoryStore(): Store & { reset(): void } {
     },
 
     async activeCampaignsFor(tags) {
-      const wanted = new Set(tags);
       return [...campaigns.values()].filter(
-        (c) =>
-          c.status === "active" &&
-          // An untargeted campaign matches everyone; that is how house ads reach a user
-          // whose tags we have not seen before.
-          (c.targetTags.length === 0 || c.targetTags.some((t) => wanted.has(t))),
+        (c) => c.status === "active" && campaignMatches(c.targetTags, tags),
       );
     },
 
