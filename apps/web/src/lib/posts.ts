@@ -68,7 +68,7 @@ ADCode is free and needs no account. This page is the whole of installing it: th
 
 ## Windows: the installer
 
-On the [download page](/versions), click **Download for Windows**. Your browser downloads \`ADCode-Studio-3.0.0-x64.exe\`. Open it and follow the installer. If you have an older ADCode, the installer removes it for you and keeps your data folder.
+On the [download page](/versions), click **Download for Windows**. Your browser downloads \`ADCode-Setup-x64.exe\`. Open it and follow the installer. If you have an older ADCode, the installer updates it in place, like any other update.
 
 Windows SmartScreen may say it protected your PC. Choose **More info**, then **Run anyway**.
 

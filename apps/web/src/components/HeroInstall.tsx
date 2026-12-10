@@ -147,7 +147,7 @@ function WindowsInstall({ source, secondary, advertiseNote, invite, compact }: {
 
       {started ? (
         <ol className="install-next" aria-live="polite">
-          <li><span><strong>Open ADCode-Studio-{installer.version}-x64.exe</strong> from your browser&apos;s downloads. Windows may warn about an unknown publisher: choose <strong>More info</strong>, then <strong>Run anyway</strong>.</span></li>
+          <li><span><strong>Open ADCode-Setup-x64.exe</strong> from your browser&apos;s downloads. Windows may warn about an unknown publisher: choose <strong>More info</strong>, then <strong>Run anyway</strong>.</span></li>
           <li><span><strong>It replaces the old ADCode.</strong> The installer removes the previous version for you and keeps your data folder.</span></li>
           <li><span><strong>ADCode {installer.version} opens.</strong> Open a folder and build. You earn from the first sponsored card, no account needed.</span></li>
           <li className="install-next-fallback">

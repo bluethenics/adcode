@@ -82,7 +82,7 @@ describe("how each platform should install", () => {
   it("points Windows at the 3.0 installer on its release", () => {
     expect(WINDOWS_INSTALLER("bluethenics/adcode")).toEqual({
       version: "3.0.0",
-      url: "https://github.com/bluethenics/adcode/releases/download/v3.0.0/ADCode-Studio-3.0.0-x64.exe",
+      url: "https://github.com/bluethenics/adcode/releases/download/v3.0.0/ADCode-Setup-x64.exe",
       releaseUrl: "https://github.com/bluethenics/adcode/releases/tag/v3.0.0",
     });
   });

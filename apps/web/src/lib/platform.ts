@@ -48,7 +48,7 @@ export const MICROSOFT_STORE = {
 export const WINDOWS_INSTALLER = (repo: string) =>
   ({
     version: "3.0.0",
-    url: `https://github.com/${repo}/releases/download/v3.0.0/ADCode-Studio-3.0.0-x64.exe`,
+    url: `https://github.com/${repo}/releases/download/v3.0.0/ADCode-Setup-x64.exe`,
     releaseUrl: `https://github.com/${repo}/releases/tag/v3.0.0`,
   }) as const;
 

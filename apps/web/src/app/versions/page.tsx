@@ -116,7 +116,7 @@ export default async function VersionsPage() {
           <dl>
             <div>
               <dt>Windows 10 and 11</dt>
-              <dd><a href={WINDOWS_INSTALLER(GITHUB_REPO).url}>ADCode-Studio-{WINDOWS_INSTALLER(GITHUB_REPO).version}-x64.exe</a> · <a href={WINDOWS_INSTALLER(GITHUB_REPO).releaseUrl} rel="noreferrer">Release page</a></dd>
+              <dd><a href={WINDOWS_INSTALLER(GITHUB_REPO).url}>ADCode-Setup-x64.exe</a> · <a href={WINDOWS_INSTALLER(GITHUB_REPO).releaseUrl} rel="noreferrer">Release page</a></dd>
             </div>
             <div>
               <dt>Linux, Debian and Ubuntu</dt>

@@ -12,7 +12,7 @@ describe("stickyInstallAction", () => {
   it("gives Windows the 3.0 installer", () => {
     const action = stickyInstallAction("windows", "bluethenics/adcode");
     expect(action).toMatchObject({ kind: "download", label: "Download for Windows" });
-    expect(action?.href).toBe("https://github.com/bluethenics/adcode/releases/download/v3.0.0/ADCode-Studio-3.0.0-x64.exe");
+    expect(action?.href).toBe("https://github.com/bluethenics/adcode/releases/download/v3.0.0/ADCode-Setup-x64.exe");
   });
 
   it("tells Linux the 3.0 build is coming instead of linking to a file that does not exist", () => {
