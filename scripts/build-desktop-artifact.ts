@@ -63,7 +63,7 @@ import { Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 const LINUX_ICON_SIZES = [16, 22, 24, 32, 48, 64, 128, 256, 512] as const;
-const DESKTOP_APP_ID = "app.adcode.studio";
+const DESKTOP_APP_ID = "com.adcode.ide";
 const APPLE_TEAM_ID_PATTERN = /^[A-Z0-9]{10}$/u;
 
 const BuildPlatform = Schema.Literals(["mac", "linux", "win"]);
@@ -2809,8 +2809,8 @@ export function resolvePackageManagerUserAgent(packageManager: string): string {
 
 export function resolveDesktopProductName(version: string): string {
   return resolveDesktopUpdateChannel(version) === "nightly"
-    ? "ADCode Studio (Nightly)"
-    : (desktopPackageJson.productName ?? "ADCode Studio");
+    ? "ADCode (Nightly)"
+    : (desktopPackageJson.productName ?? "ADCode");
 }
 
 export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
@@ -2833,7 +2833,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
     appId: DESKTOP_APP_ID,
     productName: resolveDesktopProductName(version),
-    artifactName: "ADCode-Studio-${version}-${arch}.${ext}",
+    artifactName: "ADCode-${arch}.${ext}",
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
     // runAsNode stays on: the app starts its server, helpers and the `adcode-studio` shim by running this
     // binary as Node, and that mode still accepts inspector flags.
@@ -3000,9 +3000,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     if (buildConfig.publish) {
       buildConfig.appImage = {
         artifactName:
-          updateChannel === "nightly"
-            ? "ADCode-Studio-Nightly-${arch}.${ext}"
-            : "ADCode-Studio-${arch}.${ext}",
+          updateChannel === "nightly" ? "ADCode-Nightly-${arch}.${ext}" : "ADCode-${arch}.${ext}",
       };
     }
     buildConfig.deb = {
@@ -3032,6 +3030,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     buildConfig.npmRebuild = false;
     buildConfig.nsis = {
       differentialPackage: true,
+      // The same stable name the ADCode IDE used, so the terminal installers keep working.
+      artifactName: "ADCode-Setup-${arch}.${ext}",
       include: "apps/desktop/resources/installer.nsh",
     };
     const winConfig: Record<string, unknown> = {
