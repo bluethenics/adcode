@@ -20,8 +20,7 @@ describe("the homepage shows agents at work and ends with the docs", () => {
   it("puts the agents tour after the first steps, and the docs after everything else", async () => {
     const markup = renderToStaticMarkup(await Home());
     expect(at(markup, 'id="how-it-works"')).toBeLessThan(at(markup, 'id="agents"'));
-    expect(at(markup, 'id="agents"')).toBeLessThan(at(markup, 'id="live-recording-heading"'));
-    expect(at(markup, 'id="live-recording-heading"')).toBeLessThan(at(markup, 'class="closing-cta'));
+    expect(at(markup, 'id="agents"')).toBeLessThan(at(markup, 'class="closing-cta'));
     expect(at(markup, 'id="advertise"')).toBeLessThan(at(markup, 'id="docs"'));
     expect(at(markup, 'class="marketplace-principles"')).toBeLessThan(at(markup, 'id="docs"'));
   });

@@ -1,12 +1,51 @@
 /**
- * The hero's recordings.
+ * ADCode 3.0 product screenshots shown in the homepage showcase.
  *
- * Paths, not static imports: importing media needs the generated `next-env.d.ts` types, which
- * do not exist on a fresh checkout until Next.js runs - and the typecheck runs before that.
- * Public paths work everywhere with no generated files involved.
+ * Captured directly from the ADCode 3.0 desktop app (with no personal info or hostnames) so
+ * visitors see the real minimal obsidian workspace, built-in TypeScript LSP editor, inline Git
+ * blame, and OpenCode free models + sponsored card controls.
  */
+export interface ShowcaseShot {
+  readonly id: "editor" | "git" | "models";
+  readonly label: string;
+  readonly src: string;
+  readonly width: number;
+  readonly height: number;
+  readonly alt: string;
+  readonly caption: string;
+}
+
+export const ADCODE3_SHOTS: readonly ShowcaseShot[] = [
+  {
+    id: "editor",
+    label: "Editor & LSP",
+    src: "/images/adcode3/editor-lsp.png",
+    width: 1920,
+    height: 1080,
+    alt: "ADCode 3.0 desktop app showing a thread workspace alongside the built-in code editor with live TypeScript Language Server diagnostics and sidebar earnings",
+    caption: "Real TypeScript Language Server diagnostics right beside your agent thread.",
+  },
+  {
+    id: "git",
+    label: "Git blame & history",
+    src: "/images/adcode3/git-blame.png",
+    width: 1920,
+    height: 1080,
+    alt: "ADCode 3.0 desktop app showing multi-tab files with inline Git blame and commit history",
+    caption: "Inspect diffs, blame, and recent commits without leaving your thread.",
+  },
+  {
+    id: "models",
+    label: "Free models & earnings",
+    src: "/images/adcode3/free-models-cards.png",
+    width: 1920,
+    height: 1080,
+    alt: "ADCode 3.0 settings showing OpenCode free models including Tagflow Code 27B and sponsored card frequency settings",
+    caption: "Free built-in OpenCode models, AI credits, and sponsored card cadence controls.",
+  },
+];
+
 export interface ShowcaseVideo {
-  /** The last frame - the game running - shown before playback and to reduced motion. */
   readonly poster: string;
   readonly webm: string;
   readonly mp4: string;
@@ -14,23 +53,17 @@ export interface ShowcaseVideo {
   readonly height: number;
 }
 
-/*
- * Vibe, start to finish: the request typed in, the plan, the code typing into the live window
- * as the model writes it, and the game opening in the live preview and playing itself. Filmed
- * in the real app by `node scripts/record-hero.mjs` (a scripted local model calling the real
- * tools), once per theme, so the moving picture under "Describe your idea and watch it get
- * built" is that sentence happening. Re-record after the Vibe window's look changes.
- */
-const take = (theme: "light" | "dark"): ShowcaseVideo => ({
-  poster: `/videos/hero-${theme}.webp`,
-  webm: `/videos/hero-${theme}.webm`,
-  mp4: `/videos/hero-${theme}.mp4`,
-  width: 1440,
-  height: 900,
-});
+const shotTake: ShowcaseVideo = {
+  poster: "/images/adcode3/editor-lsp.png",
+  webm: "/videos/hero-dark.webm",
+  mp4: "/videos/hero-dark.mp4",
+  width: 1920,
+  height: 1080,
+};
 
+/** Used by advertiser hero stage and legacy references; points to the real ADCode 3.0 screenshot. */
 export const showcase: { light: ShowcaseVideo; dark: ShowcaseVideo; alt: string } = {
-  light: take("light"),
-  dark: take("dark"),
-  alt: "Screen recording of ADCode in Vibe: a request for a snake game is typed in, a three-step plan appears, the code types into a live window as it is written, and the finished game opens in the live preview and plays",
+  light: shotTake,
+  dark: shotTake,
+  alt: "ADCode 3.0 desktop workspace showing an agent thread beside the built-in TypeScript LSP editor",
 };

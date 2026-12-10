@@ -91,10 +91,10 @@ export function HeroStage() {
   return (
     <figure className="adv-stage" ref={root}>
       <div className="adv-stage-shot">
-        {/* eslint-disable-next-line @next/next/no-img-element -- a fixed poster, already sized and compressed. */}
-        <img className="adv-shot-light" src={showcase.light.poster} width={showcase.light.width} height={showcase.light.height} alt="ADCode, the code editor your card appears in" fetchPriority="high" />
-        {/* eslint-disable-next-line @next/next/no-img-element -- a fixed poster, already sized and compressed. */}
-        <img className="adv-shot-dark" src={showcase.dark.poster} width={showcase.dark.width} height={showcase.dark.height} alt="ADCode, the code editor your card appears in" fetchPriority="high" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- real ADCode 3.0 desktop screenshot. */}
+        <img className="adv-shot-light" src={showcase.light.poster} width={showcase.light.width} height={showcase.light.height} alt="ADCode 3.0 desktop workspace where your sponsored card appears" fetchPriority="high" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- real ADCode 3.0 desktop screenshot. */}
+        <img className="adv-shot-dark" src={showcase.dark.poster} width={showcase.dark.width} height={showcase.dark.height} alt="ADCode 3.0 desktop workspace where your sponsored card appears" fetchPriority="high" />
       </div>
       <div className="adv-stage-card" data-phase={phase} data-ready={theme !== null || undefined}>
         <p className="adv-stage-count" aria-hidden={phase !== "counted"}>

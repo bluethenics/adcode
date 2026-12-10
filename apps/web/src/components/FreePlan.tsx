@@ -8,8 +8,8 @@ export function FreePlan() {
     <section className="free-plan marketplace-wrap" id="free-plan" aria-labelledby="free-plan-heading">
       <header className="free-plan-head">
         <p className="marketplace-eyebrow">Free to start</p>
-        <h2 id="free-plan-heading">Free editor. Pay only for the models you use.</h2>
-        <p className="free-plan-intro">Start without a subscription or credit card. Tagflow AI is free for every signed-in account. Every other model is paid from USD credits at the price listed for it.</p>
+        <h2 id="free-plan-heading">Free workspace. Bring any agent or use free AI.</h2>
+        <p className="free-plan-intro">Start without a subscription or credit card. Use your existing Claude Code, Codex, Cursor, or Antigravity subscriptions, or run free built-in OpenCode &amp; Tagflow AI models. Paid models draw from USD credits at their listed price.</p>
       </header>
       <dl className="free-plan-grid">
         <div>

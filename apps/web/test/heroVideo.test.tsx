@@ -2,35 +2,29 @@ import { existsSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AppShowcase } from "../src/components/AppShowcase";
-import { showcase } from "../src/lib/showcase";
+import { ADCODE3_SHOTS } from "../src/lib/showcase";
 
-describe("the hero is a recording, not a picture", () => {
+describe("the hero showcases ADCode 3.0", () => {
   const markup = renderToStaticMarkup(<AppShowcase />);
 
-  it("plays one recording per theme, muted and inline, with a poster", () => {
-    expect(markup).not.toContain("<img");
-    for (const take of [showcase.light, showcase.dark]) {
-      expect(markup).toContain(`poster="${take.poster}"`);
-      expect(markup).toContain(`src="${take.webm}"`);
-      expect(markup).toContain(`src="${take.mp4}"`);
+  it("renders the interactive ADCode 3.0 studio and view tabs", () => {
+    expect(markup).toContain("ADCode 3.0");
+    expect(markup).toContain("Agent studio");
+    expect(markup).toContain("Claude Code");
+    expect(markup).toContain("OpenCode");
+    for (const shot of ADCODE3_SHOTS) {
+      expect(markup).toContain(shot.label.replaceAll("&", "&amp;"));
     }
-    expect(markup.match(/<video[^>]*muted[^>]*>/g)).toHaveLength(2);
-    expect(markup.match(/<video[^>]*loop[^>]*>/g)).toHaveLength(2);
-    expect(markup.match(/<video[^>]*playsinline[^>]*>/gi)).toHaveLength(2);
-    expect(markup.match(/<video[^>]*controls[^>]*>/g)).toHaveLength(2);
-    expect(markup).toContain(`aria-label="${showcase.alt}"`);
   });
 
-  it("says how it was made", () => {
-    expect(markup).toContain("Recorded in ADCode");
-    expect(markup).toContain("scripted");
+  it("does not reference the old ADCode 2.8 hero videos", () => {
+    expect(markup).not.toContain("hero-dark.mp4");
+    expect(markup).not.toContain("hero-light.mp4");
   });
 
-  it("points at files that exist", () => {
-    for (const take of [showcase.light, showcase.dark]) {
-      for (const file of [take.poster, take.webm, take.mp4]) {
-        expect(existsSync(new URL(`../public${file}`, import.meta.url)), file).toBe(true);
-      }
+  it("points at ADCode 3.0 screenshot files that exist on disk", () => {
+    for (const shot of ADCODE3_SHOTS) {
+      expect(existsSync(new URL(`../public${shot.src}`, import.meta.url)), shot.src).toBe(true);
     }
   });
 });

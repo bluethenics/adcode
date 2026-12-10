@@ -7,7 +7,6 @@ import { LiveImpressionsCounter } from "@/components/LiveImpressionsCounter";
 import { AppShowcase } from "@/components/AppShowcase";
 import { ModeShowcase } from "@/components/ModeShowcase";
 import { LiveAgentsShowcase } from "@/components/LiveAgentsShowcase";
-import { LiveRecording } from "@/components/LiveRecording";
 import { Partners } from "@/components/Partners";
 import { DocsShowcase } from "@/components/DocsShowcase";
 import { AboutUs } from "@/components/AboutUs";
@@ -55,9 +54,9 @@ export default async function Home() {
           <div className="studio-hero-top">
             <HeroDotField />
             <div className="marketplace-hero-copy">
-              <p className="home-hero-label">The free AI code editor</p>
+              <p className="home-hero-label">ADCode 3.0 · Free coding agent studio</p>
               <h1>Your next idea.<br /><span>Built with free AI.</span></h1>
-              <p>An AI code editor with agents, a terminal, and Git. Start in your browser. Sponsored cards fund the tools, and you receive half of eligible ad revenue.</p>
+              <p>One fast workspace for Claude Code, Codex, OpenCode, Cursor, Antigravity, and free built-in models — with a built-in editor, Git, and terminal. Sponsored cards fund it, and you receive half of eligible ad revenue.</p>
               <HomeCtas place="hero" lead={lead} />
               <ul className="hero-proof" aria-label="Start building online"><li>Free AI included</li><li>No download needed</li><li>No credit card</li></ul>
             </div>
@@ -90,8 +89,8 @@ export default async function Home() {
         </div>
       </section>
       <details className="home-agent-details marketplace-wrap">
-        <summary><span><span className="marketplace-eyebrow">Explore at your own pace</span><strong>See the agents at work.</strong></span><span className="home-details-toggle" aria-hidden="true">+</span></summary>
-        <LiveAgentsShowcase /><LiveRecording />
+        <summary><span><span className="marketplace-eyebrow">Explore at your own pace</span><strong>See multi-agent workflows in action.</strong></span><span className="home-details-toggle" aria-hidden="true">+</span></summary>
+        <LiveAgentsShowcase />
       </details>
       <AboutUs />
       <HomeFaq />
@@ -132,9 +131,9 @@ export default async function Home() {
           <EarlyAdvantage />
           {/* Open from the start: the bid builder answers "what would it cost me", which is the question that brings an advertiser this far. */}
           <details className="home-campaign-details" open>
-            <summary><span><strong>Create your first campaign</strong><span>Set your bid and preview your ad.</span></span><span className="home-details-toggle" aria-hidden="true">+</span></summary>
+            <summary><span><strong>Create your first campaign</strong><span>Pick your budget and preview your ad.</span></span><span className="home-details-toggle" aria-hidden="true">+</span></summary>
             <LandingBidBuilder />
-            <section className="marketplace-principles" aria-label="How ADCode advertising works"><div className="marketplace-wrap"><p><span>01</span><strong>Verified attention</strong><small>Only a real, eligible view can bill.</small></p><p><span>02</span><strong>Second-price auction</strong><small>Win at your maximum; often pay less.</small></p><p><span>03</span><strong>Checked on submit</strong><small>Automated checks run before a card can serve.</small></p></div></section>
+            <section className="marketplace-principles" aria-label="How ADCode advertising works"><div className="marketplace-wrap"><p><span>01</span><strong>Verified attention</strong><small>Only a real, eligible view can bill.</small></p><p><span>02</span><strong>Equal priority, flat rate</strong><small>$1 per 500 verified views ($2 CPM) — no bidding wars.</small></p><p><span>03</span><strong>Checked on submit</strong><small>Automated checks run before a card can serve.</small></p></div></section>
           </details>
           <p className="home-adv-refer">Not your budget? <Link href="/invite">Introduce a company that sells to developers</Link> and earn 5% of what it spends for a year.</p>
         </div>
