@@ -64,6 +64,7 @@ export const adcode = {
   dismissed: (creativeId: string) => call<null>("ads.dismissed", creativeId),
   clicked: (creativeId: string) => call<null>("ads.clicked", creativeId),
   theme: (kind: "dark" | "light") => call<null>("ads.theme", kind),
+  workspace: (paths: readonly string[]) => call<null>("ads.workspace", paths),
   gatewayStatus: () => call<AdcodeGatewayStatus>("gateway.status"),
   gatewayAllowance: () => call<AdcodeGatewayAllowance | null>("gateway.allowance"),
   openCodeConfig: () => call<AdcodeOpenCodeConfig | null>("gateway.openCodeConfig"),

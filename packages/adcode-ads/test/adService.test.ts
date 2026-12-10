@@ -165,7 +165,7 @@ describe("failure containment", () => {
 });
 
 describe("scheduling", () => {
-  it("shows nothing during the 60s settle period", async () => {
+  it("shows nothing during the settle period", async () => {
     const service = build();
     await service.start();
 
@@ -448,6 +448,31 @@ describe("prefetch", () => {
     clock.advance(shortLived.ttlMs + 1);
     await service.tick();
 
+    expect(serveCalls).toBe(2);
+  });
+
+  it("skips prefetch while the window is unfocused so serves do not expire unused", async () => {
+    let serveCalls = 0;
+    const shortLived = { ...creative, ttlMs: 1_000 };
+    const service = build({
+      client: stubClient({
+        serve: async () => {
+          serveCalls += 1;
+          return { ok: true, value: [shortLived] };
+        },
+      }),
+    });
+
+    await service.start();
+    expect(serveCalls).toBe(1);
+
+    clock.advance(shortLived.ttlMs + 1);
+    ide.focused = false;
+    await service.tick();
+    expect(serveCalls).toBe(1);
+
+    ide.focused = true;
+    await service.tick();
     expect(serveCalls).toBe(2);
   });
 });

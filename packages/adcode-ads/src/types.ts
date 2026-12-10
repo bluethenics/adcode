@@ -78,19 +78,19 @@ export interface RemoteCaps {
  */
 export const PRESETS: Readonly<Record<FrequencyPreset, FrequencyCaps>> = {
   off: { minIntervalMs: 0, dailyCap: 0 },
-  light: { minIntervalMs: 1_800_000, dailyCap: 8 },
-  standard: { minIntervalMs: 600_000, dailyCap: 24 },
-  max: { minIntervalMs: 300_000, dailyCap: 60 },
+  light: { minIntervalMs: 480_000, dailyCap: 30 },
+  standard: { minIntervalMs: 180_000, dailyCap: 80 },
+  max: { minIntervalMs: 90_000, dailyCap: 150 },
 };
 
 export const DEFAULT_PRESET: FrequencyPreset = "standard";
 
 /* ── Constants ──────────────────────────────────────────────────────────── */
 
-/** §1: 60s settle period after launch. */
-export const SETTLE_MS = 60_000;
-/** §1: 8s auto-dismiss, timer pauses on hover. */
-export const AUTO_DISMISS_MS = 8_000;
+/** 15s settle period after launch so short sessions still deliver a card. */
+export const SETTLE_MS = 15_000;
+/** 14s auto-dismiss (pauses on hover) so users have time to read and click. */
+export const AUTO_DISMISS_MS = 14_000;
 /** §1: an impression requires at least 4 seconds on screen. */
 export const MIN_DWELL_MS = 4_000;
 /** §9: 3s fetch timeout - a display never waits on the network. */

@@ -223,8 +223,18 @@ export function createAdService(deps: AdServiceDeps): AdService {
 
       await contain(async () => {
         const now = deps.clock.now();
+        const focused = signal(() => deps.ide.windowFocused(), false);
 
-        await contain(prefetch);
+        // Only fetch fresh inventory when ads are enabled and the window is focused,
+        // so prefetched cards do not expire unused in backgrounded windows.
+        if (
+          deps.settings.adsEnabled &&
+          deps.settings.preset !== "off" &&
+          !(remote?.killSwitch ?? false) &&
+          focused
+        ) {
+          await contain(prefetch);
+        }
         await contain(flushReceipts);
 
         const decision = decide({
@@ -235,7 +245,7 @@ export function createAdService(deps: AdServiceDeps): AdService {
           caps: effectiveCaps(),
           launchedAt,
           settleMs: deps.settings.settleMs ?? SETTLE_MS,
-          windowFocused: signal(() => deps.ide.windowFocused(), false),
+          windowFocused: focused,
           debugActive: signal(() => deps.ide.debugActive(), true),
           doNotDisturb: signal(() => deps.ide.doNotDisturb(), true),
           newcomer: signal(() => deps.ide.newcomer?.() ?? false, false),

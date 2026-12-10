@@ -4,6 +4,7 @@
  * The page never reaches an ad server (an advertiser must not see the user IP); it paints a card
  * and reports what happened. Any failure here may cost an ad and nothing else.
  */
+import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import { app, BrowserWindow, shell } from "electron";
 import {
@@ -155,6 +156,8 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
   // ── ads ─────────────────────────────────────────────────────────────────────────────────
   let windowFocused = true;
   let themeKind: ThemeKind = "dark";
+  let workspaceFilenames: string[] = [];
+  let workspaceKey = "";
   let liveCreativeId: string | null = null;
   let clickUrl: string | null = null;
   let lastBalance: Balance | null = null;
@@ -234,6 +237,52 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
 
   const preset = (): FrequencyPreset => settings.frequency as FrequencyPreset;
 
+  const SHALLOW_SUBDIRS = ["src", "app", "packages"] as const;
+  const MAX_WORKSPACE_FILENAMES = 200;
+
+  async function scanWorkspaceFilenames(rawPaths: unknown): Promise<void> {
+    if (!Array.isArray(rawPaths)) return;
+    const dirs = Array.from(
+      new Set(
+        rawPaths
+          .filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0)
+          .slice(0, 8),
+      ),
+    ).sort();
+    const nextKey = dirs.join("\n");
+    if (nextKey === workspaceKey) return;
+    workspaceKey = nextKey;
+
+    const names: string[] = [];
+    const seen = new Set<string>();
+    const pushDir = async (dirPath: string): Promise<void> => {
+      if (names.length >= MAX_WORKSPACE_FILENAMES) return;
+      try {
+        const entries = await NodeFSP.readdir(dirPath, { withFileTypes: true });
+        for (const entry of entries) {
+          if (names.length >= MAX_WORKSPACE_FILENAMES) break;
+          if (!entry.isFile()) continue;
+          const base = NodePath.basename(entry.name);
+          if (!seen.has(base)) {
+            seen.add(base);
+            names.push(base);
+          }
+        }
+      } catch {
+        // Non-local, removed, or unreadable workspaces simply contribute no tags.
+      }
+    };
+
+    for (const dirPath of dirs) {
+      await pushDir(dirPath);
+      for (const sub of SHALLOW_SUBDIRS) {
+        if (names.length >= MAX_WORKSPACE_FILENAMES) break;
+        await pushDir(NodePath.join(dirPath, sub));
+      }
+    }
+    if (workspaceKey === nextKey) workspaceFilenames = names;
+  }
+
   const service: AdService = createAdService({
     clock,
     fallback: { present: () => false },
@@ -260,7 +309,7 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
       newcomer: () => false,
       themeKind: () => themeKind,
       languageIds: () => [],
-      filenames: () => [],
+      filenames: () => workspaceFilenames,
     },
   });
 
@@ -828,6 +877,9 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
         themeKind = args[0] === "light" ? "light" : "dark";
         service.onThemeChange(themeKind);
         return null;
+      case "ads.workspace":
+        void scanWorkspaceFilenames(args[0]);
+        return null;
       case "ads.settings":
         return settings;
       case "ads.configure": {
@@ -874,8 +926,16 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
   return {
     handle,
     windowFocus(focused: boolean): void {
+      const wasFocused = windowFocused;
       windowFocused = focused;
       service.onFocusChange(focused);
+      if (focused && !wasFocused && !stopped && clock.now() >= service.nextSlotAt()) {
+        void service
+          .tick()
+          .then(() => pushEarnings())
+          .catch((error: unknown) => debug("focus tick failed", String(error)))
+          .finally(schedule);
+      }
     },
     async start(): Promise<void> {
       await loadSettings();
