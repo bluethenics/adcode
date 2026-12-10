@@ -357,6 +357,8 @@ function getAutoUpdateDisabledReason(args: {
   isDebPackage: boolean;
   disabledByEnv: boolean;
   hasUpdateFeedConfig: boolean;
+  /** A Microsoft Store install, which the Store updates itself. */
+  isWindowsStore?: boolean;
 }): string | null {
   if (args.policy.mode === "off") {
     return args.policy.message ?? "Updates are turned off on this machine.";
@@ -366,6 +368,9 @@ function getAutoUpdateDisabledReason(args: {
   }
   if (args.isDevelopment || !args.isPackaged) {
     return "Automatic updates are only available in packaged production builds.";
+  }
+  if (args.isWindowsStore) {
+    return "This copy of ADCode comes from the Microsoft Store, which updates it for you.";
   }
   if (args.disabledByEnv) {
     return "Automatic updates are disabled by the ADCODE_DISABLE_AUTO_UPDATE setting.";
@@ -501,6 +506,7 @@ export const make = Effect.gen(function* () {
         isDebPackage,
         disabledByEnv: config.disableAutoUpdate,
         hasUpdateFeedConfig: hasFeedConfig,
+        isWindowsStore: (process as { windowsStore?: boolean }).windowsStore === true,
       }),
     );
   });

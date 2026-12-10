@@ -3054,6 +3054,31 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       };
     }
     buildConfig.win = winConfig;
+    if (target === "appx") {
+      // The Microsoft Store package. The identity has to match the reservation in Partner Center
+      // exactly, so it comes from the environment and the build refuses to guess.
+      const identityName = process.env.ADCODE_APPX_IDENTITY_NAME?.trim();
+      const publisher = process.env.ADCODE_APPX_PUBLISHER?.trim();
+      const publisherDisplayName = process.env.ADCODE_APPX_PUBLISHER_NAME?.trim();
+      if (!identityName || !publisher || !publisherDisplayName) {
+        return yield* Effect.die(
+          new Error(
+            "The Store package needs ADCODE_APPX_IDENTITY_NAME, ADCODE_APPX_PUBLISHER and ADCODE_APPX_PUBLISHER_NAME.",
+          ),
+        );
+      }
+      buildConfig.appx = {
+        identityName,
+        publisher,
+        publisherDisplayName,
+        applicationId: "ADCode",
+        displayName: "ADCode",
+        backgroundColor: "transparent",
+        showNameOnTiles: true,
+        languages: ["en-US"],
+        artifactName: "ADCode-${arch}.${ext}",
+      };
+    }
   }
 
   return buildConfig;
