@@ -308,6 +308,14 @@
       "types": "./src/state/filesystem.ts",
       "default": "./src/state/filesystem.ts"
     },
+    "./state/hardware": {
+      "types": "./src/state/hardware.ts",
+      "default": "./src/state/hardware.ts"
+    },
+    "./hardware/viewer": {
+      "types": "./src/hardware/hardwareViewer.ts",
+      "default": "./src/hardware/hardwareViewer.ts"
+    },
     "./state/git": {
       "types": "./src/state/git.ts",
       "default": "./src/state/git.ts"

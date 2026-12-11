@@ -5,6 +5,20 @@ import {
   OrchestrationV2SearchThreadsInput,
   OrchestrationV2SearchThreadsResult,
 } from "./orchestrationV2.ts";
+import {
+  HardwareCreateFromTemplateInput,
+  HardwareDesignBundle,
+  HardwareExportInput,
+  HardwareExportResult,
+  HardwareLabError,
+  HardwareListInput,
+  HardwareListResult,
+  HardwarePatchInput,
+  HardwareReadInput,
+  HardwareSaveInput,
+  HardwareVerifyInput,
+  HardwareVerificationReport,
+} from "./hardware.ts";
 import { OrchestrationDispatchCommandError } from "./orchestrationDispatch.ts";
 import {
   AgentMcpServers,
@@ -707,6 +721,14 @@ export const WS_METHODS = {
   workflowsGetDefinition: "workflows.getDefinition",
   workflowsSaveDefinition: "workflows.saveDefinition",
   workflowsDeleteDefinition: "workflows.deleteDefinition",
+
+  hardwareList: "hardware.list",
+  hardwareRead: "hardware.read",
+  hardwareSave: "hardware.save",
+  hardwarePatch: "hardware.patch",
+  hardwareCreateFromTemplate: "hardware.createFromTemplate",
+  hardwareVerify: "hardware.verify",
+  hardwareExport: "hardware.export",
 
   scheduledTasksSubscribe: "scheduledTasks.subscribe",
   scheduledTasksUpsert: "scheduledTasks.upsert",
@@ -2039,6 +2061,48 @@ const WsMcpGatewaySignOutRpc = Rpc.make(WS_METHODS.mcpGatewaySignOut, {
   error: Schema.Union([ProviderMcpSignInError, EnvironmentAuthorizationError]),
 });
 
+const WsHardwareListRpc = Rpc.make(WS_METHODS.hardwareList, {
+  payload: HardwareListInput,
+  success: HardwareListResult,
+  error: Schema.Union([HardwareLabError, EnvironmentAuthorizationError]),
+});
+
+const WsHardwareReadRpc = Rpc.make(WS_METHODS.hardwareRead, {
+  payload: HardwareReadInput,
+  success: HardwareDesignBundle,
+  error: Schema.Union([HardwareLabError, EnvironmentAuthorizationError]),
+});
+
+const WsHardwareSaveRpc = Rpc.make(WS_METHODS.hardwareSave, {
+  payload: HardwareSaveInput,
+  success: HardwareDesignBundle,
+  error: Schema.Union([HardwareLabError, EnvironmentAuthorizationError]),
+});
+
+const WsHardwarePatchRpc = Rpc.make(WS_METHODS.hardwarePatch, {
+  payload: HardwarePatchInput,
+  success: HardwareDesignBundle,
+  error: Schema.Union([HardwareLabError, EnvironmentAuthorizationError]),
+});
+
+const WsHardwareCreateFromTemplateRpc = Rpc.make(WS_METHODS.hardwareCreateFromTemplate, {
+  payload: HardwareCreateFromTemplateInput,
+  success: HardwareDesignBundle,
+  error: Schema.Union([HardwareLabError, EnvironmentAuthorizationError]),
+});
+
+const WsHardwareVerifyRpc = Rpc.make(WS_METHODS.hardwareVerify, {
+  payload: HardwareVerifyInput,
+  success: HardwareVerificationReport,
+  error: Schema.Union([HardwareLabError, EnvironmentAuthorizationError]),
+});
+
+const WsHardwareExportRpc = Rpc.make(WS_METHODS.hardwareExport, {
+  payload: HardwareExportInput,
+  success: HardwareExportResult,
+  error: Schema.Union([HardwareLabError, EnvironmentAuthorizationError]),
+});
+
 const WsSubscribeVcsBranchRpc = Rpc.make(WS_METHODS.subscribeVcsBranch, {
   payload: VcsStatusInput,
   success: VcsBranchStatus,
@@ -3006,4 +3070,11 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2SubscribeThreadRpc,
   WsOrchestrationV2SubscribeCommandOutputRpc,
   WsOrchestrationV2SubscribePromptSuggestionRpc,
+  WsHardwareListRpc,
+  WsHardwareReadRpc,
+  WsHardwareSaveRpc,
+  WsHardwarePatchRpc,
+  WsHardwareCreateFromTemplateRpc,
+  WsHardwareVerifyRpc,
+  WsHardwareExportRpc,
 ).middleware(RpcScopeAuthorization);

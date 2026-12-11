@@ -1,6 +1,7 @@
 import { msg, T, useGT, useMessages } from "gt-react";
 import { contextMenuSourceOf } from "../contextMenuSource";
 import {
+  preloadHardwareLabPanel,
   preloadPullRequestDetailPanel,
   preloadRightPanelSurface,
   preloadThreadPullRequestsPanel,
@@ -51,6 +52,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   Bot,
+  Box,
   CircleDotIcon,
   Smartphone,
   ChevronDown,
@@ -182,6 +184,8 @@ export interface RightPanelTabsProps {
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
   onAddDevice: () => void;
+  /** Absent while Labs → 3D Hardware Lab is turned off. */
+  onAddHardware?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -191,6 +195,7 @@ export interface RightPanelTabsProps {
   pullRequestAvailable: boolean;
   pullRequestsAvailable: boolean;
   deviceAvailable: boolean;
+  hardwareAvailable?: boolean;
   sideChatAvailable?: boolean;
   /** Overrides the default reason while side chats are available but cannot start. */
   sideChatDisabledReason?: string | null;
@@ -220,6 +225,7 @@ const SURFACE_DISABLED_REASONS = {
   pullRequest: msg("This thread's branch has no pull request yet."),
   pullRequests: msg("This thread has no linked items."),
   device: msg("Devices are only available from a thread."),
+  hardware: msg("3D Hardware Lab requires a project thread and the Labs toggle."),
   sideChat: msg("Side chats start after the first message."),
 } as const;
 
@@ -370,6 +376,7 @@ function RightPanelEmptyState(props: {
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
   onAddDevice: () => void;
+  onAddHardware?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -379,6 +386,7 @@ function RightPanelEmptyState(props: {
   pullRequestAvailable: boolean;
   pullRequestsAvailable: boolean;
   deviceAvailable: boolean;
+  hardwareAvailable?: boolean | undefined;
   sideChatAvailable: boolean;
   sideChatDisabledReason: string | null;
 }) {
@@ -446,6 +454,19 @@ function RightPanelEmptyState(props: {
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.device),
       onClick: props.onAddDevice,
     },
+    ...(props.onAddHardware
+      ? [
+          {
+            label: msg("3D Hardware Lab"),
+            icon: Box,
+            shortcut: "H",
+            available: props.hardwareAvailable === true,
+            disabledReason: messages(SURFACE_DISABLED_REASONS.hardware),
+            onPreload: preloadHardwareLabPanel,
+            onClick: props.onAddHardware,
+          },
+        ]
+      : []),
     ...(props.onAddSideChat
       ? [
           {
@@ -656,6 +677,8 @@ function surfaceTitle(
       return /^\d+$/.test(surface.key) ? `#${surface.key}` : surface.key;
     case "device":
       return surface.title ?? surface.target?.name ?? resolve(msg("Device"));
+    case "hardware":
+      return resolve(msg("3D Lab"));
     case "thread":
       // Until the thread's own title loads.
       return resolve(msg("Thread"));
@@ -767,6 +790,8 @@ function SurfaceIcon({
       ) : (
         <Smartphone className="size-3 shrink-0" />
       );
+    case "hardware":
+      return <Box className="size-3 shrink-0" />;
   }
 }
 
@@ -1363,6 +1388,19 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       disabledReason: messages(SURFACE_DISABLED_REASONS.device),
       onClick: props.onAddDevice,
     },
+    ...(props.onAddHardware
+      ? [
+          {
+            label: msg("3D Hardware Lab"),
+            icon: Box,
+            shortcut: "H",
+            available: props.hardwareAvailable === true,
+            disabledReason: messages(SURFACE_DISABLED_REASONS.hardware),
+            onPreload: preloadHardwareLabPanel,
+            onClick: props.onAddHardware,
+          },
+        ]
+      : []),
     ...(props.onAddSideChat
       ? [
           {
@@ -1892,6 +1930,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddPullRequest={props.onAddPullRequest}
             onAddPullRequests={props.onAddPullRequests}
             onAddDevice={props.onAddDevice}
+            onAddHardware={props.onAddHardware}
             onAddSideChat={props.onAddSideChat}
             browserAvailable={props.browserAvailable}
             terminalAvailable={props.terminalAvailable}
@@ -1900,6 +1939,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             pullRequestAvailable={props.pullRequestAvailable}
             pullRequestsAvailable={props.pullRequestsAvailable}
             deviceAvailable={props.deviceAvailable}
+            hardwareAvailable={props.hardwareAvailable}
             sideChatAvailable={props.sideChatAvailable === true}
             sideChatDisabledReason={props.sideChatDisabledReason ?? null}
           />

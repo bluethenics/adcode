@@ -645,6 +645,15 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("beta mcp server gateway sign in oauth token claude codex connector proxy")],
   },
   {
+    id: "hardware-lab-beta",
+    title: msg("3D Hardware Lab"),
+    to: "/settings/labs",
+    scope: "environment-defaults",
+    searchTerms: [
+      msg("beta 3d hardware cad pcb circuit board wiring enclosure simulation stl kicad lab mode"),
+    ],
+  },
+  {
     id: "simlock-hosts",
     title: msg("Simlock device hosts (alpha)"),
     to: "/settings/labs",

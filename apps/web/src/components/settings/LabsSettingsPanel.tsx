@@ -46,6 +46,7 @@ export function LabsSettingsPanel() {
         <WorkflowSkippedRunsRow />
         <PromptSuggestionsRow />
         <McpGatewayRow />
+        <HardwareLabRow />
         <SimlockHostsRow />
         <FastWorktreeCheckoutRow />
         <AgentFeedbackRow />
@@ -322,6 +323,29 @@ function McpGatewayRow() {
           checked={settings.mcpGatewayEnabled}
           onCheckedChange={(checked) => updateSettings({ mcpGatewayEnabled: Boolean(checked) })}
           aria-label={gt`MCP gateway`}
+        />
+      }
+    />
+  );
+}
+
+function HardwareLabRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      serverScoped
+      {...searchableSetting("hardware-lab-beta")}
+      settingKeys={["hardwareLabEnabled"]}
+      description={gt`Enable 3D Hardware Lab mode alongside Code mode. Gives agents the compact hw_studio tool to design, wire, enclose, simulate, verify (ERC & 3D clearances), and export 3D hardware and PCB cards with dramatically fewer tokens.`}
+      control={
+        <ScopedSwitch
+          settingKeys={["hardwareLabEnabled"]}
+          checked={settings.hardwareLabEnabled}
+          onCheckedChange={(checked) => updateSettings({ hardwareLabEnabled: Boolean(checked) })}
+          aria-label={gt`3D Hardware Lab`}
         />
       }
     />

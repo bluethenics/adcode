@@ -319,6 +319,7 @@ export const make = Effect.gen(function* () {
       shellOlderSettled: true,
       htmlPreviewTheme: true,
       agentFeedback: true,
+      hardwareLab: true,
       wsAckWindow: MAX_SOCKET_ACK_WINDOW,
     },
   };

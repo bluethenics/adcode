@@ -80,6 +80,13 @@ export function SettingsLabsRouteScreen() {
           setting="fastWorktreeCheckout"
           description={gt`On a Mac, clone new worktrees from a checkout cached in the ADCode home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.`}
         />
+        <MachineBetaSection
+          title={gt`3D Hardware Lab`}
+          icon="bolt.circle"
+          capability="hardwareLab"
+          setting="hardwareLabEnabled"
+          description={gt`Enable 3D Hardware Lab mode and the compact hw_studio agent tool to design, wire, enclose, simulate, and verify 3D hardware builds.`}
+        />
         <AgentFeedbackSection />
       </ScrollView>
     </SettingsScreen>
@@ -275,7 +282,10 @@ export function NewThreadSettingsSection() {
   );
 }
 
-type MachineBetaSetting = "linkedEnvironmentsEnabled" | "fastWorktreeCheckout";
+type MachineBetaSetting =
+  | "linkedEnvironmentsEnabled"
+  | "fastWorktreeCheckout"
+  | "hardwareLabEnabled";
 
 const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
   readonly mode: AgentFeedbackMode;
@@ -373,7 +383,7 @@ function MachineBetaSection({
 }: {
   readonly title: string;
   readonly icon: ComponentProps<typeof SettingsSwitchRow>["icon"];
-  readonly capability: "peerLinks" | "fastWorktreeCheckout";
+  readonly capability: "peerLinks" | "fastWorktreeCheckout" | "hardwareLab";
   readonly setting: MachineBetaSetting;
   readonly description: string;
 }) {
@@ -415,7 +425,9 @@ function MachineBetaSection({
                     patch:
                       setting === "linkedEnvironmentsEnabled"
                         ? { linkedEnvironmentsEnabled: value }
-                        : { fastWorktreeCheckout: value },
+                        : setting === "hardwareLabEnabled"
+                          ? { hardwareLabEnabled: value }
+                          : { fastWorktreeCheckout: value },
                   },
                 })
               }

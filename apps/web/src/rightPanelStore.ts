@@ -34,6 +34,7 @@ const RIGHT_PANEL_KINDS = [
   "thread",
   "linked-thread",
   "workflow-run",
+  "hardware",
 ] as const;
 export type RightPanelKind = (typeof RIGHT_PANEL_KINDS)[number];
 
@@ -122,6 +123,12 @@ export type RightPanelSurface =
       environmentId: string;
       runId: string;
       title: string;
+    }
+  /** 3D Hardware Lab workbench surface for inspecting, simulating, and editing *.adhw.json builds. */
+  | {
+      id: "hardware";
+      kind: "hardware";
+      relativePath?: string;
     };
 
 export type ThreadSurface = { id: `thread:${string}`; kind: "thread"; threadId: ThreadId };
@@ -213,6 +220,7 @@ interface RightPanelStoreState {
   /** Records the title the linked environment gave, so the tab and a reopened one show it. */
   setLinkedThreadTitle: (ref: ScopedThreadRef, surfaceId: string, title: string) => void;
   openDevice: (ref: ScopedThreadRef, target: DeviceTabTarget, automatic?: boolean) => void;
+  openHardware: (ref: ScopedThreadRef, relativePath?: string) => void;
   renameDevice: (ref: ScopedThreadRef, surfaceId: string, title: string) => void;
   openBrowser: (ref: ScopedThreadRef, tabId: string | null) => void;
   openFile: (
@@ -352,6 +360,8 @@ const singletonSurface = (
       return { id: "pull-requests", kind };
     case "device":
       return { id: "device", kind };
+    case "hardware":
+      return { id: "hardware", kind };
   }
 };
 
@@ -1042,6 +1052,26 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               },
               existing ?? surface,
             );
+          }),
+        ),
+      openHardware: (ref, relativePath) =>
+        set((state) =>
+          userAction(state, scopedThreadKey(ref), (current) => {
+            const surface: RightPanelSurface = {
+              id: "hardware",
+              kind: "hardware",
+              ...(relativePath ? { relativePath } : {}),
+            };
+            const next = upsertSurface(current, surface);
+            if (!relativePath) return next;
+            return {
+              ...next,
+              surfaces: next.surfaces.map((entry) =>
+                entry.id === "hardware" && entry.kind === "hardware"
+                  ? { ...entry, relativePath }
+                  : entry,
+              ),
+            };
           }),
         ),
       openThread: (ref, threadId) =>

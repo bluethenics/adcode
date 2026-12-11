@@ -1,6 +1,7 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { m, type MessageResolver } from "../i18n/messages";
+import { useHardwareLabEnabled, useHardwareModeStore } from "../hardwareModeStore";
 import { ThreadContextDragGhost } from "./chat/ThreadContextDragGhost";
 import { threadPullRequestLinkMode } from "@t3tools/client-runtime/thread-pull-request-compatibility";
 import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
@@ -64,10 +65,12 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
+  BoxIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
   CheckIcon,
   ChevronRightIcon,
+  Code2Icon,
   CornerLeftUpIcon,
   FileSearchIcon,
   FolderGit2Icon,
@@ -563,6 +566,10 @@ function OpenCommandPaletteDialog(props: {
         : null;
   const openPanelPullRequestUrl = useOpenPanelPullRequestUrl(referenceThreadRef);
   const workflowsReachable = useWorkflowEnvironmentIds().length > 0;
+  const hardwareLabEnabled = useHardwareLabEnabled(
+    activeThread?.environmentId ?? primaryEnvironmentId,
+  );
+  const workspaceMode = useHardwareModeStore((state) => state.workspaceMode);
   const activeThreadServerConfig = useServerConfigs().get(
     activeThread?.environmentId ?? ("" as EnvironmentId),
   );
@@ -1921,6 +1928,50 @@ function OpenCommandPaletteDialog(props: {
       );
     },
   });
+
+  if (hardwareLabEnabled) {
+    actionItems.push({
+      kind: "action",
+      value: "action:toggle-hardware-mode",
+      searchTerms: [
+        "3d",
+        "hardware",
+        "lab",
+        "cad",
+        "pcb",
+        "electronics",
+        "code mode",
+        "switch mode",
+      ],
+      title:
+        workspaceMode === "hardware" ? gt`Switch to Code mode` : gt`Switch to 3D Hardware Lab mode`,
+      icon:
+        workspaceMode === "hardware" ? (
+          <Code2Icon className={ITEM_ICON_CLASS} />
+        ) : (
+          <BoxIcon className={ITEM_ICON_CLASS} />
+        ),
+      run: async () => {
+        const nextMode = workspaceMode === "hardware" ? "code" : "hardware";
+        useHardwareModeStore.getState().setWorkspaceMode(nextMode);
+        if (nextMode === "hardware" && paletteRouteTarget?.kind === "server") {
+          useRightPanelStore.getState().openHardware(paletteRouteTarget.threadRef);
+        }
+      },
+    });
+    if (paletteRouteTarget?.kind === "server") {
+      actionItems.push({
+        kind: "action",
+        value: "action:open-hardware-lab",
+        searchTerms: ["3d", "hardware", "lab", "pcb", "cad", "workbench", "panel"],
+        title: gt`Open 3D Hardware Lab panel`,
+        icon: <BoxIcon className={ITEM_ICON_CLASS} />,
+        run: async () => {
+          useRightPanelStore.getState().openHardware(paletteRouteTarget.threadRef);
+        },
+      });
+    }
+  }
 
   if (workflowsReachable) {
     actionItems.push({

@@ -14989,5 +14989,7 @@
   "b3e9819921187846": "Nie udało się otworzyć aparatu.",
   "ee904ce2d9eb12e8": "Nie udało się wczytać tego obrazu.",
   "3b4425712658dc07": "Zezwól aplikacji T3 Code na dodawanie zdjęć w Ustawieniach.",
-  "9cbfb8fc9be6b579": ["Obserwowanie pull requestów ", ["references"]]
+  "9cbfb8fc9be6b579": ["Obserwowanie pull requestów ", ["references"]],
+  "e8d397efba66c521": "Laboratorium sprzetu 3D",
+  "b6e38131c2362cdf": "Wlacza tryb Laboratorium sprzetu 3D i kompaktowe narzedzie hw_studio do projektowania, okablowania, obudow, symulacji i weryfikacji sprzetu 3D."
 }

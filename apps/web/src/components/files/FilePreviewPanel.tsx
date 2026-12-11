@@ -1,6 +1,16 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { type FileTabMode, useRightPanelStore } from "~/rightPanelStore";
-import { DownloadIcon, CopyIcon, CheckIcon, Code2Icon, EyeIcon, Table2Icon } from "lucide-react";
+import {
+  BoxIcon,
+  DownloadIcon,
+  CopyIcon,
+  CheckIcon,
+  Code2Icon,
+  EyeIcon,
+  Table2Icon,
+} from "lucide-react";
+import { HARDWARE_DESIGN_EXTENSION } from "@t3tools/contracts";
+import { useHardwareLabEnabled, useHardwareModeStore } from "~/hardwareModeStore";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { m, type MessageResolver } from "~/i18n/messages";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
@@ -1662,6 +1672,12 @@ function FilePreviewPanelContent({
     !isVideo &&
     previewAvailable &&
     isBrowserPreviewFile(previewPath);
+  const hardwareLabEnabled = useHardwareLabEnabled(environmentId);
+  const canOpenInHardwareLab =
+    hardwareLabEnabled &&
+    previewPath !== null &&
+    attachment === undefined &&
+    previewPath.toLowerCase().endsWith(HARDWARE_DESIGN_EXTENSION);
   // Navigating up preserves the file tab; retain the trail's path spelling to find its folder tab.
   const navigateToFolder = (crumbPath: string) => {
     const path =
@@ -1874,6 +1890,17 @@ function FilePreviewPanelContent({
               name={relativePath}
               copyContents={copyLargeText}
             />
+          ) : null}
+          {canOpenInHardwareLab && previewPath ? (
+            <FileSurfaceAction
+              label={gt`Open in 3D Hardware Lab`}
+              onPress={() => {
+                useHardwareModeStore.getState().setWorkspaceMode("hardware");
+                useRightPanelStore.getState().openHardware(threadRef, previewPath);
+              }}
+            >
+              <BoxIcon className="size-3.5" />
+            </FileSurfaceAction>
           ) : null}
           {canOpenInBrowser ? (
             <FileSurfaceAction

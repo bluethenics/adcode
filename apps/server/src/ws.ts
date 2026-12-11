@@ -172,6 +172,7 @@ import * as Workflows from "./workflows/Workflows.ts";
 import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
 import * as SecretRequests from "./secrets/SecretRequests.ts";
 import * as FeedbackStore from "./feedback/FeedbackStore.ts";
+import * as HardwareLabService from "./hardware/HardwareLabService.ts";
 import * as GuestShareService from "./guest/GuestShareService.ts";
 import {
   applyShellStreamWireOptions,
@@ -2056,6 +2057,7 @@ export const layerWsRpc = (
         new WorkflowRequestError({ message: error.message });
       const secretRequests = yield* SecretRequests.SecretRequests;
       const feedbackStore = yield* FeedbackStore.FeedbackStore;
+      const hardwareLab = yield* HardwareLabService.HardwareLabService;
       const guestShares = yield* GuestShareService.GuestShareService;
       const pullRequests = yield* PullRequestService.PullRequestService;
       const issues = yield* IssueService.IssueService;
@@ -3166,6 +3168,13 @@ export const layerWsRpc = (
         [WS_METHODS.workflowsSaveDefinition]: (input) =>
           workflowDefinitions.save(input.name, input.source),
         [WS_METHODS.workflowsDeleteDefinition]: (input) => workflowDefinitions.remove(input.name),
+        [WS_METHODS.hardwareList]: (input) => hardwareLab.list(input),
+        [WS_METHODS.hardwareRead]: (input) => hardwareLab.read(input),
+        [WS_METHODS.hardwareSave]: (input) => hardwareLab.save(input),
+        [WS_METHODS.hardwarePatch]: (input) => hardwareLab.patch(input),
+        [WS_METHODS.hardwareCreateFromTemplate]: (input) => hardwareLab.createFromTemplate(input),
+        [WS_METHODS.hardwareVerify]: (input) => hardwareLab.verify(input),
+        [WS_METHODS.hardwareExport]: (input) => hardwareLab.exportDesign(input),
         [WS_METHODS.scheduledTasksSubscribe]: (_input) =>
           scheduledTasks.subscribeList().pipe(Stream.map(withVisibleWebhookUrls)),
         [WS_METHODS.scheduledTasksUpsert]: (input) => scheduledTasks.upsert(input),

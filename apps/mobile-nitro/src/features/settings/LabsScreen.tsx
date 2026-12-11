@@ -24,7 +24,10 @@ interface LabsEnvironment {
   readonly config: EnvironmentServerConfig;
 }
 
-type MachineBetaSetting = "linkedEnvironmentsEnabled" | "fastWorktreeCheckout";
+type MachineBetaSetting =
+  | "linkedEnvironmentsEnabled"
+  | "fastWorktreeCheckout"
+  | "hardwareLabEnabled";
 
 const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
   readonly mode: AgentFeedbackMode;
@@ -78,6 +81,9 @@ export function LabsScreen() {
   const peerLinks = environments.filter((entry) => entry.config.environment.capabilities.peerLinks);
   const fastCheckout = environments.filter(
     (entry) => entry.config.environment.capabilities.fastWorktreeCheckout === true,
+  );
+  const hardwareLab = environments.filter(
+    (entry) => entry.config.environment.capabilities.hardwareLab === true,
   );
   const feedback = environments.filter(
     (entry) => entry.config.environment.capabilities.agentFeedback === true,
@@ -137,6 +143,25 @@ export function LabsScreen() {
           ))}
         </GroupedSection>
       )}
+      {hardwareLab.length === 0 ? null : (
+        <GroupedSection
+          key="hardware-lab"
+          title={m(msg`Beta: ${{ feature: m(msg("3D Hardware Lab")) }}`)}
+          footer={m(
+            msg(
+              "Enable 3D Hardware Lab mode and the compact hw_studio agent tool to design, wire, enclose, simulate, and verify 3D hardware builds.",
+            ),
+          )}
+        >
+          {hardwareLab.map((entry) => (
+            <MachineBetaRow
+              key={entry.environmentId}
+              environment={entry}
+              setting="hardwareLabEnabled"
+            />
+          ))}
+        </GroupedSection>
+      )}
       {feedback.map((entry) => (
         <AgentFeedbackSection
           key={`feedback:${entry.environmentId}`}
@@ -153,7 +178,7 @@ export function LabsScreen() {
           )}
         </Note>
       )}
-      {peerLinks.length + fastCheckout.length + feedback.length === 0 ? (
+      {peerLinks.length + fastCheckout.length + hardwareLab.length + feedback.length === 0 ? (
         <Note key="empty">{m(msg("Connect an environment to try its betas."))}</Note>
       ) : null}
     </SettingsPage>
@@ -184,7 +209,9 @@ function MachineBetaRow(props: {
           environment.environmentId,
           setting === "linkedEnvironmentsEnabled"
             ? { linkedEnvironmentsEnabled: value }
-            : { fastWorktreeCheckout: value },
+            : setting === "hardwareLabEnabled"
+              ? { hardwareLabEnabled: value }
+              : { fastWorktreeCheckout: value },
         )
       }
     />

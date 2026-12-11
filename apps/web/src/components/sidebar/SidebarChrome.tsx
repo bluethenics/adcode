@@ -1,5 +1,12 @@
-import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  BoxIcon,
+  ChartNoAxesColumnIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { SidebarAdcodeChip } from "../../adcode/SidebarAdcodeChip";
+import { useHardwareLabEnabled, useHardwareModeStore } from "../../hardwareModeStore";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -79,8 +86,9 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
         />
       </div>
       <div className="pointer-events-none relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5">
-        <div className="pointer-events-auto flex shrink-0 items-center gap-1">
+        <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
           <SidebarBrand onBackdrop={backdropVariant !== null} />
+          <SidebarWorkspaceModeToggle onBackdrop={backdropVariant !== null} />
           {isElectron ? (
             <div className="hidden items-center md:flex">
               <HistoryNavigationButton direction="back" onBackdrop={backdropVariant !== null} />
@@ -119,8 +127,9 @@ export function SidebarBrandWidthProbe({
       className="pointer-events-none invisible fixed top-0 left-0 flex w-max border-r border-transparent pr-3"
       ref={observeWidth}
     >
-      <div className="ml-[var(--workspace-titlebar-content-left)] flex gap-1">
+      <div className="ml-[var(--workspace-titlebar-content-left)] flex items-center gap-1.5">
         <SidebarBrandMark onBackdrop={false} />
+        <SidebarWorkspaceModeToggle onBackdrop={false} />
         {isElectron ? <div className="w-[calc(2*var(--workspace-titlebar-control-size))]" /> : null}
       </div>
     </div>
@@ -188,19 +197,86 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
 }
 
 function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
+  const hardwareLabEnabled = useHardwareLabEnabled();
   return (
     <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
       <T3Wordmark aria-label="ADCode" className="h-[1cap] w-auto shrink-0" />
-      <span
+      {hardwareLabEnabled ? null : (
+        <span
+          className={cn(
+            "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
+            onBackdrop ? "text-white/70" : "text-muted-foreground",
+          )}
+        >
+          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
+          {"Code"}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function SidebarWorkspaceModeToggle({ onBackdrop }: { onBackdrop: boolean }) {
+  const hardwareLabEnabled = useHardwareLabEnabled();
+  const workspaceMode = useHardwareModeStore((state) => state.workspaceMode);
+  const setWorkspaceMode = useHardwareModeStore((state) => state.setWorkspaceMode);
+  const gt = useGT();
+
+  if (!hardwareLabEnabled) return null;
+
+  const activeMode = workspaceMode === "hardware" ? "hardware" : "code";
+
+  return (
+    <div
+      role="group"
+      aria-label={gt`Workspace mode`}
+      className={cn(
+        "[-webkit-app-region:no-drag] inline-flex h-6 shrink-0 items-center rounded-md border p-0.5 text-2xs font-medium",
+        onBackdrop
+          ? "border-white/20 bg-black/25 text-white/75"
+          : "border-border/80 bg-muted/70 text-muted-foreground",
+      )}
+    >
+      <button
+        type="button"
+        aria-pressed={activeMode === "code"}
+        onClick={() => setWorkspaceMode("code")}
         className={cn(
-          "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
-          onBackdrop ? "text-white/70" : "text-muted-foreground",
+          "inline-flex h-full items-center gap-1 rounded-sm px-1.5 transition-colors",
+          activeMode === "code"
+            ? onBackdrop
+              ? "bg-white/20 text-white shadow-2xs"
+              : "bg-background text-foreground shadow-2xs"
+            : onBackdrop
+              ? "hover:text-white"
+              : "hover:text-foreground",
         )}
       >
-        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
-        {"Code"}
-      </span>
-    </span>
+        <span>
+          <T>Code</T>
+        </span>
+      </button>
+      <button
+        type="button"
+        aria-pressed={activeMode === "hardware"}
+        onClick={() => setWorkspaceMode("hardware")}
+        className={cn(
+          "inline-flex h-full items-center gap-1 rounded-sm px-1.5 transition-colors",
+          activeMode === "hardware"
+            ? onBackdrop
+              ? "bg-white/20 text-white shadow-2xs"
+              : "bg-background text-foreground shadow-2xs"
+            : onBackdrop
+              ? "hover:text-white"
+              : "hover:text-foreground",
+        )}
+      >
+        <BoxIcon className="size-3 shrink-0" />
+        <span>
+          <T>3D Lab</T>
+        </span>
+      </button>
+    </div>
   );
 }
 
