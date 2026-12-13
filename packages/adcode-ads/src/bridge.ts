@@ -70,6 +70,14 @@ export interface AdcodeAdSettings {
 
 import type { AccountBanState } from "./accountBan.ts";
 import type { AdcodeAnnouncement, AdcodeNotice, ReportDraft } from "./engagement.ts";
+export type { AccountBanState };
+export type {
+  AdcodeAnnouncement,
+  AdcodeNotice,
+  ReportDraft,
+  ReportKind,
+  ReportOutcome,
+} from "./engagement.ts";
 
 /** The server's answer to a deletion request, as it came; `parseDeletionPreview` reads it. */
 export interface AdcodeDeletionAnswer {

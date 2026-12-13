@@ -1,3 +1,4 @@
+// @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalDate:off -- Plain Electron main-process code, deliberately outside Effect (see AdcodeHost.ts).
 /**
  * The app's side of the admin panel: bug reports into the Feedback inbox, the daily activity row
  * that Pulse and Users count, retention events, operator notices and release announcements.

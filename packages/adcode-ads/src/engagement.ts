@@ -58,6 +58,7 @@ export function buildReport(
 
 /* ── Activity ──────────────────────────────────────────────────────────────── */
 
+// @effect-diagnostics-next-line globalDate:off -- Plain code shared with the main process; a UTC day is all it needs.
 export const utcDay = (at: number): string => new Date(at).toISOString().slice(0, 10);
 
 const DAY_MS = 86_400_000;
@@ -259,6 +260,11 @@ export function pickAnnouncement(
   seen: ReadonlySet<string>,
 ): AdcodeAnnouncement | null {
   if (!Array.isArray(raw)) return null;
+  // Only news: nothing at or below the newest version this machine was already shown.
+  const newestSeen = [...seen].reduce(
+    (newest, version) => (compareVersions(version, newest) > 0 ? version : newest),
+    "0.0.0",
+  );
   let best: AdcodeAnnouncement | null = null;
   for (const one of raw) {
     if (typeof one !== "object" || one === null) continue;
@@ -266,7 +272,8 @@ export function pickAnnouncement(
     const { version, title, highlights, announce } = record;
     if (announce !== true || typeof version !== "string" || !SEMVER.test(version)) continue;
     if (typeof title !== "string" || title.trim().length === 0) continue;
-    if (seen.has(version) || compareVersions(version, currentVersion) > 0) continue;
+    if (compareVersions(version, newestSeen) <= 0) continue;
+    if (compareVersions(version, currentVersion) > 0) continue;
     if (best !== null && compareVersions(version, best.version) <= 0) continue;
     best = {
       version,
