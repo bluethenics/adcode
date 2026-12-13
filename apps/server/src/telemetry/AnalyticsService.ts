@@ -68,12 +68,26 @@ function retryDelayMs(failures: number, random: number): number {
   return Math.round(ceiling / 2 + (ceiling / 2) * random);
 }
 
+// The events ADCode's collector keeps (services/api productAnalytics.ts on the website). Others,
+// such as owner ids and agent feedback text, stay on the machine unless ADCODE_TELEMETRY_ALL_EVENTS
+// is set for a self-hosted PostHog.
+const SHARED_EVENTS: ReadonlySet<string> = new Set([
+  "server.boot.heartbeat",
+  "client.turn.requested",
+  "client.thread.started",
+  "provider.request.completed",
+  "mcp.tool.invoked",
+  "mcp.delegated_task.finished",
+  "feature.used",
+]);
+
 const TelemetryEnvConfig = Config.all({
   ingestKey: Config.String("ADCODE_TELEMETRY_KEY").pipe(Config.withDefault("adcode-app")),
   ingestHost: Config.String("ADCODE_TELEMETRY_HOST").pipe(
     Config.withDefault("https://adcode.bluethenics.com/v1/product"),
   ),
   enabled: Config.Boolean("ADCODE_TELEMETRY_ENABLED").pipe(Config.option),
+  allEvents: Config.Boolean("ADCODE_TELEMETRY_ALL_EVENTS").pipe(Config.withDefault(false)),
   flushBatchSize: Config.Number("ADCODE_TELEMETRY_FLUSH_BATCH_SIZE").pipe(Config.withDefault(20)),
   maxBufferedEvents: Config.Number("ADCODE_TELEMETRY_MAX_BUFFERED_EVENTS").pipe(
     Config.withDefault(1_000),
@@ -151,7 +165,10 @@ export const make = Effect.gen(function* () {
   const telemetryConfig = yield* TelemetryEnvConfig;
   const hostEnvironment = yield* HostProcess.Environment;
   const awaitingShellConsent = hostEnvironment.ADCODE_DESKTOP_SHELL_DISCOVERY_PENDING === "1";
-  const enabledByDefault = !isCiEnvironment(hostEnvironment);
+  // Dev servers and local builds have no release channel; they stay quiet unless asked, so the
+  // admin numbers count real installs.
+  const enabledByDefault =
+    ServerConfig.telemetryChannel !== "dev" && !isCiEnvironment(hostEnvironment);
   const enabledAtStartup = Option.getOrElse(telemetryConfig.enabled, () => enabledByDefault);
   // A managed policy can switch analytics off over the environment, never on.
   const policyAllows =
@@ -378,6 +395,7 @@ export const make = Effect.gen(function* () {
 
   const record: AnalyticsService["Service"]["record"] = Effect.fn("AnalyticsService.record")(
     function* (event, properties, options) {
+      if (!telemetryConfig.allEvents && !SHARED_EVENTS.has(event)) return false;
       if (!(yield* telemetryEnabled) || !distinctId) return false;
 
       // Catch Node UUID defects too; best-effort telemetry drops events without UUIDs.

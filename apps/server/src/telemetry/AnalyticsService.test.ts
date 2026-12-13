@@ -103,7 +103,10 @@ const recordTwentyEvents = Effect.gen(function* () {
 const analyticsLayerWith = (
   client: HttpClient.HttpClient,
   policy?: ManagedPolicyDocument,
-  telemetryEnv: { readonly ADCODE_TELEMETRY_ENABLED?: boolean } = {
+  telemetryEnv: {
+    readonly ADCODE_TELEMETRY_ENABLED?: boolean;
+    readonly ADCODE_TELEMETRY_ALL_EVENTS?: boolean;
+  } = {
     ADCODE_TELEMETRY_ENABLED: true,
   },
 ) =>
@@ -114,6 +117,7 @@ const analyticsLayerWith = (
     Layer.provide(
       ConfigProvider.layer(
         ConfigProvider.fromUnknown({
+          ADCODE_TELEMETRY_ALL_EVENTS: true,
           ...telemetryEnv,
           ADCODE_TELEMETRY_KEY: "phc_test_key",
           ADCODE_TELEMETRY_HOST: "http://localhost",
@@ -243,6 +247,28 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
     ),
   );
 
+  it.effect("sends only the events ADCode's collector keeps", () =>
+    Effect.gen(function* () {
+      const batches = yield* sendFor(
+        0,
+        respondWithStatus(204),
+        Effect.gen(function* () {
+          const analytics = yield* AnalyticsService.AnalyticsService;
+          yield* analytics.recordOwners([{ source: "connect", ownerId: "a".repeat(64) }], "server");
+          yield* analytics.record("agent.feedback", { expected: "typed by the user" });
+          yield* analytics.record("feature.used", { feature: "diff" });
+          yield* analytics.flush;
+        }),
+        undefined,
+        { ADCODE_TELEMETRY_ENABLED: true, ADCODE_TELEMETRY_ALL_EVENTS: false },
+      );
+      assert.deepEqual(
+        batches.flat().map((event) => event.event),
+        ["feature.used"],
+      );
+    }),
+  );
+
   it.effect("sends an anonymous event under its own id and without the install id", () =>
     Effect.gen(function* () {
       const batches = yield* sendFor(
@@ -312,6 +338,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
         ConfigProvider.fromUnknown({
           ADCODE_TELEMETRY_ENABLED: true,
           ADCODE_TELEMETRY_KEY: "phc_test_key",
+          ADCODE_TELEMETRY_ALL_EVENTS: true,
           ADCODE_TELEMETRY_HOST: "http://localhost",
           ADCODE_TELEMETRY_FLUSH_BATCH_SIZE: 20,
           // A name its user chose; only the family may leave the machine.
@@ -419,6 +446,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
         ConfigProvider.fromUnknown({
           ADCODE_TELEMETRY_ENABLED: false,
           ADCODE_TELEMETRY_KEY: "phc_test_key",
+          ADCODE_TELEMETRY_ALL_EVENTS: true,
           ADCODE_TELEMETRY_HOST: "http://localhost",
         }),
       );
