@@ -306,7 +306,8 @@ namespace AdcodeComputer
 
         public static void Dismiss()
         {
-            if (instance == null || !Showing) return;
+            // Not gated on Showing: a show still queued on the banner thread runs first, then this.
+            if (instance == null) return;
             try { instance.Invoke((MethodInvoker)delegate() { Native.ShowWindow(instance.Handle, Native.SW_HIDE); Showing = false; }); }
             catch (InvalidOperationException) { }
         }

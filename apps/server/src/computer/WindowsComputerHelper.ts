@@ -225,8 +225,11 @@ export class HelperConnection {
     setTimeout(() => this.kill(), 2_000).unref();
   }
 
+  /** Gone at once for callers, so the next request starts a new helper instead of waiting on this one's exit. */
   kill(): void {
-    if (!this.#exited) this.#child.kill();
+    if (this.#exited) return;
+    this.#child.kill();
+    this.#markExited("stopped by ADCode");
   }
 
   #markExited(detail: string): void {
@@ -278,8 +281,6 @@ export class HelperSupervisor {
   #idleTimer: ReturnType<typeof setTimeout> | undefined;
   #needsRelease = false;
   #closed = false;
-  /** Whether this helper shows the "ADCode is using this computer" banner. A new helper does not. */
-  indicatorShown = false;
 
   constructor(options: {
     readonly launch: () => Promise<HelperLaunch>;
@@ -301,6 +302,11 @@ export class HelperSupervisor {
     const run = this.#queue.then(() => this.#run(op, args, timeoutMs));
     this.#queue = run.catch(() => undefined);
     return run;
+  }
+
+  /** Whether a helper is running; anything it showed went away with the last one. */
+  get running(): boolean {
+    return this.#connection?.alive === true;
   }
 
   shutdown(): void {
@@ -336,12 +342,9 @@ export class HelperSupervisor {
   async #ensure(): Promise<HelperConnection> {
     if (this.#connection?.alive) return this.#connection;
     this.#connection = undefined;
-    this.indicatorShown = false;
     const connection = await HelperConnection.start(await this.#launch(), this.#startTimeoutMs);
     connection.onExit(() => {
-      if (this.#connection !== connection) return;
-      this.#connection = undefined;
-      this.indicatorShown = false;
+      if (this.#connection === connection) this.#connection = undefined;
     });
     const helperPid = connection.hello?.pid ?? 0;
     const configured = await connection.request(
@@ -376,7 +379,6 @@ export class HelperSupervisor {
       this.#queue = this.#queue.then(() => {
         this.#connection?.stop();
         this.#connection = undefined;
-        this.indicatorShown = false;
       });
     }, this.#idleMs);
     this.#idleTimer.unref?.();

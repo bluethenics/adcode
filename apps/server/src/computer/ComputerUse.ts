@@ -225,9 +225,9 @@ export const make = Effect.fn("ComputerUse.make")(function* (options: {
         Effect.suspend(() => {
           hideIndicator = undefined;
           lease = undefined;
-          if (!supervisor.indicatorShown) return Effect.void;
-          supervisor.indicatorShown = false;
-          return call("indicator", { visible: false }).pipe(Effect.ignore);
+          return supervisor.running
+            ? call("indicator", { visible: false }).pipe(Effect.ignore)
+            : Effect.void;
         }),
       ),
       Effect.forkIn(scope),
@@ -246,11 +246,9 @@ export const make = Effect.fn("ComputerUse.make")(function* (options: {
     }
     lease = { threadId, until: at + leaseMs };
     yield* scheduleHide();
-    if (!supervisor.indicatorShown) {
-      supervisor.indicatorShown = true;
-      // The banner is a courtesy; an action never fails because it could not show.
-      yield* call("indicator", { visible: true, text: base64(INDICATOR_TEXT) }).pipe(Effect.ignore);
-    }
+    // Shown before every action, so a restarted helper shows it too and it follows the screen in use.
+    // It is a courtesy: an action never fails because it could not show.
+    yield* call("indicator", { visible: true, text: base64(INDICATOR_TEXT) }).pipe(Effect.ignore);
   });
 
   const remember = (threadId: string, view: View) => {
