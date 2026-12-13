@@ -399,7 +399,7 @@ const REFERENCED_ASSEMBLIES = [
   "System.Core",
 ];
 
-export const helperSourceHash = () =>
+const helperSourceHash = () =>
   NodeCrypto.createHash("sha256").update(WINDOWS_HELPER_SOURCE).digest("hex").slice(0, 16);
 
 /**

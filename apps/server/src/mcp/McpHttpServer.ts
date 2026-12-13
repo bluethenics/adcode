@@ -1739,7 +1739,7 @@ export const layerDeviceToolkit = Layer.mergeAll(
   layerDeviceScreenshotRegistration,
 );
 
-export const layerComputerToolkit = Layer.mergeAll(
+const layerComputerToolkit = Layer.mergeAll(
   toolkitRegistration(ComputerStandardToolkit, ComputerHandlers.layerStandard),
   imageToolRegistration(registerComputerScreenshot(), ComputerHandlers.layerScreenshot),
 );

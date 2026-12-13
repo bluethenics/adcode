@@ -3,7 +3,7 @@ import * as Schema from "effect/Schema";
 import * as ToolFailures from "../mcp/ToolFailures.ts";
 
 /** Every code a computer use failure reports; analytics counts these and nothing else. */
-export const COMPUTER_USE_FAILURE_CODES = [
+const COMPUTER_USE_FAILURE_CODES = [
   "bad_request",
   "desktop_locked",
   "no_interactive_desktop",

@@ -74,7 +74,7 @@ const EXPECTED_CODES: ReadonlySet<ComputerUseFailureCode> = new Set([
 ]);
 
 /** ADCode's own windows: the desktop app's main process owns them and its executable starts it. */
-export const adcodeProtection = (
+const adcodeProtection = (
   env: NodeJS.ProcessEnv,
   runtime: { readonly pid: number; readonly ppid: number; readonly execPath: string },
 ): Protection => {
@@ -102,7 +102,7 @@ const asFields = (value: unknown): Fields =>
 const cut = (value: string, max: number) =>
   value.length > max ? `${value.slice(0, max - 1)}…` : value;
 
-export const summarizeWindow = (value: unknown): ComputerWindowSummary | undefined => {
+const summarizeWindow = (value: unknown): ComputerWindowSummary | undefined => {
   const window = asFields(value);
   if (typeof window.id !== "number") return undefined;
   return {
