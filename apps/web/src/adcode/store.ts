@@ -2,6 +2,9 @@ import type {
   AccountBanState,
   AdcodeAccountState,
   AdcodeAdSettings,
+  AdcodeAnnouncement,
+  AdcodeInsightSettings,
+  AdcodeNotice,
   AdcodeDeviceCode,
   AdcodeEarnings,
   AdcodeGatewayAllowance,
@@ -21,6 +24,10 @@ interface AdcodeState {
   readonly toast: AdcodeToast | null;
   readonly deviceCode: AdcodeDeviceCode | null;
   readonly gateway: GatewayView | null;
+  readonly notices: readonly AdcodeNotice[];
+  readonly announcement: AdcodeAnnouncement | null;
+  readonly reportOpen: boolean;
+  readonly insights: AdcodeInsightSettings | null;
 }
 
 /** What the models section shows, fetched together so it never renders half an answer. */
@@ -39,7 +46,26 @@ export const useAdcodeStore = create<AdcodeState>(() => ({
   toast: null,
   deviceCode: null,
   gateway: null,
+  notices: [],
+  announcement: null,
+  reportOpen: false,
+  insights: null,
 }));
+
+export const ADCODE_ISSUES_URL = "https://github.com/bluethenics/adcode/issues/new";
+export const ADCODE_SUPPORT_EMAIL = "adcode.support@gmail.com";
+
+/**
+ * Report a problem from wherever the app runs. The desktop app files it with the account, into
+ * the team's Feedback inbox; a browser tab has no account runtime, so it opens a GitHub issue.
+ */
+export function openReportDialog(): void {
+  if (hasAdcodeBridge()) {
+    useAdcodeStore.setState({ reportOpen: true });
+    return;
+  }
+  window.open(ADCODE_ISSUES_URL, "_blank", "noopener,noreferrer");
+}
 
 let gatewayLoad: Promise<void> | null = null;
 
@@ -85,6 +111,12 @@ export function startAdcodeStore(): void {
       case "toast":
         useAdcodeStore.setState({ toast: event.payload });
         break;
+      case "notices":
+        useAdcodeStore.setState({ notices: event.payload });
+        break;
+      case "announcement":
+        useAdcodeStore.setState({ announcement: event.payload });
+        break;
       case "toastClear":
         useAdcodeStore.setState((state) =>
           state.toast?.creativeId === event.payload.creativeId ? { toast: null } : state,
@@ -96,6 +128,16 @@ export function startAdcodeStore(): void {
   void adcode.ban(false).then((ban) => ban && useAdcodeStore.setState({ ban }));
   void adcode.earnings().then((earnings) => earnings && useAdcodeStore.setState({ earnings }));
   void refreshGateway();
+  void adcode
+    .notices()
+    .then(
+      (current) =>
+        current &&
+        useAdcodeStore.setState({ notices: current.notices, announcement: current.announcement }),
+    );
+  void adcode
+    .insightSettings()
+    .then((insights) => insights && useAdcodeStore.setState({ insights }));
   void adcode
     .adSettings()
     .then((adSettings) => adSettings && useAdcodeStore.setState({ adSettings }));

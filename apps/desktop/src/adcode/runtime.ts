@@ -64,6 +64,7 @@ import {
   type ShareTarget,
 } from "@adcode/ads/referrals";
 import { apiBaseUrl, apiOrigin, backendAccount, createBackendTokens } from "./backend.ts";
+import { createEngagement } from "./engagement.ts";
 import { createGateway } from "./gateway.ts";
 import { linkWithGitHub, linkWithGoogle, cancelSignIn, openGitHubCompletionPage } from "./oauth.ts";
 import { DiskFileStore, FetchHttpTransport, SystemClock, toDataUrl } from "./ports.ts";
@@ -124,6 +125,24 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
     store: new DiskFileStore(NodePath.join(dir, "gateway")),
   });
   const auth = (): FirebaseAuth | null => backendAccount({ http, clock, store });
+  const engagement = createEngagement({
+    dir,
+    call: (method, path, body) => referralCall(method, path, body),
+    fetchPublic: async (path) => {
+      try {
+        const response = await fetch(`${apiBaseUrl()}${path}`, {
+          signal: AbortSignal.timeout(DELETION_TIMEOUT_MS),
+        });
+        return response.ok ? await response.json() : null;
+      } catch {
+        return null;
+      }
+    },
+    emit,
+    appVersion: app.getVersion(),
+    platform: `${process.platform}-${process.arch}`,
+    focused: () => windowFocused && focusedWindow() !== null,
+  });
 
   let settings: AdcodeAdSettings = { enabled: true, frequency: "standard" };
   const settingsPath = "settings.json";
@@ -824,10 +843,16 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
     switch (method) {
       case "account.status":
         return accountState();
-      case "account.link":
-        return link(args[0]);
-      case "account.linkEmail":
-        return linkEmail(args[0], args[1]);
+      case "account.link": {
+        const outcome = await link(args[0]);
+        if (outcome.ok) engagement.signedIn(text(args[0]));
+        return outcome;
+      }
+      case "account.linkEmail": {
+        const outcome = await linkEmail(args[0], args[1]);
+        if (outcome.ok) engagement.signedIn("password");
+        return outcome;
+      }
       case "account.signInInstead":
         return signInInstead();
       case "account.signOut":
@@ -912,6 +937,25 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
         return setShowName(args[0]);
       case "referrals.share":
         return shareInvite(args[0]);
+      case "support.report":
+        return engagement.report(args[0]);
+      case "notices.list":
+        return engagement.current();
+      case "notices.dismiss":
+        engagement.dismissNotice(args[0]);
+        return null;
+      case "notices.open":
+        return engagement.openNotice(args[0], args[1]);
+      case "announcement.dismiss":
+        engagement.dismissAnnouncement(args[0]);
+        return null;
+      case "insights.settings":
+        return engagement.settings();
+      case "insights.configure":
+        return engagement.configure(args[0]);
+      case "insights.event":
+        engagement.rendererEvent(args[0]);
+        return null;
       case "web.open": {
         const url = adcodeSiteUrl(text(args[0]));
         if (url === null) return false;
@@ -939,6 +983,7 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
     },
     async start(): Promise<void> {
       await loadSettings();
+      engagement.start();
       startBanWatch();
       void gateway.start();
       try {
@@ -957,6 +1002,7 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
       clearWatchdog();
       service.stop();
       gateway.stop();
+      engagement.stop();
       ban?.stop();
       ban = null;
       if (banTimer !== null) clearInterval(banTimer);

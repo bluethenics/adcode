@@ -20,7 +20,7 @@ import { ConvertCreditsDialog } from "./ConvertCreditsDialog";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { InviteRows } from "./InviteRows";
 import { ModelsRows } from "./ModelsSection";
-import { useAdcodeStore } from "./store";
+import { openReportDialog, useAdcodeStore } from "./store";
 
 const FREQUENCY_ORDER: readonly AdcodeFrequency[] = ["off", "light", "standard", "max"];
 
@@ -432,6 +432,54 @@ function AdsRows() {
   );
 }
 
+function SupportRows() {
+  const gt = useGT();
+  const available = useAdcodeStore((state) => state.available);
+  const insights = useAdcodeStore((state) => state.insights);
+  const setHelpImprove = async (helpImprove: boolean) => {
+    const next = await adcode.configureInsights({ helpImprove });
+    if (next !== null) useAdcodeStore.setState({ insights: next });
+  };
+
+  return (
+    <>
+      <SettingsRow
+        title={<T>Report a problem or send feedback</T>}
+        description={
+          available ? (
+            <T>Goes straight to the ADCode team's inbox, with your app version and system.</T>
+          ) : (
+            <T>Opens an issue on ADCode's GitHub.</T>
+          )
+        }
+        control={
+          <Button size="compact" variant="outline" onClick={openReportDialog}>
+            <T>Write to us</T>
+          </Button>
+        }
+      />
+      {available ? (
+        <SettingsRow
+          title={<T>Help improve ADCode</T>}
+          description={
+            <T>
+              Sends which steps you reach and when the app starts and stops, so the team can see
+              where people get stuck. Never your prompts, files or code.
+            </T>
+          }
+          control={
+            <Switch
+              aria-label={gt`Help improve ADCode`}
+              checked={insights?.helpImprove ?? true}
+              onCheckedChange={(checked) => void setHelpImprove(Boolean(checked))}
+            />
+          }
+        />
+      ) : null}
+    </>
+  );
+}
+
 export function AdcodeSettings() {
   const available = useAdcodeStore((state) => state.available);
   const linked = useAdcodeStore((state) => state.account?.state === "linked");
@@ -460,6 +508,9 @@ export function AdcodeSettings() {
           </SettingsSection>
         </>
       ) : null}
+      <SettingsSection title={gt`Help & feedback`}>
+        <SupportRows />
+      </SettingsSection>
     </SettingsPageContainer>
   );
 }

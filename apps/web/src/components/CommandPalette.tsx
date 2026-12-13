@@ -142,6 +142,7 @@ import { useAtomQueryRunner } from "../state/use-atom-query-runner";
 import { useScratchProject } from "../hooks/useScratchProject";
 import { useWorkflowEnvironmentIds } from "./workflows/useWorkflowEnvironmentIds";
 import { useStartTriage } from "../hooks/useStartTriage";
+import { openReportDialog } from "../adcode/store";
 import { pickTriageEnvironment } from "../lib/triageTarget";
 import { useNewProject } from "../hooks/useNewProject";
 import { useSetEnvironmentPinned } from "../hooks/useEnvironmentPin";
@@ -1570,6 +1571,16 @@ function OpenCommandPaletteDialog(props: {
       run: () => startScratchThread(scratchTargetEnvironmentId),
     });
   }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:report-problem",
+    searchTerms: ["report", "bug", "feedback", "problem", "support", "help", "idea", "request"],
+    title: gt`Report a problem or send feedback`,
+    description: gt`Write to the ADCode team; it lands in their inbox`,
+    icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,
+    run: async () => openReportDialog(),
+  });
 
   if (triageEnvironmentId !== null && canTriage) {
     actionItems.push({

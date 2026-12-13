@@ -408,6 +408,10 @@ export const make = Effect.gen(function* () {
         label: m(msg({ context: "menu bar title" })`Help`),
         submenu: [
           {
+            label: m(msg("Report a Problem or Send Feedback...")),
+            click: () => runMenuEffect("report-problem", dispatchMenuAction("report-problem")),
+          },
+          {
             label: m(msg("Check for Updates...")),
             click: checkForUpdatesClick,
           },

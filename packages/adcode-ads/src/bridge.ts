@@ -69,7 +69,7 @@ export interface AdcodeAdSettings {
 }
 
 import type { AccountBanState } from "./accountBan.ts";
-export type { AccountBanState };
+import type { AdcodeAnnouncement, AdcodeNotice, ReportDraft } from "./engagement.ts";
 
 /** The server's answer to a deletion request, as it came; `parseDeletionPreview` reads it. */
 export interface AdcodeDeletionAnswer {
@@ -112,6 +112,19 @@ export interface AdcodeCalls {
   "gateway.status": () => unknown;
   "gateway.allowance": () => unknown;
   "gateway.openCodeConfig": () => unknown;
+  "support.report": (draft: ReportDraft) => unknown;
+  "notices.list": () => unknown;
+  "notices.dismiss": (noticeId: string) => unknown;
+  "notices.open": (noticeId: string, button: number) => unknown;
+  "announcement.dismiss": (version: string) => unknown;
+  "insights.settings": () => unknown;
+  "insights.configure": (patch: Partial<AdcodeInsightSettings>) => unknown;
+  "insights.event": (name: string) => unknown;
+}
+
+/** "Help improve ADCode" covers retention events; the daily activity row is always sent. */
+export interface AdcodeInsightSettings {
+  readonly helpImprove: boolean;
 }
 
 export type AdcodeCallName = keyof AdcodeCalls;
@@ -122,7 +135,9 @@ export type AdcodeEvent =
   | { readonly type: "ban"; readonly payload: AccountBanState }
   | { readonly type: "earnings"; readonly payload: AdcodeEarnings }
   | { readonly type: "toast"; readonly payload: AdcodeToast }
-  | { readonly type: "toastClear"; readonly payload: { readonly creativeId: string } };
+  | { readonly type: "toastClear"; readonly payload: { readonly creativeId: string } }
+  | { readonly type: "notices"; readonly payload: readonly AdcodeNotice[] }
+  | { readonly type: "announcement"; readonly payload: AdcodeAnnouncement | null };
 
 export const ADCODE_CALL_CHANNEL = "adcode:call";
 export const ADCODE_EVENT_CHANNEL = "adcode:event";

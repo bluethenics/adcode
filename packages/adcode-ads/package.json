@@ -26,6 +26,10 @@
       "types": "./src/referrals.ts",
       "import": "./src/referrals.ts"
     },
+    "./engagement": {
+      "types": "./src/engagement.ts",
+      "import": "./src/engagement.ts"
+    },
     "./credits": {
       "types": "./src/creditConversion.ts",
       "import": "./src/creditConversion.ts"
