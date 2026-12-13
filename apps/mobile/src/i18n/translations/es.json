@@ -10501,7 +10501,7 @@
   "fa3ff3772d3cb1ba": "Hilo en otra máquina",
   "2a69e5a7c987613a": "Uso del ordenador",
   "c2887cc619de2abe": "Acceso de agentes al ordenador",
-  "7bf132f7bd647eea": "Permite que los agentes de hilos con acceso completo vean y usen apps en el ordenador donde se ejecuta ADCode. Si mueves el ratón o escribes, recuperas el control. Se aplica a las nuevas sesiones de agente.",
+  "acc92c42353125c3": "Permite que los agentes vean las apps del ordenador donde se ejecuta ADCode y que las usen en hilos con acceso completo. Si mueves el ratón o escribes, recuperas el control. Se aplica a las nuevas sesiones de agente.",
   "cade4b3919fbf44c": "Ejecutar JavaScript",
   "406c5498b85143cb": ["Skill: ", ["name"]],
   "0a8819ea096ec814": ["Buscó ", ["query"], " en ", ["target"]],

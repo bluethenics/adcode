@@ -17938,7 +17938,7 @@
   "02115dc63dd76d95": "Reset default browser access to default",
   "cc274ca68179cb42": "Agent browser access",
   "0a48c5dde0dc16f3": "Computer use needs ADCode running on Windows.",
-  "7bf132f7bd647eea": "Allow agents in full-access threads to see and use apps on the computer running ADCode. Moving the mouse or typing takes back control. Applies to new agent sessions.",
+  "acc92c42353125c3": "Let agents see the apps on the computer running ADCode, and use them in Full access threads. Moving the mouse or typing takes back control. Applies to new agent sessions.",
   "c352c78ef8bd5ffd": "Reset agent computer access to default",
   "c2887cc619de2abe": "Agent computer access",
   "3d0196e1070ccbe0": "Show the floating preview when an agent opens a browser or device unless the agent says otherwise, and when you close the right panel.",

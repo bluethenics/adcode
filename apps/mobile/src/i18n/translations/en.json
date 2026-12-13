@@ -10335,7 +10335,7 @@
   "fa3ff3772d3cb1ba": "Thread on another machine",
   "2a69e5a7c987613a": "Computer use",
   "c2887cc619de2abe": "Agent computer access",
-  "7bf132f7bd647eea": "Allow agents in full-access threads to see and use apps on the computer running ADCode. Moving the mouse or typing takes back control. Applies to new agent sessions.",
+  "acc92c42353125c3": "Let agents see the apps on the computer running ADCode, and use them in Full access threads. Moving the mouse or typing takes back control. Applies to new agent sessions.",
   "cade4b3919fbf44c": "Run JavaScript",
   "406c5498b85143cb": ["Skill: ", ["name"]],
   "0a8819ea096ec814": ["Searched ", ["query"], " in ", ["target"]],

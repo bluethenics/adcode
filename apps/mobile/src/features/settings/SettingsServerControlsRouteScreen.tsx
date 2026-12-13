@@ -417,7 +417,7 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                       label={gt`Agent computer access`}
                       subtitle={managedSubtitle(
                         "enableAgentComputerAccess",
-                        gt`Allow agents in full-access threads to see and use apps on the computer running ADCode. Moving the mouse or typing takes back control. Applies to new agent sessions.`,
+                        gt`Let agents see the apps on the computer running ADCode, and use them in Full access threads. Moving the mouse or typing takes back control. Applies to new agent sessions.`,
                       )}
                       value={uniform("enableAgentComputerAccess")}
                       disabled={disabledFor("enableAgentComputerAccess")}

@@ -18060,7 +18060,7 @@
   "02115dc63dd76d95": "Återställ standardåtkomst för webbläsaren till standard",
   "cc274ca68179cb42": "Agenters webbläsaråtkomst",
   "0a48c5dde0dc16f3": "Datoranvändning kräver att ADCode körs på Windows.",
-  "7bf132f7bd647eea": "Låt agenter i trådar med full åtkomst se och använda appar på datorn som kör ADCode. Flytta musen eller skriv för att ta tillbaka kontrollen. Gäller nya agentsessioner.",
+  "acc92c42353125c3": "Låt agenter se apparna på datorn som kör ADCode och använda dem i trådar med full åtkomst. Flytta musen eller skriv för att ta tillbaka kontrollen. Gäller nya agentsessioner.",
   "c352c78ef8bd5ffd": "Återställ agenters datoråtkomst till standard",
   "c2887cc619de2abe": "Agenters datoråtkomst",
   "3d0196e1070ccbe0": "Visa den flytande förhandsvisningen när en agent öppnar en webbläsare eller enhet, om inte agenten säger något annat, och när du stänger den högra panelen.",

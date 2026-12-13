@@ -11267,7 +11267,7 @@
   "fa3ff3772d3cb1ba": "Wątek na innej maszynie",
   "2a69e5a7c987613a": "Korzystanie z komputera",
   "c2887cc619de2abe": "Dostęp agentów do komputera",
-  "7bf132f7bd647eea": "Pozwól agentom w wątkach z pełnym dostępem widzieć i używać aplikacji na komputerze, na którym działa ADCode. Ruch myszą lub pisanie odbiera agentowi kontrolę. Stosowane w nowych sesjach agenta.",
+  "acc92c42353125c3": "Pozwól agentom widzieć aplikacje na komputerze, na którym działa ADCode, a w wątkach z pełnym dostępem także ich używać. Ruch myszą lub pisanie odbiera agentowi kontrolę. Stosowane w nowych sesjach agenta.",
   "cade4b3919fbf44c": "Wykonaj JavaScript",
   "406c5498b85143cb": ["Umiejętność: ", ["name"]],
   "0a8819ea096ec814": ["Przeszukano ", ["query"], " w ", ["target"]],

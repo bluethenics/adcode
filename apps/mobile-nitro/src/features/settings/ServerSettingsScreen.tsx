@@ -725,7 +725,7 @@ export function ServerSettingsScreen() {
                   m(msg("Agent computer access")),
                   m(
                     msg(
-                      "Allow agents in full-access threads to see and use apps on the computer running ADCode. Moving the mouse or typing takes back control. Applies to new agent sessions.",
+                      "Let agents see the apps on the computer running ADCode, and use them in Full access threads. Moving the mouse or typing takes back control. Applies to new agent sessions.",
                     ),
                   ),
                 )}

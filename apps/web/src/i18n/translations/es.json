@@ -18143,7 +18143,7 @@
   "02115dc63dd76d95": "Restablecer el acceso predeterminado al navegador al valor predeterminado",
   "cc274ca68179cb42": "Acceso de agentes al navegador",
   "0a48c5dde0dc16f3": "El uso del ordenador requiere que ADCode se ejecute en Windows.",
-  "7bf132f7bd647eea": "Permite que los agentes de hilos con acceso completo vean y usen apps en el ordenador donde se ejecuta ADCode. Si mueves el ratón o escribes, recuperas el control. Se aplica a las nuevas sesiones de agente.",
+  "acc92c42353125c3": "Permite que los agentes vean las apps del ordenador donde se ejecuta ADCode y que las usen en hilos con acceso completo. Si mueves el ratón o escribes, recuperas el control. Se aplica a las nuevas sesiones de agente.",
   "c352c78ef8bd5ffd": "Restablecer el acceso de agentes al ordenador al valor predeterminado",
   "c2887cc619de2abe": "Acceso de agentes al ordenador",
   "3d0196e1070ccbe0": "Muestra la vista previa flotante cuando un agente abre un navegador o dispositivo, salvo que el agente indique lo contrario, y cuando cierras el panel derecho.",

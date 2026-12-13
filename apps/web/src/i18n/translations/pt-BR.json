@@ -18181,7 +18181,7 @@
   "02115dc63dd76d95": "Redefinir o acesso padrão ao navegador para o padrão",
   "cc274ca68179cb42": "Acesso dos agentes ao navegador",
   "0a48c5dde0dc16f3": "O uso do computador requer o ADCode em execução no Windows.",
-  "7bf132f7bd647eea": "Permite que os agentes em threads com acesso total vejam e usem apps no computador que executa o ADCode. Mover o mouse ou digitar devolve o controle a você. Vale para novas sessões de agente.",
+  "acc92c42353125c3": "Permite que os agentes vejam os apps do computador que executa o ADCode e os usem em threads com acesso total. Mover o mouse ou digitar devolve o controle a você. Vale para novas sessões de agente.",
   "c352c78ef8bd5ffd": "Redefinir o acesso dos agentes ao computador para o padrão",
   "c2887cc619de2abe": "Acesso dos agentes ao computador",
   "3d0196e1070ccbe0": "Mostra a pré-visualização flutuante quando um agente abre um navegador ou dispositivo, a menos que o agente diga o contrário, e quando você fecha o painel direito.",

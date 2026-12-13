@@ -19588,7 +19588,7 @@
   "02115dc63dd76d95": "Resetuj dostęp domyślnej przeglądarki do wartości domyślnej",
   "cc274ca68179cb42": "Dostęp agentów do przeglądarki",
   "0a48c5dde0dc16f3": "Sterowanie komputerem wymaga ADCode uruchomionego w systemie Windows.",
-  "7bf132f7bd647eea": "Pozwól agentom w wątkach z pełnym dostępem widzieć i używać aplikacji na komputerze, na którym działa ADCode. Ruch myszą lub pisanie odbiera agentowi kontrolę. Stosowane w nowych sesjach agenta.",
+  "acc92c42353125c3": "Pozwól agentom widzieć aplikacje na komputerze, na którym działa ADCode, a w wątkach z pełnym dostępem także ich używać. Ruch myszą lub pisanie odbiera agentowi kontrolę. Stosowane w nowych sesjach agenta.",
   "c352c78ef8bd5ffd": "Przywróć domyślny dostęp agentów do komputera",
   "c2887cc619de2abe": "Dostęp agentów do komputera",
   "3d0196e1070ccbe0": "Pokazuj pływający podgląd, gdy agent otwiera przeglądarkę lub urządzenie, chyba że agent wskaże inaczej, oraz gdy zamykasz prawy panel.",
