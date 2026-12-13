@@ -429,6 +429,7 @@ export const layer: Layer.Layer<
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const projects = yield* ProjectService.ProjectService;
+    const serverSettings = yield* ServerSettings.ServerSettingsService;
     const setupScripts = yield* ProjectSetupScriptRunner.ProjectSetupScriptRunner;
     const providerAuth = yield* ProviderAuthService.ProviderAuthService;
     const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
@@ -2669,6 +2670,11 @@ export const layer: Layer.Layer<
             providerMessage.scheduledTaskId !== undefined
               ? ""
               : yield* Effect.gen(function* () {
+                  const teamOn = yield* serverSettings.getSettings.pipe(
+                    Effect.map((current) => current.teamEnabled),
+                    Effect.orElseSucceed(() => false),
+                  );
+                  if (!teamOn) return "";
                   const teamCwd =
                     projection.thread.worktreePath ??
                     (yield* projects

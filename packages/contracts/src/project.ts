@@ -737,6 +737,8 @@ export const ProjectTeamInput = Schema.Struct({
   // For "note": what to say, and optionally the id of the one teammate it is for.
   text: Schema.optional(Schema.String.check(Schema.isMaxLength(600))),
   to: Schema.optional(Schema.String.check(Schema.isMaxLength(120))),
+  // The person has Team open: a status read then also tells teammates they are here.
+  seen: Schema.optional(Schema.Boolean),
 });
 export type ProjectTeamInput = typeof ProjectTeamInput.Type;
 
@@ -750,6 +752,8 @@ export const ProjectTeamPerson = Schema.Struct({
   branch: Schema.String,
   files: Schema.Array(Schema.String),
   at: Schema.Number,
+  // When the work going on now started; absent unless working.
+  since: Schema.optionalKey(Schema.Number),
   last: Schema.String,
 });
 export type ProjectTeamPerson = typeof ProjectTeamPerson.Type;
@@ -779,11 +783,22 @@ export const ProjectTeamSync = Schema.Struct({
 });
 export type ProjectTeamSync = typeof ProjectTeamSync.Type;
 
+// Something that went wrong with Team on this computer lately, newest first. No note text,
+// prompts or file names: only what was tried, a fixed code and git's or GitHub's first line.
+export const ProjectTeamProblem = Schema.Struct({
+  at: Schema.Number,
+  action: Schema.String,
+  code: Schema.String,
+  message: Schema.String,
+});
+export type ProjectTeamProblem = typeof ProjectTeamProblem.Type;
+
 export const ProjectTeamResult = Schema.Struct({
   // "not-github": the folder has no github.com remote (message says the next step).
   // "no-identity": git does not know the person's name and email.
   // "team": the answer below. "failed": git or GitHub refused (message says why).
-  status: Schema.Literals(["team", "not-github", "no-identity", "failed"]),
+  // "off": Labs > Team on GitHub is off on this server.
+  status: Schema.Literals(["team", "not-github", "no-identity", "failed", "off"]),
   message: Schema.optional(Schema.String),
   repository: Schema.optional(Schema.String),
   // The repository has an adcode-team branch.
@@ -798,6 +813,7 @@ export const ProjectTeamResult = Schema.Struct({
   warning: Schema.optional(Schema.String),
   // Present after a "sync" action.
   sync: Schema.optional(ProjectTeamSync),
+  problems: Schema.optional(Schema.Array(ProjectTeamProblem)),
 });
 export type ProjectTeamResult = typeof ProjectTeamResult.Type;
 

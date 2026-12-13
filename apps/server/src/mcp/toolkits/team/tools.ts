@@ -25,7 +25,7 @@ export const TeamToolkit = Toolkit.make(
   })
     .annotate(Tool.Readonly, true)
     .annotate(Tool.Destructive, false)
-    .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients),
+    .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenWhileTeamOff),
   Tool.make("adcode_team_note", {
     ...shared,
     description:
@@ -38,5 +38,5 @@ export const TeamToolkit = Toolkit.make(
   })
     .annotate(Tool.Readonly, false)
     .annotate(Tool.Destructive, false)
-    .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients),
+    .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenWhileTeamOff),
 );

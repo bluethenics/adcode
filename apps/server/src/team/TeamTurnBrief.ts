@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off -- Plain Node: a cache with a deadline around the team read; no Effect needed.
+// @effect-diagnostics nodeBuiltinImport:off globalDate:off globalTimers:off -- Plain Node: a cache with a deadline around the team read; no Effect needed.
 import { nodeGitExec, teamBrief } from "@adcode/team";
 
 import { teamAction } from "./TeamHost.ts";
@@ -15,7 +15,7 @@ const cache = new Map<string, Entry>();
 const pending = new Map<string, Promise<Read>>();
 
 async function read(cwd: string): Promise<{ read: Read; ttl: number }> {
-  const result = await teamAction({ cwd, action: "status" });
+  const result = await teamAction({ cwd, action: "status" }, "brief");
   if (result.status !== "team" || !result.joined) return { read: NOTHING, ttl: ALONE_TTL_MS };
   const brief = teamBrief(
     {

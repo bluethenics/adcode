@@ -296,6 +296,7 @@ import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as RemoteOpenTargets from "./environment/RemoteOpenTargets.ts";
 import * as DefectReporter from "./observability/DefectReporter.ts";
 import * as EventLoopMonitor from "./observability/EventLoopMonitor.ts";
+import { increment, teamOperationsTotal } from "./observability/Metrics.ts";
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import { requiredScopeForDeviceList, rpcAuthorizationError } from "./auth/RpcAuthorization.ts";
@@ -4036,8 +4037,21 @@ export const layerWsRpc = (
                 cause,
               }),
           }),
-        [WS_METHODS.projectsTeam]: (input) =>
-          Effect.tryPromise({
+        [WS_METHODS.projectsTeam]: Effect.fn("Team.action")(function* (input) {
+          yield* Effect.annotateCurrentSpan({ "team.action": input.action });
+          const current = yield* serverSettings.getSettings.pipe(Effect.option);
+          if (Option.isSome(current) && !current.value.teamEnabled) {
+            return {
+              status: "off" as const,
+              message: "Team on GitHub is off. Turn it on in Settings > Labs.",
+              exists: false,
+              joined: false,
+              people: [],
+              feed: [],
+              branch: "",
+            };
+          }
+          const result = yield* Effect.tryPromise({
             try: () => teamAction(input),
             catch: (cause) =>
               new ProjectTeamError({
@@ -4045,7 +4059,19 @@ export const layerWsRpc = (
                 message: "The team could not be read.",
                 cause,
               }),
-          }),
+          }).pipe(
+            Effect.tapError(() =>
+              increment(teamOperationsTotal, { operation: input.action, outcome: "crash" }),
+            ),
+          );
+          const outcome =
+            result.status === "team"
+              ? (result.sync?.kind ?? (result.warning === undefined ? "ok" : "offline"))
+              : result.status;
+          yield* Effect.annotateCurrentSpan({ "team.outcome": outcome });
+          yield* increment(teamOperationsTotal, { operation: input.action, outcome });
+          return result;
+        }),
         [WS_METHODS.projectsWriteFile]: (input) =>
           workspaceFileSystem.writeFile(input).pipe(
             Effect.mapError(

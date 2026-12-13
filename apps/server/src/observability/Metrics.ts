@@ -143,6 +143,11 @@ export const secretRefsConsumedTotal = Metric.counter("t3_secret_refs_consumed_t
   incremental: true,
 });
 
+export const teamOperationsTotal = Metric.counter("t3_team_operations_total", {
+  description: "Team on GitHub operations (reads, joins, notes, syncs, status writes), by outcome.",
+  incremental: true,
+});
+
 export const metricAttributes = (
   attributes: Readonly<Record<string, unknown>>,
 ): ReadonlyArray<[string, string]> => Object.entries(compactMetricAttributes(attributes));

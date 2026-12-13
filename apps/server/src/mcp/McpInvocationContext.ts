@@ -169,6 +169,8 @@ export interface McpInvocationScope {
   readonly runtimeModeCeiling?: RuntimeMode | undefined;
   /** True while Labs → Workflows is on here; `/mcp` reads it per request. Unset is off. */
   readonly workflows?: boolean;
+  /** True while Labs → Team on GitHub is on here; `/mcp` reads it per request. Unset is off. */
+  readonly team?: boolean;
   /** True while Labs → 3D Hardware Lab is on here; `/mcp` reads it per request. Unset is off. */
   readonly hardwareLab?: boolean;
   /**
@@ -280,6 +282,13 @@ export const hiddenWhileHardwareLabOff = (): boolean => {
   const fiber = Fiber.getCurrent();
   const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
   return scope !== undefined && scope.thread !== undefined && scope.hardwareLab === true;
+};
+
+/** `McpSchema.EnabledWhen` for team tools: calling thread only, while Labs → Team on GitHub is on. */
+export const hiddenWhileTeamOff = (): boolean => {
+  const fiber = Fiber.getCurrent();
+  const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
+  return scope !== undefined && scope.thread !== undefined && scope.team === true;
 };
 
 /** `McpSchema.EnabledWhen` for tools that act on the thread's forge, hidden where it has none. */

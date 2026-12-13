@@ -6,6 +6,7 @@ import {
   SettingsIcon,
 } from "lucide-react";
 import { SidebarAdcodeChip } from "../../adcode/SidebarAdcodeChip";
+import { TeamPresenceChip } from "../../adcode/TeamPresenceChip";
 import { useHardwareLabEnabled, useHardwareModeStore } from "../../hardwareModeStore";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
@@ -403,6 +404,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter() {
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
       </div>
+      <TeamPresenceChip />
       <SidebarAdcodeChip />
       <SidebarUtilityMenu />
     </SidebarFooter>

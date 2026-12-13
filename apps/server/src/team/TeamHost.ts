@@ -19,8 +19,18 @@ import {
   type TeamRepo,
 } from "@adcode/team";
 
+import {
+  recordTeam,
+  teamProblemCode,
+  teamProblems,
+  type TeamOperation,
+  type TeamOutcome,
+} from "./TeamTelemetry.ts";
+
 const empty = { exists: false, joined: false, people: [], feed: [], branch: "" } as const;
 const personCache = new Map<string, TeamPerson | null>();
+/** Looking at Team tells teammates you are here, at most this often. */
+export const TEAM_SEEN_REFRESH_MS = 5 * 60_000;
 
 async function gitText(cwd: string, args: readonly string[]): Promise<string | null> {
   const result = await nodeGitExec.run(args, { cwd });
@@ -68,50 +78,67 @@ async function githubRemote(
   };
 }
 
-/**
- * Read, join, leave or leave a note for the project's team.
- *
- * Every call reads the team branch from GitHub first and answers from what it holds, so there
- * is no state to keep in step; a save writes only this person's own file.
- */
-export async function teamAction(input: ProjectTeamInput): Promise<ProjectTeamResult> {
-  const remote = await githubRemote(input.cwd);
-  if (remote.kind !== "ready") {
-    return { status: "not-github", message: remote.message, ...empty };
-  }
+type TeamContext =
+  | {
+      readonly kind: "ready";
+      readonly repository: string;
+      readonly repo: TeamRepo;
+      readonly me: { readonly id: string; readonly name: string };
+      readonly branch: string;
+    }
+  | { readonly kind: "not-github" | "no-identity"; readonly message: string; repository?: string };
 
-  const name = await gitText(input.cwd, ["config", "user.name"]);
-  const email = await gitText(input.cwd, ["config", "user.email"]);
+/** Where this folder's team lives and who this person is in it, read from git. */
+async function teamContext(cwd: string): Promise<TeamContext> {
+  const remote = await githubRemote(cwd);
+  if (remote.kind !== "ready") return { kind: "not-github", message: remote.message };
+  const name = await gitText(cwd, ["config", "user.name"]);
+  const email = await gitText(cwd, ["config", "user.email"]);
   if (name === null || name === "" || email === null || email === "") {
     return {
-      status: "no-identity",
+      kind: "no-identity",
       message: "Git does not know your name and email, so teammates would see no name for you.",
       repository: remote.repository,
+    };
+  }
+  return {
+    kind: "ready",
+    repository: remote.repository,
+    repo: { exec: nodeGitExec, root: cwd, remote: remote.name },
+    me: { id: teamPersonId(name, email), name },
+    branch: (await gitText(cwd, ["symbolic-ref", "--quiet", "--short", "HEAD"])) ?? "",
+  };
+}
+
+async function readState(repo: TeamRepo) {
+  const fetched = await fetchTeam(repo);
+  const head = fetched.kind === "none" ? null : fetched.head;
+  const contents =
+    head === null ? { config: null, people: [] } : await readTeam(repo, head, personCache);
+  return { fetched, contents, exists: head !== null };
+}
+
+async function runTeamAction(input: ProjectTeamInput): Promise<ProjectTeamResult> {
+  const context = await teamContext(input.cwd);
+  if (context.kind !== "ready") {
+    return {
+      status: context.kind,
+      message: context.message,
+      ...(context.repository === undefined ? {} : { repository: context.repository }),
       ...empty,
     };
   }
-
-  const repo: TeamRepo = { exec: nodeGitExec, root: input.cwd, remote: remote.name };
-  const me = { id: teamPersonId(name, email), name };
-  const branch = (await gitText(input.cwd, ["symbolic-ref", "--quiet", "--short", "HEAD"])) ?? "";
+  const { repo, me, branch, repository } = context;
 
   try {
-    const read = async () => {
-      const fetched = await fetchTeam(repo);
-      const head = fetched.kind === "none" ? null : fetched.head;
-      const contents =
-        head === null ? { config: null, people: [] } : await readTeam(repo, head, personCache);
-      return { fetched, contents, exists: head !== null };
-    };
-
-    let state = await read();
+    let state = await readState(repo);
     if (state.fetched.kind === "offline" && input.action !== "status") {
-      return fail(remote.repository, `GitHub could not be reached: ${state.fetched.message}`);
+      return fail(repository, `GitHub could not be reached: ${state.fetched.message}`);
     }
-    const joinedNow = () => state.contents.people.some((person) => person.id === me.id);
+    const mineNow = () => state.contents.people.find((person) => person.id === me.id);
     const now = Date.now();
 
-    if (input.action === "join" && !joinedNow()) {
+    if (input.action === "join" && mineNow() === undefined) {
       await saveTeam(repo, {
         person: newTeamPerson(me.id, me.name, branch, now),
         ...(state.exists
@@ -126,15 +153,15 @@ export async function teamAction(input: ProjectTeamInput): Promise<ProjectTeamRe
             }),
         message: `${me.name} ${state.exists ? "joined" : "started"} the team`,
       });
-      state = await read();
-    } else if (input.action === "leave" && joinedNow()) {
+      state = await readState(repo);
+    } else if (input.action === "leave" && mineNow() !== undefined) {
       await saveTeam(repo, { person: { remove: me.id }, message: `${me.name} left the team` });
-      state = await read();
+      state = await readState(repo);
     } else if (input.action === "note") {
       const text = (input.text ?? "").trim();
-      const mine = state.contents.people.find((person) => person.id === me.id);
-      if (mine === undefined) return fail(remote.repository, "Join the team before leaving notes.");
-      if (text === "") return fail(remote.repository, "Write the note first.");
+      const mine = mineNow();
+      if (mine === undefined) return fail(repository, "Join the team before leaving notes.");
+      if (text === "") return fail(repository, "Write the note first.");
       const to =
         input.to !== undefined &&
         isTeamPersonId(input.to) &&
@@ -145,15 +172,36 @@ export async function teamAction(input: ProjectTeamInput): Promise<ProjectTeamRe
         person: withTeamLog(mine, { kind: "note", text, ...(to === undefined ? {} : { to }) }, now),
         message: `${me.name}: note`,
       });
-      state = await read();
+      state = await readState(repo);
+    } else if (input.action === "status" && input.seen === true && state.fetched.kind === "team") {
+      // Someone looking at Team is here; a failed refresh must not hide the team from them.
+      const mine = mineNow();
+      if (mine !== undefined && now - mine.at > TEAM_SEEN_REFRESH_MS) {
+        const saved = await saveTeam(repo, {
+          person: { ...mine, at: now, branch: branch || mine.branch },
+          message: `${me.name} is here`,
+        }).then(
+          () => true,
+          (error: unknown) => {
+            const message = error instanceof Error ? error.message : String(error);
+            recordTeam({
+              op: "status",
+              outcome: "failed",
+              root: input.cwd,
+              ms: 0,
+              code: teamProblemCode(message),
+              message,
+            });
+            return false;
+          },
+        );
+        if (saved) state = await readState(repo);
+      }
     }
 
     let sync: ProjectTeamResult["sync"];
     if (input.action === "sync") {
-      const done = await shareCode(
-        { exec: nodeGitExec, root: input.cwd, remote: remote.name },
-        `Team changes from ${me.name}`,
-      );
+      const done = await shareCode(repo, `Team changes from ${me.name}`);
       sync = {
         kind: done.kind,
         branch: done.kind === "blocked" ? branch : done.branch,
@@ -168,9 +216,9 @@ export async function teamAction(input: ProjectTeamInput): Promise<ProjectTeamRe
     const seen = teamView(state.contents.people, me.id, Date.now());
     return {
       status: "team",
-      repository: remote.repository,
+      repository,
       exists: state.exists,
-      joined: joinedNow(),
+      joined: mineNow() !== undefined,
       me,
       people: seen.people.map((person) => ({ ...person, files: [...person.files] })),
       feed: seen.feed.map(({ toName, ...item }) => ({
@@ -187,9 +235,83 @@ export async function teamAction(input: ProjectTeamInput): Promise<ProjectTeamRe
         : {}),
     };
   } catch (error) {
-    if (error instanceof TeamGitError) return fail(remote.repository, error.message);
+    if (error instanceof TeamGitError) return fail(repository, error.message);
     throw error;
   }
+}
+
+function outcomeOf(result: ProjectTeamResult): { outcome: TeamOutcome; message?: string } {
+  if (result.status === "failed") return { outcome: "failed", message: result.message ?? "" };
+  if (result.status !== "team") return { outcome: "skipped", message: result.message ?? "" };
+  if (result.sync?.kind === "conflict") return { outcome: "conflict", message: "same lines" };
+  if (result.sync?.kind === "blocked") return { outcome: "blocked", message: result.sync.message };
+  if (result.warning !== undefined) return { outcome: "offline", message: result.warning };
+  return { outcome: "ok" };
+}
+
+/**
+ * Read, join, leave, leave a note for or sync with the project's team.
+ *
+ * Every call reads the team branch from GitHub first and answers from what it holds, so there
+ * is no state to keep in step; a save writes only this person's own file. Each call is noted
+ * in the team log, and the answer carries this project's recent problems.
+ */
+export async function teamAction(
+  input: ProjectTeamInput,
+  op: TeamOperation = input.action,
+): Promise<ProjectTeamResult> {
+  const started = Date.now();
+  try {
+    const result = await runTeamAction(input);
+    const { outcome, message } = outcomeOf(result);
+    recordTeam({
+      op,
+      outcome,
+      root: input.cwd,
+      ms: Date.now() - started,
+      ...(message === undefined
+        ? {}
+        : { code: outcome === "skipped" ? result.status : teamProblemCode(message), message }),
+    });
+    const problems = teamProblems(input.cwd);
+    return problems.length === 0 ? result : { ...result, problems };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    recordTeam({
+      op,
+      outcome: "failed",
+      root: input.cwd,
+      ms: Date.now() - started,
+      code: "crash",
+      message,
+    });
+    throw error;
+  }
+}
+
+/**
+ * Rewrites this person's own file when they are on the folder's team; does nothing otherwise.
+ * `change` gets their file as GitHub holds it and returns the new one. Throws `TeamGitError`
+ * when GitHub refuses; says "skipped" when there is no team to write to.
+ */
+export async function updateMyTeamFile(
+  cwd: string,
+  change: (mine: TeamPerson, branch: string) => TeamPerson,
+  message: (name: string) => string,
+): Promise<"saved" | "skipped"> {
+  const context = await teamContext(cwd);
+  if (context.kind !== "ready") return "skipped";
+  const state = await readState(context.repo);
+  if (state.fetched.kind === "offline") {
+    throw new TeamGitError(`GitHub could not be reached: ${state.fetched.message}`);
+  }
+  const mine = state.contents.people.find((person) => person.id === context.me.id);
+  if (mine === undefined) return "skipped";
+  await saveTeam(context.repo, {
+    person: change(mine, context.branch),
+    message: message(context.me.name),
+  });
+  return "saved";
 }
 
 function fail(repository: string, message: string): ProjectTeamResult {

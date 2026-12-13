@@ -46,6 +46,7 @@ export function LabsSettingsPanel() {
         <WorkflowSkippedRunsRow />
         <PromptSuggestionsRow />
         <McpGatewayRow />
+        <TeamRow />
         <HardwareLabRow />
         <SimlockHostsRow />
         <FastWorktreeCheckoutRow />
@@ -324,6 +325,36 @@ function McpGatewayRow() {
           onCheckedChange={(checked) => updateSettings({ mcpGatewayEnabled: Boolean(checked) })}
           aria-label={gt`MCP gateway`}
         />
+      }
+    />
+  );
+}
+
+function TeamRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      serverScoped
+      {...searchableSetting("team-beta")}
+      settingKeys={["teamEnabled"]}
+      description={gt`Build one GitHub project with other people. Everyone sees who is here, what each person's agent is working on and what they finished, and agents steer clear of files a teammate is changing. Turning it off stops sharing; your teams stay on GitHub.`}
+      control={
+        <div className="flex items-center gap-2">
+          {settings.teamEnabled ? (
+            <Button size="sm" variant="outline" render={<Link to="/settings/team" />}>
+              <T>Open Team</T>
+            </Button>
+          ) : null}
+          <ScopedSwitch
+            settingKeys={["teamEnabled"]}
+            checked={settings.teamEnabled}
+            onCheckedChange={(checked) => updateSettings({ teamEnabled: Boolean(checked) })}
+            aria-label={gt`Team on GitHub`}
+          />
+        </div>
       }
     />
   );
