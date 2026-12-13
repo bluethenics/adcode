@@ -195,6 +195,9 @@ describe("teamTurnSummary and teamDoingFrom", () => {
     expect(
       teamTurnSummary("Added the pricing page with three plans. Also fixed CSS.", "make pricing"),
     ).toBe("Added the pricing page with three plans.");
+    expect(
+      teamTurnSummary("Created [README.md](D:/work/app/README.md) with one sentence.", "x"),
+    ).toBe("Created README.md with one sentence.");
     expect(teamTurnSummary("```ts\nconst x = 1;\n```", "Make the pricing page")).toBe(
       "Make the pricing page",
     );

@@ -334,7 +334,13 @@ export function teamTurnSummary(answer: string, request: string): string {
       .map((line) => line.replace(/^[>*\-\s]+/, "").trim())
       .find((line) => line.length > 0) ?? "";
   // Headings ("## Done") say little; the first line of prose says what happened.
-  const line = firstLine(answer.replace(/```[\s\S]*?```/g, " ").replace(/^\s*#.*$/gm, ""));
+  // A link keeps its words only: its target is often a path on this person's own disk.
+  const line = firstLine(
+    answer
+      .replace(/```[\s\S]*?```/g, " ")
+      .replace(/^\s*#.*$/gm, "")
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1"),
+  );
   const sentence = /^(.{12,}?[.!?])(\s|$)/.exec(line)?.[1] ?? line;
   const chosen = clean(sentence.replace(/[*_`]/g, ""), 200);
   return chosen.length >= 8 ? chosen : clean(firstLine(request), 200);

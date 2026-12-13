@@ -6536,6 +6536,9 @@
   "a4b74d845cfff063": "Ya está al día.",
   "8de304f715d9b4c9": ["Traído ", ["_gt_1"], ", enviado ", ["_gt_2"], "."],
   "9a1312146117f196": ["Omitidos porque parecen secretos: ", ["_gt_1"], "."],
+  "d9ecae6c7bb6531b": [["_gt_1"], " working"],
+  "e9c0ea353c9e3c13": [["_gt_1"], " here"],
+  "00f331ea519acdc8": [["_gt_1"], " away"],
   "7d1a13f7f1893580": "Actualizar el equipo",
   "c047c4f5b87b4f7f": "Tell the team what you are taking on, or what they should know",
   "8612496cd961f639": "Nota para el equipo",
@@ -6569,23 +6572,6 @@
   "9ec433045537acfc": "Volver a comprobar",
   "da570c42038ee569": "Nadie ha iniciado un equipo en este repositorio todavía.",
   "8d3edcc737ee0171": "Este repositorio tiene un equipo. Únete para que tus compañeros puedan verte.",
-  "93e060614d81d2ad": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " working · ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    " here · ",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    " away"
-  ],
   "1eaa90d750a4d70d": "Leave",
   "7e93db46be187236": "Unirse al equipo",
   "756a214b6f495e06": "Iniciar equipo",
@@ -6615,6 +6601,13 @@
   "bf1eaad21319e24e": "Equipo",
   "89451e66130a58e2": [["_gt_1"], " is working"],
   "3ce0ee389c26646f": [["_gt_1"], " is working on “", ["_gt_2"], "”"],
+  "874fde7243fa745e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " is working"
+  ],
   "96e533d1e8319bf6": [
     {
       "i": 1,

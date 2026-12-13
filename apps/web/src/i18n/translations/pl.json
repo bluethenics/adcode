@@ -7261,6 +7261,9 @@
   "a4b74d845cfff063": "Już zsynchronizowane.",
   "8de304f715d9b4c9": ["Pobrano ", ["_gt_1"], ", wysłano ", ["_gt_2"], "."],
   "9a1312146117f196": ["Pominięte, bo wyglądają na sekrety: ", ["_gt_1"], "."],
+  "d9ecae6c7bb6531b": [["_gt_1"], " working"],
+  "e9c0ea353c9e3c13": [["_gt_1"], " here"],
+  "00f331ea519acdc8": [["_gt_1"], " away"],
   "7d1a13f7f1893580": "Odśwież zespół",
   "c047c4f5b87b4f7f": "Tell the team what you are taking on, or what they should know",
   "8612496cd961f639": "Notatka dla zespołu",
@@ -7294,23 +7297,6 @@
   "9ec433045537acfc": "Sprawdź ponownie",
   "da570c42038ee569": "Nikt jeszcze nie rozpoczął zespołu w tym repozytorium.",
   "8d3edcc737ee0171": "To repozytorium ma zespół. Dołącz, aby koledzy mogli Cię widzieć.",
-  "93e060614d81d2ad": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " working · ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    " here · ",
-    {
-      "i": 3,
-      "v": "v"
-    },
-    " away"
-  ],
   "1eaa90d750a4d70d": "Leave",
   "7e93db46be187236": "Dołącz do zespołu",
   "756a214b6f495e06": "Rozpocznij zespół",
@@ -7340,6 +7326,13 @@
   "bf1eaad21319e24e": "Zespół",
   "89451e66130a58e2": [["_gt_1"], " is working"],
   "3ce0ee389c26646f": [["_gt_1"], " is working on “", ["_gt_2"], "”"],
+  "874fde7243fa745e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " is working"
+  ],
   "96e533d1e8319bf6": [
     {
       "i": 1,

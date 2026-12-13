@@ -366,9 +366,13 @@ function TeamPanel({
             <T>This repository has a team. Join it so teammates can see you.</T>
           ) : (
             <>
-              <T>
-                <Var>{working}</Var> working · <Var>{here}</Var> here · <Var>{away}</Var> away
-              </T>
+              {[
+                working > 0 ? gt`${working} working` : "",
+                here > 0 ? gt`${here} here` : "",
+                away > 0 ? gt`${away} away` : "",
+              ]
+                .filter((part) => part !== "")
+                .join(" · ")}
               {readAt === null ? null : (
                 <span className="text-muted-foreground/70"> · {agoFromMs(readAt)}</span>
               )}
@@ -479,7 +483,11 @@ function TeamPanel({
           />
           <div className="flex items-center justify-between gap-2">
             <Select value={to} onValueChange={(value) => value !== null && setTo(value)}>
-              <SelectTrigger aria-label={gt`Who the note is for`} className="min-w-40" size="xs">
+              <SelectTrigger
+                aria-label={gt`Who the note is for`}
+                className="w-auto min-w-40"
+                size="xs"
+              >
                 <SelectValue>
                   {to === "everyone"
                     ? gt`Everyone`

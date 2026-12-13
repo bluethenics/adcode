@@ -124,7 +124,11 @@ function TeamPresenceFor({
         ))}
       </span>
       <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground group-hover:text-foreground">
-        {working.length > 0 ? (
+        {working.length === 1 && first !== undefined ? (
+          <T>
+            <Var>{first.name}</Var> is working
+          </T>
+        ) : working.length > 0 ? (
           <T>
             <Var>{working.length}</Var> working
           </T>
