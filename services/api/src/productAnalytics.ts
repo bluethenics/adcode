@@ -265,7 +265,7 @@ export function productPost(summary: Omit<ProductUsageSummary, "post">): string 
   const { totals, providers, models, days } = summary;
   if (totals.requests === 0 && totals.turns === 0) return "";
   const lines = [`ADCode in the last ${days} days:`];
-  lines.push(`• ${compactNumber(totals.activeInstalls)} people ran coding agents in ADCode`);
+  lines.push(`• ${compactNumber(totals.activeInstalls)} ADCode installs ran coding agents`);
   lines.push(`• ${compactNumber(totals.requests)} agent requests and ${compactNumber(totals.inputTokens + totals.outputTokens)} tokens`);
   const top = providers.slice(0, 4).map((row) => `${providerLabel(row.provider)} ${row.share}%`);
   if (top.length > 0) lines.push(`• Agents used: ${top.join(", ")}`);
