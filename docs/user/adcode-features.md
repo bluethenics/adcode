@@ -93,6 +93,18 @@ A built-in browser beside your chat. Agents can open pages, read them, click and
 
 Try saying: "Open the app in the browser, click through the new screen, and tell me what broke."
 
+### Agents that use your desktop apps
+
+On Windows, agents can see and use any app on your computer: read a window, click, type, scroll, and open or switch apps.
+
+**Why it is better.** The agent can check work that lives outside a browser, such as a desktop app you are building or an installer. Move the mouse or type and you are in control again.
+
+1. Open Settings, then Browser, and turn on Agent computer access under Agent access.
+2. Start a new thread. To let the agent click and type, set the thread to Full access.
+3. Ask the agent to use an app. A banner shows while it is using the computer.
+
+Try saying: "Open Notepad, write a three-line packing list, and tell me what you see."
+
 ### One memory for every agent
 
 Agents write down decisions and conventions, and every other agent in the project reads them.
