@@ -123,6 +123,12 @@ If you use the feedback button, we receive what you typed, the app version, and 
 
 These signals **never include** code, file contents, prompts, AI replies, chat text, file or folder names, paths, project names, provider error messages, or anything you typed. The server refuses any name or code not on its list. Raw signals are kept for 90 days; per-account totals (first and last time of each event, counts, the last error word and how the last session ended) and per-day counts remain, for at most 400 days for the daily counts. Administrators see them in an internal retention report.
 
+### ADCode 3 usage stats {#usage-stats-3}
+
+ADCode 3 has its own switch, **Settings → About → Share anonymous usage stats**, on by default. While it is on, the app sends anonymous counts: which coding agent and model handled each request (such as Claude, Codex or OpenCode; a custom or self-hosted model is reported only as \`custom\` with the agent), its token counts, how long it took and whether it failed; which ADCode features you use; agent tool calls that fail or hand work to another agent; whether a message came from the desktop, browser or phone app; the app version and operating system; and an install identifier made from a random value and hashed before it leaves your computer, not linked to your account.
+
+These stats **never include** prompts, replies, code, file or folder names, paths, project names or your account. Our service keeps only daily totals per agent, model and feature, plus which hashed install identifiers were active on a day, so administrators can count installs without knowing whose they are. Install-days are deleted after 400 days and daily totals after two years. Turning the switch off stops sending at once. Setting the \`DO_NOT_TRACK\` environment variable, or \`ADCODE_TELEMETRY_ENABLED=false\`, also turns it off.
+
 ### AI features
 
 Heabsy-hosted routes include both models served on Heabsy hardware and partner-hosted models, labelled “Heabsy partner” in the model picker. Partner-hosted models do not carry Heabsy’s own-hardware zero-retention guarantee and may process data outside the EEA. Choose a model whose provider terms fit your data.

@@ -6,6 +6,7 @@ import { AdminShell, AdminTabs } from "@/components/AdminShell";
 import { GrowthPanel } from "@/components/GrowthPanel";
 import { FeatureUsePanel } from "@/components/FeatureUsePanel";
 import { AiUsagePanel } from "@/components/AiUsagePanel";
+import { AgentUsagePanel } from "@/components/AgentUsagePanel";
 import { ConversionPanel } from "@/components/ConversionPanel";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
@@ -19,13 +20,14 @@ import { browserExcluded, setBrowserExcluded, type Ranking, type WebsiteAnalytic
 import "@/components/websiteAnalytics.css";
 
 /*
- * Four questions, one tab each, each with its own URL so the one you came for is at the top:
- * how many people use the app (and a post to share it), how the included AI is used, how the
- * website converts, and which desktop features people use.
+ * One question per tab, each with its own URL so the one you came for is at the top: how many
+ * people use the app (and a post to share it), how the included AI is used, which coding agents
+ * and models 3.x installs run, how the website converts, and which desktop features people use.
  */
 const TABS = [
   { id: "people", label: "People and ads" },
   { id: "ai", label: "AI models" },
+  { id: "agents", label: "Agents and providers" },
   { id: "website", label: "Website" },
   { id: "conversion", label: "Conversion" },
   { id: "features", label: "Desktop features" },
@@ -33,9 +35,10 @@ const TABS = [
 const SUBTITLES: Record<string, string> = {
   people: "Who uses ADCode and how many ads it showed, with a post to share the numbers.",
   ai: "Requests, users, tokens, cost and revenue across the included models, for any range.",
+  agents: "Every coding agent and model people run in ADCode 3.x - Claude, Codex, OpenCode and the rest - with tools, features and a post to share.",
   website: "How the website converts: traffic, install intent, top pages and page speed.",
   conversion: "From landing page to button, account and campaign - by page, channel, country and day - and which home button leads.",
-  features: "Which parts of the desktop app people use. Only ADCode 2.x sends these counts; 3.0 does not yet.",
+  features: "Which parts of the desktop app people use. Counts from ADCode 2.x; 3.x feature use is under Agents and providers.",
 };
 
 function AnalyticsBody() {
@@ -44,7 +47,7 @@ function AnalyticsBody() {
   return (
     <AdminShell title="Analytics" subtitle={SUBTITLES[tab] ?? ""}>
       <AdminTabs base="/admin/analytics" active={tab} tabs={TABS} />
-      {tab === "website" ? <Reports /> : tab === "conversion" ? <ConversionPanel /> : tab === "features" ? <FeatureUsePanel /> : tab === "ai" ? <AiUsagePanel /> : <><GrowthPanel /><SourcesMoved /></>}
+      {tab === "website" ? <Reports /> : tab === "conversion" ? <ConversionPanel /> : tab === "features" ? <FeatureUsePanel /> : tab === "ai" ? <AiUsagePanel /> : tab === "agents" ? <AgentUsagePanel /> : <><GrowthPanel /><SourcesMoved /></>}
     </AdminShell>
   );
 }

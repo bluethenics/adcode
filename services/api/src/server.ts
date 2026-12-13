@@ -141,6 +141,7 @@ import { isSafeAssetKey } from "./assets.ts";
 import type { Clock, IdGen, Store } from "./store.ts";
 import { isAutomatedAgent, parseWebsiteEvents, summarizeWebsiteEvents, type WebsiteAnalyticsStore } from "./websiteAnalytics.ts";
 import { parseAppUsage, summarizeAppUsage, utcDay, type AppUsageStore } from "./appUsage.ts";
+import { batchInstall, parseProductBatch, summarizeProductUsage, type ProductAnalyticsStore } from "./productAnalytics.ts";
 import { RETENTION_LIMITS, SUMMARY_STALE_MS, UID, clampEvents, parseRetentionEvents, reasonFrom, silentDaysFrom, type RetentionEvent, type RetentionStore, type StoredEvent } from "./retention.ts";
 import { parseActivationEvents, type ActivationEvent } from "./activation.ts";
 import { isApplicationStatus, parseProviderApplication, type ProviderApplicationStore } from "./providerApplications.ts";
@@ -317,6 +318,8 @@ export interface ApiOptions {
   websiteAnalytics?: WebsiteAnalyticsStore;
   /** Desktop feature-use totals (appUsage.ts). Absent: the editor's reports are accepted and dropped. */
   appUsage?: AppUsageStore;
+  /** ADCode 3.x product analytics (productAnalytics.ts). Absent: batches are accepted and dropped. */
+  productAnalytics?: ProductAnalyticsStore;
   /** Retention events and the admin Retention page (retention.ts). Absent: events are accepted and dropped. */
   retention?: RetentionStore;
   /** Model providers applying to be offered in ADCode (providerApplications.ts). */
@@ -1110,6 +1113,25 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       return;
     }
 
+    // ADCode 3.x's server sends its product analytics here without an account (PostHog's
+    // batch shape, `/batch/` appended to the configured host); only aggregates are kept.
+    if ((path === "/v1/product/batch/" || path === "/v1/product/batch") && req.method === "POST") {
+      const raw = await jsonBodyOr400();
+      if (raw === undefined) return;
+      const batch = parseProductBatch(raw, clock.now());
+      // 400 tells the app to drop the batch rather than retry it.
+      if (batch === null) { send(res, 400, { error: "malformed batch" }, cors); return; }
+      const minute = Math.floor(clock.now() / 60000) * 60000;
+      const install = batchInstall(batch);
+      if (await store.bumpRequestCount("product-events-global", minute) > 3000 ||
+          (install !== null && await store.bumpRequestCount(`product-events:${install}`, minute) > 30)) {
+        send(res, 429, { error: "rate-limited" }, { ...cors, "retry-after": "60" }); return;
+      }
+      if (options.productAnalytics && batch.rows.length > 0) await options.productAnalytics.record(batch);
+      send(res, 200, { status: 1 }, { ...cors, "cache-control": "no-store" });
+      return;
+    }
+
     if (path === "/v1/website-events" && req.method === "POST") {
       // Public collection, but browser submissions must come from the configured site.
       if (req.headers.origin !== siteOrigin) {
@@ -1351,6 +1373,16 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       const days = Math.min(90, daysFrom(url, 30));
       const endDay = utcDay(clock.now() + 86_400_000), startDay = utcDay(clock.now() - (days - 1) * 86_400_000);
       send(res, 200, summarizeAppUsage(await options.appUsage.read(startDay, endDay), startDay, endDay), { ...cors, "cache-control": "no-store" });
+      return;
+    }
+
+    if (path === "/v1/admin/product-usage" && req.method === "GET") {
+      const analytics = options.productAnalytics;
+      if (!analytics) { send(res, 503, { error: "usage-unavailable" }, cors); return; }
+      const days = Math.min(365, daysFrom(url, 30));
+      const endDay = utcDay(clock.now() + 86_400_000), startDay = utcDay(clock.now() - (days - 1) * 86_400_000);
+      const [rows, installs] = await Promise.all([analytics.readUsage(startDay, endDay), analytics.readInstalls(startDay, endDay)]);
+      send(res, 200, summarizeProductUsage(rows, installs, startDay, endDay), { ...cors, "cache-control": "no-store" });
       return;
     }
 
