@@ -198,6 +198,12 @@ describe("teamTurnSummary and teamDoingFrom", () => {
     expect(
       teamTurnSummary("Created [README.md](D:/work/app/README.md) with one sentence.", "x"),
     ).toBe("Created README.md with one sentence.");
+    expect(
+      teamTurnSummary("Fixed the header in `D:\\work\\app\\src\\Header.tsx` today.", "x"),
+    ).toBe("Fixed the header in Header.tsx today.");
+    expect(teamTurnSummary("Updated /home/ana/app/src/api.ts to retry.", "x")).toBe(
+      "Updated api.ts to retry.",
+    );
     expect(teamTurnSummary("```ts\nconst x = 1;\n```", "Make the pricing page")).toBe(
       "Make the pricing page",
     );
@@ -208,6 +214,9 @@ describe("teamTurnSummary and teamDoingFrom", () => {
     expect(doing.length).toBeLessThanOrEqual(160);
     expect(doing.endsWith("…")).toBe(true);
     expect(teamDoingFrom("\n\n  Add a dark mode  \nmore")).toBe("Add a dark mode");
+    expect(teamDoingFrom("Fix C:\\Users\\ana\\app\\login.ts and https://example.com/docs")).toBe(
+      "Fix login.ts and https://example.com/docs",
+    );
   });
 });
 

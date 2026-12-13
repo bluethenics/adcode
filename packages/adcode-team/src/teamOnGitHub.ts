@@ -326,6 +326,13 @@ export function withTeamLog(
   };
 }
 
+const LOCAL_PATH =
+  /(?:\b[A-Za-z]:[\\/]|\\\\|~[\\/]|\/(?:home|Users|mnt|tmp|var|root|private|Volumes)\/)[^\s`'"<>|()[\]]*/g;
+
+// Teammates read this on GitHub: a path on this person's own disk becomes its file name.
+const withoutLocalPaths = (text: string): string =>
+  text.replace(LOCAL_PATH, (path) => path.split(/[\\/]/).findLast((part) => part.length > 0) ?? "");
+
 /** A line a teammate can read about a finished turn: the answer's first sentence, else the request. */
 export function teamTurnSummary(answer: string, request: string): string {
   const firstLine = (text: string): string =>
@@ -336,20 +343,20 @@ export function teamTurnSummary(answer: string, request: string): string {
   // Headings ("## Done") say little; the first line of prose says what happened.
   // A link keeps its words only: its target is often a path on this person's own disk.
   const line = firstLine(
-    answer
+    withoutLocalPaths(answer)
       .replace(/```[\s\S]*?```/g, " ")
       .replace(/^\s*#.*$/gm, "")
       .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1"),
   );
   const sentence = /^(.{12,}?[.!?])(\s|$)/.exec(line)?.[1] ?? line;
   const chosen = clean(sentence.replace(/[*_`]/g, ""), 200);
-  return chosen.length >= 8 ? chosen : clean(firstLine(request), 200);
+  return chosen.length >= 8 ? chosen : clean(firstLine(withoutLocalPaths(request)), 200);
 }
 
 /** What one request is about, as teammates see it while the agent works. */
 export function teamDoingFrom(request: string): string {
   const line =
-    request
+    withoutLocalPaths(request)
       .split(/\r?\n/)
       .map((one) => one.trim())
       .find((one) => one.length > 0) ?? "";

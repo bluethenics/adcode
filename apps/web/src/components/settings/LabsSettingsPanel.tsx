@@ -340,7 +340,7 @@ function TeamRow() {
       serverScoped
       {...searchableSetting("team-beta")}
       settingKeys={["teamEnabled"]}
-      description={gt`Build one GitHub project with other people. Everyone sees who is here, what each person's agent is working on and what they finished, and agents steer clear of files a teammate is changing. Turning it off stops sharing; your teams stay on GitHub.`}
+      description={gt`Build one GitHub project with other people. Everyone sees who is here, what each person's agent is working on and what they finished, and agents steer clear of files a teammate is changing. In a team you joined, the first line of each request, a line about what it finished and the changed file names go to the project's adcode-team branch on GitHub. Turning it off stops sharing; your teams stay on GitHub.`}
       control={
         <div className="flex items-center gap-2">
           {settings.teamEnabled ? (

@@ -18178,7 +18178,7 @@
   "ab8c13ed56c1c28b": "Sugerir el siguiente prompt",
   "f2a1851626a3bf4e": "Los agentes acceden a los servidores MCP HTTP a través de ADCode Studio, que inicia sesión en ellos y mantiene la sesión fuera de la configuración del agente. Los servidores con sesión iniciada en otro lugar vuelven a iniciarla aquí. Los hilos abiertos cambian cuando su agente se reinicia.",
   "889c35cc22f62748": "Pasarela MCP",
-  "561124cc04d4be10": "Build one GitHub project with other people. Everyone sees who is here, what each person's agent is working on and what they finished, and agents steer clear of files a teammate is changing. Turning it off stops sharing; your teams stay on GitHub.",
+  "c53f26024313a893": "Build one GitHub project with other people. Everyone sees who is here, what each person's agent is working on and what they finished, and agents steer clear of files a teammate is changing. In a team you joined, the first line of each request, a line about what it finished and the changed file names go to the project's adcode-team branch on GitHub. Turning it off stops sharing; your teams stay on GitHub.",
   "4cc04d3f92944db4": "Enable 3D Hardware Lab mode alongside Code mode. Gives agents the compact hw_studio tool to design, wire, enclose, simulate, verify (ERC & 3D clearances), and export 3D hardware and PCB cards with dramatically fewer tokens.",
   "a9a30551ce8c448f": "Hosts de dispositivos Simlock",
   "ec7593ef4789ed96": "En un Mac, clona los nuevos worktrees desde un checkout en caché en la carpeta de inicio de ADCode en lugar de escribir cada archivo. Usa el checkout normal de Git cuando no puede. Al desactivarlo se elimina la caché.",

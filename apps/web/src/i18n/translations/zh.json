@@ -16932,7 +16932,7 @@
   "ab8c13ed56c1c28b": "建议下一条提示词",
   "f2a1851626a3bf4e": "代理通过 ADCode Studio 访问 HTTP MCP 服务器，由 ADCode Studio 登录，并且不把登录信息放进代理的配置。在别处登录过的服务器需要在这里重新登录。已打开的会话会在其代理重启后切换。",
   "889c35cc22f62748": "MCP 网关",
-  "561124cc04d4be10": "Build one GitHub project with other people. Everyone sees who is here, what each person's agent is working on and what they finished, and agents steer clear of files a teammate is changing. Turning it off stops sharing; your teams stay on GitHub.",
+  "c53f26024313a893": "Build one GitHub project with other people. Everyone sees who is here, what each person's agent is working on and what they finished, and agents steer clear of files a teammate is changing. In a team you joined, the first line of each request, a line about what it finished and the changed file names go to the project's adcode-team branch on GitHub. Turning it off stops sharing; your teams stay on GitHub.",
   "4cc04d3f92944db4": "Enable 3D Hardware Lab mode alongside Code mode. Gives agents the compact hw_studio tool to design, wire, enclose, simulate, verify (ERC & 3D clearances), and export 3D hardware and PCB cards with dramatically fewer tokens.",
   "a9a30551ce8c448f": "Simlock 设备主机",
   "ec7593ef4789ed96": "在 Mac 上，从缓存在 ADCode 主目录中的工作副本克隆新的工作树，无需逐个写入每个文件。无法使用时改为 Git 的常规检出。关闭后会删除缓存。",

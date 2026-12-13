@@ -17231,7 +17231,7 @@
   "ab8c13ed56c1c28b": "다음 프롬프트 제안",
   "f2a1851626a3bf4e": "에이전트가 ADCode Studio를 거쳐 HTTP MCP 서버에 연결합니다. ADCode Studio가 로그인하고 로그인 정보를 에이전트 설정에 남기지 않습니다. 다른 곳에서 로그인한 서버는 여기서 다시 로그인합니다. 열려 있는 스레드는 에이전트가 다시 시작될 때 전환됩니다.",
   "889c35cc22f62748": "MCP 게이트웨이",
-  "561124cc04d4be10": "Build one GitHub project with other people. Everyone sees who is here, what each person's agent is working on and what they finished, and agents steer clear of files a teammate is changing. Turning it off stops sharing; your teams stay on GitHub.",
+  "c53f26024313a893": "Build one GitHub project with other people. Everyone sees who is here, what each person's agent is working on and what they finished, and agents steer clear of files a teammate is changing. In a team you joined, the first line of each request, a line about what it finished and the changed file names go to the project's adcode-team branch on GitHub. Turning it off stops sharing; your teams stay on GitHub.",
   "4cc04d3f92944db4": "Enable 3D Hardware Lab mode alongside Code mode. Gives agents the compact hw_studio tool to design, wire, enclose, simulate, verify (ERC & 3D clearances), and export 3D hardware and PCB cards with dramatically fewer tokens.",
   "a9a30551ce8c448f": "Simlock 기기 호스트",
   "ec7593ef4789ed96": "Mac에서 모든 파일을 쓰는 대신 ADCode 홈 폴더에 캐시된 체크아웃에서 새 워크트리를 복제합니다. 불가능하면 Git의 일반 체크아웃을 사용합니다. 끄면 캐시가 삭제됩니다.",

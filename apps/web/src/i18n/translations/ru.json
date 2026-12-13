@@ -19413,7 +19413,7 @@
   "ab8c13ed56c1c28b": "Предлагать следующий промпт",
   "f2a1851626a3bf4e": "Агенты обращаются к HTTP MCP-серверам через ADCode Studio: он выполняет вход и не передаёт данные входа в конфигурацию агента. Для серверов, вход в которые выполнен в другом месте, нужно войти здесь заново. Открытые треды переключатся после перезапуска агента.",
   "889c35cc22f62748": "Шлюз MCP",
-  "561124cc04d4be10": "Build one GitHub project with other people. Everyone sees who is here, what each person's agent is working on and what they finished, and agents steer clear of files a teammate is changing. Turning it off stops sharing; your teams stay on GitHub.",
+  "c53f26024313a893": "Build one GitHub project with other people. Everyone sees who is here, what each person's agent is working on and what they finished, and agents steer clear of files a teammate is changing. In a team you joined, the first line of each request, a line about what it finished and the changed file names go to the project's adcode-team branch on GitHub. Turning it off stops sharing; your teams stay on GitHub.",
   "4cc04d3f92944db4": "Enable 3D Hardware Lab mode alongside Code mode. Gives agents the compact hw_studio tool to design, wire, enclose, simulate, verify (ERC & 3D clearances), and export 3D hardware and PCB cards with dramatically fewer tokens.",
   "a9a30551ce8c448f": "Хосты устройств Simlock",
   "ec7593ef4789ed96": "На Mac клонировать новые рабочие деревья из копии, закешированной в домашней папке ADCode, вместо записи каждого файла. Если это невозможно, используется обычный checkout Git. При выключении кеш удаляется.",
