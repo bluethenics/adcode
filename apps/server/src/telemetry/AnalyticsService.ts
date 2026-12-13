@@ -1,6 +1,6 @@
 // ADCode ingest retains events and deduplicates retries by UUID.
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import { isDoNotTrackSet } from "@t3tools/shared/otelEnvironment";
+import { isCiEnvironment, isDoNotTrackSet } from "@t3tools/shared/otelEnvironment";
 import type { ClientOs } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
@@ -23,6 +23,7 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerConfig from "../config.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import { getTelemetryIdentity, type TelemetryOwner } from "./Identify.ts";
 
 interface BufferedAnalyticsEvent {
@@ -68,8 +69,10 @@ function retryDelayMs(failures: number, random: number): number {
 }
 
 const TelemetryEnvConfig = Config.all({
-  ingestKey: Config.String("ADCODE_TELEMETRY_KEY").pipe(Config.withDefault("")),
-  ingestHost: Config.String("ADCODE_TELEMETRY_HOST").pipe(Config.withDefault("")),
+  ingestKey: Config.String("ADCODE_TELEMETRY_KEY").pipe(Config.withDefault("adcode-app")),
+  ingestHost: Config.String("ADCODE_TELEMETRY_HOST").pipe(
+    Config.withDefault("https://adcode.bluethenics.com/v1/product"),
+  ),
   enabled: Config.Boolean("ADCODE_TELEMETRY_ENABLED").pipe(Config.option),
   flushBatchSize: Config.Number("ADCODE_TELEMETRY_FLUSH_BATCH_SIZE").pipe(Config.withDefault(20)),
   maxBufferedEvents: Config.Number("ADCODE_TELEMETRY_MAX_BUFFERED_EVENTS").pipe(
@@ -148,14 +151,23 @@ export const make = Effect.gen(function* () {
   const telemetryConfig = yield* TelemetryEnvConfig;
   const hostEnvironment = yield* HostProcess.Environment;
   const awaitingShellConsent = hostEnvironment.ADCODE_DESKTOP_SHELL_DISCOVERY_PENDING === "1";
-  // ADCode fork: analytics never leave the machine unless the owner opts in and supplies their own endpoint.
-  const enabledByDefault = false;
+  const enabledByDefault = !isCiEnvironment(hostEnvironment);
   const enabledAtStartup = Option.getOrElse(telemetryConfig.enabled, () => enabledByDefault);
   // A managed policy can switch analytics off over the environment, never on.
   const policyAllows =
     ManagedPolicy.deniedBy(yield* ManagedPolicy.ManagedPolicy, "telemetry") === undefined;
+  // Optional so layers built without settings (tests, tools) keep the environment rules alone.
+  const settings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+  const sharingAllowed = Option.match(settings, {
+    onNone: () => Effect.succeed(true),
+    onSome: (service) =>
+      service.getSettings.pipe(
+        Effect.map((current) => current.shareUsageStats),
+        Effect.orElseSucceed(() => false),
+      ),
+  });
   // A cached PATH does not establish consent from the current login shell.
-  const telemetryEnabled = Effect.suspend(() => {
+  const environmentAllows = Effect.suspend(() => {
     if (
       !enabledAtStartup ||
       !policyAllows ||
@@ -179,6 +191,9 @@ export const make = Effect.gen(function* () {
       Effect.orElseSucceed(() => false),
     );
   });
+  const telemetryEnabled = environmentAllows.pipe(
+    Effect.flatMap((allowed) => (allowed ? sharingAllowed : Effect.succeed(false))),
+  );
   const httpClient = yield* HttpClient.HttpClient;
   const serverConfig = yield* ServerConfig.ServerConfig;
   const { distinctId, installId } = yield* getTelemetryIdentity;

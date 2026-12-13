@@ -1126,6 +1126,15 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("onboarding setup first run getting started agents import projects")],
   },
   {
+    id: "share-usage-stats",
+    title: msg("Share anonymous usage stats"),
+    to: "/settings/about",
+    scope: "environment-defaults",
+    searchTerms: [
+      msg("telemetry analytics usage data tracking privacy opt out anonymous statistics"),
+    ],
+  },
+  {
     id: "privacy-policy",
     title: msg("Privacy policy"),
     to: "/settings/about",

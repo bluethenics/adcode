@@ -2607,6 +2607,8 @@ export function AboutSettingsPanel() {
   // The Welcome page sets up this computer, so it needs one.
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const telemetryOff = managedTelemetryOffMessage(primaryPolicy, messages);
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
   return (
     <SettingsPageContainer>
       <SettingsSection id="about" title={gt`App`}>
@@ -2660,12 +2662,26 @@ export function AboutSettingsPanel() {
 
       <SettingsSection id="legal" title={gt`Legal`}>
         <SettingsRow
-          {...setting("privacy-policy")}
+          serverScoped
+          settingKeys={["shareUsageStats"]}
+          {...setting("share-usage-stats")}
           description={
-            telemetryOff === undefined
-              ? gt`How we handle your data. ADCode does not send product usage data.`
-              : gt`How we handle your data. ${{ telemetryOff }}`
+            telemetryOff ??
+            gt`Send anonymous counts of which agents, models and features you use, so we know what to improve. Never prompts, code, file names or your account.`
           }
+          control={
+            <ScopedSwitch
+              settingKeys={["shareUsageStats"]}
+              checked={telemetryOff === undefined && settings.shareUsageStats}
+              disabled={telemetryOff !== undefined}
+              onCheckedChange={(checked) => updateSettings({ shareUsageStats: Boolean(checked) })}
+              aria-label={gt`Share anonymous usage stats`}
+            />
+          }
+        />
+        <SettingsRow
+          {...setting("privacy-policy")}
+          description={gt`How we handle your data, including what usage stats contain.`}
           control={
             <Button
               render={<a href={PRIVACY_POLICY_URL} target="_blank" rel="noreferrer noopener" />}

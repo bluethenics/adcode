@@ -23,6 +23,7 @@ import type { ManagedPolicyDocument } from "@t3tools/contracts";
 
 import * as ServerConfig from "../config.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import { getTelemetryIdentity } from "./Identify.ts";
 import * as AnalyticsService from "./AnalyticsService.ts";
 
@@ -216,6 +217,30 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
         ["test.allowed"],
       );
     }),
+  );
+
+  it.effect("sends nothing while Share anonymous usage stats is off", () =>
+    Effect.gen(function* () {
+      const settings = yield* ServerSettings.ServerSettingsService;
+      const batches = yield* sendFor(
+        0,
+        respondWithStatus(204),
+        Effect.gen(function* () {
+          const analytics = yield* AnalyticsService.AnalyticsService;
+          yield* analytics.record("test.opted-out");
+          yield* analytics.flush;
+          yield* settings.updateSettings({ shareUsageStats: true }).pipe(Effect.orDie);
+          yield* analytics.record("test.allowed");
+          yield* analytics.flush;
+        }),
+      );
+      assert.deepEqual(
+        batches.flat().map((event) => event.event),
+        ["test.allowed"],
+      );
+    }).pipe(
+      Effect.provide(ServerSettings.ServerSettingsService.layerTest({ shareUsageStats: false })),
+    ),
   );
 
   it.effect("sends an anonymous event under its own id and without the install id", () =>

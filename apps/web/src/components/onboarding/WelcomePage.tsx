@@ -426,7 +426,8 @@ function TelemetryNotice({ environmentId }: { readonly environmentId: Environmen
     <p className="mt-auto pt-12 text-2xs leading-relaxed text-muted-foreground/70">
       {telemetryOff === undefined ? (
         <T>
-          ADCode does not send product usage data. To see how your data is handled, read the{" "}
+          ADCode shares anonymous usage counts, such as which agents and models are used, never
+          prompts or code. Turn this off in Settings, under About. For details, read the{" "}
           <a
             className="underline decoration-current/40 underline-offset-2 hover:text-muted-foreground"
             href={PRIVACY_POLICY_URL}
