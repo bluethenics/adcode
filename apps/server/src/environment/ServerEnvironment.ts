@@ -28,6 +28,7 @@ import * as ServerConfig from "../config.ts";
 import { databaseMigrationHead } from "../persistence/databaseMigrationHead.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import { isSupportedPlatform as isComputerUseSupported } from "../computer/ComputerUse.ts";
 import { isSpeechPlatformSupported } from "../speech/platform.ts";
 import { resolveServerEnvironmentLabel } from "./ServerEnvironmentLabel.ts";
 import { detectServerEnvironmentMachineKind } from "./ServerEnvironmentMachine.ts";
@@ -320,6 +321,7 @@ export const make = Effect.gen(function* () {
       htmlPreviewTheme: true,
       agentFeedback: true,
       hardwareLab: true,
+      ...(isComputerUseSupported(hostPlatform) ? { computerUse: true } : {}),
       wsAckWindow: MAX_SOCKET_ACK_WINDOW,
     },
   };
