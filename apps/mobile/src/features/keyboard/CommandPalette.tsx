@@ -25,6 +25,7 @@ import { T, useGT, useMessages } from "gt-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
+  Linking,
   Modal,
   Pressable,
   Text as NativeText,
@@ -393,6 +394,14 @@ export function CommandPalette(props: {
         run: () => openSettings(navigation, "SettingsArchive"),
       },
     ];
+    actions.push({
+      key: "report",
+      kind: "action",
+      title: gt`Report a problem or send feedback`,
+      detail: gt`Opens an issue on ADCode's GitHub`,
+      searchTerms: ["report", "bug", "feedback", "problem", "support", "help", "idea"],
+      run: () => void Linking.openURL("https://github.com/bluethenics/adcode/issues/new/choose"),
+    });
     if (canTriage) {
       const triageEnvironmentLabel = savedConnectionsById[triageEnvironmentId]?.environmentLabel;
       actions.push({

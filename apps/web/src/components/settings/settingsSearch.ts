@@ -1110,7 +1110,7 @@ const SETTINGS_SEARCH_ITEMS = [
     scope: "environment-defaults",
     agentFeedbackOnly: true,
     searchTerms: [
-      msg("report bug problem t3 team send feedback agents tools automatic when i ask"),
+      msg("agent tool problems notes automatic when i ask"),
     ],
   },
   {
@@ -1642,6 +1642,19 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Sponsored cards"),
     to: "/settings/adcode",
     searchTerms: [msg("ads advertising earn money frequency off light standard max")],
+  },
+  {
+    id: "adcode-report-problem",
+    title: msg("Report a problem or send feedback"),
+    to: "/settings/adcode",
+    searchTerms: [msg("report bug problem crash support help feedback idea request contact team")],
+  },
+  {
+    id: "adcode-help-improve",
+    title: msg("Help improve ADCode"),
+    to: "/settings/adcode",
+    desktopOnly: true,
+    searchTerms: [msg("privacy usage statistics analytics telemetry retention opt out")],
   },
   {
     id: "adcode-credits",

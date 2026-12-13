@@ -28,6 +28,7 @@ import { searchMatchHintLabel } from "@t3tools/shared/paletteSearchCopy";
 import { T3UIKit } from "app-t3uikit";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
+import { openUrl } from "../../platform/native.ts";
 import {
   createContext,
   useContext,
@@ -114,6 +115,7 @@ const ACTION_ICONS: Readonly<Record<string, string>> = {
   usage: "chart.bar.xaxis",
   archive: "archivebox",
   triage: "stethoscope",
+  report: "exclamationmark.bubble",
   files: "doc.text",
   terminal: "terminal",
   review: "doc.plaintext",
@@ -471,6 +473,14 @@ function CommandPaletteContent() {
       });
     }
 
+    actions.push({
+      key: "report",
+      kind: "action",
+      title: m(msg("Report a problem or send feedback")),
+      detail: m(msg("Opens an issue on ADCode's GitHub")),
+      searchTerms: ["report", "bug", "feedback", "problem", "support", "help", "idea"],
+      run: () => openUrl("https://github.com/bluethenics/adcode/issues/new/choose"),
+    });
     if (canTriage && triageEnvironmentId !== null) {
       const label = labelByEnvironmentId.get(triageEnvironmentId);
       actions.push({
