@@ -10547,6 +10547,8 @@
   "754ba940c1d26125": "Fil plus disponible",
   "fa3ff3772d3cb1ba": "Fil sur une autre machine",
   "2a69e5a7c987613a": "Contrôle de l’ordinateur",
+  "c2887cc619de2abe": "Accès des agents à l’ordinateur",
+  "7bf132f7bd647eea": "Autorise les agents des fils en accès complet à voir et utiliser les apps de l’ordinateur qui exécute ADCode. Bouger la souris ou taper au clavier vous rend la main. S’applique aux nouvelles sessions d’agent.",
   "cade4b3919fbf44c": "Exécuter du JavaScript",
   "406c5498b85143cb": ["Skill : ", ["name"]],
   "0a8819ea096ec814": ["Recherche de ", ["query"], " dans ", ["target"]],

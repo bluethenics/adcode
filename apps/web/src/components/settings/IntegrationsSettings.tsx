@@ -1132,6 +1132,55 @@ function AgentBrowserAccessSetting() {
   );
 }
 
+/** Machine-wide: the agent drives the desktop of the computer the server runs on. */
+function AgentComputerAccessSetting() {
+  const searchableSetting = useSearchableSetting();
+  const gt = useGT();
+  const { connectedEnvironments } = useSettingsScope();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const supported = connectedEnvironments.some(
+    (environment) => environment.serverConfig?.environment.capabilities.computerUse === true,
+  );
+  const unsupportedMessage =
+    connectedEnvironments.length > 0 && !supported
+      ? gt`Computer use needs ADCode running on Windows.`
+      : undefined;
+
+  return (
+    <SettingsUnavailableGroup message={unsupportedMessage}>
+      <SettingsRow
+        serverScoped
+        settingKeys={["enableAgentComputerAccess"]}
+        {...searchableSetting("agent-computer-access")}
+        description={gt`Allow agents in full-access threads to see and use apps on the computer running ADCode. Moving the mouse or typing takes back control. Applies to new agent sessions.`}
+        resetAction={
+          settings.enableAgentComputerAccess !==
+          DEFAULT_SERVER_SETTINGS.enableAgentComputerAccess ? (
+            <SettingResetButton
+              ariaLabel={gt`Reset agent computer access to default`}
+              onClick={() =>
+                updateSettings({
+                  enableAgentComputerAccess: DEFAULT_SERVER_SETTINGS.enableAgentComputerAccess,
+                })
+              }
+            />
+          ) : null
+        }
+        control={
+          <ScopedSwitch
+            settingKeys={["enableAgentComputerAccess"]}
+            aria-label={gt`Agent computer access`}
+            checked={settings.enableAgentComputerAccess}
+            disabled={!supported}
+            onCheckedChange={(enabled) => updateSettings({ enableAgentComputerAccess: enabled })}
+          />
+        }
+      />
+    </SettingsUnavailableGroup>
+  );
+}
+
 function BrowserAutoShowFloatingPreviewSetting({ disabled }: { readonly disabled: boolean }) {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
@@ -1682,6 +1731,7 @@ export function BrowserSettingsPanel() {
     <SettingsPageContainer>
       <SettingsSection id="browser-agent-access" title={gt`Agent access`}>
         <AgentBrowserAccessSetting />
+        <AgentComputerAccessSetting />
       </SettingsSection>
       <SettingsSection id="browser" title={gt`Browsing`}>
         <SettingsUnavailableGroup message={desktopOnlyMessage}>

@@ -1109,9 +1109,7 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/labs",
     scope: "environment-defaults",
     agentFeedbackOnly: true,
-    searchTerms: [
-      msg("agent tool problems notes automatic when i ask"),
-    ],
+    searchTerms: [msg("agent tool problems notes automatic when i ask")],
   },
   {
     id: "open-source-licenses",
@@ -1231,6 +1229,17 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/browser",
     scope: "project-defaults",
     searchTerms: [msg("allow disable enable open drive preview tools sessions project override")],
+  },
+  {
+    id: "agent-computer-access",
+    title: msg("Agent computer access"),
+    to: "/settings/browser",
+    scope: "environment",
+    searchTerms: [
+      msg(
+        "computer use desktop apps windows screen screenshot mouse keyboard control allow agents",
+      ),
+    ],
   },
   {
     id: "device-sources",

@@ -10435,6 +10435,8 @@
   "754ba940c1d26125": "Tråden är inte längre tillgänglig",
   "fa3ff3772d3cb1ba": "Tråd på en annan dator",
   "2a69e5a7c987613a": "Datoranvändning",
+  "c2887cc619de2abe": "Agenters datoråtkomst",
+  "7bf132f7bd647eea": "Låt agenter i trådar med full åtkomst se och använda appar på datorn som kör ADCode. Flytta musen eller skriv för att ta tillbaka kontrollen. Gäller nya agentsessioner.",
   "cade4b3919fbf44c": "Kör JavaScript",
   "406c5498b85143cb": ["Färdighet: ", ["name"]],
   "0a8819ea096ec814": ["Sökte efter ", ["query"], " i ", ["target"]],

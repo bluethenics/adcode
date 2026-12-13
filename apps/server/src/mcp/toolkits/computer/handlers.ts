@@ -15,7 +15,7 @@ const requireComputerAccess = Effect.gen(function* () {
     return yield* new ComputerUseError({
       code: "computer_access_off",
       detail:
-        "Computer use is off. Ask the user to turn on Agent computer access in Settings > Integrations, on a Windows computer.",
+        "Computer use is off. Ask the user to turn on Agent computer access in Settings > Browser (Windows only); it applies when the agent session next starts, such as in a new thread.",
     });
   }
   return thread.thread.threadId;

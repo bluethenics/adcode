@@ -10496,6 +10496,8 @@
   "754ba940c1d26125": "Thread não está mais disponível",
   "fa3ff3772d3cb1ba": "Thread em outra máquina",
   "2a69e5a7c987613a": "Uso do computador",
+  "c2887cc619de2abe": "Acesso dos agentes ao computador",
+  "7bf132f7bd647eea": "Permite que os agentes em threads com acesso total vejam e usem apps no computador que executa o ADCode. Mover o mouse ou digitar devolve o controle a você. Vale para novas sessões de agente.",
   "cade4b3919fbf44c": "Executar JavaScript",
   "406c5498b85143cb": ["Skill: ", ["name"]],
   "0a8819ea096ec814": ["Pesquisou ", ["query"], " em ", ["target"]],

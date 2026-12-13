@@ -10535,6 +10535,8 @@
   "754ba940c1d26125": "Thread nicht mehr verfügbar",
   "fa3ff3772d3cb1ba": "Thread auf einem anderen Rechner",
   "2a69e5a7c987613a": "Computersteuerung",
+  "c2887cc619de2abe": "Computerzugriff für Agenten",
+  "7bf132f7bd647eea": "Agenten in Threads mit Vollzugriff Apps auf dem Computer sehen und bedienen lassen, auf dem ADCode läuft. Wenn du die Maus bewegst oder tippst, übernimmst du wieder die Kontrolle. Gilt für neue Agentensitzungen.",
   "cade4b3919fbf44c": "JavaScript ausführen",
   "406c5498b85143cb": ["Skill: ", ["name"]],
   "0a8819ea096ec814": [["query"], " in ", ["target"], " gesucht"],

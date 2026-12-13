@@ -407,6 +407,24 @@ function ServerSettingsDetail(props: { readonly page: SettingsPage }) {
                     onValueChange={(value) => write({ enableAgentBrowserAccess: value })}
                   />
                 </SettingsSection>
+                {!projectSelected &&
+                selectedTargets.some(
+                  (target) => target.serverConfig.environment.capabilities.computerUse === true,
+                ) ? (
+                  <SettingsSection title={gt`Computer use`}>
+                    <SettingsSwitchRow
+                      icon="desktopcomputer"
+                      label={gt`Agent computer access`}
+                      subtitle={managedSubtitle(
+                        "enableAgentComputerAccess",
+                        gt`Allow agents in full-access threads to see and use apps on the computer running ADCode. Moving the mouse or typing takes back control. Applies to new agent sessions.`,
+                      )}
+                      value={uniform("enableAgentComputerAccess")}
+                      disabled={disabledFor("enableAgentComputerAccess")}
+                      onValueChange={(value) => write({ enableAgentComputerAccess: value })}
+                    />
+                  </SettingsSection>
+                ) : null}
                 <AutoSettleSettingsRows write={write} pending={pendingWrites > 0} />
               </>
             ) : null}
