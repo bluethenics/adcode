@@ -401,17 +401,17 @@ describe("hosted thread links", () => {
         () => undefined,
       ),
     ).toBe("Thread on another machine");
-    expect(threadLinkRefs("Open https://app.adcode.bluethenics.com/threads/there/t%3A1", local)).toEqual([
-      ref("there", "t:1"),
-    ]);
-    expect(threadLinkRefs("https://app.adcode.bluethenics.com/threads/local/task.foo", local)).toEqual([
-      ref("local", "task.foo"),
-    ]);
-    expect(threadLinkRefs("|a|\n|-|\n|https://app.adcode.bluethenics.com/threads/local/t1|", local)).toEqual([
-      ref("local", "t1"),
-    ]);
-    expect(threadLinkRefs("https://app.adcode.bluethenics.com/threads/local/task.foo?prompt=go", local)).toEqual(
-      [],
-    );
+    expect(
+      threadLinkRefs("Open https://app.adcode.bluethenics.com/threads/there/t%3A1", local),
+    ).toEqual([ref("there", "t:1")]);
+    expect(
+      threadLinkRefs("https://app.adcode.bluethenics.com/threads/local/task.foo", local),
+    ).toEqual([ref("local", "task.foo")]);
+    expect(
+      threadLinkRefs("|a|\n|-|\n|https://app.adcode.bluethenics.com/threads/local/t1|", local),
+    ).toEqual([ref("local", "t1")]);
+    expect(
+      threadLinkRefs("https://app.adcode.bluethenics.com/threads/local/task.foo?prompt=go", local),
+    ).toEqual([]);
   });
 });

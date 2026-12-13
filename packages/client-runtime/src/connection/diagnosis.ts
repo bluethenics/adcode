@@ -240,7 +240,9 @@ function steps(
     case "missing_credential":
       return [
         relayPath
-          ? resolve(msg("Retry. If it keeps failing, sign out of ADCode Connect and sign in again."))
+          ? resolve(
+              msg("Retry. If it keeps failing, sign out of ADCode Connect and sign in again."),
+            )
           : resolve(
               msg`Check whether a reverse proxy in front of ${{ host }} is stripping the Authorization header, or pair this device again with a new pairing link from ${{ host }}.`,
             ),
@@ -248,7 +250,9 @@ function steps(
     case "dpop_proof_rejected":
       return [
         relayPath
-          ? resolve(msg("Retry. If it keeps failing, sign out of ADCode Connect and sign in again."))
+          ? resolve(
+              msg("Retry. If it keeps failing, sign out of ADCode Connect and sign in again."),
+            )
           : resolve(
               msg`Retry. If it keeps failing, check any proxy between this device and ${{ host }}, or pair this device again.`,
             ),

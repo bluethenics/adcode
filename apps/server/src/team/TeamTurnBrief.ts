@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off -- Plain Node: a cache with a deadline around the team read; no Effect needed.
+// oxlint-disable effecttsgo/global-date, effecttsgo/global-timers -- Plain Node: a cache with a deadline around the team read; no Effect needed.
 import { nodeGitExec, teamBrief } from "@adcode/team";
 
 import { teamAction } from "./TeamHost.ts";

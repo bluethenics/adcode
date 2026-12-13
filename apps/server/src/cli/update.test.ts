@@ -291,7 +291,13 @@ it.layer(NodeServices.layer)("adcode-studio update launcher", (it) => {
         yield* fs.makeDirectory(physicalVersions, { recursive: true });
         yield* fs.symlink(physicalHome, linkedHome);
         const launchedAs = path.join(physicalVersions, "1.0.0", "adcode-studio.exe");
-        const targetEntryPath = path.join(linkedHome, "runtime", "versions", "2.0.0", "adcode-studio.exe");
+        const targetEntryPath = path.join(
+          linkedHome,
+          "runtime",
+          "versions",
+          "2.0.0",
+          "adcode-studio.exe",
+        );
         const shim = path.join(root, "bin", "adcode-studio.cmd");
         yield* fs.makeDirectory(path.dirname(shim), { recursive: true });
         yield* fs.writeFileString(shim, `@echo off\r\n"${launchedAs}" %*`);
@@ -320,7 +326,13 @@ it.layer(NodeServices.layer)("adcode-studio update launcher", (it) => {
         yield* fs.makeDirectory(path.join(physicalVersions, "1.0.0"), { recursive: true });
         yield* fs.writeFileString(path.join(physicalVersions, "1.0.0", "adcode-studio.exe"), "");
         yield* fs.symlink(physicalHome, linkedHome);
-        const launchedAs = path.join(linkedHome, "runtime", "versions", "1.0.0", "adcode-studio.exe");
+        const launchedAs = path.join(
+          linkedHome,
+          "runtime",
+          "versions",
+          "1.0.0",
+          "adcode-studio.exe",
+        );
         const targetEntryPath = path.join(physicalVersions, "2.0.0", "adcode-studio.exe");
         const shim = path.join(root, "bin", "adcode-studio.cmd");
         yield* fs.makeDirectory(path.dirname(shim), { recursive: true });

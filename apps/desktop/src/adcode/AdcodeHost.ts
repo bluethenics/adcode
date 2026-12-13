@@ -1,4 +1,3 @@
-// @effect-diagnostics globalTimers:off -- The ad runtime keeps its own unref'd timers outside Effect fibers.
 /**
  * The one seam between ADCode's account, credits and ads runtime and ADCode's desktop layers.
  *

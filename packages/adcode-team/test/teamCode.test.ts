@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Real temporary repositories and real git.
+// oxlint-disable effecttsgo/node-builtin-import -- Real temporary repositories and real git.
 /**
  * Keeping everyone's copy in step, against real git: one bare repository is GitHub, two
  * clones are two people. Sync must never force, never lose a commit, and never carry a

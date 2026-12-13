@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off -- Tests drive the real filesystem and fixed dates.
+// oxlint-disable effecttsgo/global-date -- Tests drive the real filesystem and fixed dates.
 import { describe, it, expect, beforeEach } from "vite-plus/test";
 import { createMemoryStore, type MemoryStore } from "../src/store.ts";
 import type { Clock, MemoryFileSystem } from "../src/types.ts";

@@ -40,7 +40,7 @@ export const TEAM_COMPACT_AFTER = 300;
 const PEOPLE_LIMIT = 100;
 const SAVE_ATTEMPTS = 4;
 
-// @effect-diagnostics extendsNativeError:off -- Thrown and caught inside this module; callers read .message.
+// oxlint-disable effecttsgo/extends-native-error -- Thrown and caught inside this module; callers read .message.
 export class TeamGitError extends Error {}
 
 const remoteRef = (repo: TeamRepo): string => `refs/remotes/${repo.remote}/${TEAM_BRANCH}`;

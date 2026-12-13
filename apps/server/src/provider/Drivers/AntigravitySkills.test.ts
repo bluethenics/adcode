@@ -134,7 +134,13 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
       const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const workspace = yield* makeWorkspace();
-      const profileDirectory = path.join(workspace.userHome, "adcode-studio", "providers", "antigravity", "p");
+      const profileDirectory = path.join(
+        workspace.userHome,
+        "adcode-studio",
+        "providers",
+        "antigravity",
+        "p",
+      );
       const plugins = path.join(profileDirectory, "config", "plugins");
       for (const [plugin, manifest] of [
         ["ok", { name: "ok" }],

@@ -54,7 +54,9 @@ it.layer(layerTest)("adcode-studio uninstall command", (it) => {
               ...(input.installedBaseDir === undefined
                 ? {}
                 : { installedBaseDir: input.installedBaseDir }),
-              ...(++reads >= input.otherFromRead ? { otherBaseDir: "/home/me/.adcode-studio" } : {}),
+              ...(++reads >= input.otherFromRead
+                ? { otherBaseDir: "/home/me/.adcode-studio" }
+                : {}),
               unitPath: "/home/me/.config/systemd/user/t3code.service",
               logPath: "/home/me/.adcode-studio/userdata/logs/boot-service.log",
             })),
@@ -65,6 +67,23 @@ it.layer(layerTest)("adcode-studio uninstall command", (it) => {
               uninstalls.push(true);
               return true;
             }),
+          }),
+        ),
+      );
+
+      const output = yield* Command.runWith(uninstallCommand, { version: packageJson.version })([
+        "--base-dir",
+        baseDir,
+        "--yes",
+      ]).pipe(
+        Effect.andThen(TestConsole.logLines),
+        Effect.map((lines) => lines.join("\n")),
+        Effect.provideService(HostProcess.Environment, {}),
+        Effect.provideService(HostProcess.IsExecutable, false),
+        Effect.provide(
+          Layer.mergeAll(
+            ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })),
+            Layer.fresh(TestConsole.layer),
           ),
         ),
       );
@@ -81,7 +100,8 @@ it.layer(layerTest)("adcode-studio uninstall command", (it) => {
         const path = yield* Path.Path;
         const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-uninstall-cli-test-" });
         const baseDir = path.join(home, ".adcode-studio");
-        const entry = (version: string) => path.join(baseDir, "runtime/versions", version, "adcode-studio");
+        const entry = (version: string) =>
+          path.join(baseDir, "runtime/versions", version, "adcode-studio");
         const installed = entry("0.1.0");
         for (const executable of [installed, entry(packageJson.version)]) {
           yield* fs.makeDirectory(path.dirname(executable), { recursive: true });
@@ -274,7 +294,11 @@ it.live.runIf(HostProcess.Platform.defaultValue() === "win32")(
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-uninstall-" });
-      const runtimeDir = path.join(root, "t3 home %COMSPEC% !COMSPEC! & data", "runtime");
+      const runtimeDir = path.join(
+        root,
+        "adcode-studio home %COMSPEC% !COMSPEC! & data",
+        "runtime",
+      );
       yield* fs.makeDirectory(path.join(runtimeDir, "versions", "1.0.0"), { recursive: true });
       yield* fs.writeFileString(
         path.join(runtimeDir, "versions", "1.0.0", "adcode-studio.exe"),

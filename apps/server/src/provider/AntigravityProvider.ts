@@ -64,9 +64,12 @@ const USAGE_REFRESH_INTERVAL_MS = 5 * 60_000;
 const isOtherAccount = (previous: string | undefined, next: string | undefined) =>
   previous !== undefined && next !== undefined && previous !== next;
 
-const PublishingUsage = Context.Reference<boolean>("adcode-studio/provider/AntigravityPublishingUsage", {
-  defaultValue: () => false,
-});
+const PublishingUsage = Context.Reference<boolean>(
+  "adcode-studio/provider/AntigravityPublishingUsage",
+  {
+    defaultValue: () => false,
+  },
+);
 
 type SessionSetupResult = Pick<
   AcpSessionRuntime.AcpSessionRuntimeStartResult["sessionSetupResult"],

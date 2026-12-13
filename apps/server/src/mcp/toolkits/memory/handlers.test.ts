@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Each test keeps its memory in a real temporary folder.
+// oxlint-disable effecttsgo/node-builtin-import -- Each test keeps its memory in a real temporary folder.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

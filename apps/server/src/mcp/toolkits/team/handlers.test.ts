@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Each test builds real temporary repositories and runs real git.
+// oxlint-disable effecttsgo/node-builtin-import -- Each test builds real temporary repositories and runs real git.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";

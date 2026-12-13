@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalFetch:off globalTimers:off globalDate:off globalRandom:off -- ADCode account and ads run as plain Electron main-process code, deliberately outside Effect (see AdcodeHost.ts).
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers -- ADCode account and ads run as plain Electron main-process code, deliberately outside Effect (see AdcodeHost.ts).
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { emailFromIdToken, resultPage, RESULT_PAGE_HEADERS } from "./oauthResultPage.ts";

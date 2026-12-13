@@ -54,7 +54,10 @@ test(
         const fetchActual = globalThis.fetch;
         globalThis.fetch = (input, init) => {
           const url = new URL(input instanceof Request ? input.url : String(input), location.href);
-          if (url.origin !== fallback || url.pathname !== "/.well-known/adcode-studio/environment") {
+          if (
+            url.origin !== fallback ||
+            url.pathname !== "/.well-known/adcode-studio/environment"
+          ) {
             // oxlint-disable-next-line effecttsgo/global-fetch -- This interception runs inside the browser.
             return fetchActual(input, init);
           }

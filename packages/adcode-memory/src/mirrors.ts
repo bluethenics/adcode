@@ -56,7 +56,7 @@ export function renderMirror(records: readonly MemoryRecord[]): string {
     lines.push(`## ${HEADINGS[kind]}`, "");
 
     for (const record of shown) {
-      lines.push(`### ${record.name}`, "", `${record.description}`, "");
+      lines.push(`### ${record.name}`, "", record.description, "");
 
       if (record.body.length > 0) {
         lines.push(record.body, "");

@@ -1393,7 +1393,11 @@ function EditableFileSurface({
                           entry.id,
                         ])}
                         kind={entry.kind}
-                        rangeLabel={formatFileCommentRange(entry.startLine, entry.endLine, messages)}
+                        rangeLabel={formatFileCommentRange(
+                          entry.startLine,
+                          entry.endLine,
+                          messages,
+                        )}
                         text={entry.text}
                         onCancel={() => removeAnnotationEntry(entry.id)}
                         onComment={(text) => submitAnnotationEntry(entry.id, text)}

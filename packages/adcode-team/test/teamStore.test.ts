@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Real temporary repositories and real git.
+// oxlint-disable effecttsgo/node-builtin-import -- Real temporary repositories and real git.
 /**
  * The team branch, against real git: a bare repository plays GitHub and two clones play two
  * people's computers. What matters is that nobody's checkout is touched, that two people

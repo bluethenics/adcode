@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalFetch:off globalTimers:off globalDate:off globalRandom:off -- Plain Electron main-process code, deliberately outside Effect (see AdcodeHost.ts).
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-fetch, effecttsgo/global-date -- Plain Electron main-process code, deliberately outside Effect (see AdcodeHost.ts).
 /**
  * A loopback OpenAI-compatible bridge to the ADCode model gateway.
  *

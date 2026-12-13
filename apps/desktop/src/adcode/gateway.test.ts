@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalFetch:off globalTimers:off -- This test drives real loopback sockets.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-fetch -- This test drives real loopback sockets.
 import * as NodeHttp from "node:http";
 
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";

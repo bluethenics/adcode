@@ -3080,9 +3080,12 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     if (target === "appx") {
       // The Microsoft Store package. The identity has to match the reservation in Partner Center
       // exactly, so it comes from the environment and the build refuses to guess.
-      const identityName = process.env.ADCODE_APPX_IDENTITY_NAME?.trim();
-      const publisher = process.env.ADCODE_APPX_PUBLISHER?.trim();
-      const publisherDisplayName = process.env.ADCODE_APPX_PUBLISHER_NAME?.trim();
+      const appxEnv = Effect.fnUntraced(function* (name: string) {
+        return Option.getOrUndefined(yield* Config.String(name).pipe(Config.option))?.trim();
+      });
+      const identityName = yield* appxEnv("ADCODE_APPX_IDENTITY_NAME");
+      const publisher = yield* appxEnv("ADCODE_APPX_PUBLISHER");
+      const publisherDisplayName = yield* appxEnv("ADCODE_APPX_PUBLISHER_NAME");
       if (!identityName || !publisher || !publisherDisplayName) {
         return yield* Effect.die(
           new Error(

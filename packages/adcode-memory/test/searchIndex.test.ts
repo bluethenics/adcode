@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off -- Tests drive the real filesystem and fixed dates.
+// oxlint-disable effecttsgo/node-builtin-import -- Tests drive the real filesystem and fixed dates.
 import { mkdtemp, rm, writeFile, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

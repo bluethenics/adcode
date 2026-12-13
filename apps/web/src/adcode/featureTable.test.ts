@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off -- The guide on disk is checked against the table.
+// oxlint-disable effecttsgo/node-builtin-import -- The guide on disk is checked against the table.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import { describe, expect, it } from "vite-plus/test";

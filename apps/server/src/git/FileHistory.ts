@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off -- Plain Node: runs the git binary and parses its text, no Effect needed.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- Plain Node: runs the git binary and parses its text, no Effect needed.
 import * as NodeChildProcess from "node:child_process";
 import * as NodePath from "node:path";
 

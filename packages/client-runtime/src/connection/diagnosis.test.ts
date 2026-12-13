@@ -171,7 +171,9 @@ describe("presentConnectionDiagnosis", () => {
     expect(missingViaRelay?.headline).toBe(
       "ADCode on Mac mini did not receive this device's sign-in",
     );
-    expect(missingViaRelay?.steps.join(" ")).toContain("sign out of ADCode Connect and sign in again");
+    expect(missingViaRelay?.steps.join(" ")).toContain(
+      "sign out of ADCode Connect and sign in again",
+    );
     expect(missingViaRelay?.steps.join(" ")).not.toContain("pair");
 
     const proofRejected = diagnose(
@@ -188,9 +190,7 @@ describe("presentConnectionDiagnosis", () => {
       ),
       "direct",
     );
-    expect(proofRejected?.headline).toBe(
-      "ADCode on Mac mini rejected this device's sign-in proof",
-    );
+    expect(proofRejected?.headline).toBe("ADCode on Mac mini rejected this device's sign-in proof");
     expect(proofRejected?.steps.join(" ")).not.toContain("expired or was revoked");
     expect(proofRejected?.steps.join(" ")).toContain("pair this device again");
 

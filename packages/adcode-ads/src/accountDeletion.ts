@@ -110,6 +110,7 @@ const PLAN_NAMES: Record<string, string> = {
   unlimited: "Unlimited",
 };
 const day = (ms: number): string =>
+  // oxlint-disable-next-line effecttsgo/global-date -- Formats a stored timestamp for display; this package is plain TypeScript, outside Effect.
   new Date(ms).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",

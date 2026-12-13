@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off -- The brief's "updated 5m ago" ages are measured against the wall clock.
+// oxlint-disable effecttsgo/global-date -- The brief's "updated 5m ago" ages are measured against the wall clock.
 import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import { teamBrief } from "@adcode/team";
 import * as Effect from "effect/Effect";

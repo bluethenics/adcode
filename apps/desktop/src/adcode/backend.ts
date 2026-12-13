@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off globalFetch:off globalTimers:off globalDate:off globalRandom:off -- ADCode account and ads run as plain Electron main-process code, deliberately outside Effect (see AdcodeHost.ts).
 /**
  * Where the ADCode cloud is, and how this machine proves who it is to it.
  *

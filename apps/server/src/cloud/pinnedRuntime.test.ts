@@ -750,7 +750,10 @@ it.layer(NodeServices.layer)("pointServicePathAtRuntime", (it) => {
             Effect.provideService(HostProcess.Environment, environment),
           );
         }
-        assert.equal(service.PATH, "/home/user/.adcode-studio/runtime/versions/1.1.0:/usr/bin:/bin");
+        assert.equal(
+          service.PATH,
+          "/home/user/.adcode-studio/runtime/versions/1.1.0:/usr/bin:/bin",
+        );
         assert.equal(foreground.PATH, installedPath);
       }),
   );

@@ -61,7 +61,7 @@ export interface AdClient {
   config(): Promise<Result<RemoteConfig, ClientError>>;
 }
 
-// @effect-diagnostics-next-line globalTimers:off -- This package is plain TypeScript by design (no Effect), so it keeps its own timers.
+// oxlint-disable-next-line effecttsgo/global-timers -- This package is plain TypeScript by design (no Effect), so it keeps its own timers.
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 function isAbort(error: unknown): boolean {
@@ -99,7 +99,7 @@ export function createAdClient(deps: AdClientDeps): AdClient {
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       if (attempt > 0) {
         const backoff = backoffBaseMs * 2 ** (attempt - 1);
-        // @effect-diagnostics-next-line globalRandom:off -- Jitter only; not security sensitive.
+        // oxlint-disable-next-line effecttsgo/global-random -- Jitter only; not security sensitive.
         await sleep(backoff + Math.floor(Math.random() * backoffBaseMs));
       }
 

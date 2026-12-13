@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Each test uses a real temporary folder and a real child process.
+// oxlint-disable effecttsgo/node-builtin-import -- Each test uses a real temporary folder and a real child process.
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

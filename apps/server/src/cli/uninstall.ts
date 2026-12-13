@@ -144,7 +144,9 @@ const findUnrecordedLaunchers = Effect.fn("cli.uninstall.find_unrecorded_launche
       .split(platform === "win32" ? ";" : ":")
       .filter((directory) => path.isAbsolute(directory)),
   ]
-    .map((directory) => path.join(directory, platform === "win32" ? "adcode-studio.cmd" : "adcode-studio"))
+    .map((directory) =>
+      path.join(directory, platform === "win32" ? "adcode-studio.cmd" : "adcode-studio"),
+    )
     // A version's own entry on PATH goes with the runtime directory.
     .filter((candidate) => !launcherOwnsVersionsDir(path, versionsDir, candidate));
   const owned: Array<string> = [];

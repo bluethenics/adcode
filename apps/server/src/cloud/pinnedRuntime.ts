@@ -473,17 +473,15 @@ const installFromArchive = Effect.fn("cloud.pinned_runtime.install_archive")(fun
 ) {
   const { fs, path } = input;
   const archivePath = path.join(stagingDir, PINNED_RUNTIME_ARCHIVE_FILE);
-  yield* fs
-    .writeFile(archivePath, archive)
-    .pipe(
-      Effect.mapError(
-        (cause) =>
-          new PinnedRuntimeInstallError({
-            step: "writing the adcode-studio release archive",
-            cause,
-          }),
-      ),
-    );
+  yield* fs.writeFile(archivePath, archive).pipe(
+    Effect.mapError(
+      (cause) =>
+        new PinnedRuntimeInstallError({
+          step: "writing the adcode-studio release archive",
+          cause,
+        }),
+    ),
+  );
   input.onProgress?.({ stage: "extract" });
   const extractStep = "extracting the adcode-studio release archive";
   // Strip the archive's stem directory so the executable lands at <versionDir>/t3.

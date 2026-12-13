@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off -- Plain Node: runs git and the clock for the team status; no Effect needed.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- Plain Node: runs git and the clock for the team status; no Effect needed.
 import * as NodeCrypto from "node:crypto";
 
 import type { ProjectTeamInput, ProjectTeamResult } from "@t3tools/contracts";

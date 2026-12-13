@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalDate:off -- The language-server host is plain Node process code on purpose: it speaks a byte protocol to a child process and is exercised with a fake server in tests, outside Effect.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers -- The language-server host is plain Node process code on purpose: it speaks a byte protocol to a child process and is exercised with a fake server in tests, outside Effect.
 /**
  * Runs language servers for the files the web app shows and answers one question: what is
  * wrong with this text? One server per folder and language; "not installed" is a normal answer

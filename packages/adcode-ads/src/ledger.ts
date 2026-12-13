@@ -24,8 +24,9 @@ function group(digits: string): string {
 }
 
 function split(value: Micros): { sign: string; whole: bigint; fraction: bigint } {
-  const negative = value < 0n;
-  const magnitude = negative ? -value : value;
+  const raw: bigint = value;
+  const negative = raw < 0n;
+  const magnitude = negative ? -raw : raw;
   return {
     sign: negative ? "-" : "",
     whole: magnitude / MICROS_PER_USD,

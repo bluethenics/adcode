@@ -32,7 +32,7 @@ type Phase =
   | { readonly step: "done"; readonly credits: string; readonly balance: string };
 
 /** One request id per confirmation, kept across retries, so a retry can never pay twice. */
-// @effect-diagnostics-next-line cryptoRandomUUID:off -- A request id only needs to be unique; it is not a secret.
+// oxlint-disable-next-line effecttsgo/crypto-random-uuid -- A request id only needs to be unique; it is not a secret.
 const newRequestId = (): string => crypto.randomUUID();
 
 export function ConvertCreditsDialog({

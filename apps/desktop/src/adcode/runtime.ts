@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalFetch:off globalTimers:off globalDate:off globalRandom:off -- ADCode account and ads run as plain Electron main-process code, deliberately outside Effect (see AdcodeHost.ts).
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-fetch, effecttsgo/global-timers, effecttsgo/global-date -- ADCode account and ads run as plain Electron main-process code, deliberately outside Effect (see AdcodeHost.ts).
 /**
  * ADCode account, earnings, credits and sponsored cards, as plain main-process code.
  * The page never reaches an ad server (an advertiser must not see the user IP); it paints a card

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Runs the git binary and nothing else; no Effect needed.
+// oxlint-disable effecttsgo/node-builtin-import -- Runs the git binary and nothing else; no Effect needed.
 /**
  * Running `git`, via `execFile`.
  *

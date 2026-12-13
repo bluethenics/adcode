@@ -268,8 +268,8 @@ function SortableRouteRow({
           }
           label={
             <T>
-              Pair this address so it keeps working without ADCode Connect. The host lists this device
-              under Sharing & access.
+              Pair this address so it keeps working without ADCode Connect. The host lists this
+              device under Sharing & access.
             </T>
           }
         >

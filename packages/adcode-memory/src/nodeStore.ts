@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalDate:off globalTimers:off -- Plain Node store, deliberately outside Effect: agents and the editor share these files.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-date -- Plain Node store, deliberately outside Effect: agents and the editor share these files.
 /**
  * The Node filesystem behind the memory store.
  *
