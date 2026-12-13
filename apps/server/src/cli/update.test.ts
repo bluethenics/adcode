@@ -602,7 +602,7 @@ it.layer(NodeServices.layer)("adcode-studio update checks the database before sw
       launcherProtocol: 3,
       preflight: preflightOutput("", 1),
       failure:
-        "adcode-studio@0.1.8 could not confirm it supports this database (its check exited with code 1), so t3 did not switch to it.",
+        "adcode-studio@0.1.8 could not confirm it supports this database (its check exited with code 1), so adcode-studio did not switch to it.",
     },
     {
       // Newer builds keep accepting the current launcher protocol, which may drop 3.
