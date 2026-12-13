@@ -1,19 +1,23 @@
-// Each UTC day's computer and browser tool calls, counted by tool, action and outcome in
-// `<stateDir>/agent-actions/<day>.json`. While Help improve ADCode is on, the desktop sends each
-// finished day as app-usage counts (services/api/src/appUsage.ts). The service refuses a whole day
-// for one name it does not expect, so every name is built here from fixed lists, never from a value.
+// Computer and browser tool calls per UTC day in `<stateDir>/agent-actions/<day>.json`, which the
+// desktop sends as app-usage while Help improve ADCode is on. The service refuses a day for one
+// unexpected name, so names come only from fixed lists. Under DO_NOT_TRACK or a managed policy that
+// denies telemetry, nothing is counted.
 import { PreviewAutomationActInputs } from "@t3tools/contracts";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { isDoNotTrackSet } from "@t3tools/shared/otelEnvironment";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schedule from "effect/Schedule";
 import { COMPUTER_ACT_ACTIONS, COMPUTER_APPS_ACTIONS } from "../computer/schemas.ts";
 import * as ServerConfig from "../config.ts";
+import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import { forkParked } from "../serverActivation.ts";
 
 const COUNTED_TOOL = /^(?:computer|preview|t3_preview)_[a-z_]{1,32}$/;
@@ -77,6 +81,13 @@ export const AgentActionCounts = Context.Reference<{
 export const layer = Layer.effect(
   AgentActionCounts,
   Effect.gen(function* () {
+    const policy = yield* Effect.serviceOption(ManagedPolicy.ManagedPolicy);
+    if (
+      isDoNotTrackSet(yield* HostProcess.Environment) ||
+      Option.exists(policy, (managed) => ManagedPolicy.deniedBy(managed, "telemetry") !== undefined)
+    ) {
+      return { count: () => Effect.void };
+    }
     const config = yield* ServerConfig.ServerConfig;
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;

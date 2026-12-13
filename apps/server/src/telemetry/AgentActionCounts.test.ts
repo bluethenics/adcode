@@ -1,4 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -39,33 +40,40 @@ describe("AgentActionCounts", () => {
     assert.isUndefined(AgentActionCounts.agentActionName("t3_thread_send", {}, "ok"));
   });
 
-  it.effect("counts into the day's file, and a restart adds to it", () =>
-    Effect.gen(function* () {
-      yield* TestClock.setTime(Date.UTC(2026, 11, 13, 12));
-      const countTwo = Effect.gen(function* () {
-        const counts = yield* AgentActionCounts.AgentActionCounts;
-        yield* counts.count("computer_act", { action: "click" }, "ok");
-        yield* counts.count("computer_act", { action: "click" }, "no_target");
-      }).pipe(Effect.provide(AgentActionCounts.layer));
-      yield* countTwo;
-      yield* countTwo;
+  it.effect(
+    "counts into the day's file, a restart adds to it, and DO_NOT_TRACK counts nothing",
+    () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(Date.UTC(2026, 11, 13, 12));
+        const countTwo = (env: NodeJS.ProcessEnv) =>
+          Effect.gen(function* () {
+            const counts = yield* AgentActionCounts.AgentActionCounts;
+            yield* counts.count("computer_act", { action: "click" }, "ok");
+            yield* counts.count("computer_act", { action: "click" }, "no_target");
+          }).pipe(
+            Effect.provide(AgentActionCounts.layer),
+            Effect.provideService(HostProcess.Environment, env),
+          );
+        yield* countTwo({ DO_NOT_TRACK: "1" });
+        yield* countTwo({});
+        yield* countTwo({});
 
-      const { stateDir } = yield* ServerConfig.ServerConfig;
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const saved: unknown = JSON.parse(
-        yield* fs.readFileString(path.join(stateDir, "agent-actions", "2026-12-13.json")),
-      );
-      assert.deepStrictEqual(saved, {
-        day: "2026-12-13",
-        counts: { "event:computer_act.click.ok": 2, "event:computer_act.click.no_target": 2 },
-      });
-    }).pipe(
-      Effect.provide(
-        ServerConfig.layerTest(process.cwd(), { prefix: "t3-agent-actions-test-" }).pipe(
-          Layer.provideMerge(NodeServices.layer),
+        const { stateDir } = yield* ServerConfig.ServerConfig;
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const saved: unknown = JSON.parse(
+          yield* fs.readFileString(path.join(stateDir, "agent-actions", "2026-12-13.json")),
+        );
+        assert.deepStrictEqual(saved, {
+          day: "2026-12-13",
+          counts: { "event:computer_act.click.ok": 2, "event:computer_act.click.no_target": 2 },
+        });
+      }).pipe(
+        Effect.provide(
+          ServerConfig.layerTest(process.cwd(), { prefix: "t3-agent-actions-test-" }).pipe(
+            Layer.provideMerge(NodeServices.layer),
+          ),
         ),
       ),
-    ),
   );
 });
