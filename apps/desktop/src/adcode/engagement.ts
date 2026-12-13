@@ -1,12 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off globalTimers:off globalDate:off -- Plain Electron main-process code, deliberately outside Effect (see AdcodeHost.ts).
-/**
- * The app's side of the admin panel: bug reports into the Feedback inbox, the daily activity row
- * that Pulse and Users count, retention events, operator notices and release announcements.
- *
- * Main process only, because the renderer cannot reach the service. Everything here fails
- * quietly: an undelivered row waits on disk for the next flush, and a failed poll shows nothing.
- * The rules for what is valid live in `@adcode/ads/engagement`.
- */
+// Main process only: the renderer cannot reach the service. Failures stay quiet; an
+// undelivered row waits on disk for the next flush. Validity rules: `@adcode/ads/engagement`.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import { powerMonitor, shell } from "electron";
