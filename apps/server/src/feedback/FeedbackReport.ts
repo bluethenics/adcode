@@ -165,6 +165,7 @@ const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "adcode-studio thread start",
   "adcode-studio thread send",
   "adcode-studio thread show",
+  "adcode-studio thread configure",
   "adcode-studio feedback",
   "adcode-studio feedback list",
   "adcode-studio workflow",
@@ -222,7 +223,7 @@ export type FeedbackReport = typeof FeedbackReport.Type;
 
 // The shared resolver knows the presented tools; the prefix covers the rest, such as these.
 // Codex also registers `t3-code-direct` for ADCode tools it keeps out of Code Mode.
-const T3_PREFIX = /^(?:mcp__t3[-_]?code(?:[-_]direct)?__|t3[-_]?code(?:[-_]direct)?[.:/])/iu;
+const T3_PREFIX = /^(?:mcp[-_]{1,2})?t3[-_]?code(?:[-_]direct)?(?:_{1,2}|[.:/])/iu;
 
 /** The bare name of a registered ADCode tool however a provider prefixed it, else undefined. */
 export const resolveT3ToolName = (name: string, toolNames: ReadonlyArray<string>) => {

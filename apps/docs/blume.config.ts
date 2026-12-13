@@ -40,7 +40,30 @@ export default defineConfig({
   navigation: {
     sidebar: sidebarFromReadme(),
     actions: [{ href: "https://t3.codes/download", label: "Download" }],
+    // The footer lists GitHub as a text link, like adcode.bluethenics.com.
+    repo: false,
   },
+  // Mirrors the adcode.bluethenics.com footer in apps/marketing/src/layouts/Layout.astro.
+  footer: {
+    copyright: `© ${new Date().getFullYear()} ADCode Inc · MIT licensed`,
+    links: [
+      { label: "GitHub", href: "https://github.com/pingdotgg/t3code" },
+      { label: "Discord", href: "https://discord.gg/jn4EGJjrvv" },
+      { label: "Download", href: "https://t3.codes/download" },
+      {
+        label: "iOS app",
+        href: "https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824",
+      },
+      {
+        label: "Android app",
+        href: "https://play.google.com/store/apps/details?id=com.t3tools.t3code",
+      },
+      { label: "Terms", href: "https://adcode.bluethenics.com/terms-of-service" },
+      { label: "Privacy", href: "https://adcode.bluethenics.com/privacy-policy" },
+      { label: "Security", href: "https://adcode.bluethenics.com/security-policy" },
+    ],
+  },
+  ai: { openInChat: false },
   feedback: false,
   // apps/marketing serves the site-wide robots.txt.
   seo: { robots: false },

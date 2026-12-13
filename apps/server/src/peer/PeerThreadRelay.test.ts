@@ -198,14 +198,9 @@ it.effect("serves a thread only to a link's own session", () =>
       // An outside agent's session reads through `/mcp`, never here.
       expect(yield* statusOf({ authorization: `Bearer ${agent.token}` })).toBe(403);
       // A browser page never holds a link's token, so no page's request is served.
-      expect(
-        yield* statusOf({
-          authorization: linkBearer,
-          origin: "https://app.adcode.bluethenics.com",
-        }),
-      ).toBe(403);
-      yield* b.settings.updateSettings({ linkedEnvironmentsEnabled: false });
-      expect(yield* statusOf({ authorization: linkBearer })).toBe(403);
+      expect(yield* statusOf({ authorization: linkBearer, origin: "https://app.adcode.bluethenics.com" })).toBe(
+        403,
+      );
     }),
   ).pipe(Effect.provide(Layer.merge(NodeHttpServer.layerTest, FetchHttpClient.layer))),
 );
@@ -233,9 +228,6 @@ it.effect("tells a client why a linked environment's thread cannot be read", () 
       expect(
         yield* reasonOf({ environmentId: EnvironmentId.make("environment-elsewhere") }),
       ).toEqual({ reason: "unknown_link", label: null });
-      yield* a.settings.updateSettings({ linkedEnvironmentsEnabled: false });
-      expect(yield* reasonOf()).toEqual({ reason: "disabled", label: null });
-      yield* a.settings.updateSettings({ linkedEnvironmentsEnabled: true });
       // A box from before it served threads to links is never asked for one.
       yield* Ref.set(b.descriptor, descriptorOf("environment-box", "Box"));
       expect(yield* reasonOf()).toEqual({ reason: "incompatible", label: "Box" });

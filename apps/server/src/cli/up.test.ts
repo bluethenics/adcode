@@ -8,6 +8,7 @@ import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Terminal from "effect/Terminal";
@@ -137,10 +138,10 @@ const answering = (text: string) =>
     display: () => Effect.void,
   });
 
-it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))(
-  "adcode-studio up",
-  (it) => {
-    afterEach(() => vi.restoreAllMocks());
+it.layer(
+  Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer, FetchHttpClient.layer),
+)("adcode-studio up", (it) => {
+  afterEach(() => vi.restoreAllMocks());
 
     it.effect.each<{
       readonly label: string;
@@ -275,25 +276,33 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
                       new BootService.BootServiceOtherBaseDirError({
                         installedBaseDir: status.otherBaseDir,
                         baseDir,
-                      }),
-                    )
-                  : input.installFails === true
-                    ? Effect.fail(
-                        new BootService.BootServicePrerequisiteError({
-                          problem: "linger-disabled",
-                        }),
-                      )
-                    : Effect.sync(() => {
-                        installs++;
-                        return {
-                          program: ["adcode-studio"],
-                          baseDir,
-                          unitPath: status.unitPath,
-                          logPath: status.logPath,
-                        };
-                      }),
-              uninstall: Effect.succeed(false),
-            }),
+                        unitPath: status.unitPath,
+                        logPath: status.logPath,
+                      };
+                    }),
+            uninstall: Effect.succeed(false),
+          }),
+        ),
+      );
+
+      if (input.answer !== undefined) yield* asTerminal;
+      const run = input.reportStatus
+        ? Command.runWith(statusCommand, { version: packageJson.version })
+        : Command.runWith(upCommand, { version: packageJson.version });
+      const { exit, lines } = yield* run(["--base-dir", baseDir, ...input.args]).pipe(
+        Effect.provideService(HostProcess.Environment, {}),
+        input.answer === undefined
+          ? (effect) => effect
+          : Effect.provideService(Terminal.Terminal, answering(input.answer)),
+        Effect.exit,
+        Effect.zipWith(TestConsole.logLines, (exit, lines) => ({
+          exit,
+          lines: lines.map(String),
+        })),
+        Effect.provide(
+          Layer.mergeAll(
+            ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })),
+            Layer.fresh(TestConsole.layer),
           ),
         );
 
