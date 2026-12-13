@@ -1823,6 +1823,26 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Använde datorn ", ["count"], " gång"],
+        "other": ["Använde datorn ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte använda datorn ", ["count"], " gång"],
+        "other": ["Försökte använda datorn ", ["count"], " gånger"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -4922,6 +4942,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Läste ett appfönster",
+        "declined": "Avböjde att läsa ett appfönster",
+        "failed": "Kunde inte läsa ett appfönster",
+        "inProgress": "Läser ett appfönster",
+        "other": "Läser ett appfönster",
+        "stopped": "Slutade läsa ett appfönster"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Tog en skärmbild av datorn",
+        "declined": "Avböjde att ta en skärmbild av datorn",
+        "failed": "Kunde inte ta en skärmbild av datorn",
+        "inProgress": "Tar en skärmbild av datorn",
+        "other": "Tar en skärmbild av datorn",
+        "stopped": "Slutade ta en skärmbild av datorn"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Använde en app",
+        "declined": "Avböjde att använda en app",
+        "failed": "Kunde inte använda en app",
+        "inProgress": "Använder en app",
+        "other": "Använder en app",
+        "stopped": "Slutade använda en app"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Klickade i en app",
+        "declined": "Avböjde att klicka i en app",
+        "failed": "Kunde inte klicka i en app",
+        "inProgress": "Klickar i en app",
+        "other": "Klickar i en app",
+        "stopped": "Slutade klicka i en app"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Hovrade i en app",
+        "declined": "Avböjde att hovra i en app",
+        "failed": "Kunde inte hovra i en app",
+        "inProgress": "Hovrar i en app",
+        "other": "Hovrar i en app",
+        "stopped": "Slutade hovra i en app"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Drog i en app",
+        "declined": "Avböjde att dra i en app",
+        "failed": "Kunde inte dra i en app",
+        "inProgress": "Drar i en app",
+        "other": "Drar i en app",
+        "stopped": "Slutade dra i en app"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Scrollade i en app",
+        "declined": "Avböjde att scrolla i en app",
+        "failed": "Kunde inte scrolla i en app",
+        "inProgress": "Scrollar i en app",
+        "other": "Scrollar i en app",
+        "stopped": "Slutade scrolla i en app"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Skrev i en app",
+        "declined": "Avböjde att skriva i en app",
+        "failed": "Kunde inte skriva i en app",
+        "inProgress": "Skriver i en app",
+        "other": "Skriver i en app",
+        "stopped": "Slutade skriva i en app"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Tryckte på en tangent i en app",
+        "declined": "Avböjde att trycka på en tangent i en app",
+        "failed": "Kunde inte trycka på en tangent i en app",
+        "inProgress": "Trycker på en tangent i en app",
+        "other": "Trycker på en tangent i en app",
+        "stopped": "Slutade trycka på en tangent i en app"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Valde ett alternativ i en app",
+        "declined": "Avböjde att välja ett alternativ i en app",
+        "failed": "Kunde inte välja ett alternativ i en app",
+        "inProgress": "Väljer ett alternativ i en app",
+        "other": "Väljer ett alternativ i en app",
+        "stopped": "Slutade välja ett alternativ i en app"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Väntade på en app",
+        "declined": "Avböjde att vänta på en app",
+        "failed": "Kunde inte vänta på en app",
+        "inProgress": "Väntar på en app",
+        "other": "Väntar på en app",
+        "stopped": "Slutade vänta på en app"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Hanterade appar",
+        "declined": "Avböjde att hantera appar",
+        "failed": "Kunde inte hantera appar",
+        "inProgress": "Hanterar appar",
+        "other": "Hanterar appar",
+        "stopped": "Slutade hantera appar"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Listade öppna fönster",
+        "declined": "Avböjde att lista öppna fönster",
+        "failed": "Kunde inte lista öppna fönster",
+        "inProgress": "Listar öppna fönster",
+        "other": "Listar öppna fönster",
+        "stopped": "Slutade lista öppna fönster"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Hittade installerade appar",
+        "declined": "Avböjde att söka efter installerade appar",
+        "failed": "Kunde inte hitta installerade appar",
+        "inProgress": "Söker efter installerade appar",
+        "other": "Söker efter installerade appar",
+        "stopped": "Slutade söka efter installerade appar"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Öppnade en app",
+        "declined": "Avböjde att öppna en app",
+        "failed": "Kunde inte öppna en app",
+        "inProgress": "Öppnar en app",
+        "other": "Öppnar en app",
+        "stopped": "Slutade öppna en app"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Växlade till ett appfönster",
+        "declined": "Avböjde att växla till ett appfönster",
+        "failed": "Kunde inte växla till ett appfönster",
+        "inProgress": "Växlar till ett appfönster",
+        "other": "Växlar till ett appfönster",
+        "stopped": "Slutade växla till ett appfönster"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Stängde ett appfönster",
+        "declined": "Avböjde att stänga ett appfönster",
+        "failed": "Kunde inte stänga ett appfönster",
+        "inProgress": "Stänger ett appfönster",
+        "other": "Stänger ett appfönster",
+        "stopped": "Slutade stänga ett appfönster"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -5796,6 +6054,23 @@
   "e302d19ce54a659b": "Öppna en enhet i enhetspanelen",
   "23556f5bd5185c9e": "Ta en skärmbild av enheten",
   "0cc9f1ce3cd262ed": "Stäng en enhet",
+  "cbcb3d013ba962aa": "Läs ett appfönster",
+  "9bdc82c20097106c": "Ta en skärmbild av datorn",
+  "b8537828f6e7865c": "Använd en app",
+  "29f64ab0ad52573a": "Klicka i en app",
+  "38711db2f3fdf4c5": "Hovra i en app",
+  "3479da39a36bf5c5": "Dra i en app",
+  "c7bb4dbed9c05b67": "Scrolla i en app",
+  "1adcb96469e8da41": "Skriv i en app",
+  "bc488ef55858d1a3": "Tryck på en tangent i en app",
+  "1f2c11f8cc46c4ae": "Välj ett alternativ i en app",
+  "b6b0e3aa17f6e52b": "Vänta på en app",
+  "64bbefb21de3ee07": "Hantera appar",
+  "25a5b3bf260b0acc": "Lista öppna fönster",
+  "57ceb953e3b462cd": "Hitta installerade appar",
+  "a65e64f35283dce3": "Öppna en app",
+  "6d1f33eb69e24dbe": "Växla till ett appfönster",
+  "9abd8ad69f86ee85": "Stäng ett appfönster",
   "db33e42cde6e999b": "Kör en schemalagd uppgift",
   "98523561eba124b7": "Hantera köade meddelanden",
   "d2979ed0d123c217": "Hantera väntande frågor",
@@ -6181,6 +6456,10 @@
   "a7bcc4ed3e4e3383": "VS Code-temat har ingen ”editor.background”-färg, så det finns inget att bygga en palett från.",
   "d8c6ecae71665200": "Det här projektet förbereder worktrees med ett eget kommando, som ingen har godkänt som det är skrivet nu. Den här anslutningen kan inte godkänna det: godkänn det från en klient som får använda terminalen.",
   "10daa080e8af2b4c": "Det gick inte att godkänna layoutkommandot för worktrees.",
+  "df80cc6001e70245": "Meddelande från ADCode-teamet",
+  "10da7d087cc8511f": "Stäng",
+  "f1103c17d27f5531": "Nytt i ADCode",
+  "7a2765a7c73aa24c": "Läs versionsinformationen",
   "2b6784c6aae37e04": "ADCode kan inte nås just nu.",
   "094c5baeccb92ac8": "Det fungerade inte.",
   "2c5ad3233c3687d6": "Inloggad",
@@ -6193,10 +6472,12 @@
   "c6c8edc594becd2c": "Sponsrade kort",
   "f06da0e37eb37300": "Hur ofta",
   "bb38a668522cb4af": [["_gt_1"], " i timmen"],
+  "83ccbbaaedc37de8": "Hjälp till att förbättra ADCode",
   "fc4d22d805be5987": "Konto",
   "7be6e60d756f51c4": "Intäkter och krediter",
   "05e7ef86ebe596dd": "Bjud in och tjäna",
   "78bd5519b785758a": "OpenCode-modeller",
+  "edfabf739d1c6d20": "Hjälp och feedback",
   "daf8daec701f0863": "Konto",
   "5dd6db0a60328235": "Inloggning finns bara i ADCode-skrivbordsappen.",
   "78a1a02732fc74e8": "Logga ut",
@@ -6220,6 +6501,12 @@
   "30438f8adeaea751": "Ett litet kort då och då. Varje kort du ser betalar dig. Stäng av dem när du vill.",
   "c507c7dfff91c13a": "Hur ofta",
   "2d5cda7f901ac076": "Väntar på nästa tillfälle:",
+  "46bd6e161f7d74d2": "Rapportera ett problem eller skicka feedback",
+  "cd0566faf2747da3": "Går direkt till ADCode-teamets inkorg, med din appversion och ditt system.",
+  "d58fed8fe8cf6084": "Öppnar ett ärende på ADCodes GitHub.",
+  "8ad9ef4d652d9a71": "Skriv till oss",
+  "f39adceb6b3db659": "Hjälp till att förbättra ADCode",
+  "e06f6c6bf721e958": "Skickar vilka steg du når och när appen startar och stängs, så att teamet ser var folk fastnar. Aldrig dina promptar, filer eller kod.",
   "744985ab3a0d1e4e": "Avbryt",
   "82898acc50bd04df": "Konvertera intäkter till AI-krediter",
   "67e56fe9b27adb3c": "Använd det sponsrade kort har tjänat på valfri betalmodell. Växlingen sker direkt och kan inte ångras.",
@@ -6419,6 +6706,35 @@
   "acfb92bda189015c": "Ingen daglig gräns i din plan.",
   "5f874dbc21668af6": "OpenCode-modeller",
   "27dbd8a6033a6951": "Anslut till en arbetsyta för att lägga till dessa i OpenCode.",
+  "cdca9bb05447f235": "Något är trasigt",
+  "7693d6be30e685bc": "Idé eller önskemål",
+  "4438374af6000cec": "Jag behöver hjälp",
+  "0d7ae9a3bbba925b": "Kunde inte nå ADCode. Försök igen om en stund.",
+  "5946f575a8225ad2": "Tack, det är skickat",
+  "20abd7eccdec12ae": "Rapportera ett problem eller skicka feedback",
+  "c3597c75b2acc2d0": "Kort sammanfattning",
+  "41ab56f2a1affb5f": "Vad gjorde du, vad förväntade du dig och vad hände i stället?",
+  "25373e4699e0f268": "ADCode-teamet läser varje rapport. Behöver vi mer information mejlar vi adressen på ditt konto.",
+  "d09c22040278b92c": "Går direkt till ADCode-teamet med din appversion och ditt operativsystem. Inga filer, sökvägar eller chattar bifogas.",
+  "3ac8ed47fe50bd34": "Rubrik",
+  "b90e87f4b7125237": "Detaljer",
+  "cd9fd82719b8cc7e": [
+    "Föredrar du GitHub? Öppna ett ärende på",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/bluethenics/adcode"
+    },
+    " ",
+    "eller mejla ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "653405e4ed498d9f": "Skicka",
   "15eeb17d51ae2992": "Intäkter och krediter",
   "7aa704f4cc3cf456": "intjänat",
   "4176426c22257040": "Sponsrat",
@@ -6644,7 +6960,6 @@
   "77494a56d6315a2e": "Klona via",
   "1c7a3992dd8e38af": "Kopiera ignorerade filer",
   "7d4bb884e519b298": "Filerna kopieras när kloningen är klar. Mappar som git ignorerar helt, som node_modules, utelämnas.",
-  "10da7d087cc8511f": "Stäng",
   "68c3fc91482c027e": "Stäng (Esc)",
   "9cf217639b7829ef": "Växla huvudsidofält",
   "5a5871ff4f304d82": ["Växla huvudsidofält (", ["shortcut"], ")"],
@@ -6903,6 +7218,7 @@
   "abd95723403df0ca": ["Ny tråd i ", ["project"]],
   "7ad1ff3a368cfe88": "Ny tråd i...",
   "571ffaa4bc0b1432": "Ny tråd utan projekt",
+  "364b42f20ed9f044": "Skriv till ADCode-teamet; det hamnar i deras inkorg",
   "9a9813c9ac981d18": "Triagera ett ärende",
   "035d2157121e540a": "En agent undersöker ett ADCode-problem och hjälper till att skapa ett ärende",
   "f6386ab1adfc0f0a": "Sök i aktuell tråd",
@@ -9631,7 +9947,6 @@
   "014fa4b777e09303": "Väntar",
   "d3287679a6193a80": "Körs",
   "2188eee8f81b0f51": "Öppna subagent",
-  "b90e87f4b7125237": "Detaljer",
   "16dc67f5429d8bae": "Bakgrundsarbete",
   "cd4d7b3556bc9fdf": "Den inklistrade bilden har inte kopierats klart. Klistra in igen om en stund.",
   "3a630343c380cc91": "Terminalutdata kan inte läggas till i ett svar på en fråga.",
@@ -10112,7 +10427,6 @@
   "bf19826f81484328": "Ta med konversationen",
   "ddb7e6f8ce99e657": "Bara den som kan köra agenter på den här datorn kan skicka eller avböja rapporten.",
   "03c1eb603c112f47": "Skicka inte",
-  "653405e4ed498d9f": "Skicka",
   "f983c86e40757526": ["Rad ", ["lineStart"]],
   "a2d36524ccd2b5fb": ["Rader ", ["lineStart"], "–", ["lineEnd"]],
   "f63fb71a692af97e": "Filinnehåll",
@@ -20382,6 +20696,8 @@
   "f1d6eafab620f7a8": "nytt 1password valv op cli konto",
   "0474d718e334f41c": "logga in inloggning google github e-post länka konto intäkter enhet",
   "fe03918fe10e8f51": "annonser reklam tjäna pengar frekvens av lätt standard max",
+  "d5822c7b232e1139": "rapportera bugg problem krasch support hjälp feedback idé önskemål kontakt team report",
+  "ca9d08bbf328adab": "integritet användning statistik analys telemetri avstå privacy",
   "bd29322bad32eac7": "konvertera krediter saldo ta ut utbetalning betalmodeller intäkter",
   "9dfd62bfd2e22479": "opencode modeller gratis tagflow gateway leverantör nyckel krediter",
   "73b6a889d73e2eb7": "vad adcode lägger till hjälp guide minne anteckningar beslut agenter delat tjäna krediter modeller konton",
@@ -23362,46 +23678,5 @@
   "8a7fde7c3ead39fc": "Granskningsguiden är klar",
   "6d7f7e9d1c304fbf": "Granskningsguiden misslyckades",
   "3c0251c48f1b09b1": "Öppna guiden",
-  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide",
-  "df80cc6001e70245": "Meddelande från ADCode-teamet",
-  "f1103c17d27f5531": "Nytt i ADCode",
-  "7a2765a7c73aa24c": "Läs versionsinformationen",
-  "83ccbbaaedc37de8": "Hjälp till att förbättra ADCode",
-  "edfabf739d1c6d20": "Hjälp och feedback",
-  "46bd6e161f7d74d2": "Rapportera ett problem eller skicka feedback",
-  "cd0566faf2747da3": "Går direkt till ADCode-teamets inkorg, med din appversion och ditt system.",
-  "d58fed8fe8cf6084": "Öppnar ett ärende på ADCodes GitHub.",
-  "8ad9ef4d652d9a71": "Skriv till oss",
-  "f39adceb6b3db659": "Hjälp till att förbättra ADCode",
-  "e06f6c6bf721e958": "Skickar vilka steg du når och när appen startar och stängs, så att teamet ser var folk fastnar. Aldrig dina promptar, filer eller kod.",
-  "cdca9bb05447f235": "Något är trasigt",
-  "7693d6be30e685bc": "Idé eller önskemål",
-  "4438374af6000cec": "Jag behöver hjälp",
-  "0d7ae9a3bbba925b": "Kunde inte nå ADCode. Försök igen om en stund.",
-  "5946f575a8225ad2": "Tack, det är skickat",
-  "20abd7eccdec12ae": "Rapportera ett problem eller skicka feedback",
-  "c3597c75b2acc2d0": "Kort sammanfattning",
-  "41ab56f2a1affb5f": "Vad gjorde du, vad förväntade du dig och vad hände i stället?",
-  "25373e4699e0f268": "ADCode-teamet läser varje rapport. Behöver vi mer information mejlar vi adressen på ditt konto.",
-  "d09c22040278b92c": "Går direkt till ADCode-teamet med din appversion och ditt operativsystem. Inga filer, sökvägar eller chattar bifogas.",
-  "3ac8ed47fe50bd34": "Rubrik",
-  "cd9fd82719b8cc7e": [
-    "Föredrar du GitHub? Öppna ett ärende på",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "github.com/bluethenics/adcode"
-    },
-    " ",
-    "eller mejla ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    "."
-  ],
-  "364b42f20ed9f044": "Skriv till ADCode-teamet; det hamnar i deras inkorg",
-  "d5822c7b232e1139": "rapportera bugg problem krasch support hjälp feedback idé önskemål kontakt team report",
-  "ca9d08bbf328adab": "integritet användning statistik analys telemetri avstå privacy"
+  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide"
 }

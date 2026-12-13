@@ -5931,6 +5931,24 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["컴퓨터 ", ["count"], "번 사용함"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["컴퓨터 사용 ", ["count"], "회 시도함"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -8764,6 +8782,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱 창 읽기 완료",
+        "declined": "앱 창 읽기 거부됨",
+        "failed": "앱 창 읽기 실패",
+        "inProgress": "앱 창 읽기 중",
+        "other": "앱 창 읽기 중",
+        "stopped": "앱 창 읽기 중지됨"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "컴퓨터 스크린샷 찍기 완료",
+        "declined": "컴퓨터 스크린샷 찍기 거부됨",
+        "failed": "컴퓨터 스크린샷 찍기 실패",
+        "inProgress": "컴퓨터 스크린샷 찍기 중",
+        "other": "컴퓨터 스크린샷 찍기 중",
+        "stopped": "컴퓨터 스크린샷 찍기 중지됨"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱 사용 완료",
+        "declined": "앱 사용 거부됨",
+        "failed": "앱 사용 실패",
+        "inProgress": "앱 사용 중",
+        "other": "앱 사용 중",
+        "stopped": "앱 사용 중지됨"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱에서 클릭 완료",
+        "declined": "앱에서 클릭 거부됨",
+        "failed": "앱에서 클릭 실패",
+        "inProgress": "앱에서 클릭 중",
+        "other": "앱에서 클릭 중",
+        "stopped": "앱에서 클릭 중지됨"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱에서 마우스 올리기 완료",
+        "declined": "앱에서 마우스 올리기 거부됨",
+        "failed": "앱에서 마우스 올리기 실패",
+        "inProgress": "앱에서 마우스 올리기 중",
+        "other": "앱에서 마우스 올리기 중",
+        "stopped": "앱에서 마우스 올리기 중지됨"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱에서 끌기 완료",
+        "declined": "앱에서 끌기 거부됨",
+        "failed": "앱에서 끌기 실패",
+        "inProgress": "앱에서 끌기 중",
+        "other": "앱에서 끌기 중",
+        "stopped": "앱에서 끌기 중지됨"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱에서 스크롤 완료",
+        "declined": "앱에서 스크롤 거부됨",
+        "failed": "앱에서 스크롤 실패",
+        "inProgress": "앱에서 스크롤 중",
+        "other": "앱에서 스크롤 중",
+        "stopped": "앱에서 스크롤 중지됨"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱에 입력 완료",
+        "declined": "앱에 입력 거부됨",
+        "failed": "앱에 입력 실패",
+        "inProgress": "앱에 입력 중",
+        "other": "앱에 입력 중",
+        "stopped": "앱에 입력 중지됨"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱에서 키 누르기 완료",
+        "declined": "앱에서 키 누르기 거부됨",
+        "failed": "앱에서 키 누르기 실패",
+        "inProgress": "앱에서 키 누르기 중",
+        "other": "앱에서 키 누르기 중",
+        "stopped": "앱에서 키 누르기 중지됨"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱에서 옵션 선택 완료",
+        "declined": "앱에서 옵션 선택 거부됨",
+        "failed": "앱에서 옵션 선택 실패",
+        "inProgress": "앱에서 옵션 선택 중",
+        "other": "앱에서 옵션 선택 중",
+        "stopped": "앱에서 옵션 선택 중지됨"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱 기다리기 완료",
+        "declined": "앱 기다리기 거부됨",
+        "failed": "앱 기다리기 실패",
+        "inProgress": "앱 기다리는 중",
+        "other": "앱 기다리는 중",
+        "stopped": "앱 기다리기 중지됨"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱 관리 완료",
+        "declined": "앱 관리 거부됨",
+        "failed": "앱 관리 실패",
+        "inProgress": "앱 관리 중",
+        "other": "앱 관리 중",
+        "stopped": "앱 관리 중지됨"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "열린 창 나열 완료",
+        "declined": "열린 창 나열 거부됨",
+        "failed": "열린 창 나열 실패",
+        "inProgress": "열린 창 나열 중",
+        "other": "열린 창 나열 중",
+        "stopped": "열린 창 나열 중지됨"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "설치된 앱 찾기 완료",
+        "declined": "설치된 앱 찾기 거부됨",
+        "failed": "설치된 앱 찾기 실패",
+        "inProgress": "설치된 앱 찾는 중",
+        "other": "설치된 앱 찾는 중",
+        "stopped": "설치된 앱 찾기 중지됨"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱 열기 완료",
+        "declined": "앱 열기 거부됨",
+        "failed": "앱 열기 실패",
+        "inProgress": "앱 열기 중",
+        "other": "앱 열기 중",
+        "stopped": "앱 열기 중지됨"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱 창으로 전환 완료",
+        "declined": "앱 창으로 전환 거부됨",
+        "failed": "앱 창으로 전환 실패",
+        "inProgress": "앱 창으로 전환 중",
+        "other": "앱 창으로 전환 중",
+        "stopped": "앱 창으로 전환 중지됨"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱 창 닫기 완료",
+        "declined": "앱 창 닫기 거부됨",
+        "failed": "앱 창 닫기 실패",
+        "inProgress": "앱 창 닫기 중",
+        "other": "앱 창 닫기 중",
+        "stopped": "앱 창 닫기 중지됨"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -9615,6 +9871,23 @@
   "e302d19ce54a659b": "기기 패널에서 기기 열기",
   "23556f5bd5185c9e": "기기 스크린샷 찍기",
   "0cc9f1ce3cd262ed": "기기 닫기",
+  "cbcb3d013ba962aa": "앱 창 읽기",
+  "9bdc82c20097106c": "컴퓨터 스크린샷 찍기",
+  "b8537828f6e7865c": "앱 사용",
+  "29f64ab0ad52573a": "앱에서 클릭",
+  "38711db2f3fdf4c5": "앱에서 마우스 올리기",
+  "3479da39a36bf5c5": "앱에서 끌기",
+  "c7bb4dbed9c05b67": "앱에서 스크롤",
+  "1adcb96469e8da41": "앱에 입력",
+  "bc488ef55858d1a3": "앱에서 키 누르기",
+  "1f2c11f8cc46c4ae": "앱에서 옵션 선택",
+  "b6b0e3aa17f6e52b": "앱 기다리기",
+  "64bbefb21de3ee07": "앱 관리",
+  "25a5b3bf260b0acc": "열린 창 나열",
+  "57ceb953e3b462cd": "설치된 앱 찾기",
+  "a65e64f35283dce3": "앱 열기",
+  "6d1f33eb69e24dbe": "앱 창으로 전환",
+  "9abd8ad69f86ee85": "앱 창 닫기",
   "db33e42cde6e999b": "예약된 작업 실행",
   "98523561eba124b7": "대기 중인 메시지 관리",
   "d2979ed0d123c217": "대기 중인 질문 처리",

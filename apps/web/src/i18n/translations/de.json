@@ -1833,6 +1833,26 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Computer ", ["count"], "-mal verwendet"],
+        "other": ["Computer ", ["count"], "-mal verwendet"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, den Computer ", ["count"], "-mal zu verwenden"],
+        "other": ["Versucht, den Computer ", ["count"], "-mal zu verwenden"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -5016,6 +5036,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "App-Fenster gelesen",
+        "declined": "Lesen eines App-Fensters abgelehnt",
+        "failed": "App-Fenster konnte nicht gelesen werden",
+        "inProgress": "App-Fenster wird gelesen",
+        "other": "App-Fenster wird gelesen",
+        "stopped": "Lesen eines App-Fensters abgebrochen"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Bildschirmfoto des Computers erstellt",
+        "declined": "Erstellen eines Bildschirmfotos des Computers abgelehnt",
+        "failed": "Bildschirmfoto des Computers konnte nicht erstellt werden",
+        "inProgress": "Bildschirmfoto des Computers wird erstellt",
+        "other": "Bildschirmfoto des Computers wird erstellt",
+        "stopped": "Erstellen eines Bildschirmfotos des Computers abgebrochen"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "App verwendet",
+        "declined": "Verwenden einer App abgelehnt",
+        "failed": "App konnte nicht verwendet werden",
+        "inProgress": "App wird verwendet",
+        "other": "App wird verwendet",
+        "stopped": "Verwenden einer App abgebrochen"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "In einer App geklickt",
+        "declined": "Klicken in einer App abgelehnt",
+        "failed": "Klicken in einer App fehlgeschlagen",
+        "inProgress": "Klickt in einer App",
+        "other": "Klickt in einer App",
+        "stopped": "Klicken in einer App abgebrochen"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "In einer App gehovert",
+        "declined": "Hovern in einer App abgelehnt",
+        "failed": "Hovern in einer App fehlgeschlagen",
+        "inProgress": "Hovert in einer App",
+        "other": "Hovert in einer App",
+        "stopped": "Hovern in einer App abgebrochen"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "In einer App gezogen",
+        "declined": "Ziehen in einer App abgelehnt",
+        "failed": "Ziehen in einer App fehlgeschlagen",
+        "inProgress": "Zieht in einer App",
+        "other": "Zieht in einer App",
+        "stopped": "Ziehen in einer App abgebrochen"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "In einer App gescrollt",
+        "declined": "Scrollen in einer App abgelehnt",
+        "failed": "Scrollen in einer App fehlgeschlagen",
+        "inProgress": "Scrollt in einer App",
+        "other": "Scrollt in einer App",
+        "stopped": "Scrollen in einer App abgebrochen"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "In einer App getippt",
+        "declined": "Tippen in einer App abgelehnt",
+        "failed": "Tippen in einer App fehlgeschlagen",
+        "inProgress": "Tippt in einer App",
+        "other": "Tippt in einer App",
+        "stopped": "Tippen in einer App abgebrochen"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Taste in einer App gedrückt",
+        "declined": "Drücken einer Taste in einer App abgelehnt",
+        "failed": "Taste konnte nicht in einer App gedrückt werden",
+        "inProgress": "Taste wird in einer App gedrückt",
+        "other": "Taste wird in einer App gedrückt",
+        "stopped": "Drücken einer Taste in einer App abgebrochen"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Option in einer App ausgewählt",
+        "declined": "Auswählen einer Option in einer App abgelehnt",
+        "failed": "Option konnte nicht in einer App ausgewählt werden",
+        "inProgress": "Option wird in einer App ausgewählt",
+        "other": "Option wird in einer App ausgewählt",
+        "stopped": "Auswählen einer Option in einer App abgebrochen"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Auf eine App gewartet",
+        "declined": "Warten auf eine App abgelehnt",
+        "failed": "Warten auf eine App fehlgeschlagen",
+        "inProgress": "Wartet auf eine App",
+        "other": "Wartet auf eine App",
+        "stopped": "Warten auf eine App abgebrochen"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Apps verwaltet",
+        "declined": "Verwalten von Apps abgelehnt",
+        "failed": "Apps konnten nicht verwaltet werden",
+        "inProgress": "Apps werden verwaltet",
+        "other": "Apps werden verwaltet",
+        "stopped": "Verwalten von Apps abgebrochen"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Offene Fenster aufgelistet",
+        "declined": "Auflisten offener Fenster abgelehnt",
+        "failed": "Offene Fenster konnten nicht aufgelistet werden",
+        "inProgress": "Offene Fenster werden aufgelistet",
+        "other": "Offene Fenster werden aufgelistet",
+        "stopped": "Auflisten offener Fenster abgebrochen"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Installierte Apps gefunden",
+        "declined": "Suchen installierter Apps abgelehnt",
+        "failed": "Installierte Apps konnten nicht gefunden werden",
+        "inProgress": "Installierte Apps werden gesucht",
+        "other": "Installierte Apps werden gesucht",
+        "stopped": "Suchen installierter Apps abgebrochen"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "App geöffnet",
+        "declined": "Öffnen einer App abgelehnt",
+        "failed": "App konnte nicht geöffnet werden",
+        "inProgress": "App wird geöffnet",
+        "other": "App wird geöffnet",
+        "stopped": "Öffnen einer App abgebrochen"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Zu einem App-Fenster gewechselt",
+        "declined": "Wechsel zu einem App-Fenster abgelehnt",
+        "failed": "Wechsel zu einem App-Fenster fehlgeschlagen",
+        "inProgress": "Wechselt zu einem App-Fenster",
+        "other": "Wechselt zu einem App-Fenster",
+        "stopped": "Wechsel zu einem App-Fenster abgebrochen"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "App-Fenster geschlossen",
+        "declined": "Schließen eines App-Fensters abgelehnt",
+        "failed": "App-Fenster konnte nicht geschlossen werden",
+        "inProgress": "App-Fenster wird geschlossen",
+        "other": "App-Fenster wird geschlossen",
+        "stopped": "Schließen eines App-Fensters abgebrochen"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -5890,6 +6148,23 @@
   "e302d19ce54a659b": "Gerät im Gerätebereich öffnen",
   "23556f5bd5185c9e": "Bildschirmfoto des Geräts erstellen",
   "0cc9f1ce3cd262ed": "Gerät schließen",
+  "cbcb3d013ba962aa": "App-Fenster lesen",
+  "9bdc82c20097106c": "Bildschirmfoto des Computers erstellen",
+  "b8537828f6e7865c": "App verwenden",
+  "29f64ab0ad52573a": "In einer App klicken",
+  "38711db2f3fdf4c5": "In einer App hovern",
+  "3479da39a36bf5c5": "In einer App ziehen",
+  "c7bb4dbed9c05b67": "In einer App scrollen",
+  "1adcb96469e8da41": "In einer App tippen",
+  "bc488ef55858d1a3": "Taste in einer App drücken",
+  "1f2c11f8cc46c4ae": "Option in einer App auswählen",
+  "b6b0e3aa17f6e52b": "Auf eine App warten",
+  "64bbefb21de3ee07": "Apps verwalten",
+  "25a5b3bf260b0acc": "Offene Fenster auflisten",
+  "57ceb953e3b462cd": "Installierte Apps suchen",
+  "a65e64f35283dce3": "App öffnen",
+  "6d1f33eb69e24dbe": "Zu einem App-Fenster wechseln",
+  "9abd8ad69f86ee85": "App-Fenster schließen",
   "db33e42cde6e999b": "Geplante Aufgabe ausführen",
   "98523561eba124b7": "Eingereihte Nachrichten verwalten",
   "d2979ed0d123c217": "Offene Fragen bearbeiten",
@@ -6295,6 +6570,10 @@
   "a7bcc4ed3e4e3383": "Dieses VS-Code-Design hat keine Farbe „editor.background“, daher lässt sich keine Palette daraus erstellen.",
   "d8c6ecae71665200": "Dieses Projekt richtet Worktrees mit einem eigenen Befehl ein, den in seiner jetzigen Form niemand genehmigt hat. Über diese Verbindung lässt er sich nicht genehmigen: Genehmige ihn in einem Client, der das Terminal verwenden darf.",
   "10daa080e8af2b4c": "Der Worktree-Layout-Befehl konnte nicht genehmigt werden.",
+  "df80cc6001e70245": "Nachricht vom ADCode-Team",
+  "10da7d087cc8511f": "Schließen",
+  "f1103c17d27f5531": "Neu in ADCode",
+  "7a2765a7c73aa24c": "Versionshinweise lesen",
   "2b6784c6aae37e04": "ADCode ist gerade nicht erreichbar.",
   "094c5baeccb92ac8": "Das hat nicht funktioniert.",
   "2c5ad3233c3687d6": "Angemeldet",
@@ -6307,10 +6586,12 @@
   "c6c8edc594becd2c": "Gesponserte Karten",
   "f06da0e37eb37300": "Wie oft",
   "bb38a668522cb4af": [["_gt_1"], " pro Stunde"],
+  "83ccbbaaedc37de8": "ADCode verbessern helfen",
   "fc4d22d805be5987": "Konto",
   "7be6e60d756f51c4": "Einnahmen & Guthaben",
   "05e7ef86ebe596dd": "Einladen und verdienen",
   "78bd5519b785758a": "OpenCode-Modelle",
+  "edfabf739d1c6d20": "Hilfe & Feedback",
   "daf8daec701f0863": "Konto",
   "5dd6db0a60328235": "Die Anmeldung ist nur in der ADCode-Desktop-App verfügbar.",
   "78a1a02732fc74e8": "Abmelden",
@@ -6334,6 +6615,12 @@
   "30438f8adeaea751": "Ab und zu eine kleine Karte. Jede, die du siehst, bringt dir etwas ein. Du kannst sie jederzeit ausschalten.",
   "c507c7dfff91c13a": "Wie oft",
   "2d5cda7f901ac076": "Warten auf den nächsten Moment:",
+  "46bd6e161f7d74d2": "Problem melden oder Feedback senden",
+  "cd0566faf2747da3": "Geht direkt in den Posteingang des ADCode-Teams, mit deiner App-Version und deinem System.",
+  "d58fed8fe8cf6084": "Öffnet ein Issue im GitHub von ADCode.",
+  "8ad9ef4d652d9a71": "Schreib uns",
+  "f39adceb6b3db659": "ADCode verbessern helfen",
+  "e06f6c6bf721e958": "Sendet, welche Schritte du erreichst und wann die App startet und beendet wird, damit das Team sieht, wo es hakt. Niemals deine Prompts, Dateien oder deinen Code.",
   "744985ab3a0d1e4e": "Abbrechen",
   "82898acc50bd04df": "Einnahmen in KI-Guthaben umwandeln",
   "67e56fe9b27adb3c": "Gib, was gesponserte Karten eingebracht haben, für ein beliebiges kostenpflichtiges Modell aus. Die Umwandlung erfolgt sofort und lässt sich nicht rückgängig machen.",
@@ -6538,6 +6825,35 @@
   "acfb92bda189015c": "Kein Tageslimit in deinem Tarif.",
   "5f874dbc21668af6": "OpenCode-Modelle",
   "27dbd8a6033a6951": "Verbinde dich mit einem Arbeitsbereich, um diese zu OpenCode hinzuzufügen.",
+  "cdca9bb05447f235": "Etwas ist kaputt",
+  "7693d6be30e685bc": "Idee oder Wunsch",
+  "4438374af6000cec": "Ich brauche Hilfe",
+  "0d7ae9a3bbba925b": "ADCode ist nicht erreichbar. Versuch es gleich noch einmal.",
+  "5946f575a8225ad2": "Danke, ist verschickt",
+  "20abd7eccdec12ae": "Problem melden oder Feedback senden",
+  "c3597c75b2acc2d0": "Kurze Zusammenfassung",
+  "41ab56f2a1affb5f": "Was hast du getan, was hast du erwartet und was ist stattdessen passiert?",
+  "25373e4699e0f268": "Das ADCode-Team liest jede Meldung. Wenn wir mehr wissen müssen, schreiben wir an die E-Mail-Adresse deines Kontos.",
+  "d09c22040278b92c": "Geht direkt an das ADCode-Team, mit deiner App-Version und deinem Betriebssystem. Dateien, Pfade oder Chats werden nicht angehängt.",
+  "3ac8ed47fe50bd34": "Titel",
+  "b90e87f4b7125237": "Details",
+  "cd9fd82719b8cc7e": [
+    "Lieber GitHub? Öffne ein Issue auf",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/bluethenics/adcode"
+    },
+    " ",
+    "oder schreib an ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "653405e4ed498d9f": "Senden",
   "15eeb17d51ae2992": "Einnahmen und Guthaben",
   "7aa704f4cc3cf456": "verdient",
   "4176426c22257040": "Gesponsert",
@@ -6778,7 +7094,6 @@
   "77494a56d6315a2e": "Klonen über",
   "1c7a3992dd8e38af": "Ignorierte Dateien kopieren",
   "7d4bb884e519b298": "Dateien werden nach dem Klonen kopiert. Ordner, die git komplett ignoriert, etwa node_modules, werden ausgelassen.",
-  "10da7d087cc8511f": "Schließen",
   "68c3fc91482c027e": "Schließen (Esc)",
   "9cf217639b7829ef": "Hauptseitenleiste umschalten",
   "5a5871ff4f304d82": ["Hauptseitenleiste umschalten (", ["shortcut"], ")"],
@@ -7042,6 +7357,7 @@
   "abd95723403df0ca": ["Neuer Thread in ", ["project"]],
   "7ad1ff3a368cfe88": "Neuer Thread in...",
   "571ffaa4bc0b1432": "Neuer Thread ohne Projekt",
+  "364b42f20ed9f044": "Schreib dem ADCode-Team; es landet in seinem Posteingang",
   "9a9813c9ac981d18": "Ein Issue einordnen",
   "035d2157121e540a": "Ein Agent untersucht ein ADCode-Problem und hilft beim Erstellen eines Issues",
   "f6386ab1adfc0f0a": "Im aktuellen Thread suchen",
@@ -9774,7 +10090,6 @@
   "014fa4b777e09303": "Wartet",
   "d3287679a6193a80": "Läuft",
   "2188eee8f81b0f51": "Subagent öffnen",
-  "b90e87f4b7125237": "Details",
   "16dc67f5429d8bae": "Hintergrundarbeit",
   "cd4d7b3556bc9fdf": "Das eingefügte Bild ist noch nicht vollständig kopiert. Füge es gleich noch einmal ein.",
   "3a630343c380cc91": "Terminal-Ausgabe kann nicht zu einer Antwort auf eine Frage hinzugefügt werden.",
@@ -10260,7 +10575,6 @@
   "bf19826f81484328": "Unterhaltung mitsenden",
   "ddb7e6f8ce99e657": "Nur wer auf diesem Rechner Agenten ausführen kann, kann den Bericht senden oder ablehnen.",
   "03c1eb603c112f47": "Nicht senden",
-  "653405e4ed498d9f": "Senden",
   "f983c86e40757526": ["Zeile ", ["lineStart"]],
   "a2d36524ccd2b5fb": ["Zeilen ", ["lineStart"], "–", ["lineEnd"]],
   "f63fb71a692af97e": "Dateiinhalt",
@@ -20559,6 +20873,8 @@
   "f1d6eafab620f7a8": "neu 1password tresor op cli konto",
   "0474d718e334f41c": "anmelden login google github e-mail verknüpfen konto einnahmen gerät",
   "fe03918fe10e8f51": "werbung anzeigen verdienen geld häufigkeit aus leicht standard max",
+  "d5822c7b232e1139": "melden fehler problem absturz support hilfe feedback idee wunsch kontakt team report bug",
+  "ca9d08bbf328adab": "datenschutz nutzung statistik analyse telemetrie abmelden privacy",
   "bd29322bad32eac7": "umwandeln guthaben kontostand auszahlen auszahlung kostenpflichtige modelle einnahmen",
   "9dfd62bfd2e22479": "opencode modelle kostenlos tagflow gateway anbieter schlüssel guthaben",
   "73b6a889d73e2eb7": "was adcode hinzufügt hilfe anleitung speicher notizen entscheidungen agenten geteilt verdienen guthaben modelle konten",
@@ -23589,46 +23905,5 @@
   "8a7fde7c3ead39fc": "Review-Leitfaden bereit",
   "6d7f7e9d1c304fbf": "Review-Leitfaden fehlgeschlagen",
   "3c0251c48f1b09b1": "Leitfaden öffnen",
-  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden",
-  "df80cc6001e70245": "Nachricht vom ADCode-Team",
-  "f1103c17d27f5531": "Neu in ADCode",
-  "7a2765a7c73aa24c": "Versionshinweise lesen",
-  "83ccbbaaedc37de8": "ADCode verbessern helfen",
-  "edfabf739d1c6d20": "Hilfe & Feedback",
-  "46bd6e161f7d74d2": "Problem melden oder Feedback senden",
-  "cd0566faf2747da3": "Geht direkt in den Posteingang des ADCode-Teams, mit deiner App-Version und deinem System.",
-  "d58fed8fe8cf6084": "Öffnet ein Issue im GitHub von ADCode.",
-  "8ad9ef4d652d9a71": "Schreib uns",
-  "f39adceb6b3db659": "ADCode verbessern helfen",
-  "e06f6c6bf721e958": "Sendet, welche Schritte du erreichst und wann die App startet und beendet wird, damit das Team sieht, wo es hakt. Niemals deine Prompts, Dateien oder deinen Code.",
-  "cdca9bb05447f235": "Etwas ist kaputt",
-  "7693d6be30e685bc": "Idee oder Wunsch",
-  "4438374af6000cec": "Ich brauche Hilfe",
-  "0d7ae9a3bbba925b": "ADCode ist nicht erreichbar. Versuch es gleich noch einmal.",
-  "5946f575a8225ad2": "Danke, ist verschickt",
-  "20abd7eccdec12ae": "Problem melden oder Feedback senden",
-  "c3597c75b2acc2d0": "Kurze Zusammenfassung",
-  "41ab56f2a1affb5f": "Was hast du getan, was hast du erwartet und was ist stattdessen passiert?",
-  "25373e4699e0f268": "Das ADCode-Team liest jede Meldung. Wenn wir mehr wissen müssen, schreiben wir an die E-Mail-Adresse deines Kontos.",
-  "d09c22040278b92c": "Geht direkt an das ADCode-Team, mit deiner App-Version und deinem Betriebssystem. Dateien, Pfade oder Chats werden nicht angehängt.",
-  "3ac8ed47fe50bd34": "Titel",
-  "cd9fd82719b8cc7e": [
-    "Lieber GitHub? Öffne ein Issue auf",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "github.com/bluethenics/adcode"
-    },
-    " ",
-    "oder schreib an ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    "."
-  ],
-  "364b42f20ed9f044": "Schreib dem ADCode-Team; es landet in seinem Posteingang",
-  "d5822c7b232e1139": "melden fehler problem absturz support hilfe feedback idee wunsch kontakt team report bug",
-  "ca9d08bbf328adab": "datenschutz nutzung statistik analyse telemetrie abmelden privacy"
+  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden"
 }

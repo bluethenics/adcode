@@ -6147,6 +6147,26 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Used the computer ", ["count"], " time"],
+        "other": ["Used the computer ", ["count"], " times"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to use the computer ", ["count"], " time"],
+        "other": ["Tried to use the computer ", ["count"], " times"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -9143,6 +9163,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Read an app window",
+        "declined": "Declined to read an app window",
+        "failed": "Failed to read an app window",
+        "inProgress": "Reading an app window",
+        "other": "Reading an app window",
+        "stopped": "Stopped reading an app window"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Took a screenshot of the computer",
+        "declined": "Declined to take a screenshot of the computer",
+        "failed": "Failed to take a screenshot of the computer",
+        "inProgress": "Taking a screenshot of the computer",
+        "other": "Taking a screenshot of the computer",
+        "stopped": "Stopped taking a screenshot of the computer"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Used an app",
+        "declined": "Declined to use an app",
+        "failed": "Failed to use an app",
+        "inProgress": "Using an app",
+        "other": "Using an app",
+        "stopped": "Stopped using an app"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Clicked in an app",
+        "declined": "Declined to click in an app",
+        "failed": "Failed to click in an app",
+        "inProgress": "Clicking in an app",
+        "other": "Clicking in an app",
+        "stopped": "Stopped clicking in an app"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Hovered in an app",
+        "declined": "Declined to hover in an app",
+        "failed": "Failed to hover in an app",
+        "inProgress": "Hovering in an app",
+        "other": "Hovering in an app",
+        "stopped": "Stopped hovering in an app"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Dragged in an app",
+        "declined": "Declined to drag in an app",
+        "failed": "Failed to drag in an app",
+        "inProgress": "Dragging in an app",
+        "other": "Dragging in an app",
+        "stopped": "Stopped dragging in an app"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Scrolled in an app",
+        "declined": "Declined to scroll in an app",
+        "failed": "Failed to scroll in an app",
+        "inProgress": "Scrolling in an app",
+        "other": "Scrolling in an app",
+        "stopped": "Stopped scrolling in an app"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Typed in an app",
+        "declined": "Declined to type in an app",
+        "failed": "Failed to type in an app",
+        "inProgress": "Typing in an app",
+        "other": "Typing in an app",
+        "stopped": "Stopped typing in an app"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Pressed a key in an app",
+        "declined": "Declined to press a key in an app",
+        "failed": "Failed to press a key in an app",
+        "inProgress": "Pressing a key in an app",
+        "other": "Pressing a key in an app",
+        "stopped": "Stopped pressing a key in an app"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Chose an option in an app",
+        "declined": "Declined to choose an option in an app",
+        "failed": "Failed to choose an option in an app",
+        "inProgress": "Choosing an option in an app",
+        "other": "Choosing an option in an app",
+        "stopped": "Stopped choosing an option in an app"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Waited for an app",
+        "declined": "Declined to wait for an app",
+        "failed": "Failed to wait for an app",
+        "inProgress": "Waiting for an app",
+        "other": "Waiting for an app",
+        "stopped": "Stopped waiting for an app"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Managed apps",
+        "declined": "Declined to manage apps",
+        "failed": "Failed to manage apps",
+        "inProgress": "Managing apps",
+        "other": "Managing apps",
+        "stopped": "Stopped managing apps"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Listed open windows",
+        "declined": "Declined to list open windows",
+        "failed": "Failed to list open windows",
+        "inProgress": "Listing open windows",
+        "other": "Listing open windows",
+        "stopped": "Stopped listing open windows"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Found installed apps",
+        "declined": "Declined to find installed apps",
+        "failed": "Failed to find installed apps",
+        "inProgress": "Finding installed apps",
+        "other": "Finding installed apps",
+        "stopped": "Stopped finding installed apps"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Opened an app",
+        "declined": "Declined to open an app",
+        "failed": "Failed to open an app",
+        "inProgress": "Opening an app",
+        "other": "Opening an app",
+        "stopped": "Stopped opening an app"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Switched to an app window",
+        "declined": "Declined to switch to an app window",
+        "failed": "Failed to switch to an app window",
+        "inProgress": "Switching to an app window",
+        "other": "Switching to an app window",
+        "stopped": "Stopped switching to an app window"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Closed an app window",
+        "declined": "Declined to close an app window",
+        "failed": "Failed to close an app window",
+        "inProgress": "Closing an app window",
+        "other": "Closing an app window",
+        "stopped": "Stopped closing an app window"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -9998,6 +10256,23 @@
   "e302d19ce54a659b": "Open a device in the Device panel",
   "23556f5bd5185c9e": "Take a screenshot of the device",
   "0cc9f1ce3cd262ed": "Close a device",
+  "cbcb3d013ba962aa": "Read an app window",
+  "9bdc82c20097106c": "Take a screenshot of the computer",
+  "b8537828f6e7865c": "Use an app",
+  "29f64ab0ad52573a": "Click in an app",
+  "38711db2f3fdf4c5": "Hover in an app",
+  "3479da39a36bf5c5": "Drag in an app",
+  "c7bb4dbed9c05b67": "Scroll in an app",
+  "1adcb96469e8da41": "Type in an app",
+  "bc488ef55858d1a3": "Press a key in an app",
+  "1f2c11f8cc46c4ae": "Choose an option in an app",
+  "b6b0e3aa17f6e52b": "Wait for an app",
+  "64bbefb21de3ee07": "Manage apps",
+  "25a5b3bf260b0acc": "List open windows",
+  "57ceb953e3b462cd": "Find installed apps",
+  "a65e64f35283dce3": "Open an app",
+  "6d1f33eb69e24dbe": "Switch to an app window",
+  "9abd8ad69f86ee85": "Close an app window",
   "db33e42cde6e999b": "Run a scheduled task",
   "98523561eba124b7": "Manage queued messages",
   "d2979ed0d123c217": "Handle pending questions",

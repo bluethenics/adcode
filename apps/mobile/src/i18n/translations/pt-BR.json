@@ -6231,6 +6231,26 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Usou o computador ", ["count"], " vez"],
+        "other": ["Usou o computador ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou usar o computador ", ["count"], " vez"],
+        "other": ["Tentou usar o computador ", ["count"], " vezes"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -9302,6 +9322,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Leu uma janela de app",
+        "declined": "Recusou-se a ler uma janela de app",
+        "failed": "Falha ao ler uma janela de app",
+        "inProgress": "Lendo uma janela de app",
+        "other": "Lendo uma janela de app",
+        "stopped": "Parou de ler uma janela de app"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Fez uma captura de tela do computador",
+        "declined": "Recusou-se a fazer uma captura de tela do computador",
+        "failed": "Falha ao fazer uma captura de tela do computador",
+        "inProgress": "Fazendo uma captura de tela do computador",
+        "other": "Fazendo uma captura de tela do computador",
+        "stopped": "Parou de fazer uma captura de tela do computador"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Usou um app",
+        "declined": "Recusou-se a usar um app",
+        "failed": "Falha ao usar um app",
+        "inProgress": "Usando um app",
+        "other": "Usando um app",
+        "stopped": "Parou de usar um app"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Clicou em um app",
+        "declined": "Recusou-se a clicar em um app",
+        "failed": "Falha ao clicar em um app",
+        "inProgress": "Clicando em um app",
+        "other": "Clicando em um app",
+        "stopped": "Parou de clicar em um app"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Passou o cursor em um app",
+        "declined": "Recusou-se a passar o cursor em um app",
+        "failed": "Falha ao passar o cursor em um app",
+        "inProgress": "Passando o cursor em um app",
+        "other": "Passando o cursor em um app",
+        "stopped": "Parou de passar o cursor em um app"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Arrastou em um app",
+        "declined": "Recusou-se a arrastar em um app",
+        "failed": "Falha ao arrastar em um app",
+        "inProgress": "Arrastando em um app",
+        "other": "Arrastando em um app",
+        "stopped": "Parou de arrastar em um app"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Rolou em um app",
+        "declined": "Recusou-se a rolar em um app",
+        "failed": "Falha ao rolar em um app",
+        "inProgress": "Rolando em um app",
+        "other": "Rolando em um app",
+        "stopped": "Parou de rolar em um app"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Digitou em um app",
+        "declined": "Recusou-se a digitar em um app",
+        "failed": "Falha ao digitar em um app",
+        "inProgress": "Digitando em um app",
+        "other": "Digitando em um app",
+        "stopped": "Parou de digitar em um app"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Pressionou uma tecla em um app",
+        "declined": "Recusou-se a pressionar uma tecla em um app",
+        "failed": "Falha ao pressionar uma tecla em um app",
+        "inProgress": "Pressionando uma tecla em um app",
+        "other": "Pressionando uma tecla em um app",
+        "stopped": "Parou de pressionar uma tecla em um app"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Escolheu uma opção em um app",
+        "declined": "Recusou-se a escolher uma opção em um app",
+        "failed": "Falha ao escolher uma opção em um app",
+        "inProgress": "Escolhendo uma opção em um app",
+        "other": "Escolhendo uma opção em um app",
+        "stopped": "Parou de escolher uma opção em um app"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Aguardou um app",
+        "declined": "Recusou-se a aguardar um app",
+        "failed": "Falha ao aguardar um app",
+        "inProgress": "Aguardando um app",
+        "other": "Aguardando um app",
+        "stopped": "Parou de aguardar um app"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Gerenciou apps",
+        "declined": "Recusou-se a gerenciar apps",
+        "failed": "Falha ao gerenciar apps",
+        "inProgress": "Gerenciando apps",
+        "other": "Gerenciando apps",
+        "stopped": "Parou de gerenciar apps"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Listou as janelas abertas",
+        "declined": "Recusou-se a listar as janelas abertas",
+        "failed": "Falha ao listar as janelas abertas",
+        "inProgress": "Listando as janelas abertas",
+        "other": "Listando as janelas abertas",
+        "stopped": "Parou de listar as janelas abertas"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Encontrou apps instalados",
+        "declined": "Recusou-se a procurar apps instalados",
+        "failed": "Falha ao encontrar apps instalados",
+        "inProgress": "Procurando apps instalados",
+        "other": "Procurando apps instalados",
+        "stopped": "Parou de procurar apps instalados"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Abriu um app",
+        "declined": "Recusou-se a abrir um app",
+        "failed": "Falha ao abrir um app",
+        "inProgress": "Abrindo um app",
+        "other": "Abrindo um app",
+        "stopped": "Parou de abrir um app"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Alternou para uma janela de app",
+        "declined": "Recusou-se a alternar para uma janela de app",
+        "failed": "Falha ao alternar para uma janela de app",
+        "inProgress": "Alternando para uma janela de app",
+        "other": "Alternando para uma janela de app",
+        "stopped": "Parou de alternar para uma janela de app"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Fechou uma janela de app",
+        "declined": "Recusou-se a fechar uma janela de app",
+        "failed": "Falha ao fechar uma janela de app",
+        "inProgress": "Fechando uma janela de app",
+        "other": "Fechando uma janela de app",
+        "stopped": "Parou de fechar uma janela de app"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -10157,6 +10415,23 @@
   "e302d19ce54a659b": "Abrir um dispositivo no painel Dispositivo",
   "23556f5bd5185c9e": "Fazer uma captura de tela do dispositivo",
   "0cc9f1ce3cd262ed": "Fechar um dispositivo",
+  "cbcb3d013ba962aa": "Ler uma janela de app",
+  "9bdc82c20097106c": "Fazer uma captura de tela do computador",
+  "b8537828f6e7865c": "Usar um app",
+  "29f64ab0ad52573a": "Clicar em um app",
+  "38711db2f3fdf4c5": "Passar o cursor em um app",
+  "3479da39a36bf5c5": "Arrastar em um app",
+  "c7bb4dbed9c05b67": "Rolar em um app",
+  "1adcb96469e8da41": "Digitar em um app",
+  "bc488ef55858d1a3": "Pressionar uma tecla em um app",
+  "1f2c11f8cc46c4ae": "Escolher uma opção em um app",
+  "b6b0e3aa17f6e52b": "Aguardar um app",
+  "64bbefb21de3ee07": "Gerenciar apps",
+  "25a5b3bf260b0acc": "Listar as janelas abertas",
+  "57ceb953e3b462cd": "Encontrar apps instalados",
+  "a65e64f35283dce3": "Abrir um app",
+  "6d1f33eb69e24dbe": "Alternar para uma janela de app",
+  "9abd8ad69f86ee85": "Fechar uma janela de app",
   "db33e42cde6e999b": "Executar uma tarefa agendada",
   "98523561eba124b7": "Gerenciar mensagens na fila",
   "d2979ed0d123c217": "Tratar perguntas pendentes",

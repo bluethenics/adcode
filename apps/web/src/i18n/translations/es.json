@@ -1828,6 +1828,26 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se usó el ordenador ", ["count"], " vez"],
+        "other": ["Se usó el ordenador ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó usar el ordenador ", ["count"], " vez"],
+        "other": ["Intentó usar el ordenador ", ["count"], " veces"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -4951,6 +4971,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Leyó una ventana de app",
+        "declined": "Se rechazó leer una ventana de app",
+        "failed": "No se pudo leer una ventana de app",
+        "inProgress": "Leyendo una ventana de app",
+        "other": "Leyendo una ventana de app",
+        "stopped": "Se dejó de leer una ventana de app"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Hizo una captura de pantalla del ordenador",
+        "declined": "Se rechazó hacer una captura de pantalla del ordenador",
+        "failed": "No se pudo hacer una captura de pantalla del ordenador",
+        "inProgress": "Haciendo una captura de pantalla del ordenador",
+        "other": "Haciendo una captura de pantalla del ordenador",
+        "stopped": "Se dejó de hacer una captura de pantalla del ordenador"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Usó una app",
+        "declined": "Se rechazó usar una app",
+        "failed": "No se pudo usar una app",
+        "inProgress": "Usando una app",
+        "other": "Usando una app",
+        "stopped": "Se dejó de usar una app"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Hizo clic en una app",
+        "declined": "Se rechazó hacer clic en una app",
+        "failed": "No se pudo hacer clic en una app",
+        "inProgress": "Haciendo clic en una app",
+        "other": "Haciendo clic en una app",
+        "stopped": "Se dejó de hacer clic en una app"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Pasó el cursor en una app",
+        "declined": "Se rechazó pasar el cursor en una app",
+        "failed": "No se pudo pasar el cursor en una app",
+        "inProgress": "Pasando el cursor en una app",
+        "other": "Pasando el cursor en una app",
+        "stopped": "Se dejó de pasar el cursor en una app"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Arrastró en una app",
+        "declined": "Se rechazó arrastrar en una app",
+        "failed": "No se pudo arrastrar en una app",
+        "inProgress": "Arrastrando en una app",
+        "other": "Arrastrando en una app",
+        "stopped": "Se dejó de arrastrar en una app"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Se desplazó en una app",
+        "declined": "Se rechazó desplazarse en una app",
+        "failed": "No se pudo desplazar en una app",
+        "inProgress": "Desplazándose en una app",
+        "other": "Desplazándose en una app",
+        "stopped": "Se dejó de desplazar en una app"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Escribió en una app",
+        "declined": "Se rechazó escribir en una app",
+        "failed": "No se pudo escribir en una app",
+        "inProgress": "Escribiendo en una app",
+        "other": "Escribiendo en una app",
+        "stopped": "Se dejó de escribir en una app"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Pulsó una tecla en una app",
+        "declined": "Se rechazó pulsar una tecla en una app",
+        "failed": "No se pudo pulsar una tecla en una app",
+        "inProgress": "Pulsando una tecla en una app",
+        "other": "Pulsando una tecla en una app",
+        "stopped": "Se dejó de pulsar una tecla en una app"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Eligió una opción en una app",
+        "declined": "Se rechazó elegir una opción en una app",
+        "failed": "No se pudo elegir una opción en una app",
+        "inProgress": "Eligiendo una opción en una app",
+        "other": "Eligiendo una opción en una app",
+        "stopped": "Se dejó de elegir una opción en una app"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Esperó a una app",
+        "declined": "Se rechazó esperar a una app",
+        "failed": "No se pudo esperar a una app",
+        "inProgress": "Esperando a una app",
+        "other": "Esperando a una app",
+        "stopped": "Se dejó de esperar a una app"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Gestionó apps",
+        "declined": "Se rechazó gestionar apps",
+        "failed": "No se pudieron gestionar apps",
+        "inProgress": "Gestionando apps",
+        "other": "Gestionando apps",
+        "stopped": "Se dejó de gestionar apps"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Listó las ventanas abiertas",
+        "declined": "Se rechazó listar las ventanas abiertas",
+        "failed": "No se pudieron listar las ventanas abiertas",
+        "inProgress": "Listando las ventanas abiertas",
+        "other": "Listando las ventanas abiertas",
+        "stopped": "Se dejó de listar las ventanas abiertas"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Encontró apps instaladas",
+        "declined": "Se rechazó buscar apps instaladas",
+        "failed": "No se pudieron encontrar apps instaladas",
+        "inProgress": "Buscando apps instaladas",
+        "other": "Buscando apps instaladas",
+        "stopped": "Se dejó de buscar apps instaladas"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Abrió una app",
+        "declined": "Se rechazó abrir una app",
+        "failed": "No se pudo abrir una app",
+        "inProgress": "Abriendo una app",
+        "other": "Abriendo una app",
+        "stopped": "Se dejó de abrir una app"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Cambió a una ventana de app",
+        "declined": "Se rechazó cambiar a una ventana de app",
+        "failed": "No se pudo cambiar a una ventana de app",
+        "inProgress": "Cambiando a una ventana de app",
+        "other": "Cambiando a una ventana de app",
+        "stopped": "Se dejó de cambiar a una ventana de app"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Cerró una ventana de app",
+        "declined": "Se rechazó cerrar una ventana de app",
+        "failed": "No se pudo cerrar una ventana de app",
+        "inProgress": "Cerrando una ventana de app",
+        "other": "Cerrando una ventana de app",
+        "stopped": "Se dejó de cerrar una ventana de app"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -5825,6 +6083,23 @@
   "e302d19ce54a659b": "Abrir un dispositivo en el panel Dispositivo",
   "23556f5bd5185c9e": "Hacer una captura de pantalla del dispositivo",
   "0cc9f1ce3cd262ed": "Cerrar un dispositivo",
+  "cbcb3d013ba962aa": "Leer una ventana de app",
+  "9bdc82c20097106c": "Hacer una captura de pantalla del ordenador",
+  "b8537828f6e7865c": "Usar una app",
+  "29f64ab0ad52573a": "Hacer clic en una app",
+  "38711db2f3fdf4c5": "Pasar el cursor en una app",
+  "3479da39a36bf5c5": "Arrastrar en una app",
+  "c7bb4dbed9c05b67": "Desplazarse en una app",
+  "1adcb96469e8da41": "Escribir en una app",
+  "bc488ef55858d1a3": "Pulsar una tecla en una app",
+  "1f2c11f8cc46c4ae": "Elegir una opción en una app",
+  "b6b0e3aa17f6e52b": "Esperar a una app",
+  "64bbefb21de3ee07": "Gestionar apps",
+  "25a5b3bf260b0acc": "Listar las ventanas abiertas",
+  "57ceb953e3b462cd": "Buscar apps instaladas",
+  "a65e64f35283dce3": "Abrir una app",
+  "6d1f33eb69e24dbe": "Cambiar a una ventana de app",
+  "9abd8ad69f86ee85": "Cerrar una ventana de app",
   "db33e42cde6e999b": "Ejecutar una tarea programada",
   "98523561eba124b7": "Gestionar mensajes en cola",
   "d2979ed0d123c217": "Gestionar preguntas pendientes",
@@ -6228,6 +6503,10 @@
   "a7bcc4ed3e4e3383": "Ese tema de VS Code no tiene el color \"editor.background\", así que no hay nada a partir de lo que crear una paleta.",
   "d8c6ecae71665200": "Este proyecto prepara los worktrees con su propio comando, que nadie ha aprobado tal como está escrito ahora. Esta conexión no puede aprobarlo: apruébalo desde un cliente que pueda usar el terminal.",
   "10daa080e8af2b4c": "No se pudo aprobar el comando de diseño de worktrees.",
+  "df80cc6001e70245": "Mensaje del equipo de ADCode",
+  "10da7d087cc8511f": "Cerrar",
+  "f1103c17d27f5531": "Novedades en ADCode",
+  "7a2765a7c73aa24c": "Leer las notas de la versión",
   "2b6784c6aae37e04": "ADCode no está disponible en este momento.",
   "094c5baeccb92ac8": "Eso no funcionó.",
   "2c5ad3233c3687d6": "Sesión iniciada",
@@ -6240,10 +6519,12 @@
   "c6c8edc594becd2c": "Tarjetas patrocinadas",
   "f06da0e37eb37300": "Con qué frecuencia",
   "bb38a668522cb4af": [["_gt_1"], " por hora"],
+  "83ccbbaaedc37de8": "Ayuda a mejorar ADCode",
   "fc4d22d805be5987": "Cuenta",
   "7be6e60d756f51c4": "Ganancias y créditos",
   "05e7ef86ebe596dd": "Invita y gana",
   "78bd5519b785758a": "Modelos de OpenCode",
+  "edfabf739d1c6d20": "Ayuda y comentarios",
   "daf8daec701f0863": "Cuenta",
   "5dd6db0a60328235": "El inicio de sesión solo está disponible en la aplicación de escritorio de ADCode.",
   "78a1a02732fc74e8": "Cerrar sesión",
@@ -6267,6 +6548,12 @@
   "30438f8adeaea751": "Una pequeña tarjeta de vez en cuando. Cada una que ves te paga. Desactívalas cuando quieras.",
   "c507c7dfff91c13a": "Con qué frecuencia",
   "2d5cda7f901ac076": "Esperando el próximo momento:",
+  "46bd6e161f7d74d2": "Informar de un problema o enviar comentarios",
+  "cd0566faf2747da3": "Llega directamente a la bandeja del equipo de ADCode, con tu versión de la app y tu sistema.",
+  "d58fed8fe8cf6084": "Abre una incidencia en el GitHub de ADCode.",
+  "8ad9ef4d652d9a71": "Escríbenos",
+  "f39adceb6b3db659": "Ayuda a mejorar ADCode",
+  "e06f6c6bf721e958": "Envía qué pasos alcanzas y cuándo se abre y se cierra la app, para que el equipo vea dónde se atasca la gente. Nunca tus prompts, archivos ni código.",
   "744985ab3a0d1e4e": "Cancelar",
   "82898acc50bd04df": "Convertir ganancias en créditos de IA",
   "67e56fe9b27adb3c": "Gasta lo que ganaron las tarjetas patrocinadas en cualquier modelo de pago. El cambio es instantáneo y no se puede deshacer.",
@@ -6466,6 +6753,35 @@
   "acfb92bda189015c": "Sin límite diario en tu plan.",
   "5f874dbc21668af6": "Modelos de OpenCode",
   "27dbd8a6033a6951": "Conéctate a un espacio de trabajo para añadirlos a OpenCode.",
+  "cdca9bb05447f235": "Algo no funciona",
+  "7693d6be30e685bc": "Idea o petición",
+  "4438374af6000cec": "Necesito ayuda",
+  "0d7ae9a3bbba925b": "No se pudo conectar con ADCode. Inténtalo de nuevo en un momento.",
+  "5946f575a8225ad2": "Gracias, ya está enviado",
+  "20abd7eccdec12ae": "Informar de un problema o enviar comentarios",
+  "c3597c75b2acc2d0": "Resumen breve",
+  "41ab56f2a1affb5f": "¿Qué hiciste, qué esperabas y qué pasó en su lugar?",
+  "25373e4699e0f268": "El equipo de ADCode lee todos los informes. Si necesitamos más detalles, escribiremos al correo de tu cuenta.",
+  "d09c22040278b92c": "Llega directamente al equipo de ADCode con tu versión de la app y tu sistema operativo. No se adjuntan archivos, rutas ni chats.",
+  "3ac8ed47fe50bd34": "Título",
+  "b90e87f4b7125237": "Detalles",
+  "cd9fd82719b8cc7e": [
+    "¿Prefieres GitHub? Abre una incidencia en",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/bluethenics/adcode"
+    },
+    " ",
+    "o escribe a ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "653405e4ed498d9f": "Enviar",
   "15eeb17d51ae2992": "Ganancias y créditos",
   "7aa704f4cc3cf456": "ganado",
   "4176426c22257040": "Patrocinado",
@@ -6701,7 +7017,6 @@
   "77494a56d6315a2e": "Clonar por",
   "1c7a3992dd8e38af": "Copiar archivos ignorados",
   "7d4bb884e519b298": "Los archivos se copian cuando termina la clonación. Las carpetas que git ignora por completo, como node_modules, se omiten.",
-  "10da7d087cc8511f": "Cerrar",
   "68c3fc91482c027e": "Cerrar (Esc)",
   "9cf217639b7829ef": "Mostrar u ocultar la barra lateral principal",
   "5a5871ff4f304d82": ["Mostrar u ocultar la barra lateral principal (", ["shortcut"], ")"],
@@ -6959,6 +7274,7 @@
   "abd95723403df0ca": ["Nuevo hilo en ", ["project"]],
   "7ad1ff3a368cfe88": "Nuevo hilo en...",
   "571ffaa4bc0b1432": "Nuevo hilo sin proyecto",
+  "364b42f20ed9f044": "Escribe al equipo de ADCode; llega a su bandeja de entrada",
   "9a9813c9ac981d18": "Analizar un problema",
   "035d2157121e540a": "Un agente investiga un problema de ADCode y ayuda a abrir una incidencia",
   "f6386ab1adfc0f0a": "Buscar en el hilo actual",
@@ -9675,7 +9991,6 @@
   "014fa4b777e09303": "Esperando",
   "d3287679a6193a80": "En ejecución",
   "2188eee8f81b0f51": "Abrir subagente",
-  "b90e87f4b7125237": "Detalles",
   "16dc67f5429d8bae": "Trabajo en segundo plano",
   "cd4d7b3556bc9fdf": "La imagen pegada aún no ha terminado de copiarse. Vuelve a pegarla en un momento.",
   "3a630343c380cc91": "La salida de la terminal no se puede añadir a la respuesta de una pregunta.",
@@ -10156,7 +10471,6 @@
   "bf19826f81484328": "Incluir la conversación",
   "ddb7e6f8ce99e657": "Solo quien pueda ejecutar agentes en esta máquina puede enviarlo o rechazarlo.",
   "03c1eb603c112f47": "No enviar",
-  "653405e4ed498d9f": "Enviar",
   "f983c86e40757526": ["Línea ", ["lineStart"]],
   "a2d36524ccd2b5fb": ["Líneas ", ["lineStart"], "–", ["lineEnd"]],
   "f63fb71a692af97e": "Contenido del archivo",
@@ -20490,6 +20804,8 @@
   "f1d6eafab620f7a8": "nueva bóveda de 1password op cli cuenta",
   "0474d718e334f41c": "iniciar sesión login google github correo vincular cuenta ganancias dispositivo",
   "fe03918fe10e8f51": "anuncios publicidad ganar dinero frecuencia desactivado ligera estándar máxima",
+  "d5822c7b232e1139": "informar error problema fallo soporte ayuda comentarios idea petición contacto equipo report bug",
+  "ca9d08bbf328adab": "privacidad uso estadísticas analítica telemetría desactivar privacy",
   "bd29322bad32eac7": "convertir créditos saldo retirar pago modelos de pago ganancias",
   "9dfd62bfd2e22479": "opencode modelos gratis tagflow gateway proveedor clave créditos",
   "73b6a889d73e2eb7": "qué añade adcode ayuda guía memoria notas decisiones agentes compartido ganar créditos modelos cuentas",
@@ -23512,46 +23828,5 @@
   "8a7fde7c3ead39fc": "Guía de revisión lista",
   "6d7f7e9d1c304fbf": "Falló la guía de revisión",
   "3c0251c48f1b09b1": "Abrir guía",
-  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión",
-  "df80cc6001e70245": "Mensaje del equipo de ADCode",
-  "f1103c17d27f5531": "Novedades en ADCode",
-  "7a2765a7c73aa24c": "Leer las notas de la versión",
-  "83ccbbaaedc37de8": "Ayuda a mejorar ADCode",
-  "edfabf739d1c6d20": "Ayuda y comentarios",
-  "46bd6e161f7d74d2": "Informar de un problema o enviar comentarios",
-  "cd0566faf2747da3": "Llega directamente a la bandeja del equipo de ADCode, con tu versión de la app y tu sistema.",
-  "d58fed8fe8cf6084": "Abre una incidencia en el GitHub de ADCode.",
-  "8ad9ef4d652d9a71": "Escríbenos",
-  "f39adceb6b3db659": "Ayuda a mejorar ADCode",
-  "e06f6c6bf721e958": "Envía qué pasos alcanzas y cuándo se abre y se cierra la app, para que el equipo vea dónde se atasca la gente. Nunca tus prompts, archivos ni código.",
-  "cdca9bb05447f235": "Algo no funciona",
-  "7693d6be30e685bc": "Idea o petición",
-  "4438374af6000cec": "Necesito ayuda",
-  "0d7ae9a3bbba925b": "No se pudo conectar con ADCode. Inténtalo de nuevo en un momento.",
-  "5946f575a8225ad2": "Gracias, ya está enviado",
-  "20abd7eccdec12ae": "Informar de un problema o enviar comentarios",
-  "c3597c75b2acc2d0": "Resumen breve",
-  "41ab56f2a1affb5f": "¿Qué hiciste, qué esperabas y qué pasó en su lugar?",
-  "25373e4699e0f268": "El equipo de ADCode lee todos los informes. Si necesitamos más detalles, escribiremos al correo de tu cuenta.",
-  "d09c22040278b92c": "Llega directamente al equipo de ADCode con tu versión de la app y tu sistema operativo. No se adjuntan archivos, rutas ni chats.",
-  "3ac8ed47fe50bd34": "Título",
-  "cd9fd82719b8cc7e": [
-    "¿Prefieres GitHub? Abre una incidencia en",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "github.com/bluethenics/adcode"
-    },
-    " ",
-    "o escribe a ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    "."
-  ],
-  "364b42f20ed9f044": "Escribe al equipo de ADCode; llega a su bandeja de entrada",
-  "d5822c7b232e1139": "informar error problema fallo soporte ayuda comentarios idea petición contacto equipo report bug",
-  "ca9d08bbf328adab": "privacidad uso estadísticas analítica telemetría desactivar privacy"
+  "f105ebba00bd4f07": "No se pudo iniciar una guía de revisión"
 }

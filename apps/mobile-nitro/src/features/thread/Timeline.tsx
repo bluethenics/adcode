@@ -191,6 +191,7 @@ const ACTIVITY_SYMBOL: Record<ThreadFeedActivity["icon"], string> = {
 
 const SUMMARY_TOOL_SYMBOL = {
   browser: "safari",
+  computer: "desktopcomputer",
   device: "iphone",
   "pull-request": "arrow.triangle.pull",
   "t3-code": "sparkles",
@@ -216,6 +217,8 @@ function summarySymbol(kind: ToolGroupSummaryKind): string {
       return "terminal";
     case "device":
       return "iphone";
+    case "computer":
+      return "desktopcomputer";
     case "browser":
     case "search":
       return "globe";
