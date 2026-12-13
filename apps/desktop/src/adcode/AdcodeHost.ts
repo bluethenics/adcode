@@ -11,6 +11,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Electron from "electron";
 
+import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import { createAdcodeRuntime, focusedWindow, type AdcodeRuntime } from "./runtime.ts";
 
 /** A card goes to one window, so one card is one view. Everything else reaches every window. */
@@ -24,8 +25,13 @@ function emit(event: AdcodeEvent): void {
   }
 }
 
-const start = Effect.sync((): AdcodeRuntime => {
-  const runtime = createAdcodeRuntime(emit);
+const start = Effect.gen(function* () {
+  const environment = yield* DesktopEnvironment.DesktopEnvironment;
+  // The backend shares the desktop's state directory, so its day files are found here.
+  const runtime: AdcodeRuntime = createAdcodeRuntime(emit, {
+    platform: `${environment.platform}-${environment.processArch}`,
+    agentActionsDir: environment.path.join(environment.stateDir, "agent-actions"),
+  });
 
   Electron.ipcMain.removeHandler(ADCODE_CALL_CHANNEL);
   Electron.ipcMain.handle(ADCODE_CALL_CHANNEL, (_event, method: unknown, args: unknown) => {

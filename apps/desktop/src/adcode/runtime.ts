@@ -105,7 +105,10 @@ export interface AdcodeRuntime {
   windowFocus(focused: boolean): void;
 }
 
-export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeRuntime {
+export function createAdcodeRuntime(
+  emit: (event: AdcodeEvent) => void,
+  host: { readonly platform: string; readonly agentActionsDir: string },
+): AdcodeRuntime {
   const clock = new SystemClock();
   const dir = NodePath.join(app.getPath("userData"), "adcode");
   const store = new DiskFileStore(NodePath.join(dir, "ads"));
@@ -140,8 +143,9 @@ export function createAdcodeRuntime(emit: (event: AdcodeEvent) => void): AdcodeR
     },
     emit,
     appVersion: app.getVersion(),
-    platform: `${process.platform}-${process.arch}`,
+    platform: host.platform,
     focused: () => windowFocused && focusedWindow() !== null,
+    agentActionsDir: host.agentActionsDir,
   });
 
   let settings: AdcodeAdSettings = { enabled: true, frequency: "standard" };
