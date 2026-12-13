@@ -86,7 +86,7 @@ function RetentionBody() {
       {report === null && error === null && <p className="lede">Loading retention…</p>}
       {report !== null && <>
         <Totals report={report} />
-        {report.totals.users === 0 && <p className="lede">No retention events yet. They start with desktop 2.6.3, from people who leave Help improve ADCode on.</p>}
+        {report.totals.users === 0 && <p className="lede">No retention events yet. They come from the desktop app (2.6.3 and later, and 3.0 from its next release) for people who leave Help improve ADCode on.</p>}
         <div className="retention-grid">
           <Funnel report={report} />
           <Reasons report={report} active={reason} onPick={(picked) => go({ reason: picked === reason ? null : picked, uid: null })} />
@@ -98,7 +98,7 @@ function RetentionBody() {
       {uid !== null && <Timeline uid={uid} onClose={() => go({ uid: null })} />}
       <details className="adm-method">
         <summary>How these figures are counted</summary>
-        <p className="lede">Events come only from desktop editors (2.6.3 and later) with Help improve ADCode on, and carry fixed names and codes with times and durations - never prompts, code, file names, paths or chat text. The database folds new events into one row per account every hour and rebuilds this summary; Rebuild figures does it now. Raw events are kept for 90 days.</p>
+        <p className="lede">Events come only from the desktop app (2.6.3 and later; 3.0 from its next release) with Help improve ADCode on, and carry fixed names and codes with times and durations - never prompts, code, file names, paths or chat text. The database folds new events into one row per account every hour and rebuilds this summary; Rebuild figures does it now. Raw events are kept for 90 days.</p>
         <p className="lede">Cohorts and the funnel count new installs only - accounts whose first launch was recorded - by the UTC week of that launch. &ldquo;Day N&rdquo; means seen again N or more UTC days after the first launch; a person counts toward day N only once N days have passed. Churned means seen in the last 90 days and silent for the chosen number of days. The likely reason is the first rule that matches, most specific first: a crash or a limit in the last active day beats anything older, and &ldquo;faded&rdquo; means nothing went visibly wrong. Friction is ranked by how many churned people hit it; &ldquo;churn rate&rdquo; is churned hitters out of everyone in the window who hit it.</p>
       </details>
     </AdminShell>

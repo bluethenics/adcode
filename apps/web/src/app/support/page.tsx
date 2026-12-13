@@ -30,6 +30,18 @@ export default function SupportPage() {
         <p lang="ru">Отменить подписку: войдите на странице <a href="/ai-tokens#manage">AI plans</a> тем же аккаунтом, нажмите <strong>Manage or cancel subscription</strong> и выберите <strong>Cancel subscription</strong>. Списаний больше не будет, а план работает до конца оплаченного периода.</p>
         <p>Still stuck? Send the message below and we will cancel it for you.</p>
       </section>
+      <section className="support-cancel" aria-labelledby="support-bug-heading" id="report">
+        <h2 id="support-bug-heading">Report a bug or send an idea</h2>
+        <p>
+          Fastest from inside ADCode: <strong>Help &gt; Report a Problem or Send Feedback</strong>, or
+          type <strong>report</strong> in the command palette. It reaches the team with your app
+          version and system attached, and never your files or chats.
+        </p>
+        <p>
+          Prefer GitHub? <a href="https://github.com/bluethenics/adcode/issues/new/choose">Open an
+          issue</a>. For anything about your account, earnings or payments, use the form below.
+        </p>
+      </section>
       <SupportForm />
       <AdvertiserCallout topic="support" />
     </AppShell>

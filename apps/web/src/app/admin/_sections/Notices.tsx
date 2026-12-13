@@ -39,11 +39,11 @@ const isHttps = (value: string): boolean => {
 };
 
 /**
- * Telling everyone running the editor that something is wrong.
+ * Telling everyone running ADCode that something is wrong.
  *
- * The editor's ad client fails silently by design, so when serving breaks nobody is told
- * anything. This is the way to tell them — written by a person, sent on purpose. Each
- * notice reaches a machine once and never repeats.
+ * The app's ad client fails silently by design, so when serving breaks nobody is told
+ * anything. This is the way to tell them — written by a person, sent on purpose. The app
+ * checks every 30 minutes and shows an active notice as a card until the person closes it.
  */
 export function NoticesBody() {
   const { token } = useAuth();
@@ -283,7 +283,7 @@ export function NoticesBody() {
           onPaste={onPaste}
         >
           <label htmlFor="n-image">Image</label>
-          <span className="field-hint">Optional. Shown above the text in the editor, up to 160px tall. Drop or paste an image here, upload one, or paste an https:// address. Wide images (about 2:1) read best.</span>
+          <span className="field-hint">Optional. Shown above the text in the app's card, up to 160px tall. Drop or paste an image here, upload one, or paste an https:// address. Wide images (about 2:1) read best.</span>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <input id="n-image" className="input" style={{ flex: 1, minWidth: 220 }} maxLength={500} placeholder="https://" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} />
             <label className="btn btn-outline" style={{ cursor: uploading ? "progress" : "pointer" }}>

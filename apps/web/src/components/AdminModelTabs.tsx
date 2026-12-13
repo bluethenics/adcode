@@ -5,7 +5,7 @@ export function AdminModelTabs({ active }: { active: "free" | "byok" | "reports"
   const tabs = [
     { id: "free", label: "ADCode models", href: "/admin/tagflow" },
     { id: "reports", label: "Provider reports", href: "/admin/tagflow/reports" },
-    { id: "byok", label: "Bring your own key models", href: "/admin/models" },
+    { id: "byok", label: "BYOK list (2.x only)", href: "/admin/models" },
     { id: "submissions", label: "Model submissions", href: "/admin/models/submissions" },
     { id: "applications", label: "Provider applications", href: "/admin/models/applications" },
   ] as const;

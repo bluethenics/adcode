@@ -11,7 +11,8 @@ import { AdminLoader } from "@/components/AdminLoader";
 const LONG_REPORT = 480;
 
 /**
- * Bugs, requests and questions filed from inside the editor.
+ * Bugs, requests and questions filed from inside ADCode (Help > Report a Problem, the command
+ * palette, or Settings > ADCode account > Help & feedback).
  *
  * It was a list with no state, which meant it was re-read from the top every visit and
  * nothing was ever finished. Three things fixed that: a status you can set, a filter that
@@ -262,7 +263,7 @@ export function ReportsBody({ initialQuery = "" }: { initialQuery?: string }) {
       {shown.length === 0 ? (
         <div className="empty">
           <h3>{filter === "open" ? "Queue is clear" : "Nothing here"}</h3>
-          <p>Reports sent from the feedback button in the editor appear here, newest first.</p>
+          <p>Reports sent from Report a problem in the ADCode app appear here, newest first.</p>
         </div>
       ) : (
         <div className="adm-stack-list">

@@ -146,7 +146,7 @@ function Queues({ counts, adHealth }: { counts: AdminOverviewView | null; adHeal
           );
         })}
         <div className="adm-queue adm-queue-quiet">
-          <span className="adm-queue-label">Live in the editor</span>
+          <span className="adm-queue-label">Live in the app</span>
           <span className="adm-queue-facts">
             <Link href="/admin/content?tab=notices">{counts === null ? "— notices" : plural(counts.noticesActive, "notice", "notices")}</Link>
             <Link href="/admin/ads?tab=advertisers">{counts === null ? "— advertisers" : plural(counts.advertisers, "advertiser", "advertisers")}</Link>

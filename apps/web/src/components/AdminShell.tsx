@@ -103,7 +103,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     label: "AI & site",
     items: [
       { href: "/admin/tagflow", label: "Free models", hint: "Providers, models, allowances, plans, and usage", icon: "bubble" },
-      { href: "/admin/models", label: "BYOK models", hint: "Catalog curation, recommendations, and visibility", icon: "list" },
+      { href: "/admin/models/applications", label: "Model requests", hint: "Providers and models people asked to add; the 2.x BYOK list is a tab there", icon: "list" },
       {
         href: "/admin/review?tab=feedback",
         label: "Feedback",

@@ -75,7 +75,7 @@ const draftOf = (settings: Settings): Draft => ({ creativeReview: settings.creat
 const REVIEW_CHOICES: { id: CreativeReview; label: string; hint: string }[] = [
   { id: "new-advertisers", label: "Review a new advertiser's first ads", hint: "Recommended. Cards from an advertiser with none approved yet wait in Creatives; once one is approved, their next cards go live by themselves." },
   { id: "all", label: "Review every new ad", hint: "Every card waits in Creatives until you approve it. Safest, and the most work." },
-  { id: "auto", label: "Approve automatically", hint: "Cards go live the moment they are submitted, as before 2.7.0. Only the automatic checks on links and images stand in the way." },
+  { id: "auto", label: "Approve automatically", hint: "Cards go live the moment they are submitted. Only the automatic checks on links and images stand in the way." },
 ];
 
 const REASONS: Record<string, string> = {
@@ -228,7 +228,7 @@ export function AdSafety() {
 
       <section className="card adm-safety-section">
         <h2>Ad networks</h2>
-        <p className="muted">Pause stops a network at once: the editor stops asking it for cards and its cards stop paying. The guards below pause a network by themselves when its traffic looks automated; only you can resume it.</p>
+        <p className="muted">Pause stops a network at once: the app stops asking it for cards and its cards stop paying. The guards below pause a network by themselves when its traffic looks automated; only you can resume it.</p>
         {ids.length === 0 ? <p className="muted">No partner network is connected. Add one in <a href="/admin/ad-networks">Ad networks</a>.</p> : (
           <div className="adm-stack-list">
             {ids.map((id) => {

@@ -65,7 +65,7 @@ function slugify(title: string): string {
  * an essay on the blog and a reference page in the docs, and keeping two copies means
  * keeping two copies in step. A page here is marked for one surface, the other, or both.
  *
- * The documentation already has a page for every feature in the editor, generated from the
+ * The documentation already has a page for every feature in the app, generated from the
  * same text the app shows behind each `?`. Publishing a docs page whose address matches a
  * generated one replaces it - which is how you override an explanation you disagree with,
  * rather than fighting it.
@@ -333,7 +333,7 @@ export function BlogBody() {
               <h3>Nothing written yet</h3>
               <p>
                 Published pages appear immediately. The documentation already has a page for
-                every feature in the editor — write here only to add something or to replace
+                every feature in the app — write here only to add something or to replace
                 one of them.
               </p>
             </div>

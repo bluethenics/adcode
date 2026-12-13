@@ -20,7 +20,7 @@ import "@/components/websiteAnalytics.css";
 
 /*
  * Four questions, one tab each, each with its own URL so the one you came for is at the top:
- * how many people use the editor (and a post to share it), how the included AI is used, how the
+ * how many people use the app (and a post to share it), how the included AI is used, how the
  * website converts, and which desktop features people use.
  */
 const TABS = [
@@ -35,7 +35,7 @@ const SUBTITLES: Record<string, string> = {
   ai: "Requests, users, tokens, cost and revenue across the included models, for any range.",
   website: "How the website converts: traffic, install intent, top pages and page speed.",
   conversion: "From landing page to button, account and campaign - by page, channel, country and day - and which home button leads.",
-  features: "Which parts of the desktop app people use, from the editor's Help improve ADCode counts.",
+  features: "Which parts of the desktop app people use. Only ADCode 2.x sends these counts; 3.0 does not yet.",
 };
 
 function AnalyticsBody() {

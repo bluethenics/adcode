@@ -21,6 +21,7 @@ import { AdminLoader } from "@/components/AdminLoader";
 /**
  * AI models: what the model picker in every editor offers.
  *
+ * Read only by ADCode 2.x: 3.0 lists models from each provider's own CLI and ignores this.
  * The list itself comes from models.dev, read here in the browser and cut the way the editor
  * cuts it. What this page edits is the small document of overrides every editor reads on
  * launch: the model each provider starts on, featured models, hidden ones (because they fail
@@ -28,7 +29,7 @@ import { AdminLoader } from "@/components/AdminLoader";
  */
 export default function ModelsPage() {
   return (
-    <AdminShell title="Bring your own key models" subtitle="Add new models, hide models, and set recommendations and defaults for users with their own provider keys. Changes reach editors within about five minutes.">
+    <AdminShell title="Bring your own key models" subtitle="ADCode 2.x only: 3.0 takes its model lists from each provider's own CLI and does not read this. Changes reach 2.x installs within about five minutes.">
       <AdminModelTabs active="byok" />
       <ModelsEditor />
     </AdminShell>

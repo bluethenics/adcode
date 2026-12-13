@@ -35,11 +35,10 @@ const EMPTY = {
  * Release notes: what shipped, and who gets told about it.
  *
  * Two switches on this page decide whether anybody is interrupted, and they are worth
- * understanding before you use them. **Publish** puts a note on the changelog and in the
- * editor&apos;s What&apos;s New list — quiet, and the right setting for almost everything.
- * **Announce** additionally shows a card in the editor, once per person, in a gap in their
- * work. **Important** lets that card appear even while somebody is typing, and is for
- * security fixes and data loss, nothing else.
+ * understanding before you use them. **Publish** puts a note on the website changelog — quiet,
+ * and the right setting for almost everything. **Announce** additionally shows a card in the
+ * app, once per machine, to people already running that version or newer. **Important** is
+ * for security fixes and data loss, nothing else.
  *
  * Drafts written by the release script land here marked as such. Nothing a tool writes
  * reaches a user until a person on this page publishes it.
@@ -169,16 +168,16 @@ export function ReleasesBody() {
       )}
 
       <div className="notice" data-tone="info">
-        Publishing puts a note on the changelog and in the editor&apos;s What&apos;s New
-        list. That is all it does. Ticking <strong>Announce</strong> additionally shows a
-        card in the editor — once per person, ever, and only in a gap in their work. Most
-        releases should be published without it.
+        Publishing puts a note on the website changelog. That is all it does. Ticking
+        <strong> Announce</strong> additionally shows a card in the ADCode app — once per
+        machine, to people already on that version or newer. Most releases should be
+        published without it.
       </div>
 
       <AdminWorkspace editor compose={
       <AdminPanel
         title="Write a release note"
-        hint="Goes on the changelog and in the editor's What's New. Saving a version again edits its note."
+        hint="Goes on the website changelog. Saving a version again edits its note."
         onSubmit={(event) => {
           event.preventDefault();
           void save("published");
@@ -195,7 +194,7 @@ export function ReleasesBody() {
             id="r-version"
             className="input"
             maxLength={32}
-            placeholder="0.2.0"
+            placeholder="3.0.1"
             value={draft.version}
             onChange={(e) => setDraft({ ...draft, version: e.target.value })}
           />
@@ -220,8 +219,8 @@ export function ReleasesBody() {
         <div className="field">
           <label htmlFor="r-highlights">Highlights</label>
           <span className="field-hint">
-            One per line, up to six. These are what the card in the editor shows, so keep
-            them to a line each.
+            One per line. The card in the app shows the first three, so keep them to a line
+            each.
           </span>
           <textarea
             id="r-highlights"
@@ -257,9 +256,9 @@ export function ReleasesBody() {
               onChange={(e) => setDraft({ ...draft, announce: e.target.checked, critical: e.target.checked ? draft.critical : false })}
             />
             <span>
-              <strong>Announce it in the editor.</strong> A card, once per person ever,
-              shown only when they are not typing, not running a command, and not
-              debugging. Leave this off for fixes nobody needs to read about.
+              <strong>Announce it in the app.</strong> A card, once per machine, for people
+              already running this version or newer; it stays until they close it. Leave
+              this off for fixes nobody needs to read about.
             </span>
           </label>
 

@@ -2584,6 +2584,11 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
         send(res, 400, { error: "malformed report" }, cors);
         return;
       }
+      // Every account can file, including anonymous installs, so a day's reports are capped.
+      if (await store.bumpRequestCount(`reports:${auth.uid}`, Math.floor(clock.now() / 86_400_000) * 86_400_000) > 20) {
+        send(res, 429, { error: "rate-limited" }, cors);
+        return;
+      }
       send(res, 200, await handleSubmitReport({ store, clock, ids }, auth.uid, body), cors);
       return;
     }

@@ -11,7 +11,7 @@ import { AdminLoader } from "@/components/AdminLoader";
  * Sending a test ad to a running editor.
  *
  * Honest about what it can and cannot do: the server can put a creative at the front of
- * the queue for one user, but it cannot make the editor interrupt them. The editor's own
+ * the queue for one user, but it cannot make the app interrupt them. The app's own
  * scheduler decides that, and it will not interrupt typing or a debug session no matter
  * who asks.
  *
@@ -141,7 +141,7 @@ export function TestAdsBody() {
           <UserPicker
             value={targetUid}
             onChange={setTargetUid}
-            hint="The account signed in to the editor you want the card to appear in - which is usually not the one you are signed in as here. Search by name or address, or paste the id. An editor that has never been signed in to has neither, so it shows its own id under the earnings button in its status bar - that is the only way to identify it."
+            hint="The account signed in to the ADCode app you want the card to appear in - which is usually not the one you are signed in as here. Search by name or address, or paste the id. An app that has never been signed in to has neither, so it shows its own id under the earnings button in its status bar - that is the only way to identify it."
           />
 
           <div className="actions">
@@ -159,7 +159,7 @@ export function TestAdsBody() {
           <li><b>The kill switch</b><span>Serving is switched on in server config.</span></li>
           <li><b>The campaign</b><span>It is live and has budget left.</span></li>
           <li><b>The creative</b><span>It is approved in Review.</span></li>
-          <li><b>The person</b><span>Their ad cadence is not set to off, the editor is the window in front, and they are not debugging.</span></li>
+          <li><b>The person</b><span>Their ad cadence is not set to off, ADCode is the window in front, and they are not debugging.</span></li>
         </ol>
       </AdminPanel>
       </AdminWorkspace>
