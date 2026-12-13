@@ -23553,5 +23553,12 @@
   ],
   "364b42f20ed9f044": "Escribe al equipo de ADCode; llega a su bandeja de entrada",
   "d5822c7b232e1139": "informar error problema fallo soporte ayuda comentarios idea petición contacto equipo report bug",
-  "ca9d08bbf328adab": "privacidad uso estadísticas analítica telemetría desactivar privacy"
+  "ca9d08bbf328adab": "privacidad uso estadísticas analítica telemetría desactivar privacy",
+  "6f0fb78c83d9539f": "1 servicio de plugin se puede conectar",
+  "857d416f57b50393": [
+    [
+      "count"
+    ],
+    " servicios de plugins se pueden conectar"
+  ]
 }

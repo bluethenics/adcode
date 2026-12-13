@@ -1894,6 +1894,8 @@ const OrchestrationV2McpSignIn = Schema.Struct({
   server: Schema.String,
   /** An agent just added the server at the user's request, so this finishes that setup. */
   requested: Schema.optionalKey(Schema.Literal(true)),
+  /** Servers bundled in installed plugins, gathered into one notice; `server` is the first. */
+  servers: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 
 /** A same-harness model or effort change that took effect with this message. */

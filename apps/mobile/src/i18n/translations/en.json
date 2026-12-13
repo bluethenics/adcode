@@ -13691,5 +13691,10 @@
   "e8d397efba66c521": "3D Hardware Lab",
   "b6e38131c2362cdf": "Enable 3D Hardware Lab mode and the compact hw_studio agent tool to design, wire, enclose, simulate, and verify 3D hardware builds.",
   "20abd7eccdec12ae": "Report a problem or send feedback",
-  "dcbef3c964825894": "Opens an issue on ADCode's GitHub"
+  "dcbef3c964825894": "Opens an issue on ADCode's GitHub",
+  "9dce384049540eba": "Connect a plugin service",
+  "fc29fdd67a68f10a": "Your installed plugins bring these services. Sign in to the ones you use.",
+  "9891cbceb67a1e0e": "Your installed plugins bring these services. Sign in to the ones you use.",
+  "c3d8d2c3bec5635f": "Set up",
+  "4ed27bf946e504db": "Set up"
 }

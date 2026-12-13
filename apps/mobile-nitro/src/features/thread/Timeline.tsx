@@ -1163,7 +1163,11 @@ const WorkRow = memo(function WorkRow(props: {
           fontWeight="medium"
           color={mcpSignIn.signedIn ? theme.done : theme.primary}
         >
-          {mcpSignIn.signedIn ? m(msg("Signed in")) : m(msg("Sign in"))}
+          {mcpSignIn.signedIn
+            ? m(msg("Signed in"))
+            : mcpSignIn.plugins
+              ? m(msg("Set up"))
+              : m(msg("Sign in"))}
         </Text>
       ) : null}
       {failed ? <Icon name="xmark" size={11} color={`${theme.danger}66`} /> : null}

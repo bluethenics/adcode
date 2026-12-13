@@ -6093,7 +6093,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     ),
   );
 
-  it.effect("asks to sign in to a configured MCP server, not a connector or plugin server", () =>
+  it.effect("asks to sign in to configured servers, and to plugin servers in one notice", () =>
     Effect.gen(function* () {
       const harness = yield* makeWakeHarnessWithOptions({
         mcp: {
@@ -6101,6 +6101,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
             { name: "linear", status: "needs-auth" },
             { name: "claude.ai Gmail", status: "needs-auth", scope: "claudeai" },
             { name: "plugin:small-business:slack", status: "needs-auth" },
+            { name: "plugin:small-business:square", status: "needs-auth" },
             { name: "docs", status: "connected" },
           ]),
           readMcpResource: () => Effect.die("unexpected MCP resource read"),
@@ -6140,10 +6141,16 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         event.type === "turn_item.updated" &&
         event.turnItem.type === "system_notice" &&
         event.turnItem.mcpSignIn !== undefined
-          ? [event.turnItem.mcpSignIn.server]
+          ? [event.turnItem.mcpSignIn]
           : [],
       );
-      assert.deepEqual(signIns, ["linear"]);
+      assert.deepEqual(signIns, [
+        { server: "linear" },
+        {
+          server: "plugin:small-business:slack",
+          servers: ["plugin:small-business:slack", "plugin:small-business:square"],
+        },
+      ]);
     }).pipe(
       Effect.scoped,
       Effect.provide(

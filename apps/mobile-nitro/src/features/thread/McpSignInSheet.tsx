@@ -33,6 +33,8 @@ interface McpSignInTarget {
   readonly threadId: ThreadId;
   readonly providerThreadId: ProviderThreadId;
   readonly server: string;
+  /** Servers bundled in installed plugins; the sheet asks which one to sign in first. */
+  readonly servers?: ReadonlyArray<string>;
 }
 
 const NOT_SIGNED_IN = Atom.make(false);
@@ -45,7 +47,7 @@ export function useMcpSignIn(environmentId: EnvironmentId, item: OrchestrationV2
   const canSignIn = useAtomValue(threadEnvironment.mcpSignInStart.permissionAtom(environmentId));
   const notice = item.type === "system_notice" && item.mcpSignIn !== undefined ? item : null;
   const signedIn = useAtomValue(
-    notice === null || notice.mcpSignIn === undefined
+    notice === null || notice.mcpSignIn === undefined || notice.mcpSignIn.servers !== undefined
       ? NOT_SIGNED_IN
       : threadEnvironment.mcpSignedInAtom(environmentId, {
           threadId: notice.threadId,
@@ -60,8 +62,13 @@ export function useMcpSignIn(environmentId: EnvironmentId, item: OrchestrationV2
     threadId: notice.threadId,
     providerThreadId: notice.providerThreadId,
     server: notice.mcpSignIn.server,
+    ...(notice.mcpSignIn.servers === undefined ? {} : { servers: notice.mcpSignIn.servers }),
   };
-  return { signedIn, open: () => openMcpSignInSheet({ environmentId, target }) };
+  return {
+    signedIn,
+    plugins: target.servers !== undefined,
+    open: () => openMcpSignInSheet({ environmentId, target }),
+  };
 }
 
 type SheetTarget = { readonly environmentId: EnvironmentId; readonly target: McpSignInTarget };
@@ -89,7 +96,9 @@ function openMcpSignInSheet(target: SheetTarget) {
   }
   uikit().presentSheet(
     sheet,
-    mNow(msg`Sign in to ${{ server: target.target.server }}`),
+    target.target.servers === undefined
+      ? mNow(msg`Sign in to ${{ server: target.target.server }}`)
+      : mNow(msg("Connect a plugin service")),
     "",
     () => {},
     () => {
@@ -130,6 +139,14 @@ function McpSignIn(props: {
   const [hasCallback, setHasCallback] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(
+    props.target.servers === undefined ? props.target.server : null,
+  );
+  const input = {
+    threadId: props.target.threadId,
+    providerThreadId: props.target.providerThreadId,
+    server: chosen ?? props.target.server,
+  };
   const closed = () => !isOpen(props.session);
   const close = () => {
     if (closed()) return;
@@ -157,7 +174,7 @@ function McpSignIn(props: {
       const result = await runAtomCommand(
         appAtomRegistry,
         threadEnvironment.mcpSignInStart,
-        { environmentId: props.environmentId, input: props.target },
+        { environmentId: props.environmentId, input },
         quiet,
       );
       if (closed()) return;
@@ -186,7 +203,7 @@ function McpSignIn(props: {
     const result = await runAtomCommand(
       appAtomRegistry,
       threadEnvironment.mcpSignInComplete,
-      { environmentId: props.environmentId, input: { ...props.target, callbackUrl: pasted } },
+      { environmentId: props.environmentId, input: { ...input, callbackUrl: pasted } },
       quiet,
     );
     if (closed()) return;
@@ -194,6 +211,31 @@ function McpSignIn(props: {
     if (result._tag === "Success") signedIn();
     else failed(result);
   };
+
+  if (chosen === null) {
+    return (
+      <ScrollPage
+        gap={12}
+        paddingTop={20}
+        paddingBottom={20}
+        paddingHorizontal={20}
+        background={theme.sheet}
+      >
+        <Text fontSize={14} lineHeight={20} color={theme.muted}>
+          {m(msg("Your installed plugins bring these services. Sign in to the ones you use."))}
+        </Text>
+        {(props.target.servers ?? []).map((candidate) => (
+          <Button
+            key={candidate}
+            label={candidate.split(":").slice(2).join(":") || candidate}
+            tone="secondary"
+            fullWidth
+            onPress={() => setChosen(candidate)}
+          />
+        ))}
+      </ScrollPage>
+    );
+  }
 
   return (
     <ScrollPage

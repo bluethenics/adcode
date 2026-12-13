@@ -13951,5 +13951,10 @@
   "e8d397efba66c521": "Labo materiel 3D",
   "b6e38131c2362cdf": "Active le mode Labo materiel 3D et l outil compact hw_studio pour concevoir, cabler, creer des boitiers, simuler et verifier du materiel 3D.",
   "20abd7eccdec12ae": "Signaler un problème ou envoyer un commentaire",
-  "dcbef3c964825894": "Ouvre un ticket sur le GitHub d'ADCode"
+  "dcbef3c964825894": "Ouvre un ticket sur le GitHub d'ADCode",
+  "9dce384049540eba": "Connecter un service de plugin",
+  "fc29fdd67a68f10a": "Vos plugins installés apportent ces services. Connectez-vous à ceux que vous utilisez.",
+  "9891cbceb67a1e0e": "Vos plugins installés apportent ces services. Connectez-vous à ceux que vous utilisez.",
+  "c3d8d2c3bec5635f": "Configurer",
+  "4ed27bf946e504db": "Configurer"
 }

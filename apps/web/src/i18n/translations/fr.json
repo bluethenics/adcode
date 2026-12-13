@@ -23662,5 +23662,12 @@
   ],
   "364b42f20ed9f044": "Écrire à l'équipe ADCode ; le message arrive dans sa boîte de réception",
   "d5822c7b232e1139": "signaler bug problème plantage support aide commentaire idée demande contact équipe report",
-  "ca9d08bbf328adab": "confidentialité utilisation statistiques analyse télémétrie désactiver privacy"
+  "ca9d08bbf328adab": "confidentialité utilisation statistiques analyse télémétrie désactiver privacy",
+  "6f0fb78c83d9539f": "1 service de plugin peut être connecté",
+  "857d416f57b50393": [
+    [
+      "count"
+    ],
+    " services de plugins peuvent être connectés"
+  ]
 }

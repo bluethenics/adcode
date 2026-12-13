@@ -1049,7 +1049,9 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
   const [mcpSignInOpen, setMcpSignInOpen] = useState(false);
   const signInNotice = row.projectedItem.item;
   const mcpSignedIn = useAtomValue(
-    signInNotice.type === "system_notice" && signInNotice.mcpSignIn !== undefined
+    signInNotice.type === "system_notice" &&
+      signInNotice.mcpSignIn !== undefined &&
+      signInNotice.mcpSignIn.servers === undefined
       ? threadEnvironment.mcpSignedInAtom(props.environmentId, {
           threadId: signInNotice.threadId,
           server: signInNotice.mcpSignIn.server,
@@ -1176,6 +1178,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
           threadId: notice.threadId,
           providerThreadId: notice.providerThreadId,
           server: notice.mcpSignIn.server,
+          ...(notice.mcpSignIn.servers === undefined ? {} : { servers: notice.mcpSignIn.servers }),
         }
       : null;
   // Signed in, the notice is an ordinary row again.
@@ -1416,7 +1419,13 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
                 mcpSignedIn ? "text-adaptive-emerald-600-400" : "text-primary",
               )}
             >
-              {mcpSignedIn ? <T>Signed in</T> : <T>Sign in</T>}
+              {mcpSignedIn ? (
+                <T>Signed in</T>
+              ) : mcpSignInTarget.servers === undefined ? (
+                <T>Sign in</T>
+              ) : (
+                <T>Set up</T>
+              )}
             </Text>
           ) : null}
           {failed && toolIcon !== undefined ? (

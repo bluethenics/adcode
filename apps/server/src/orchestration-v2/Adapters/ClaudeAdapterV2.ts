@@ -9998,20 +9998,12 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             Effect.orElseSucceed((): ReadonlyArray<ClaudeMcpServerStatus> => []),
           );
           liveQuery.checkMcpSignIns = statuses.some((status) => status.status === "pending");
-          for (const status of statuses) {
-            const key = mcpSignInKey(liveQuery.nativeThreadId, status.name);
-            if (status.status === "connected") announcedMcpSignIns.delete(key);
-            // Every claude.ai connector the user never connected reports this too, and so does each
-            // server bundled in an installed plugin (one plugin can bring dozens).
-            if (status.scope === "claudeai" || status.name.startsWith("plugin:")) continue;
-            const needsSignIn =
-              status.status === "needs-auth" ||
-              (status.status === "failed" &&
-                (yield* gatewaySignInRequired(context.input.threadId, status.name)));
-            if (!needsSignIn) continue;
-            if (announcedMcpSignIns.has(key)) continue;
-            announcedMcpSignIns.add(key);
-            const nativeItemId = `mcp-sign-in:${context.providerTurnId}:${status.name}`;
+          const announce = Effect.fn("ClaudeAdapterV2.announceMcpSignIn")(function* (
+            nativeItemId: string,
+            title: string,
+            message: string,
+            mcpSignIn: { readonly server: string; readonly servers?: ReadonlyArray<string> },
+          ) {
             const now = yield* DateTime.now;
             yield* emitProviderEvent({
               type: "turn_item.updated",
@@ -10035,15 +10027,50 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 ordinal: yield* resolveItemOrdinal(context, nativeItemId),
                 type: "system_notice",
                 status: "completed",
-                title: `MCP server ${status.name} needs a sign-in`,
-                message: `The ${status.name} MCP server needs a sign-in before Claude can use it.`,
-                mcpSignIn: { server: status.name },
+                title,
+                message,
+                mcpSignIn,
                 startedAt: now,
                 completedAt: now,
                 updatedAt: now,
               },
             });
+          });
+          // A plugin can bring dozens of servers the user may never use, so they share one notice.
+          const pluginServers: Array<string> = [];
+          for (const status of statuses) {
+            const key = mcpSignInKey(liveQuery.nativeThreadId, status.name);
+            if (status.status === "connected") announcedMcpSignIns.delete(key);
+            // Every claude.ai connector the user never connected reports this too.
+            if (status.scope === "claudeai") continue;
+            const plugin = status.name.startsWith("plugin:");
+            const needsSignIn =
+              status.status === "needs-auth" ||
+              (!plugin &&
+                status.status === "failed" &&
+                (yield* gatewaySignInRequired(context.input.threadId, status.name)));
+            if (!needsSignIn) continue;
+            if (announcedMcpSignIns.has(key)) continue;
+            announcedMcpSignIns.add(key);
+            if (plugin) {
+              pluginServers.push(status.name);
+              continue;
+            }
+            yield* announce(
+              `mcp-sign-in:${context.providerTurnId}:${status.name}`,
+              `MCP server ${status.name} needs a sign-in`,
+              `The ${status.name} MCP server needs a sign-in before Claude can use it.`,
+              { server: status.name },
+            );
           }
+          const [firstPluginServer] = pluginServers;
+          if (firstPluginServer === undefined) return;
+          yield* announce(
+            `mcp-sign-in-plugins:${context.providerTurnId}`,
+            `${pluginServers.length} plugin services can be connected`,
+            `Your installed plugins bring ${pluginServers.length} services that need a sign-in before Claude can use them.`,
+            { server: firstPluginServer, servers: pluginServers },
+          );
         });
 
         // App requests never start a CLI; they reuse the live process that ran the tool.

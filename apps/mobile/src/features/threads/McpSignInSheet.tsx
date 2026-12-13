@@ -22,6 +22,8 @@ export interface McpSignInTarget {
   readonly threadId: ThreadId;
   readonly providerThreadId: ProviderThreadId;
   readonly server: string;
+  /** Servers bundled in installed plugins; the sheet asks which one to sign in first. */
+  readonly servers?: ReadonlyArray<string>;
 }
 
 /**
@@ -37,7 +39,15 @@ export function McpSignInSheet(props: {
   const gt = useGT();
   const m = useMessages();
   const insets = useSafeAreaInsets();
-  const { server } = props.target;
+  const [chosen, setChosen] = useState<string | null>(
+    props.target.servers === undefined ? props.target.server : null,
+  );
+  const server = chosen ?? props.target.server;
+  const input = {
+    threadId: props.target.threadId,
+    providerThreadId: props.target.providerThreadId,
+    server,
+  };
   const start = useAtomCommand(threadEnvironment.mcpSignInStart, {
     label: "start MCP sign-in",
     reportFailure: false,
@@ -76,7 +86,7 @@ export function McpSignInSheet(props: {
     setError(null);
     let page = url;
     if (page === null) {
-      const result = await start({ environmentId: props.environmentId, input: props.target });
+      const result = await start({ environmentId: props.environmentId, input });
       if (closed.current) return;
       if (result._tag === "Failure") {
         setBusy(false);
@@ -103,13 +113,40 @@ export function McpSignInSheet(props: {
     setError(null);
     const result = await complete({
       environmentId: props.environmentId,
-      input: { ...props.target, callbackUrl: pasted },
+      input: { ...input, callbackUrl: pasted },
     });
     if (closed.current) return;
     setBusy(false);
     if (result._tag === "Success") signedIn();
     else failed(result);
   };
+
+  if (chosen === null) {
+    return (
+      <Sheet title={gt`Connect a plugin service`} onClose={close}>
+        <ScrollView
+          className="flex-1 bg-sheet-solid"
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerClassName="gap-3 p-5"
+          contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}
+        >
+          <Text className="font-sans text-sm leading-5 text-foreground-muted">
+            <T>Your installed plugins bring these services. Sign in to the ones you use.</T>
+          </Text>
+          {(props.target.servers ?? []).map((candidate) => (
+            <Button
+              key={candidate}
+              label={candidate.split(":").slice(2).join(":") || candidate}
+              tone="secondary"
+              onPress={() => setChosen(candidate)}
+              fullWidth
+            />
+          ))}
+          <Button label={gt`Cancel`} tone="secondary" onPress={close} fullWidth />
+        </ScrollView>
+      </Sheet>
+    );
+  }
 
   return (
     <Sheet title={gt`Sign in to ${{ server }}`} onClose={close}>

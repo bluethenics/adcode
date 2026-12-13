@@ -25195,5 +25195,12 @@
   ],
   "364b42f20ed9f044": "Napisz do zespołu ADCode; trafi do ich skrzynki",
   "d5822c7b232e1139": "zgłoś błąd problem awaria wsparcie pomoc opinia pomysł prośba kontakt zespół report bug",
-  "ca9d08bbf328adab": "prywatność użycie statystyki analityka telemetria wyłącz privacy"
+  "ca9d08bbf328adab": "prywatność użycie statystyki analityka telemetria wyłącz privacy",
+  "6f0fb78c83d9539f": "Można połączyć 1 usługę z wtyczki",
+  "857d416f57b50393": [
+    "Usługi z wtyczek do połączenia: ",
+    [
+      "count"
+    ]
+  ]
 }

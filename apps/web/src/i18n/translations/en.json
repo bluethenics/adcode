@@ -23263,5 +23263,12 @@
   ],
   "364b42f20ed9f044": "Write to the ADCode team; it lands in their inbox",
   "d5822c7b232e1139": "report bug problem crash support help feedback idea request contact team",
-  "ca9d08bbf328adab": "privacy usage statistics analytics telemetry retention opt out"
+  "ca9d08bbf328adab": "privacy usage statistics analytics telemetry retention opt out",
+  "6f0fb78c83d9539f": "1 plugin service can be connected",
+  "857d416f57b50393": [
+    [
+      "count"
+    ],
+    " plugin services can be connected"
+  ]
 }

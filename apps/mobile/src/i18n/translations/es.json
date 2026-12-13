@@ -13906,5 +13906,10 @@
   "e8d397efba66c521": "Laboratorio de hardware 3D",
   "b6e38131c2362cdf": "Activa el modo Laboratorio de hardware 3D y la herramienta compacta hw_studio para disenar, cablear, encapsular, simular y verificar hardware 3D.",
   "20abd7eccdec12ae": "Informar de un problema o enviar comentarios",
-  "dcbef3c964825894": "Abre una incidencia en el GitHub de ADCode"
+  "dcbef3c964825894": "Abre una incidencia en el GitHub de ADCode",
+  "9dce384049540eba": "Conectar un servicio de plugin",
+  "fc29fdd67a68f10a": "Tus plugins instalados incluyen estos servicios. Inicia sesión en los que uses.",
+  "9891cbceb67a1e0e": "Tus plugins instalados incluyen estos servicios. Inicia sesión en los que uses.",
+  "c3d8d2c3bec5635f": "Configurar",
+  "4ed27bf946e504db": "Configurar"
 }
