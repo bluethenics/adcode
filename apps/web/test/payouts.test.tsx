@@ -128,7 +128,7 @@ describe("the admin rail", () => {
       "/admin/campaigns",
       "/admin/growth",
       "/admin/tagflow",
-      "/admin/models",
+      "/admin/models/applications",
       "/admin/review?tab=feedback",
       "/admin/content",
       "/admin/people?tab=admins",
