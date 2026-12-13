@@ -10001,8 +10001,9 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           for (const status of statuses) {
             const key = mcpSignInKey(liveQuery.nativeThreadId, status.name);
             if (status.status === "connected") announcedMcpSignIns.delete(key);
-            // Every claude.ai connector the user never connected reports this too.
-            if (status.scope === "claudeai") continue;
+            // Every claude.ai connector the user never connected reports this too, and so does each
+            // server bundled in an installed plugin (one plugin can bring dozens).
+            if (status.scope === "claudeai" || status.name.startsWith("plugin:")) continue;
             const needsSignIn =
               status.status === "needs-auth" ||
               (status.status === "failed" &&
