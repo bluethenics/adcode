@@ -13689,5 +13689,7 @@
   "3b4425712658dc07": "Allow T3 Code to add photos in Settings.",
   "9cbfb8fc9be6b579": ["Watching pull requests ", ["references"]],
   "e8d397efba66c521": "3D Hardware Lab",
-  "b6e38131c2362cdf": "Enable 3D Hardware Lab mode and the compact hw_studio agent tool to design, wire, enclose, simulate, and verify 3D hardware builds."
+  "b6e38131c2362cdf": "Enable 3D Hardware Lab mode and the compact hw_studio agent tool to design, wire, enclose, simulate, and verify 3D hardware builds.",
+  "20abd7eccdec12ae": "Report a problem or send feedback",
+  "dcbef3c964825894": "Opens an issue on ADCode's GitHub"
 }

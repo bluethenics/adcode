@@ -25154,5 +25154,46 @@
   "8a7fde7c3ead39fc": "Przewodnik przeglądu gotowy",
   "6d7f7e9d1c304fbf": "Przewodnik przeglądu nie powiódł się",
   "3c0251c48f1b09b1": "Otwórz przewodnik",
-  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu"
+  "f105ebba00bd4f07": "Nie udało się rozpocząć przewodnika przeglądu",
+  "df80cc6001e70245": "Wiadomość od zespołu ADCode",
+  "f1103c17d27f5531": "Nowości w ADCode",
+  "7a2765a7c73aa24c": "Przeczytaj informacje o wydaniu",
+  "83ccbbaaedc37de8": "Pomóż ulepszyć ADCode",
+  "edfabf739d1c6d20": "Pomoc i opinie",
+  "46bd6e161f7d74d2": "Zgłoś problem lub wyślij opinię",
+  "cd0566faf2747da3": "Trafia prosto do skrzynki zespołu ADCode, razem z wersją aplikacji i systemem.",
+  "d58fed8fe8cf6084": "Otwiera zgłoszenie na GitHubie ADCode.",
+  "8ad9ef4d652d9a71": "Napisz do nas",
+  "f39adceb6b3db659": "Pomóż ulepszyć ADCode",
+  "e06f6c6bf721e958": "Wysyła, do których kroków docierasz oraz kiedy aplikacja się uruchamia i zamyka, aby zespół widział, gdzie ludzie utykają. Nigdy Twoich promptów, plików ani kodu.",
+  "cdca9bb05447f235": "Coś nie działa",
+  "7693d6be30e685bc": "Pomysł lub prośba",
+  "4438374af6000cec": "Potrzebuję pomocy",
+  "0d7ae9a3bbba925b": "Nie udało się połączyć z ADCode. Spróbuj ponownie za chwilę.",
+  "5946f575a8225ad2": "Dzięki, wysłane",
+  "20abd7eccdec12ae": "Zgłoś problem lub wyślij opinię",
+  "c3597c75b2acc2d0": "Krótkie podsumowanie",
+  "41ab56f2a1affb5f": "Co zrobiłeś, czego się spodziewałeś i co stało się zamiast tego?",
+  "25373e4699e0f268": "Zespół ADCode czyta każde zgłoszenie. Jeśli będziemy potrzebować szczegółów, napiszemy na adres Twojego konta.",
+  "d09c22040278b92c": "Trafia prosto do zespołu ADCode razem z wersją aplikacji i systemem operacyjnym. Pliki, ścieżki ani czaty nie są dołączane.",
+  "3ac8ed47fe50bd34": "Tytuł",
+  "cd9fd82719b8cc7e": [
+    "Wolisz GitHub? Otwórz zgłoszenie na",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/bluethenics/adcode"
+    },
+    " ",
+    "lub napisz na ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "364b42f20ed9f044": "Napisz do zespołu ADCode; trafi do ich skrzynki",
+  "d5822c7b232e1139": "zgłoś błąd problem awaria wsparcie pomoc opinia pomysł prośba kontakt zespół report bug",
+  "ca9d08bbf328adab": "prywatność użycie statystyki analityka telemetria wyłącz privacy"
 }

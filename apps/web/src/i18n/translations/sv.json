@@ -23362,5 +23362,46 @@
   "8a7fde7c3ead39fc": "Granskningsguiden är klar",
   "6d7f7e9d1c304fbf": "Granskningsguiden misslyckades",
   "3c0251c48f1b09b1": "Öppna guiden",
-  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide"
+  "f105ebba00bd4f07": "Kunde inte starta en granskningsguide",
+  "df80cc6001e70245": "Meddelande från ADCode-teamet",
+  "f1103c17d27f5531": "Nytt i ADCode",
+  "7a2765a7c73aa24c": "Läs versionsinformationen",
+  "83ccbbaaedc37de8": "Hjälp till att förbättra ADCode",
+  "edfabf739d1c6d20": "Hjälp och feedback",
+  "46bd6e161f7d74d2": "Rapportera ett problem eller skicka feedback",
+  "cd0566faf2747da3": "Går direkt till ADCode-teamets inkorg, med din appversion och ditt system.",
+  "d58fed8fe8cf6084": "Öppnar ett ärende på ADCodes GitHub.",
+  "8ad9ef4d652d9a71": "Skriv till oss",
+  "f39adceb6b3db659": "Hjälp till att förbättra ADCode",
+  "e06f6c6bf721e958": "Skickar vilka steg du når och när appen startar och stängs, så att teamet ser var folk fastnar. Aldrig dina promptar, filer eller kod.",
+  "cdca9bb05447f235": "Något är trasigt",
+  "7693d6be30e685bc": "Idé eller önskemål",
+  "4438374af6000cec": "Jag behöver hjälp",
+  "0d7ae9a3bbba925b": "Kunde inte nå ADCode. Försök igen om en stund.",
+  "5946f575a8225ad2": "Tack, det är skickat",
+  "20abd7eccdec12ae": "Rapportera ett problem eller skicka feedback",
+  "c3597c75b2acc2d0": "Kort sammanfattning",
+  "41ab56f2a1affb5f": "Vad gjorde du, vad förväntade du dig och vad hände i stället?",
+  "25373e4699e0f268": "ADCode-teamet läser varje rapport. Behöver vi mer information mejlar vi adressen på ditt konto.",
+  "d09c22040278b92c": "Går direkt till ADCode-teamet med din appversion och ditt operativsystem. Inga filer, sökvägar eller chattar bifogas.",
+  "3ac8ed47fe50bd34": "Rubrik",
+  "cd9fd82719b8cc7e": [
+    "Föredrar du GitHub? Öppna ett ärende på",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/bluethenics/adcode"
+    },
+    " ",
+    "eller mejla ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "364b42f20ed9f044": "Skriv till ADCode-teamet; det hamnar i deras inkorg",
+  "d5822c7b232e1139": "rapportera bugg problem krasch support hjälp feedback idé önskemål kontakt team report",
+  "ca9d08bbf328adab": "integritet användning statistik analys telemetri avstå privacy"
 }

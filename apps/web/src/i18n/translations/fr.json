@@ -23621,5 +23621,46 @@
   "8a7fde7c3ead39fc": "Guide de revue prêt",
   "6d7f7e9d1c304fbf": "Échec du guide de revue",
   "3c0251c48f1b09b1": "Ouvrir le guide",
-  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue"
+  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue",
+  "df80cc6001e70245": "Message de l'équipe ADCode",
+  "f1103c17d27f5531": "Nouveautés d'ADCode",
+  "7a2765a7c73aa24c": "Lire les notes de version",
+  "83ccbbaaedc37de8": "Aider à améliorer ADCode",
+  "edfabf739d1c6d20": "Aide et commentaires",
+  "46bd6e161f7d74d2": "Signaler un problème ou envoyer un commentaire",
+  "cd0566faf2747da3": "Arrive directement dans la boîte de réception de l'équipe ADCode, avec votre version de l'app et votre système.",
+  "d58fed8fe8cf6084": "Ouvre un ticket sur le GitHub d'ADCode.",
+  "8ad9ef4d652d9a71": "Nous écrire",
+  "f39adceb6b3db659": "Aider à améliorer ADCode",
+  "e06f6c6bf721e958": "Envoie les étapes que vous atteignez et quand l'app démarre et s'arrête, pour que l'équipe voie où les gens bloquent. Jamais vos prompts, fichiers ni votre code.",
+  "cdca9bb05447f235": "Quelque chose ne marche pas",
+  "7693d6be30e685bc": "Idée ou demande",
+  "4438374af6000cec": "J'ai besoin d'aide",
+  "0d7ae9a3bbba925b": "Impossible de joindre ADCode. Réessayez dans un instant.",
+  "5946f575a8225ad2": "Merci, c'est envoyé",
+  "20abd7eccdec12ae": "Signaler un problème ou envoyer un commentaire",
+  "c3597c75b2acc2d0": "Résumé court",
+  "41ab56f2a1affb5f": "Qu'avez-vous fait, qu'attendiez-vous et que s'est-il passé à la place ?",
+  "25373e4699e0f268": "L'équipe ADCode lit chaque signalement. S'il nous faut plus de détails, nous écrirons à l'adresse de votre compte.",
+  "d09c22040278b92c": "Arrive directement à l'équipe ADCode avec votre version de l'app et votre système d'exploitation. Aucun fichier, chemin ni chat n'est joint.",
+  "3ac8ed47fe50bd34": "Titre",
+  "cd9fd82719b8cc7e": [
+    "Vous préférez GitHub ? Ouvrez un ticket sur",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/bluethenics/adcode"
+    },
+    " ",
+    "ou écrivez à ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "364b42f20ed9f044": "Écrire à l'équipe ADCode ; le message arrive dans sa boîte de réception",
+  "d5822c7b232e1139": "signaler bug problème plantage support aide commentaire idée demande contact équipe report",
+  "ca9d08bbf328adab": "confidentialité utilisation statistiques analyse télémétrie désactiver privacy"
 }

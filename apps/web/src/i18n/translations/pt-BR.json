@@ -23517,5 +23517,46 @@
   "8a7fde7c3ead39fc": "Guia de revisão pronto",
   "6d7f7e9d1c304fbf": "O guia de revisão falhou",
   "3c0251c48f1b09b1": "Abrir guia",
-  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão"
+  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão",
+  "df80cc6001e70245": "Mensagem da equipe do ADCode",
+  "f1103c17d27f5531": "Novidades do ADCode",
+  "7a2765a7c73aa24c": "Ler as notas da versão",
+  "83ccbbaaedc37de8": "Ajude a melhorar o ADCode",
+  "edfabf739d1c6d20": "Ajuda e feedback",
+  "46bd6e161f7d74d2": "Relatar um problema ou enviar feedback",
+  "cd0566faf2747da3": "Vai direto para a caixa de entrada da equipe do ADCode, com a versão do app e o seu sistema.",
+  "d58fed8fe8cf6084": "Abre uma issue no GitHub do ADCode.",
+  "8ad9ef4d652d9a71": "Escreva para nós",
+  "f39adceb6b3db659": "Ajude a melhorar o ADCode",
+  "e06f6c6bf721e958": "Envia quais etapas você alcança e quando o app abre e fecha, para a equipe ver onde as pessoas travam. Nunca seus prompts, arquivos ou código.",
+  "cdca9bb05447f235": "Algo quebrou",
+  "7693d6be30e685bc": "Ideia ou pedido",
+  "4438374af6000cec": "Preciso de ajuda",
+  "0d7ae9a3bbba925b": "Não foi possível acessar o ADCode. Tente de novo em instantes.",
+  "5946f575a8225ad2": "Obrigado, foi enviado",
+  "20abd7eccdec12ae": "Relatar um problema ou enviar feedback",
+  "c3597c75b2acc2d0": "Resumo curto",
+  "41ab56f2a1affb5f": "O que você fez, o que esperava e o que aconteceu no lugar?",
+  "25373e4699e0f268": "A equipe do ADCode lê todos os relatos. Se precisarmos de mais detalhes, enviaremos um e-mail para o endereço da sua conta.",
+  "d09c22040278b92c": "Vai direto para a equipe do ADCode com a versão do app e o sistema operacional. Nenhum arquivo, caminho ou chat é anexado.",
+  "3ac8ed47fe50bd34": "Título",
+  "cd9fd82719b8cc7e": [
+    "Prefere o GitHub? Abra uma issue em",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/bluethenics/adcode"
+    },
+    " ",
+    "ou envie um e-mail para ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "364b42f20ed9f044": "Escreva para a equipe do ADCode; chega na caixa de entrada dela",
+  "d5822c7b232e1139": "relatar bug problema falha suporte ajuda feedback ideia pedido contato equipe report",
+  "ca9d08bbf328adab": "privacidade uso estatísticas análise telemetria desativar privacy"
 }

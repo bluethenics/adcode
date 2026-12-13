@@ -13892,5 +13892,7 @@
   "3b4425712658dc07": "Permita que o T3 Code adicione fotos nos Ajustes.",
   "9cbfb8fc9be6b579": ["Monitorando os pull requests ", ["references"]],
   "e8d397efba66c521": "Laboratorio de hardware 3D",
-  "b6e38131c2362cdf": "Ativa o modo Laboratorio de hardware 3D e a ferramenta compacta hw_studio para projetar, conectar, encapsular, simular e verificar hardware 3D."
+  "b6e38131c2362cdf": "Ativa o modo Laboratorio de hardware 3D e a ferramenta compacta hw_studio para projetar, conectar, encapsular, simular e verificar hardware 3D.",
+  "20abd7eccdec12ae": "Relatar um problema ou enviar feedback",
+  "dcbef3c964825894": "Abre uma issue no GitHub do ADCode"
 }

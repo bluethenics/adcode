@@ -13754,5 +13754,7 @@
   "3b4425712658dc07": "Tillåt T3 Code att lägga till bilder i Inställningar.",
   "9cbfb8fc9be6b579": ["Bevakar pull requests ", ["references"]],
   "e8d397efba66c521": "3D-haardvarulabb",
-  "b6e38131c2362cdf": "Aktiverar 3D-haardvarulabblaget och det kompakta verktyget hw_studio for att designa, koppla, kapsla in, simulera och verifiera 3D-haardvara."
+  "b6e38131c2362cdf": "Aktiverar 3D-haardvarulabblaget och det kompakta verktyget hw_studio for att designa, koppla, kapsla in, simulera och verifiera 3D-haardvara.",
+  "20abd7eccdec12ae": "Rapportera ett problem eller skicka feedback",
+  "dcbef3c964825894": "Öppnar ett ärende på ADCodes GitHub"
 }

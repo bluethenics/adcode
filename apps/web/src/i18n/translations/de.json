@@ -23589,5 +23589,46 @@
   "8a7fde7c3ead39fc": "Review-Leitfaden bereit",
   "6d7f7e9d1c304fbf": "Review-Leitfaden fehlgeschlagen",
   "3c0251c48f1b09b1": "Leitfaden öffnen",
-  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden"
+  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden",
+  "df80cc6001e70245": "Nachricht vom ADCode-Team",
+  "f1103c17d27f5531": "Neu in ADCode",
+  "7a2765a7c73aa24c": "Versionshinweise lesen",
+  "83ccbbaaedc37de8": "ADCode verbessern helfen",
+  "edfabf739d1c6d20": "Hilfe & Feedback",
+  "46bd6e161f7d74d2": "Problem melden oder Feedback senden",
+  "cd0566faf2747da3": "Geht direkt in den Posteingang des ADCode-Teams, mit deiner App-Version und deinem System.",
+  "d58fed8fe8cf6084": "Öffnet ein Issue im GitHub von ADCode.",
+  "8ad9ef4d652d9a71": "Schreib uns",
+  "f39adceb6b3db659": "ADCode verbessern helfen",
+  "e06f6c6bf721e958": "Sendet, welche Schritte du erreichst und wann die App startet und beendet wird, damit das Team sieht, wo es hakt. Niemals deine Prompts, Dateien oder deinen Code.",
+  "cdca9bb05447f235": "Etwas ist kaputt",
+  "7693d6be30e685bc": "Idee oder Wunsch",
+  "4438374af6000cec": "Ich brauche Hilfe",
+  "0d7ae9a3bbba925b": "ADCode ist nicht erreichbar. Versuch es gleich noch einmal.",
+  "5946f575a8225ad2": "Danke, ist verschickt",
+  "20abd7eccdec12ae": "Problem melden oder Feedback senden",
+  "c3597c75b2acc2d0": "Kurze Zusammenfassung",
+  "41ab56f2a1affb5f": "Was hast du getan, was hast du erwartet und was ist stattdessen passiert?",
+  "25373e4699e0f268": "Das ADCode-Team liest jede Meldung. Wenn wir mehr wissen müssen, schreiben wir an die E-Mail-Adresse deines Kontos.",
+  "d09c22040278b92c": "Geht direkt an das ADCode-Team, mit deiner App-Version und deinem Betriebssystem. Dateien, Pfade oder Chats werden nicht angehängt.",
+  "3ac8ed47fe50bd34": "Titel",
+  "cd9fd82719b8cc7e": [
+    "Lieber GitHub? Öffne ein Issue auf",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/bluethenics/adcode"
+    },
+    " ",
+    "oder schreib an ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "364b42f20ed9f044": "Schreib dem ADCode-Team; es landet in seinem Posteingang",
+  "d5822c7b232e1139": "melden fehler problem absturz support hilfe feedback idee wunsch kontakt team report bug",
+  "ca9d08bbf328adab": "datenschutz nutzung statistik analyse telemetrie abmelden privacy"
 }

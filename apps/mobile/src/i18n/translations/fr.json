@@ -13949,5 +13949,7 @@
   "3b4425712658dc07": "Autorisez T3 Code à ajouter des photos dans Réglages.",
   "9cbfb8fc9be6b579": ["Suivi des demandes de fusion ", ["references"]],
   "e8d397efba66c521": "Labo materiel 3D",
-  "b6e38131c2362cdf": "Active le mode Labo materiel 3D et l outil compact hw_studio pour concevoir, cabler, creer des boitiers, simuler et verifier du materiel 3D."
+  "b6e38131c2362cdf": "Active le mode Labo materiel 3D et l outil compact hw_studio pour concevoir, cabler, creer des boitiers, simuler et verifier du materiel 3D.",
+  "20abd7eccdec12ae": "Signaler un problème ou envoyer un commentaire",
+  "dcbef3c964825894": "Ouvre un ticket sur le GitHub d'ADCode"
 }

@@ -23222,5 +23222,46 @@
   "8a7fde7c3ead39fc": "Review guide ready",
   "6d7f7e9d1c304fbf": "Review guide failed",
   "3c0251c48f1b09b1": "Open guide",
-  "f105ebba00bd4f07": "Could not start a review guide"
+  "f105ebba00bd4f07": "Could not start a review guide",
+  "df80cc6001e70245": "Message from the ADCode team",
+  "f1103c17d27f5531": "What's new in ADCode",
+  "7a2765a7c73aa24c": "Read the release notes",
+  "83ccbbaaedc37de8": "Help improve ADCode",
+  "edfabf739d1c6d20": "Help & feedback",
+  "46bd6e161f7d74d2": "Report a problem or send feedback",
+  "cd0566faf2747da3": "Goes straight to the ADCode team's inbox, with your app version and system.",
+  "d58fed8fe8cf6084": "Opens an issue on ADCode's GitHub.",
+  "8ad9ef4d652d9a71": "Write to us",
+  "f39adceb6b3db659": "Help improve ADCode",
+  "e06f6c6bf721e958": "Sends which steps you reach and when the app starts and stops, so the team can see where people get stuck. Never your prompts, files or code.",
+  "cdca9bb05447f235": "Something's broken",
+  "7693d6be30e685bc": "Idea or request",
+  "4438374af6000cec": "I need help",
+  "0d7ae9a3bbba925b": "Couldn't reach ADCode. Try again in a moment.",
+  "5946f575a8225ad2": "Thanks, it's sent",
+  "20abd7eccdec12ae": "Report a problem or send feedback",
+  "c3597c75b2acc2d0": "Short summary",
+  "41ab56f2a1affb5f": "What did you do, what did you expect, and what happened instead?",
+  "25373e4699e0f268": "The ADCode team reads every report. If we need more detail, we'll email the address on your account.",
+  "d09c22040278b92c": "Goes straight to the ADCode team with your app version and operating system. No files, paths or chats are attached.",
+  "3ac8ed47fe50bd34": "Title",
+  "cd9fd82719b8cc7e": [
+    "Prefer GitHub? Open an issue at",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/bluethenics/adcode"
+    },
+    " ",
+    "or email ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "364b42f20ed9f044": "Write to the ADCode team; it lands in their inbox",
+  "d5822c7b232e1139": "report bug problem crash support help feedback idea request contact team",
+  "ca9d08bbf328adab": "privacy usage statistics analytics telemetry retention opt out"
 }
