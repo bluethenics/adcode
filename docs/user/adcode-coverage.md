@@ -15,7 +15,7 @@ feature family by feature family, and does not claim more than was checked.
 
 | ADCode feature                             | Here     | Notes                                                                                                          |
 | ------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------- |
-| Sign in, keep what you earn                | Ported   | Settings, ADCode account.                                                                                      |
+| Sign in, keep what you earn                | Ported   | Settings, ADCode account. A 2.9 install's account comes across on first start (below).                         |
 | Sponsored cards, frequency, on/off         | Ported   | First-party cards only.                                                                                        |
 | Convert earnings to credits                | Ported   | Dialog in Settings.                                                                                            |
 | Delete account, banned-account notice      | Ported   | Deletion was never run against the live service.                                                               |
@@ -85,6 +85,25 @@ features are added one at a time on top of language servers.
 | Buck, the ADCode mascot                             | Ported    | Waves from the sidebar header over the playful backdrop (coins, sparkles, the `<$>` mark); press him for a different reaction each time. Drawn in code, follows the pointer, still under Reduce motion. Shows wherever the header backdrop does (Settings, Appearance, environment identification). Not ported: his moods in chat turns and the agent mascot shapes. |
 | Plugins, add-ons, studio, artifacts, mods, annotate | Replaced  | Studio has its own: skills, MCP tools and the settings pages. No ADCode community service.                                                                                                                                                                                                                                                                           |
 | Welcome tour, new project, project windows          | Built in  | Welcome and project flows.                                                                                                                                                                                                                                                                                                                                           |
+
+## Coming from ADCode 2.9
+
+ADCode 2.9 kept its data in its own folder: `%APPDATA%\ADCode` on Windows,
+`~/Library/Application Support/ADCode` on macOS and `~/.config/ADCode` on Linux. The first time
+Studio starts on a computer that still has that folder, it brings over, once:
+
+- **Your account and earnings.** Studio uses the sign-in 2.9 had, linked or anonymous, so
+  earnings stay where they were. If Studio already has an account that is signed in or has
+  earned something, that account stays, and a card asks you to sign in with the account you
+  used in 2.9 to see its earnings.
+- **Sponsored card views that had not synced yet.** They go out with the next sync.
+- **Sponsored messages on or off, and their frequency**, unless Studio already has its own.
+- **Help improve ADCode, if you had it off.** It starts off here too, and so does **Share
+  anonymous usage stats** (Settings, About).
+
+The 2.9 folder is only read, never changed. Projects, chats, provider API keys and editor
+settings do not come across. A card at the bottom left says what came over; once closed, it does
+not come back.
 
 ## Services that were T3's
 
