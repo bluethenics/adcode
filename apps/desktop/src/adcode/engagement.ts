@@ -351,10 +351,9 @@ export function createEngagement(deps: EngagementDeps) {
     const list = (json as { releases?: unknown } | null)?.releases;
     if (!Array.isArray(list)) return;
     if (state.seenReleases === null) {
-      // First run on this machine: what was published before it arrived is not news.
-      state.seenReleases = releaseVersions(list);
+      // First run: older notes are not news, but the note for the version just installed is.
+      state.seenReleases = releaseVersions(list, deps.appVersion);
       save();
-      return;
     }
     announcement = pickAnnouncement(list, deps.appVersion, new Set(state.seenReleases));
     deps.emit({ type: "announcement", payload: announcement });

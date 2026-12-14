@@ -139,7 +139,7 @@ export const make = Effect.gen(function* () {
       return yield* new RemoteTunnelOperationError({
         message:
           response.status === 404
-            ? `ADCode remote gateway (${brokerOrigin}/v1/remote-tunnels) is not deployed yet. Apply the remote_tunnels Supabase migration and deploy the ADCode website Worker.`
+            ? "Anywhere access is not available yet. Connect your phone on the same Wi-Fi instead."
             : `Could not register remote link on ${brokerOrigin} (HTTP ${response.status})${detail ? `: ${detail.slice(0, 160)}` : ""}`,
       });
     }).pipe(

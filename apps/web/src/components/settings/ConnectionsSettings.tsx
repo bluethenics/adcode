@@ -46,6 +46,7 @@ import {
 import { settingsScopeEnvironmentLabel } from "./settingsScopeAxis";
 import { useAccessEnvironment } from "./useAccessEnvironment";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
+import { ANYWHERE_ACCESS_AVAILABLE } from "../remote/anywhereAccess";
 import { openRemotePwaLauncher } from "../remote/RemotePwaLauncherHost";
 import { ManagedByOrganization } from "../ManagedPolicy";
 import { LocalEnvironmentSetting } from "./LocalEnvironmentSetting";
@@ -1546,7 +1547,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
             title={gt`Remote Control PWA`}
             description={gt`Installable mobile web remote for monitoring agents, approving prompts, and stopping background processes from your phone while away.`}
           >
-            {canReadAccess ? (
+            {ANYWHERE_ACCESS_AVAILABLE && canReadAccess ? (
               <SettingsRow
                 title={gt`Anywhere HTTPS access`}
                 description={

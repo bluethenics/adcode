@@ -426,14 +426,17 @@ export function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-/** Every published version in the list, for writing off as seen on a machine's first run. */
-export function releaseVersions(raw: unknown): string[] {
+/** Published versions older than `below`, for writing off as seen on a machine's first run. */
+export function releaseVersions(raw: unknown, below: string): string[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .map((one) =>
       typeof one === "object" && one !== null ? (one as Record<string, unknown>)["version"] : null,
     )
-    .filter((version): version is string => typeof version === "string" && SEMVER.test(version));
+    .filter(
+      (version): version is string =>
+        typeof version === "string" && SEMVER.test(version) && compareVersions(version, below) < 0,
+    );
 }
 
 /**

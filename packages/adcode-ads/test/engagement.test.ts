@@ -7,6 +7,7 @@ import {
   modelOutcomeItem,
   parseNotices,
   pickAnnouncement,
+  releaseVersions,
   retentionEvent,
   sessionStart,
 } from "../src/engagement.ts";
@@ -109,5 +110,14 @@ describe("engagement payloads", () => {
     ];
     expect(pickAnnouncement(releases, "3.0.1", new Set(["2.9.0"]))?.version).toBe("3.0.0");
     expect(pickAnnouncement(releases, "3.0.1", new Set(["3.0.0"]))).toBeNull();
+  });
+
+  it("still shows an upgrader the note for the version they just installed", () => {
+    const releases = [
+      { version: "3.0.0", title: "Three", announce: true },
+      { version: "3.1.0", title: "Three one", announce: true },
+    ];
+    const seen = new Set(releaseVersions(releases, "3.1.0"));
+    expect(pickAnnouncement(releases, "3.1.0", seen)?.version).toBe("3.1.0");
   });
 });

@@ -59,6 +59,7 @@ import {
 import { QRCodeSvg } from "../ui/qr-code";
 import { Spinner } from "../ui/spinner";
 import { Switch } from "../ui/switch";
+import { ANYWHERE_ACCESS_AVAILABLE } from "./anywhereAccess";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 
 const QUICK_TUNNEL_ENDPOINT_ID = "remote-quick-tunnel";
@@ -480,7 +481,7 @@ export function RemotePwaLauncherDialog(props: {
 
         <DialogPanel>
           <div className="flex flex-col gap-3.5">
-            {canReadAccess ? (
+            {ANYWHERE_ACCESS_AVAILABLE && canReadAccess ? (
               <div className="rounded-2xl border border-border/75 bg-card/80 p-3.5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
@@ -574,14 +575,21 @@ export function RemotePwaLauncherDialog(props: {
                         <T>Ready to connect your phone</T>
                       </p>
                       <p className="text-xs leading-relaxed text-muted-foreground">
-                        <T>
-                          Turn on Anywhere access above to generate a secure HTTPS QR code that
-                          works over 4G/5G and away from home.
-                        </T>
+                        {ANYWHERE_ACCESS_AVAILABLE ? (
+                          <T>
+                            Turn on Anywhere access above to generate a secure HTTPS QR code that
+                            works over 4G/5G and away from home.
+                          </T>
+                        ) : (
+                          <T>
+                            Turn on Same Wi-Fi access to get a QR code your phone can scan on this
+                            network.
+                          </T>
+                        )}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                      {canWriteAccess ? (
+                      {ANYWHERE_ACCESS_AVAILABLE && canWriteAccess ? (
                         <Button
                           size="sm"
                           disabled={isTunnelBusy}
