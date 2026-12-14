@@ -156,6 +156,7 @@ namespace AdcodeComputer
         [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
         [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
+        [DllImport("user32.dll")] public static extern int GetSystemMetricsForDpi(int index, uint dpi);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern short VkKeyScan(char ch);
         [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint code, uint mapType);
         [DllImport("user32.dll")] public static extern uint GetDoubleClickTime();
@@ -219,6 +220,7 @@ namespace AdcodeComputer
         public const int SM_YVIRTUALSCREEN = 77;
         public const int SM_CXVIRTUALSCREEN = 78;
         public const int SM_CYVIRTUALSCREEN = 79;
+        public const int SM_CYCURSOR = 14;
         public const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         public const uint TOKEN_QUERY = 0x0008;
         public const int TokenElevation = 20;
@@ -542,26 +544,60 @@ namespace AdcodeComputer
             return 1f;
         }
 
-        /** How far the pointer's picture reaches below its hot spot, so large pointers keep the label clear. */
+        /**
+         * How far below the hot spot the label goes: just past the pointer's lowest painted row, so
+         * arrows, hands, text beams, custom and enlarged pointers all stay clear. Found once per shape.
+         */
         static int Drop(IntPtr cursor, float scale)
         {
-            int fallback = (int)Math.Round(22 * scale);
+            int gap = (int)Math.Round(4 * scale), fallback = (int)Math.Round(26 * scale);
             Native.ICONINFO icon;
             if (cursor == IntPtr.Zero || !Native.GetIconInfo(cursor, out icon)) return fallback;
+            int width = 0, height = 0;
             try
             {
                 Native.BITMAP picture;
                 bool color = icon.hbmColor != IntPtr.Zero;
-                if (Native.GetObject(color ? icon.hbmColor : icon.hbmMask, Marshal.SizeOf(typeof(Native.BITMAP)), out picture) == 0) return fallback;
-                // A black-and-white pointer stacks its two masks in one bitmap of twice the height.
-                int height = color ? picture.bmHeight : picture.bmHeight / 2;
-                return Math.Max((int)Math.Round(8 * scale), (int)Math.Round((height - icon.yHotspot) * 0.7));
+                if (Native.GetObject(color ? icon.hbmColor : icon.hbmMask, Marshal.SizeOf(typeof(Native.BITMAP)), out picture) != 0)
+                {
+                    width = picture.bmWidth;
+                    // A black-and-white pointer stacks its two masks in one bitmap of twice the height.
+                    height = color ? picture.bmHeight : picture.bmHeight / 2;
+                }
             }
             finally
             {
                 if (icon.hbmMask != IntPtr.Zero) Native.DeleteObject(icon.hbmMask);
                 if (icon.hbmColor != IntPtr.Zero) Native.DeleteObject(icon.hbmColor);
             }
+            if (width <= 0 || height <= 0) return fallback;
+            // Windows draws pointers at a set size per display scale (32 px up to 125%, 48 at 150%), which
+            // can be larger than the picture it hands out.
+            float stretch = 1f;
+            try
+            {
+                int shown = Native.GetSystemMetricsForDpi(Native.SM_CYCURSOR, (uint)Math.Round(96 * scale));
+                if (shown > height) stretch = shown / (float)height;
+            }
+            catch (EntryPointNotFoundException) { }
+            using (Bitmap canvas = new Bitmap(width, height, PixelFormat.Format24bppRgb))
+            {
+                Color key = Color.FromArgb(0, 200, 0);
+                using (Graphics graphics = Graphics.FromImage(canvas))
+                {
+                    graphics.Clear(key);
+                    IntPtr hdc = graphics.GetHdc();
+                    try { Native.DrawIconEx(hdc, 0, 0, cursor, 0, 0, 0, IntPtr.Zero, Native.DI_NORMAL); }
+                    finally { graphics.ReleaseHdc(hdc); }
+                }
+                for (int y = height - 1; y >= 0; y--)
+                    for (int x = 0; x < width; x++)
+                    {
+                        Color pixel = canvas.GetPixel(x, y);
+                        if (pixel.R != key.R || pixel.G != key.G || pixel.B != key.B) return Math.Max(gap, (int)Math.Round((y - icon.yHotspot + 1) * stretch) + gap);
+                    }
+            }
+            return gap;
         }
 
         /** Per-pixel alpha, so the pill's round ends blend into whatever is under them. */
