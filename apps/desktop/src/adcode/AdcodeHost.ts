@@ -33,7 +33,7 @@ function emit(event: AdcodeEvent): void {
 const LOCAL_HOST = /^(?:localhost|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|\[::1\]|[\w-]+\.localhost)$/;
 
 /** A page served from this machine or a file: something being built, not a site browsed to. */
-export function isLocalPage(url: string): boolean {
+function isLocalPage(url: string): boolean {
   try {
     const parsed = new URL(url);
     return parsed.protocol === "file:" || LOCAL_HOST.test(parsed.hostname);
@@ -43,7 +43,7 @@ export function isLocalPage(url: string): boolean {
 }
 
 /** The stage an update failed at, once per failure: every start of a check or download clears it. */
-export function updateFailure(
+function updateFailure(
   previous: DesktopUpdateState["errorContext"],
   next: DesktopUpdateState["errorContext"],
 ): DesktopUpdateState["errorContext"] {

@@ -44,7 +44,7 @@ export interface GatewayError {
 }
 
 /** How one upstream answer ended, as the service's fixed word, from its status and error code. */
-export function gatewayOutcome(status: number, error: GatewayError | null): ModelOutcome {
+function gatewayOutcome(status: number, error: GatewayError | null): ModelOutcome {
   if (status >= 200 && status < 300) return "ok";
   if (status === 401 || status === 403) return "auth";
   if (status === 402) return "credits";
@@ -56,7 +56,7 @@ export function gatewayOutcome(status: number, error: GatewayError | null): Mode
 }
 
 /** The retention moment an upstream refusal is, or null; never the message. */
-export function gatewaySignal(
+function gatewaySignal(
   status: number,
   error: GatewayError | null,
 ): readonly [RetentionEventName, string?] | null {
