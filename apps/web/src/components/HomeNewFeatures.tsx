@@ -7,7 +7,7 @@ import { ArrowUpRight, GitBranch, Layers } from "lucide";
 import "./homeNewFeatures.css";
 
 /**
- * What is new in ADCode 3.0, shown live in motion.
+ * What is new in ADCode 3, shown live in motion.
  */
 
 function reducedMotion(): boolean {
@@ -95,7 +95,7 @@ function StudioWorkflowDemo() {
   return (
     <div className="nf-panel" ref={box} role="img" aria-label="ADCode 3.0 workflow showing desktop worktree, built-in LSP verification, browser preview, remote mobile approval, and live earnings">
       <div className="nf-panel-bar">
-        <span><strong>ADCode 3.0 Studio</strong><small>Desktop · Web · Mobile</small></span>
+        <span><strong>ADCode 3 Studio</strong><small>Desktop · Web · Mobile</small></span>
         <span className="nf-panel-end">{done && !reducedMotion() && <button type="button" className="nf-replay" onClick={replay}>Play again</button>}<span className="nf-team" aria-hidden="true"><b>D</b><b>W</b><b>M</b></span></span>
       </div>
       <ol className="nf-feed">
@@ -114,7 +114,7 @@ export function HomeNewFeatures() {
   return (
     <section className="nf marketplace-wrap" aria-labelledby="nf-heading" data-home-reveal>
       <header className="nf-head">
-        <p className="marketplace-eyebrow">New in ADCode 3.0</p>
+        <p className="marketplace-eyebrow">New in ADCode 3</p>
         <h2 id="nf-heading">Every coding agent.<br /><span>One fast studio.</span></h2>
       </header>
       <div className="nf-grid">
@@ -123,7 +123,7 @@ export function HomeNewFeatures() {
           <div className="nf-copy">
             <h3><Icon node={Layers} /> Multi-agent threads in isolated worktrees</h3>
             <p>Run Claude Code, Codex, OpenCode, Cursor, Antigravity, Grok, Kiro, and Pi side by side. Each thread can spin up its own git worktree with instant checkpoints and clean diffs.</p>
-            <Link className="home-text-link" href="/versions">Download ADCode 3.0 <Icon node={ArrowUpRight} /></Link>
+            <Link className="home-text-link" href="/versions">Download ADCode 3 <Icon node={ArrowUpRight} /></Link>
           </div>
         </article>
         <article className="nf-card">
@@ -136,8 +136,8 @@ export function HomeNewFeatures() {
         </article>
       </div>
       <p className="nf-also">
-        Also in ADCode 3.0: one-click OpenCode setup with free Tagflow models, voice input, scheduled tasks, Microsoft Store distribution, and sponsored cards that share 50% of revenue with you.{" "}
-        <Link className="home-text-link" href="/versions">Everything in ADCode 3.0 <Icon node={ArrowUpRight} /></Link>
+        Also in ADCode 3: one-click OpenCode setup with free Tagflow models, voice input, scheduled tasks, apps for Windows, macOS and Linux, the Microsoft Store, and sponsored cards that share 50% of revenue with you.{" "}
+        <Link className="home-text-link" href="/docs/whats-new-3-1">What&apos;s new in 3.1 <Icon node={ArrowUpRight} /></Link>
       </p>
     </section>
   );

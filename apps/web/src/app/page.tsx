@@ -54,7 +54,7 @@ export default async function Home() {
           <div className="studio-hero-top">
             <HeroDotField />
             <div className="marketplace-hero-copy">
-              <p className="home-hero-label">ADCode 3.0 · Free coding agent studio</p>
+              <p className="home-hero-label">ADCode 3 · Free coding agent studio</p>
               <h1>Your next idea.<br /><span>Built with free AI.</span></h1>
               <p>One fast workspace for Claude Code, Codex, OpenCode, Cursor, Antigravity, and free built-in models — with a built-in editor, Git, and terminal. Sponsored cards fund it, and you receive half of eligible ad revenue.</p>
               <HomeCtas place="hero" lead={lead} />

@@ -111,7 +111,7 @@ If you use the feedback button, we receive what you typed, the app version, and 
 
 ### Help improve ADCode (usage statistics and retention) {#usage-statistics}
 
-**Settings → Privacy → Help improve ADCode** is on by default. Turning it off stops everything in this section at once and deletes anything counted on your computer and not yet sent. While it is on, the desktop app sends two things.
+**Settings → Privacy → Help improve ADCode** is on by default (in ADCode 3 it is **Settings → ADCode account → Help improve ADCode**). Turning it off stops everything in this section at once and deletes anything counted on your computer and not yet sent. While it is on, the desktop app sends two things.
 
 **Feature counts.** Which commands run, which pages open, product moments such as installing a plugin, and which directory add-ons are used: fixed names with a count per day, sent once a day. The service stores daily totals without your account.
 

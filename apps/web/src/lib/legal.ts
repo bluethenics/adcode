@@ -6,5 +6,5 @@
  * pages print both, and a document whose job is to record what was true when must not
  * disagree with itself about when.
  */
-export const PRIVACY_UPDATED = { iso: "2026-12-13", label: "13 December 2026" } as const;
+export const PRIVACY_UPDATED = { iso: "2026-12-14", label: "14 December 2026" } as const;
 export const TERMS_UPDATED = { iso: "2026-12-02", label: "2 December 2026" } as const;
