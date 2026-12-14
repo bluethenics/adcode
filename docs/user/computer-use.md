@@ -14,8 +14,8 @@ The switch is off by default. It covers the whole computer, so projects cannot t
 
 ## While an agent uses the computer
 
-- A banner at the top of the screen shows while an agent is using it.
-- Move the mouse or type and you are in control again. The agent stops, looks at the screen again and waits for you rather than taking it back.
+- A banner at the top of the screen shows while an agent is using it, and an **ADCode** label sits under the mouse pointer while the agent has control. Many actions press buttons or type without moving the pointer, so the label can stay still while the agent works.
+- Move the mouse or type and you are in control again: the label goes. The agent stops, looks at the screen again and waits for you rather than taking it back. The label comes back with the agent's next action.
 - Only one thread uses the computer at a time. Another thread that asks meanwhile is told to wait.
 - Agents are instructed to ask you before they buy, send, delete or sign in to anything. They still act as you, so turn the switch off when you are not using it.
 

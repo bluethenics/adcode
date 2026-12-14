@@ -95,6 +95,9 @@ namespace AdcodeComputer
         [StructLayout(LayoutKind.Sequential)] public struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
         [StructLayout(LayoutKind.Sequential)] public struct CURSORINFO { public int cbSize; public int flags; public IntPtr hCursor; public POINT ptScreenPos; }
         [StructLayout(LayoutKind.Sequential)] public struct ICONINFO { public bool fIcon; public int xHotspot; public int yHotspot; public IntPtr hbmMask; public IntPtr hbmColor; }
+        [StructLayout(LayoutKind.Sequential)] public struct BITMAP { public int bmType; public int bmWidth; public int bmHeight; public int bmWidthBytes; public ushort bmPlanes; public ushort bmBitsPixel; public IntPtr bmBits; }
+        [StructLayout(LayoutKind.Sequential)] public struct SIZE { public int cx; public int cy; public SIZE(int cx, int cy) { this.cx = cx; this.cy = cy; } }
+        [StructLayout(LayoutKind.Sequential, Pack = 1)] public struct BLENDFUNCTION { public byte BlendOp; public byte BlendFlags; public byte SourceConstantAlpha; public byte AlphaFormat; }
         [StructLayout(LayoutKind.Sequential)] public struct MOUSEINPUT { public int dx; public int dy; public int mouseData; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
         [StructLayout(LayoutKind.Sequential)] public struct KEYBDINPUT { public ushort wVk; public ushort wScan; public uint dwFlags; public uint time; public IntPtr dwExtraInfo; }
         [StructLayout(LayoutKind.Sequential)] public struct HARDWAREINPUT { public uint uMsg; public ushort wParamL; public ushort wParamH; }
@@ -118,6 +121,11 @@ namespace AdcodeComputer
         [DllImport("user32.dll")] public static extern bool GetIconInfo(IntPtr icon, out ICONINFO info);
         [DllImport("user32.dll")] public static extern bool DrawIconEx(IntPtr hdc, int x, int y, IntPtr icon, int w, int h, int step, IntPtr brush, int flags);
         [DllImport("gdi32.dll")] public static extern bool DeleteObject(IntPtr obj);
+        [DllImport("gdi32.dll")] public static extern int GetObject(IntPtr obj, int size, out BITMAP bitmap);
+        [DllImport("gdi32.dll")] public static extern IntPtr CreateCompatibleDC(IntPtr hdc);
+        [DllImport("gdi32.dll")] public static extern bool DeleteDC(IntPtr hdc);
+        [DllImport("gdi32.dll")] public static extern IntPtr SelectObject(IntPtr hdc, IntPtr obj);
+        [DllImport("user32.dll", SetLastError = true)] public static extern bool UpdateLayeredWindow(IntPtr hwnd, IntPtr screen, IntPtr position, ref SIZE size, IntPtr source, ref POINT origin, int key, ref BLENDFUNCTION blend, int flags);
         [DllImport("user32.dll", SetLastError = true)] public static extern uint SendInput(uint count, INPUT[] inputs, int size);
         [DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref LASTINPUTINFO info);
         [DllImport("kernel32.dll")] public static extern uint GetTickCount();
@@ -170,6 +178,8 @@ namespace AdcodeComputer
         public const int SW_SHOWNOACTIVATE = 4;
         public const uint SWP_NOACTIVATE = 0x0010;
         public const uint SWP_SHOWWINDOW = 0x0040;
+        public const uint SWP_NOSIZE = 0x0001;
+        public const int ULW_ALPHA = 0x00000002;
         public const uint WDA_EXCLUDEFROMCAPTURE = 0x00000011;
         public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
         public const uint GW_OWNER = 4;
@@ -308,15 +318,15 @@ namespace AdcodeComputer
         {
             // Not gated on Showing: a show still queued on the banner thread runs first, then this.
             if (instance == null) return;
-            try { instance.Invoke((MethodInvoker)delegate() { Native.ShowWindow(instance.Handle, Native.SW_HIDE); Showing = false; }); }
+            try { instance.Invoke((MethodInvoker)delegate() { Native.ShowWindow(instance.Handle, Native.SW_HIDE); Showing = false; CursorTag.HideNow(); }); }
             catch (InvalidOperationException) { }
         }
 
-        /** Where Windows cannot leave the banner out of a capture, it hides for the capture. */
+        /** Where Windows cannot leave the banner and the cursor label out of a capture, they hide for it. */
         public static bool HideForCapture()
         {
-            if (!Showing || CaptureExcluded || instance == null) return false;
-            try { instance.Invoke((MethodInvoker)delegate() { Native.ShowWindow(instance.Handle, Native.SW_HIDE); }); }
+            if (CaptureExcluded || instance == null || !(Showing || CursorTag.Showing)) return false;
+            try { instance.Invoke((MethodInvoker)delegate() { Native.ShowWindow(instance.Handle, Native.SW_HIDE); CursorTag.Suspend(true); }); }
             catch (InvalidOperationException) { return false; }
             Thread.Sleep(40);
             return true;
@@ -324,8 +334,15 @@ namespace AdcodeComputer
 
         public static void RestoreAfterCapture()
         {
-            if (instance == null || !Showing) return;
-            try { instance.BeginInvoke((MethodInvoker)delegate() { Native.ShowWindow(instance.Handle, Native.SW_SHOWNOACTIVATE); }); }
+            if (instance == null) return;
+            try
+            {
+                instance.BeginInvoke((MethodInvoker)delegate()
+                {
+                    if (Showing) Native.ShowWindow(instance.Handle, Native.SW_SHOWNOACTIVATE);
+                    CursorTag.Suspend(false);
+                });
+            }
             catch (InvalidOperationException) { }
         }
 
@@ -338,7 +355,9 @@ namespace AdcodeComputer
                 {
                     Indicator form = new Indicator();
                     IntPtr handle = form.Handle;
-                    try { CaptureExcluded = Native.SetWindowDisplayAffinity(handle, Native.WDA_EXCLUDEFROMCAPTURE); }
+                    IntPtr tag = CursorTag.Create();
+                    // Both or neither: if either can show in captures, both hide for them.
+                    try { CaptureExcluded = Native.SetWindowDisplayAffinity(handle, Native.WDA_EXCLUDEFROMCAPTURE) & Native.SetWindowDisplayAffinity(tag, Native.WDA_EXCLUDEFROMCAPTURE); }
                     catch (EntryPointNotFoundException) { CaptureExcluded = false; }
                     instance = form;
                 }
@@ -386,6 +405,235 @@ namespace AdcodeComputer
                 SizeF size = e.Graphics.MeasureString(text, font);
                 e.Graphics.DrawString(text, font, brush, 32 * scale, (Height - size.Height) / 2);
             }
+        }
+    }
+
+    /**
+     * "ADCode" just under the pointer while an agent has the computer, so the person at it can tell
+     * whose pointer it is. It goes as soon as they use the mouse or keyboard and comes back with the
+     * agent's next action. It lives on the banner's thread, is click-through and stays out of captures.
+     */
+    internal sealed class CursorTag : Form
+    {
+        const string TagText = "ADCode";
+        static CursorTag instance;
+        static volatile uint presentedTick;
+        public static volatile bool Showing;
+        readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
+        bool suspended;
+        float renderedScale;
+        int tagWidth, tagHeight;
+        Native.POINT placedAt = new Native.POINT(int.MinValue, int.MinValue);
+        IntPtr dropCursor = IntPtr.Zero;
+        float dropScale;
+        int drop;
+
+        CursorTag()
+        {
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.Manual;
+            timer.Interval = 30;
+            timer.Tick += delegate(object sender, EventArgs e) { Follow(); };
+        }
+
+        protected override bool ShowWithoutActivation { get { return true; } }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams parameters = base.CreateParams;
+                // Tool window, no activation, topmost, layered and click-through, like the banner.
+                parameters.ExStyle |= 0x00000080 | 0x08000000 | 0x00000008 | 0x00080000 | 0x00000020;
+                return parameters;
+            }
+        }
+
+        /** On the banner's thread, whose message loop then serves both windows. */
+        public static IntPtr Create()
+        {
+            instance = new CursorTag();
+            return instance.Handle;
+        }
+
+        public static void Present()
+        {
+            CursorTag tag = instance;
+            if (tag == null) return;
+            presentedTick = Ticks.Now();
+            try { tag.BeginInvoke((MethodInvoker)delegate() { tag.Start(); }); }
+            catch (InvalidOperationException) { }
+        }
+
+        /** On the banner's thread. */
+        public static void HideNow()
+        {
+            if (instance != null) instance.Stop();
+        }
+
+        /** On the banner's thread: out of the way while a capture that cannot leave it out runs. */
+        public static void Suspend(bool hidden)
+        {
+            CursorTag tag = instance;
+            if (tag == null) return;
+            tag.suspended = hidden;
+            if (Showing) Native.ShowWindow(tag.Handle, hidden ? Native.SW_HIDE : Native.SW_SHOWNOACTIVATE);
+        }
+
+        void Start()
+        {
+            suspended = false;
+            timer.Start();
+            Follow();
+        }
+
+        void Stop()
+        {
+            timer.Stop();
+            Native.ShowWindow(Handle, Native.SW_HIDE);
+            Showing = false;
+            placedAt = new Native.POINT(int.MinValue, int.MinValue);
+        }
+
+        void Follow()
+        {
+            if (suspended) return;
+            if (Computer.UserInputAfter(presentedTick, Ticks.LastInput())) { Stop(); return; }
+            Native.CURSORINFO info = new Native.CURSORINFO();
+            info.cbSize = Marshal.SizeOf(typeof(Native.CURSORINFO));
+            if (!Native.GetCursorInfo(ref info)) return;
+            Native.POINT at = info.ptScreenPos;
+            if (Showing && at.X == placedAt.X && at.Y == placedAt.Y && info.hCursor == dropCursor) return;
+            IntPtr monitor = Native.MonitorFromPoint(at, Native.MONITOR_DEFAULTTONEAREST);
+            float scale = MonitorScale(monitor);
+            if (scale != renderedScale) Render(scale);
+            if (info.hCursor != dropCursor || scale != dropScale)
+            {
+                drop = Drop(info.hCursor, scale);
+                dropCursor = info.hCursor;
+                dropScale = scale;
+            }
+            placedAt = at;
+            int x = at.X + (int)Math.Round(6 * scale), y = at.Y + drop;
+            Native.MONITORINFOEX screen = new Native.MONITORINFOEX();
+            screen.cbSize = Marshal.SizeOf(typeof(Native.MONITORINFOEX));
+            if (Native.GetMonitorInfo(monitor, ref screen))
+            {
+                // At the right or bottom edge it moves in, or above the pointer, rather than off screen.
+                if (x + tagWidth > screen.rcMonitor.Right) x = screen.rcMonitor.Right - tagWidth;
+                if (y + tagHeight > screen.rcMonitor.Bottom) y = at.Y - tagHeight - (int)Math.Round(4 * scale);
+                x = Math.Max(x, screen.rcMonitor.Left);
+                y = Math.Max(y, screen.rcMonitor.Top);
+            }
+            Native.SetWindowPos(Handle, Native.HWND_TOPMOST, x, y, 0, 0, Native.SWP_NOSIZE | Native.SWP_NOACTIVATE | Native.SWP_SHOWWINDOW);
+            Showing = true;
+        }
+
+        static float MonitorScale(IntPtr monitor)
+        {
+            try
+            {
+                uint dpiX, dpiY;
+                if (monitor != IntPtr.Zero && Native.GetDpiForMonitor(monitor, 0, out dpiX, out dpiY) == 0 && dpiX > 0) return dpiX / 96f;
+            }
+            catch (EntryPointNotFoundException) { }
+            catch (DllNotFoundException) { }
+            return 1f;
+        }
+
+        /** How far the pointer's picture reaches below its hot spot, so large pointers keep the label clear. */
+        static int Drop(IntPtr cursor, float scale)
+        {
+            int fallback = (int)Math.Round(22 * scale);
+            Native.ICONINFO icon;
+            if (cursor == IntPtr.Zero || !Native.GetIconInfo(cursor, out icon)) return fallback;
+            try
+            {
+                Native.BITMAP picture;
+                bool color = icon.hbmColor != IntPtr.Zero;
+                if (Native.GetObject(color ? icon.hbmColor : icon.hbmMask, Marshal.SizeOf(typeof(Native.BITMAP)), out picture) == 0) return fallback;
+                // A black-and-white pointer stacks its two masks in one bitmap of twice the height.
+                int height = color ? picture.bmHeight : picture.bmHeight / 2;
+                return Math.Max((int)Math.Round(8 * scale), (int)Math.Round((height - icon.yHotspot) * 0.7));
+            }
+            finally
+            {
+                if (icon.hbmMask != IntPtr.Zero) Native.DeleteObject(icon.hbmMask);
+                if (icon.hbmColor != IntPtr.Zero) Native.DeleteObject(icon.hbmColor);
+            }
+        }
+
+        /** Per-pixel alpha, so the pill's round ends blend into whatever is under them. */
+        void Render(float scale)
+        {
+            renderedScale = scale;
+            using (Bitmap picture = Draw(scale))
+            {
+                tagWidth = picture.Width;
+                tagHeight = picture.Height;
+                IntPtr memory = Native.CreateCompatibleDC(IntPtr.Zero);
+                IntPtr pixels = picture.GetHbitmap(Color.FromArgb(0));
+                IntPtr previous = Native.SelectObject(memory, pixels);
+                try
+                {
+                    Native.SIZE size = new Native.SIZE(tagWidth, tagHeight);
+                    Native.POINT origin = new Native.POINT(0, 0);
+                    Native.BLENDFUNCTION blend = new Native.BLENDFUNCTION();
+                    blend.SourceConstantAlpha = 255;
+                    blend.AlphaFormat = 1;
+                    Native.UpdateLayeredWindow(Handle, IntPtr.Zero, IntPtr.Zero, ref size, memory, ref origin, 0, ref blend, Native.ULW_ALPHA);
+                }
+                finally
+                {
+                    Native.SelectObject(memory, previous);
+                    Native.DeleteObject(pixels);
+                    Native.DeleteDC(memory);
+                }
+            }
+        }
+
+        /** A dark pill with the banner's green dot, so the two read as one thing. */
+        internal static Bitmap Draw(float scale)
+        {
+            using (Font font = new Font("Segoe UI Semibold", 12f * scale, FontStyle.Regular, GraphicsUnit.Pixel))
+            {
+                SizeF measured;
+                using (Bitmap probe = new Bitmap(1, 1))
+                using (Graphics graphics = Graphics.FromImage(probe))
+                    measured = graphics.MeasureString(TagText, font, PointF.Empty, StringFormat.GenericTypographic);
+                float dot = 7 * scale, inset = 9 * scale, gap = 6 * scale, edge = Math.Max(1f, scale);
+                int height = (int)Math.Round(22 * scale);
+                int width = (int)Math.Ceiling(inset + dot + gap + measured.Width + 11 * scale);
+                Bitmap picture = new Bitmap(width, height, PixelFormat.Format32bppArgb);
+                using (Graphics graphics = Graphics.FromImage(picture))
+                {
+                    graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                    graphics.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                    graphics.Clear(Color.Transparent);
+                    using (GraphicsPath pill = Pill(new RectangleF(edge / 2, edge / 2, width - edge, height - edge)))
+                    using (Brush fill = new SolidBrush(Color.FromArgb(240, 17, 17, 19)))
+                    using (Pen outline = new Pen(Color.FromArgb(90, 255, 255, 255), edge))
+                    {
+                        graphics.FillPath(fill, pill);
+                        graphics.DrawPath(outline, pill);
+                    }
+                    using (Brush green = new SolidBrush(Color.FromArgb(52, 199, 89)))
+                        graphics.FillEllipse(green, inset, (height - dot) / 2, dot, dot);
+                    using (Brush ink = new SolidBrush(Color.FromArgb(244, 244, 246)))
+                        graphics.DrawString(TagText, font, ink, inset + dot + gap, (height - measured.Height) / 2, StringFormat.GenericTypographic);
+                }
+                return picture;
+            }
+        }
+
+        static GraphicsPath Pill(RectangleF box)
+        {
+            GraphicsPath path = new GraphicsPath();
+            path.AddArc(box.X, box.Y, box.Height, box.Height, 90, 180);
+            path.AddArc(box.Right - box.Height, box.Y, box.Height, box.Height, 270, 180);
+            path.CloseFigure();
+            return path;
         }
     }
 
@@ -470,7 +718,8 @@ namespace AdcodeComputer
     {
         const string Version = "1";
         static string dpiMode = "unaware";
-        static uint injectedTick;
+        // Written by the request thread, read by the cursor label's thread too.
+        static volatile uint injectedTick;
         static uint acknowledgedTick;
         static readonly HashSet<uint> protectedPids = new HashSet<uint>();
         static readonly HashSet<string> protectedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -609,6 +858,8 @@ namespace AdcodeComputer
             {
                 string text = a.Text("text");
                 Indicator.Present(string.IsNullOrEmpty(text) ? "ADCode is using this computer" : text);
+                // Not under a pointer the person is moving right now: it would name the wrong hand.
+                if (!UserBusy(Ticks.LastInput())) CursorTag.Present();
             }
             else Indicator.Dismiss();
             return new Dictionary<string, object> { { "visible", Indicator.Showing }, { "captureExcluded", Indicator.CaptureExcluded } };
@@ -1502,22 +1753,39 @@ namespace AdcodeComputer
 
         static void Inject(Native.INPUT[] inputs)
         {
+            // Stamped before sending as well, so the cursor label never takes this input for the person's.
+            injectedTick = Ticks.Now();
             uint sent = Native.SendInput((uint)inputs.Length, inputs, Marshal.SizeOf(typeof(Native.INPUT)));
             injectedTick = Ticks.Now();
             if (sent != inputs.Length)
                 throw new ComputerException("input_blocked", "Windows blocked the input. The window in front may run as administrator, or the computer is locked.");
         }
 
+        /** Input in the last second that is not the agent's: the person is using the computer right now. */
+        static bool UserBusy(uint lastInput)
+        {
+            uint injected = injectedTick;
+            return Ticks.Since(lastInput) < 1000 && (injected == 0 || Ticks.Between(injected, lastInput) > 250);
+        }
+
+        /**
+         * Whether the person used the mouse or keyboard after this tick or the agent's latest input,
+         * whichever is later; 250 ms lets the agent's own input land. GuardUser and the cursor label
+         * share it, so they always agree on who has the computer.
+         */
+        internal static bool UserInputAfter(uint tick, uint lastInput)
+        {
+            uint baseline = injectedTick;
+            if (tick != 0 && (baseline == 0 || Ticks.Between(baseline, tick) > 0)) baseline = tick;
+            return baseline != 0 && Ticks.Between(baseline, lastInput) > 250;
+        }
+
         static void GuardUser()
         {
             uint lastInput = Ticks.LastInput();
-            int idle = Ticks.Since(lastInput);
-            bool notOurs = injectedTick == 0 || Ticks.Between(injectedTick, lastInput) > 250;
-            if (notOurs && idle < 1000)
+            if (UserBusy(lastInput))
                 throw new ComputerException("user_active", "The user is using the mouse or keyboard right now. Wait a few seconds, take a new snapshot, then try again.");
-            uint baseline = injectedTick;
-            if (acknowledgedTick != 0 && (baseline == 0 || Ticks.Between(baseline, acknowledgedTick) > 0)) baseline = acknowledgedTick;
-            if (baseline != 0 && Ticks.Between(baseline, lastInput) > 250)
+            if (UserInputAfter(acknowledgedTick, lastInput))
                 throw new ComputerException("user_took_over", "The user used the mouse or keyboard since your last look at the screen. Take a new snapshot before acting: things may have moved.");
         }
 
