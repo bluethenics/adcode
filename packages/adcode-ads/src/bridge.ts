@@ -129,6 +129,19 @@ export interface AdcodeCalls {
   "insights.settings": () => unknown;
   "insights.configure": (patch: Partial<AdcodeInsightSettings>) => unknown;
   "insights.event": (name: string) => unknown;
+  "legacyImport.get": () => unknown;
+  "legacyImport.dismiss": () => unknown;
+}
+
+/**
+ * What came over from ADCode 2.9, for a one-time card. `kept`: this app already had an account
+ * of its own, so 2.9's earnings stay on the account used there.
+ */
+export interface AdcodeLegacyImport {
+  readonly account: "carried" | "kept" | null;
+  readonly receipts: number;
+  readonly adSettings: boolean;
+  readonly usageStatsOff: boolean;
 }
 
 /** "Help improve ADCode" covers retention events; the daily activity row is always sent. */
@@ -146,7 +159,8 @@ export type AdcodeEvent =
   | { readonly type: "toast"; readonly payload: AdcodeToast }
   | { readonly type: "toastClear"; readonly payload: { readonly creativeId: string } }
   | { readonly type: "notices"; readonly payload: readonly AdcodeNotice[] }
-  | { readonly type: "announcement"; readonly payload: AdcodeAnnouncement | null };
+  | { readonly type: "announcement"; readonly payload: AdcodeAnnouncement | null }
+  | { readonly type: "legacyImport"; readonly payload: AdcodeLegacyImport | null };
 
 export const ADCODE_CALL_CHANNEL = "adcode:call";
 export const ADCODE_EVENT_CHANNEL = "adcode:event";
