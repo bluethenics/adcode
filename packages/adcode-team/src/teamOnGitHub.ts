@@ -40,7 +40,7 @@ export interface TeamPerson {
   readonly format: 1;
   readonly id: string;
   readonly name: string;
-  /** When this computer last wrote the file. */
+  /** The last agent heartbeat while working, otherwise when this person was last seen. */
   readonly at: number;
   /** An agent is working for this person right now. */
   readonly working: boolean;
@@ -145,6 +145,10 @@ function cleanPaths(value: unknown, limit: number): string[] {
   return out;
 }
 
+export function teamLogFiles(value: unknown): readonly string[] {
+  return cleanPaths(value, 20);
+}
+
 function time(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value > 0
     ? Math.floor(value)
@@ -165,7 +169,7 @@ function parseEntry(raw: unknown): TeamLogEntry | null {
   const at = time(record["at"]);
   const kind = record["kind"];
   if (at === null || typeof kind !== "string" || !KINDS.has(kind)) return null;
-  const files = cleanPaths(record["files"], 20);
+  const files = teamLogFiles(record["files"]);
   const to = isTeamPersonId(record["to"]) ? record["to"] : undefined;
   return {
     at,
@@ -285,7 +289,10 @@ export function withTeamActivity(
   branch: string,
   now: number,
 ): TeamPerson {
-  const newest = [...activities].sort((a, b) => b.since - a.since)[0];
+  let newest: TeamActivity | undefined;
+  for (const activity of activities) {
+    if (!newest || activity.since >= newest.since) newest = activity;
+  }
   const { since: _idleSince, ...rest } = person;
   const since = Math.min(now, ...activities.map((activity) => activity.since));
   return {
@@ -312,10 +319,10 @@ export function withTeamLog(
   },
   now: number,
 ): TeamPerson {
-  const files = cleanPaths(entry.files ?? [], 20);
+  const files = teamLogFiles(entry.files);
   return {
     ...person,
-    at: now,
+    at: person.working ? person.at : now,
     log: withLog(person, {
       at: now,
       kind: entry.kind,

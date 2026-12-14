@@ -1,5 +1,6 @@
 // oxlint-disable effecttsgo/global-date, effecttsgo/global-timers -- Plain Node: a cache with a deadline around the team read; no Effect needed.
 import { nodeGitExec, teamBrief } from "@adcode/team";
+import type { ProjectTeamInput, ProjectTeamResult } from "@t3tools/contracts";
 
 import { teamAction } from "./TeamHost.ts";
 
@@ -9,14 +10,23 @@ const DEADLINE_MS = 4_000;
 
 type Teammate = { readonly name: string; readonly files: readonly string[] };
 type Read = { readonly text: string; readonly others: readonly Teammate[] };
-type Entry = Read & { readonly at: number; readonly ttl: number };
+type Entry = Read & {
+  readonly at: number;
+  readonly ttl: number;
+  readonly membership?: string | undefined;
+};
 const NOTHING: Read = { text: "", others: [] };
 const cache = new Map<string, Entry>();
 const pending = new Map<string, Promise<Read>>();
 
-async function read(cwd: string): Promise<{ read: Read; ttl: number }> {
-  const result = await teamAction({ cwd, action: "status" }, "brief");
-  if (result.status !== "team" || !result.joined) return { read: NOTHING, ttl: ALONE_TTL_MS };
+function toEntry(result: ProjectTeamResult): Entry {
+  const at = Date.now();
+  const membership =
+    result.repository && result.me
+      ? `${result.repository.toLowerCase()}:${result.me.id}`
+      : undefined;
+  if (result.status !== "team" || !result.joined)
+    return { ...NOTHING, at, membership, ttl: ALONE_TTL_MS };
   const brief = teamBrief(
     {
       people: result.people,
@@ -26,13 +36,33 @@ async function read(cwd: string): Promise<{ read: Read; ttl: number }> {
       })),
     },
     result.repository ?? "",
-    Date.now(),
+    at,
   );
-  if (brief === null) return { read: NOTHING, ttl: ALONE_TTL_MS };
+  if (brief === null) return { ...NOTHING, at, membership, ttl: TEAM_TTL_MS };
   const others = result.people
     .filter((person) => !person.me && person.presence === "working" && person.files.length > 0)
     .map((person) => ({ name: person.name, files: [...person.files] }));
-  return { read: { text: brief, others }, ttl: TEAM_TTL_MS };
+  return { text: brief, others, at, membership, ttl: TEAM_TTL_MS };
+}
+
+/** The next turn should see the membership and notes the person just saw in Team. */
+export async function projectTeamAction(input: ProjectTeamInput): Promise<ProjectTeamResult> {
+  const previous = cache.get(input.cwd);
+  const result = await teamAction(input);
+  if (
+    result.status !== "failed" &&
+    !result.warning &&
+    (input.action !== "status" || cache.get(input.cwd) === previous)
+  ) {
+    const next = toEntry(result);
+    if (next.membership && (input.action === "join" || input.action === "leave")) {
+      for (const [cwd, entry] of cache) {
+        if (entry.membership === next.membership) cache.set(cwd, next);
+      }
+    }
+    cache.set(input.cwd, next);
+  }
+  return result;
 }
 
 /** Files this person has changed and not committed, which is what a teammate could collide with. */
@@ -77,22 +107,21 @@ export function overlapWarning(
 async function cachedRead(cwd: string, cached: Entry | undefined): Promise<Read> {
   let running = pending.get(cwd);
   if (running === undefined) {
-    running = read(cwd)
-      .then(({ read: fresh, ttl }) => {
-        cache.set(cwd, { ...fresh, at: Date.now(), ttl });
+    running = teamAction({ cwd, action: "status" }, "brief")
+      .then(toEntry)
+      .catch(() => ({ ...(cached ?? NOTHING), at: Date.now(), ttl: TEAM_TTL_MS }))
+      .then((fresh) => {
+        const latest = cache.get(cwd);
+        if (latest && latest !== cached) return latest;
+        cache.set(cwd, fresh);
         return fresh;
-      })
-      .catch(() => {
-        const kept = cached ?? NOTHING;
-        cache.set(cwd, { ...kept, at: Date.now(), ttl: TEAM_TTL_MS });
-        return kept;
       })
       .finally(() => pending.delete(cwd));
     pending.set(cwd, running);
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<Read>((resolve) => {
-    timer = setTimeout(() => resolve(cached ?? NOTHING), DEADLINE_MS);
+    timer = setTimeout(() => resolve(cache.get(cwd) ?? NOTHING), DEADLINE_MS);
   });
   try {
     return await Promise.race([running, late]);

@@ -59,7 +59,7 @@ import {
   UnplugIcon,
   XIcon,
 } from "lucide-react";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { msg, T, useGT, useLocale, useMessages, Var, plural, part, type Msg } from "gt-react";
 
 import { useStableCallback } from "~/hooks/useStableCallback";
@@ -369,24 +369,27 @@ function DictionaryEditor(props: {
 }) {
   const gt = useGT();
   const { words, label, disabled = false, onChange } = props;
+  const hintId = useId();
   const [termDraft, setTermDraft] = useState("");
   const [aliasDraft, setAliasDraft] = useState<{ term: string; value: string } | null>(null);
   const spellings = spellingsOf(words);
   const seen = new Set(spellings);
-  const newTerms = termDraft
-    .split(/[,\n]/)
-    .map(normalizeTerm)
-    .filter((term) => {
-      const key = term.toLocaleLowerCase();
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  const canAddTerm =
-    !disabled &&
-    newTerms.length > 0 &&
-    newTerms.every((term) => term.length <= 50) &&
-    words.length + newTerms.length <= 100;
+  const terms = termDraft.split(/[,\n]/).map(normalizeTerm).filter(Boolean);
+  const newTerms = terms.filter((term) => {
+    const key = term.toLocaleLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const error =
+    terms.length > 0 && newTerms.length === 0
+      ? gt`Already in this dictionary.`
+      : newTerms.some((term) => term.length > 50)
+        ? gt`Use 50 characters or fewer per entry.`
+        : words.length + newTerms.length > 100
+          ? gt`This dictionary holds up to 100 entries.`
+          : null;
+  const canAddTerm = !disabled && newTerms.length > 0 && error === null;
   const addTerm = () => {
     if (!canAddTerm) return;
     onChange([...words, ...newTerms.map((term) => ({ term, aliases: [] }))]);
@@ -408,16 +411,18 @@ function DictionaryEditor(props: {
   return (
     <>
       <div className="flex items-start gap-2">
-        {/* One line while empty, so a wrapped placeholder never makes the field taller than Add. */}
-        <div className="min-w-0 flex-1 [&_textarea]:placeholder-shown:whitespace-nowrap">
+        <div className="flex min-w-0 flex-1">
           <Textarea
             dir="auto"
             value={termDraft}
             rows={1}
             maxLength={5_100}
             disabled={disabled}
-            placeholder={gt`Add words, separated by commas`}
+            // oxlint-disable-next-line t3code/no-untranslated-copy -- Two product names as dictionary examples.
+            placeholder="Vite, Git"
             aria-label={gt`Add a word or phrase to the ${{ label }}`}
+            aria-describedby={hintId}
+            aria-invalid={error !== null}
             onChange={(event) => setTermDraft(event.target.value)}
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -427,83 +432,104 @@ function DictionaryEditor(props: {
             }}
           />
         </div>
-        <Button type="button" variant="outline" disabled={!canAddTerm} onClick={addTerm}>
+        <Button
+          type="button"
+          variant={canAddTerm ? "default" : "outline"}
+          disabled={!canAddTerm}
+          onClick={addTerm}
+        >
           <PlusIcon />
           <T>Add</T>
         </Button>
       </div>
+      <div
+        id={hintId}
+        role="status"
+        className="mt-2 flex items-start justify-between gap-2 text-xs text-muted-foreground"
+      >
+        <span className={cn("wrap-anywhere", error && "text-destructive-foreground")}>
+          {error ?? gt`Add words, separated by commas`}
+        </span>{" "}
+        <bdi dir="ltr" className="shrink-0 tabular-nums">
+          {words.length} / 100
+        </bdi>
+      </div>
       {words.length > 0 ? (
         <ul
           aria-label={`${label} entries`}
-          className="mt-2.5 flex flex-col gap-1.5 @min-[32rem]/settings-row:flex-row @min-[32rem]/settings-row:flex-wrap"
+          className="mt-2.5 flex flex-col gap-2 @min-[32rem]/settings-row:flex-row @min-[32rem]/settings-row:flex-wrap @min-[32rem]/settings-row:gap-1.5"
         >
           {words.map(({ term, aliases }) => (
             <li
               key={term}
-              className="flex items-center gap-1 rounded-md border border-border/60 bg-muted/30 py-0.5 pl-2 pr-0.5 text-xs"
+              className="flex min-h-11 max-w-full items-center gap-2 rounded-md border border-border/60 bg-muted/30 py-0.5 ps-2 pe-0.5 text-sm @min-[32rem]/settings-row:gap-1 @min-[32rem]/settings-row:text-xs @min-[32rem]/settings-row:pointer-fine:min-h-0"
             >
-              <bdi dir={textDirection(term)} className="font-medium">
-                {term}
-              </bdi>
-              {aliases.length > 0 ? (
-                <span className="text-muted-foreground">
-                  ←{" "}
-                  {aliases.map((alias, index) => (
-                    <Fragment key={alias}>
-                      {index > 0 ? ", " : null}
-                      <bdi dir={textDirection(alias)}>{alias}</bdi>
-                    </Fragment>
-                  ))}
-                </span>
-              ) : null}
-              {aliasDraft?.term === term ? (
-                <Input
-                  autoFocus
-                  dir="auto"
-                  value={aliasDraft.value}
-                  maxLength={50}
-                  aria-label={gt`Alias for ${{ term }}`}
-                  placeholder={gt`Misspelling`}
-                  className="ms-auto w-32"
-                  onChange={(event) => setAliasDraft({ term, value: event.target.value })}
-                  onBlur={() => setAliasDraft(null)}
-                  onKeyDown={(event) => {
-                    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-                    if (event.key === "Escape") {
-                      event.stopPropagation();
-                      // Unmounting the focused input lets the dialog move focus to a control whose
-                      // tooltip would swallow the next Esc; the surface keeps Esc closing Settings.
-                      event.currentTarget.closest<HTMLElement>("[data-app-modal]")?.focus();
-                      setAliasDraft(null);
-                    }
-                    if (event.key !== "Enter") return;
-                    event.preventDefault();
-                    addAlias();
-                  }}
-                />
-              ) : (
+              <span className="min-w-0 wrap-anywhere">
+                <bdi dir={textDirection(term)} className="font-medium">
+                  {term}
+                </bdi>
+                {aliases.length > 0 ? (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    ←{" "}
+                    {aliases.map((alias, index) => (
+                      <Fragment key={alias}>
+                        {index > 0 ? ", " : null}
+                        <bdi dir={textDirection(alias)}>{alias}</bdi>
+                      </Fragment>
+                    ))}
+                  </span>
+                ) : null}
+              </span>
+              <div className="ms-auto grid shrink-0 grid-cols-[minmax(2.75rem,auto)_2.75rem] place-items-center gap-1 @min-[32rem]/settings-row:pointer-fine:grid-cols-[auto_auto]">
+                {aliasDraft?.term === term ? (
+                  <Input
+                    autoFocus
+                    dir="auto"
+                    value={aliasDraft.value}
+                    maxLength={50}
+                    aria-label={gt`Alias for ${{ term }}`}
+                    placeholder={gt`Misspelling`}
+                    className="w-[min(8rem,40cqw)]"
+                    onChange={(event) => setAliasDraft({ term, value: event.target.value })}
+                    onBlur={() => setAliasDraft(null)}
+                    onKeyDown={(event) => {
+                      if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+                      if (event.key === "Escape") {
+                        event.stopPropagation();
+                        // Unmounting the focused input lets the dialog move focus to a control whose
+                        // tooltip would swallow the next Esc; the surface keeps Esc closing Settings.
+                        event.currentTarget.closest<HTMLElement>("[data-app-modal]")?.focus();
+                        setAliasDraft(null);
+                      }
+                      if (event.key !== "Enter") return;
+                      event.preventDefault();
+                      addAlias();
+                    }}
+                  />
+                ) : (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost-muted"
+                    disabled={disabled || aliases.length >= 8}
+                    aria-label={gt`Add an alias for ${{ term }}`}
+                    onClick={() => setAliasDraft({ term, value: "" })}
+                  >
+                    <T>Alias</T>
+                  </Button>
+                )}
                 <Button
                   type="button"
-                  size="xs"
+                  size="icon-xs"
                   variant="ghost-muted"
-                  className="ms-auto"
-                  disabled={disabled || aliases.length >= 8}
-                  aria-label={gt`Add an alias for ${{ term }}`}
-                  onClick={() => setAliasDraft({ term, value: "" })}
+                  disabled={disabled}
+                  aria-label={gt`Remove ${{ term }}`}
+                  onClick={() => onChange(words.filter((entry) => entry.term !== term))}
                 >
-                  <T>Alias</T>
+                  <XIcon />
                 </Button>
-              )}
-              <Button
-                type="button"
-                size="icon-xs"
-                variant="ghost-muted"
-                disabled={disabled}
-                aria-label={gt`Remove ${{ term }}`}
-                onClick={() => onChange(words.filter((entry) => entry.term !== term))}
-              >
-                <XIcon />
-              </Button>
+              </div>
             </li>
           ))}
         </ul>

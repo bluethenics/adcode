@@ -305,6 +305,7 @@ it("tests the selected model after download and preserves its transcript across 
       await vi.mocked(useEnvironmentSpeechInput).withImplementation(
         (input) => ({
           available: true,
+          needsSetup: false,
           status,
           transcriptionEnvironmentId: target.environmentId,
           transcriptionEnvironmentLabel: target.label,
@@ -528,7 +529,7 @@ it.each([{ tier: "cpu", legacy: false }] as const)(
   },
 );
 
-it("keeps punctuation in a saved dictionary term and its alias", async () => {
+it("keeps punctuation and validates dictionary batches against saved terms and aliases", async () => {
   const previous = getClientSettings();
   using cleanup = new DisposableStack();
   cleanup.defer(() => __setClientSettingsForTests(previous));
@@ -538,10 +539,8 @@ it("keeps punctuation in a saved dictionary term and its alias", async () => {
       <VoiceSettingsPanel />
     </SettingsScopeProvider>,
   );
-  await userEvent.type(
-    screen.getByRole("textbox", { name: "Add a word or phrase to the dictionary" }),
-    "O'Reilly{Enter}",
-  );
+  const input = screen.getByRole("textbox", { name: "Add a word or phrase to the dictionary" });
+  await userEvent.type(input, "O'Reilly{Enter}");
   expect(getClientSettings().speechCustomWords[0]?.term).toBe("O'Reilly");
   await userEvent.click(screen.getByRole("button", { name: "Add an alias for O'Reilly" }));
   await userEvent.type(
@@ -551,6 +550,26 @@ it("keeps punctuation in a saved dictionary term and its alias", async () => {
   expect(getClientSettings().speechCustomWords).toEqual([
     { term: "O'Reilly", aliases: ['"Oh Really"'] },
   ]);
+  await userEvent.fill(input, `o'reilly, "oh really"`);
+  await expect.element(input).toHaveAttribute("aria-invalid", "true");
+  await expect.element(input).toHaveAccessibleDescription("Already in this dictionary. 1 / 100");
+  await userEvent.fill(input, `Vite, ${"a".repeat(51)}`);
+  await expect.element(input).toHaveAccessibleDescription(/Use 50 characters or fewer per entry/);
+  await userEvent.fill(input, Array.from({ length: 100 }, (_, i) => `word${i}`).join(","));
+  await expect
+    .element(input)
+    .toHaveAccessibleDescription(/This dictionary holds up to 100 entries/);
+  await userEvent.keyboard("{Enter}");
+  expect(getClientSettings().speechCustomWords).toHaveLength(1);
+
+  await userEvent.fill(input, `ADCode, "oh really", vite, ADCODE\nO'Reilly`);
+  await userEvent.keyboard("{Enter}");
+  expect(getClientSettings().speechCustomWords.map(({ term }) => term)).toEqual([
+    "O'Reilly",
+    "ADCode",
+    "vite",
+  ]);
+  await expect.element(input).toHaveAccessibleDescription("Add words, separated by commas 3 / 100");
 });
 
 it("records from the first connected microphone in the saved order", async () => {

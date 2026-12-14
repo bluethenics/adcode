@@ -11,7 +11,12 @@ import {
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Spinner } from "../ui/spinner";
-import { resolveSpeechPresentation, StopGlyph, useQuietNoSpeech } from "./ComposerSpeechButton";
+import {
+  resolveSpeechPresentation,
+  StopGlyph,
+  useQuietNoSpeech,
+  VoiceRecordingTime,
+} from "./ComposerSpeechButton";
 import { VoiceInputErrorPill } from "./VoiceInputErrorPill";
 import { VoiceLevelLine } from "./VoiceLevelLine";
 
@@ -23,7 +28,7 @@ export function GlobalVoiceInputIndicator({ hidden = false }: { hidden?: boolean
   const gt = useGT();
   const m = useMessages();
   const session = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
-  const { state, target } = useVoiceInputSessionSnapshot(session);
+  const { state, target, recordingStartedAt } = useVoiceInputSessionSnapshot(session);
   const presented = useVoiceOwnerPresented(target?.ownerKey ?? null);
   const { levels } = useVoiceInputSessionActivity(
     hidden || presented ? null : session,
@@ -54,7 +59,6 @@ export function GlobalVoiceInputIndicator({ hidden = false }: { hidden?: boolean
             <span className="truncate">{threadLabel}</span>
           </Button>
         ) : (
-          // The level is the whole face of the pill; the thread it records into is its tooltip.
           <SharedTooltipTrigger
             render={
               <Button
@@ -69,6 +73,11 @@ export function GlobalVoiceInputIndicator({ hidden = false }: { hidden?: boolean
             label={threadLabel}
           >
             <span className="sr-only">{threadLabel}</span>
+            {recordingStartedAt !== null ? (
+              <span aria-hidden className="inline-flex">
+                <VoiceRecordingTime startedAt={recordingStartedAt} />
+              </span>
+            ) : null}
             <VoiceLevelLine
               revision={levels}
               history={session.getLevelHistory()}
@@ -82,9 +91,7 @@ export function GlobalVoiceInputIndicator({ hidden = false }: { hidden?: boolean
           </span>
         ) : state.phase === "error" ? (
           <VoiceInputErrorPill
-            error={state.error}
-            errorAction={state.errorAction}
-            errorCode={state.errorCode}
+            state={state}
             onRetry={() => void session.start(target)}
             onDismiss={() => session.cancel()}
           />

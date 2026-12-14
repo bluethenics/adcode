@@ -734,6 +734,9 @@ export class ProjectFileHistoryError extends Schema.TaggedError<ProjectFileHisto
 export const ProjectTeamInput = Schema.Struct({
   cwd: TrimmedNonEmptyString,
   action: Schema.Literals(["status", "join", "leave", "note", "sync"]),
+  // A checkout can change between showing the sync confirmation and receiving the click.
+  expectedRepository: Schema.optional(TrimmedNonEmptyString),
+  expectedBranch: Schema.optional(TrimmedNonEmptyString),
   // For "note": what to say, and optionally the id of the one teammate it is for.
   text: Schema.optional(Schema.String.check(Schema.isMaxLength(600))),
   to: Schema.optional(Schema.String.check(Schema.isMaxLength(120))),

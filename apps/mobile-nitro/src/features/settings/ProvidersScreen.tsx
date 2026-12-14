@@ -1,6 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import {
+  availableAccountDrivers,
+  canAddProviderAccount,
+  editableProviderAccount,
+  providerAccountName,
+} from "@t3tools/client-runtime/provider-accounts";
+import {
   isAtomCommandInterrupted,
   runAtomCommand,
   squashAtomCommandFailure,
@@ -10,7 +16,6 @@ import {
   AuthProvidersManageScope,
   isManagedDriverAllowed,
   PROVIDER_DISPLAY_NAMES,
-  type EnvironmentId,
   type ProviderAuthResponse,
   type ServerProvider,
 } from "@t3tools/contracts";
@@ -30,7 +35,7 @@ import { Pressable } from "../../ui/Pressable.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { showAlert } from "../../ui/uikit.ts";
 import { ProviderIcon } from "../modelPicker/ProviderIcon.tsx";
-import { AddClaudeAccount, ClaudeAccount } from "./ClaudeAccounts.tsx";
+import { AccountRow, AddProviderAccount } from "./ClaudeAccounts.tsx";
 import { CLAUDE_DRIVER } from "./claudeAccounts.ts";
 import { ActionRow, FieldRow, Note, SettingsPage, TextBlock } from "./controls.tsx";
 import { type SettingsTarget, settingsTargetsAtom } from "./EnvironmentPicker.tsx";
@@ -68,13 +73,15 @@ function EnvironmentProviders(props: {
   const m = useMessages();
   const canManage = useEnvironmentScope(props.target.environmentId, AuthProvidersManageScope);
   const accounts = props.providers.filter(canManageProvider);
-  // Claude on an older server has no in-app sign-in; each account is its own instance on a signed-in config folder.
-  const claudeAccounts = props.providers.filter(
-    (provider) => provider.driver === CLAUDE_DRIVER && !canManageProvider(provider),
-  );
-  const canAddClaude = isManagedDriverAllowed(
-    props.target.serverConfig.managedPolicy,
-    CLAUDE_DRIVER,
+  const { managedPolicy, settings } = props.target.serverConfig;
+  const supported = availableAccountDrivers(props.providers, managedPolicy);
+  const manualClaude =
+    !supported.includes(CLAUDE_DRIVER) && canAddProviderAccount(CLAUDE_DRIVER, managedPolicy);
+  const otherAccounts = props.providers.filter(
+    (provider) =>
+      !canManageProvider(provider) &&
+      (provider.driver === CLAUDE_DRIVER ||
+        !!editableProviderAccount(provider.instanceId, settings.providerInstances, managedPolicy)),
   );
   if (!canManage) {
     return (
@@ -93,32 +100,30 @@ function EnvironmentProviders(props: {
   return (
     <GroupedSection title={props.target.label}>
       {accounts.map((provider) => (
-        <ProviderAccount
-          key={provider.instanceId}
-          environmentId={props.target.environmentId}
-          environmentLabel={props.target.label}
-          provider={provider}
-        />
+        <ProviderAccount key={provider.instanceId} environment={props.target} provider={provider} />
       ))}
-      {accounts.length === 0 && claudeAccounts.length === 0 ? (
+      {accounts.length === 0 && otherAccounts.length === 0 ? (
         <TextBlock
           lines={[m(msg("Configure a provider with in-app sign-in in web or desktop Settings."))]}
         />
       ) : null}
-      {claudeAccounts.map((provider) => (
-        <ClaudeAccount key={provider.instanceId} environment={props.target} provider={provider} />
+      {otherAccounts.map((provider) => (
+        <AccountRow key={provider.instanceId} environment={props.target} provider={provider} />
       ))}
-      {canAddClaude ? <AddClaudeAccount key="add-claude" environment={props.target} /> : null}
+      {supported.map((driver) => (
+        <AddProviderAccount key={`add-${driver}`} environment={props.target} driver={driver} />
+      ))}
+      {manualClaude ? <AddProviderAccount key="manual-claude" environment={props.target} /> : null}
     </GroupedSection>
   );
 }
 
 function ProviderAccount(props: {
-  readonly environmentId: EnvironmentId;
-  readonly environmentLabel: string;
+  readonly environment: SettingsTarget;
   readonly provider: ServerProvider;
 }) {
-  const { environmentId, provider } = props;
+  const { environment, provider } = props;
+  const { environmentId } = environment;
   const m = useMessages();
   const theme = useTheme();
   const instanceId = provider.instanceId;
@@ -228,7 +233,7 @@ function ProviderAccount(props: {
     const choice = await showAlert(
       m(msg("Sign out?")),
       m(
-        msg`Running threads sharing this sign-in on ${{ environment: props.environmentLabel }} will stop. Thread history is kept.`,
+        msg`Running threads sharing this sign-in on ${{ environment: environment.label }} will stop. Thread history is kept.`,
       ),
       [
         { title: m(msg("Cancel")), style: "cancel" },
@@ -241,17 +246,21 @@ function ProviderAccount(props: {
 
   return (
     <View>
-      <ProviderAccountSummary
-        key={email}
-        provider={provider}
-        name={name}
-        status={
-          name === providerName || provider.driver === "acpRegistry"
-            ? status
-            : [providerName, status].filter(Boolean).join(" · ")
-        }
-        email={email}
-      />
+      <AccountRow environment={environment} provider={provider} disabled={pending || active}>
+        <ProviderAccountSummary
+          key={email}
+          provider={provider}
+          name={name}
+          status={
+            name === providerName ||
+            provider.driver === "acpRegistry" ||
+            providerAccountName(provider.driver, name) !== name
+              ? status
+              : [providerName, status].filter(Boolean).join(" · ")
+          }
+          email={email}
+        />
+      </AccountRow>
       {needsExternalSetup && provider.setup?.documentationUrl ? (
         <View layout={{ marginLeft: 18, marginRight: 18, marginBottom: 10 }}>
           <OpenLink url={provider.setup.documentationUrl} label={m(msg("Docs"))} />

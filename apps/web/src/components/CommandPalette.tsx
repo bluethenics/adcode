@@ -89,6 +89,7 @@ import {
   SquarePenIcon,
   TextSearchIcon,
   UserPlusIcon,
+  UsersRoundIcon,
   WorkflowIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
@@ -1817,12 +1818,26 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
+  actionItems.push({
+    kind: "action",
+    value: "action:project-team",
+    searchTerms: ["team", "github", "invite", "teammate", "collaborate", "project", "agents"],
+    title: gt`Team on GitHub`,
+    icon: <UsersRoundIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({
+        to: "/settings/team",
+        search: { project: undefined, machine: undefined, checkout: undefined },
+      });
+    },
+  });
+
   if (activeThread !== null && canShareActiveThreadWithGuest) {
     const threadRef = scopeThreadRef(activeThread.environmentId, activeThread.id);
     actionItems.push({
       kind: "action",
       value: "action:share-thread-with-guest",
-      searchTerms: ["share", "guest", "invite", "link", "teammate"],
+      searchTerms: ["share", "guest", "link", "thread"],
       title: gt`Share with guest`,
       icon: <UserPlusIcon className={ITEM_ICON_CLASS} />,
       run: async () => {

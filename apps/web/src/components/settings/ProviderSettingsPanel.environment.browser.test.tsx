@@ -224,8 +224,6 @@ function panel(options?: {
   );
 }
 
-// The section header and the end of the provider list both offer Add provider.
-
 async function setup() {
   await page.viewport(1280, 900);
   state.settings = DEFAULT_UNIFIED_SETTINGS;
@@ -249,6 +247,39 @@ async function setup() {
 }
 
 describe("EnvironmentProviderSettings routing", () => {
+  it("shows each named account's own reported limits and hides unavailable usage", async () => {
+    await setup();
+    const codex = provider();
+    state.settings = {
+      ...DEFAULT_UNIFIED_SETTINGS,
+      providerInstances: {
+        [customId]: { driver: codex.driver, enabled: true, displayName: "Codex · Work" },
+      },
+    };
+    const limits = (usedPercent: number) => ({
+      checkedAt: codex.checkedAt,
+      windows: [{ id: "weekly", kind: "weekly" as const, label: "Weekly", usedPercent }],
+    });
+    const work = { ...codex, instanceId: customId, displayName: "Codex · Work" };
+    await setProviders([
+      { ...codex, usageLimits: limits(10) },
+      { ...work, usageLimits: limits(75) },
+    ]);
+    await using _screen = await render(panel());
+    await expect.element(page.getByRole("button", { name: "Add account" })).toBeVisible();
+    const row = page
+      .getByRole("button", { name: "Select Codex · Work" })
+      .element()
+      .closest('[data-slot="settings-row"]');
+    expect(row?.textContent).toContain("Weekly: 25% left");
+    expect(row?.textContent).not.toContain("Weekly: 90% left");
+    await setProviders([
+      codex,
+      { ...work, usageLimits: { ...limits(75), unavailable: { reason: "probeFailed" } } },
+    ]);
+    expect(row?.textContent).not.toContain("Weekly:");
+  });
+
   it("does not substitute another account when the requested instance was removed", async () => {
     await setup();
     await setProviders([provider()]);

@@ -1,4 +1,12 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import {
+  createProviderAccount,
+  editableProviderAccount,
+  isNamedProviderAccount,
+  providerAccountName,
+  canAddProviderAccount,
+  providerAccountDraft,
+} from "@t3tools/client-runtime/provider-accounts";
 import { useGT } from "gt-react-native";
 import type { MenuAction } from "@react-native-menu/menu";
 import {
@@ -7,13 +15,17 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import {
   isManagedSettingPath,
+  PROVIDER_DISPLAY_NAMES,
+  type ProviderDriverKind,
   type ProviderInstanceId,
   type ProviderInstanceMutation,
   type ServerProvider,
 } from "@t3tools/contracts";
 import { useRef, useState } from "react";
-import { TextInput, View } from "react-native";
+import { Pressable, TextInput, View } from "react-native";
 import { m } from "../../i18n/messages";
+import { uuidv4 } from "../../lib/uuid";
+import { SymbolView } from "../../components/ui/AppSymbol";
 
 import * as Dialog from "../../components/ui/Dialog";
 import { ProviderIcon } from "../../components/ProviderIcon";
@@ -24,6 +36,7 @@ import { Menu } from "../../components/ui/Menu";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import {
+  CLAUDE_DRIVER,
   claudeConfigDir,
   DEFAULT_CLAUDE_INSTANCE_ID,
   planClaudeAccountSave,
@@ -31,7 +44,7 @@ import {
 } from "./claude-accounts";
 import type { SettingsTarget } from "./settings-environment-filter";
 
-function useProviderInstanceMutation(environment: SettingsTarget) {
+function useProviderInstanceMutation(environment: SettingsTarget, provider = "Claude") {
   const gt = useGT();
   const mutate = useAtomCommand(serverEnvironment.mutateProviderInstance, {
     reportFailure: false,
@@ -57,7 +70,7 @@ function useProviderInstanceMutation(environment: SettingsTarget) {
       setError(
         failure instanceof Error
           ? (errorDisplayMessage(failure, m) ?? failure.message)
-          : gt`Could not save the ${{ provider: "Claude" }} account.`,
+          : gt`Could not save the ${{ provider }} account.`,
       );
     }
     return false;
@@ -65,7 +78,7 @@ function useProviderInstanceMutation(environment: SettingsTarget) {
   return { run, pending, error, setError };
 }
 
-export function ClaudeAccount({
+export function OfflineProviderAccount({
   environment,
   provider,
   divider,
@@ -76,10 +89,13 @@ export function ClaudeAccount({
 }) {
   const gt = useGT();
   const [editing, setEditing] = useState(false);
-  const { run, pending, error } = useProviderInstanceMutation(environment);
-  const instance = environment.serverConfig.settings.providerInstances[provider.instanceId];
+  const kind = PROVIDER_DISPLAY_NAMES[provider.driver] ?? provider.driver;
+  const { run, pending, error } = useProviderInstanceMutation(environment, kind);
+  const { settings, managedPolicy } = environment.serverConfig;
+  const instance = settings.providerInstances[provider.instanceId];
+  const named = isNamedProviderAccount(provider.instanceId, instance);
   const configDir = claudeConfigDir(instance);
-  const name = provider.displayName ?? "Claude";
+  const name = instance?.displayName ?? provider.displayName ?? kind;
   const status = !provider.enabled
     ? gt`Turned off`
     : provider.auth.status === "authenticated"
@@ -89,12 +105,14 @@ export function ClaudeAccount({
         : !provider.installed
           ? gt`Not installed`
           : null;
-  const removable =
-    provider.instanceId !== DEFAULT_CLAUDE_INSTANCE_ID &&
-    !isManagedSettingPath(
-      environment.serverConfig.managedPolicy,
-      `providerInstances.${provider.instanceId}`,
-    );
+  const editable = named
+    ? editableProviderAccount(provider.instanceId, settings.providerInstances, managedPolicy)
+        ?.driver === provider.driver
+    : provider.driver === CLAUDE_DRIVER &&
+      canAddProviderAccount(CLAUDE_DRIVER, managedPolicy) &&
+      (provider.instanceId === DEFAULT_CLAUDE_INSTANCE_ID || instance?.driver === CLAUDE_DRIVER) &&
+      !isManagedSettingPath(managedPolicy, `providerInstances.${provider.instanceId}`);
+  const removable = editable && provider.instanceId !== DEFAULT_CLAUDE_INSTANCE_ID;
   const actions: MenuAction[] = [
     { id: "edit", title: gt`Edit`, image: "pencil" },
     ...(removable
@@ -133,12 +151,16 @@ export function ClaudeAccount({
             {name}
           </Text>
           <Text textRole="footnote" className="text-foreground-muted" numberOfLines={2}>
-            {[name === "Claude" ? null : "Claude", status, configDir || gt`Default config folder`]
+            {[
+              name === kind || name.startsWith(`${kind} · `) ? null : kind,
+              status,
+              named ? null : configDir || gt`Default config folder`,
+            ]
               .filter(Boolean)
               .join(" · ")}
           </Text>
         </View>
-        {editing ? null : (
+        {editing || !editable ? null : (
           <Menu
             accessible
             accessibilityRole="button"
@@ -159,11 +181,17 @@ export function ClaudeAccount({
           </Menu>
         )}
       </View>
-      {editing ? (
-        <ClaudeAccountForm
+      {editing && editable ? (
+        <ProviderAccountForm
           environment={environment}
           instanceId={provider.instanceId}
-          initial={{ name: instance?.displayName ?? "", configDir }}
+          driver={named ? provider.driver : undefined}
+          initial={{
+            name: named
+              ? providerAccountName(provider.driver, name)
+              : (instance?.displayName ?? ""),
+            configDir,
+          }}
           onDone={() => setEditing(false)}
         />
       ) : error ? (
@@ -175,23 +203,35 @@ export function ClaudeAccount({
   );
 }
 
-export function AddClaudeAccount({ environment }: { readonly environment: SettingsTarget }) {
+export function AddProviderAccount({
+  environment,
+  driver,
+}: {
+  readonly environment: SettingsTarget;
+  readonly driver?: ProviderDriverKind;
+}) {
   const gt = useGT();
+  const provider = driver ? (PROVIDER_DISPLAY_NAMES[driver] ?? driver) : "Claude";
   const [adding, setAdding] = useState(false);
   return (
     <View className="border-t border-border-subtle">
       {adding ? (
-        <ClaudeAccountForm
+        <ProviderAccountForm
           environment={environment}
           instanceId={null}
+          driver={driver}
           initial={{ name: "", configDir: "" }}
           onDone={() => setAdding(false)}
         />
       ) : (
         <ListActionRow
           icon="plus"
-          label={gt`Add ${{ provider: "Claude" }} account`}
-          description={gt`Use a ${{ provider: "Claude" }} config folder that is already signed in on this server.`}
+          label={gt`Add ${{ provider }} account`}
+          description={
+            driver
+              ? undefined
+              : gt`Use a ${{ provider: "Claude" }} config folder that is already signed in on this server.`
+          }
           onPress={() => setAdding(true)}
         />
       )}
@@ -199,21 +239,68 @@ export function AddClaudeAccount({ environment }: { readonly environment: Settin
   );
 }
 
-function ClaudeAccountForm({
+export function ProviderAccountForm({
   environment,
+  driver,
   instanceId,
   initial,
   onDone,
 }: {
   readonly environment: SettingsTarget;
+  readonly driver?: ProviderDriverKind | undefined;
   readonly instanceId: ProviderInstanceId | null;
   readonly initial: ClaudeAccountDraft;
   readonly onDone: () => void;
 }) {
   const gt = useGT();
   const [draft, setDraft] = useState(initial);
-  const { run, pending, error, setError } = useProviderInstanceMutation(environment);
+  const [useFolder, setUseFolder] = useState(!driver);
+  const provider = driver ? (PROVIDER_DISPLAY_NAMES[driver] ?? driver) : "Claude";
+  const { run, pending, error, setError } = useProviderInstanceMutation(environment, provider);
+  const instances = environment.serverConfig.settings.providerInstances;
+  const account =
+    driver && !useFolder
+      ? providerAccountDraft(driver, draft.name, instances, instanceId ?? undefined)
+      : null;
+  const duplicate =
+    account?.duplicate ??
+    (!!draft.name.trim() &&
+      Object.entries(instances).some(
+        ([id, instance]) =>
+          id !== instanceId &&
+          instance.driver === CLAUDE_DRIVER &&
+          instance.displayName?.trim().toLowerCase() === draft.name.trim().toLowerCase(),
+      ));
+  const disabled =
+    pending ||
+    duplicate ||
+    ((instanceId === null || account !== null) && !draft.name.trim()) ||
+    (instanceId !== DEFAULT_CLAUDE_INSTANCE_ID && useFolder && !draft.configDir.trim());
+  function submit(mutation: ProviderInstanceMutation) {
+    void run(mutation).then((saved) => {
+      if (saved) onDone();
+    });
+  }
   function save() {
+    if (disabled) return;
+    if (driver && account) {
+      if (instanceId === null) {
+        submit(createProviderAccount(driver, account.displayName, uuidv4()));
+      } else {
+        const current = editableProviderAccount(
+          instanceId,
+          instances,
+          environment.serverConfig.managedPolicy,
+        );
+        if (!current || current.driver !== driver) return;
+        submit({
+          operation: "upsert",
+          instanceId,
+          instance: { ...current, displayName: account.displayName },
+        });
+      }
+      return;
+    }
     const plan = planClaudeAccountSave({
       providerInstances: environment.serverConfig.settings.providerInstances,
       policy: environment.serverConfig.managedPolicy,
@@ -224,9 +311,7 @@ function ClaudeAccountForm({
       setError(plan.error);
       return;
     }
-    void run(plan.mutation).then((saved) => {
-      if (saved) onDone();
-    });
+    submit(plan.mutation);
   }
   function field(key: keyof ClaudeAccountDraft, label: string, placeholder: string) {
     return (
@@ -239,24 +324,55 @@ function ClaudeAccountForm({
         autoCorrect={false}
         editable={!pending}
         value={draft[key]}
-        onChangeText={(value) => setDraft((current) => ({ ...current, [key]: value }))}
+        onChangeText={(value) => {
+          setError(null);
+          setDraft((current) => ({ ...current, [key]: value }));
+        }}
       />
     );
   }
   return (
-    <View className="gap-2 px-4 py-3">
+    <View className="gap-3 px-4 py-4">
+      {driver ? (
+        <Text textRole="body" className="text-foreground">
+          {instanceId ? gt`Account name` : gt`Add ${{ provider }} account`}
+        </Text>
+      ) : null}
       <Text textRole="footnote" className="text-foreground-muted">
-        {gt`Point at a ${{ variable: "CLAUDE_CONFIG_DIR" }} folder on ${{ environment: environment.label }} where ${{ product: "Claude Code" }} is already signed in. Sign in there with the ${{ cli: "Claude CLI" }} first.`}
+        {useFolder
+          ? gt`Point at a ${{ variable: "CLAUDE_CONFIG_DIR" }} folder on ${{ environment: environment.label }} where ${{ product: "Claude Code" }} is already signed in. Sign in there with the ${{ cli: "Claude CLI" }} first.`
+          : gt`Use a separate sign-in on this server. Choose the account in the model picker.`}
       </Text>
       {field("name", gt`Account name`, gt`Name, e.g. Work`)}
-      {field(
-        "configDir",
-        gt`${{ provider: "Claude" }} config folder`,
-        gt`Config folder, e.g. ${{ path: "~/.claude-work" }}`,
-      )}
-      {error ? (
+      {driver === CLAUDE_DRIVER && instanceId === null ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: useFolder, disabled: pending }}
+          className="min-h-11 flex-row items-center gap-2"
+          disabled={pending}
+          onPress={() => {
+            setError(null);
+            setUseFolder(!useFolder);
+          }}
+        >
+          <SymbolView
+            name={useFolder ? "chevron.down" : "chevron.right"}
+            size={14}
+            tintColorClassName="accent-foreground-muted"
+          />
+          <Text className="min-w-0 flex-1 text-sm text-foreground">{gt`Use an existing config folder`}</Text>
+        </Pressable>
+      ) : null}
+      {useFolder
+        ? field(
+            "configDir",
+            gt`${{ provider: "Claude" }} config folder`,
+            gt`Config folder, e.g. ${{ path: "~/.claude-work" }}`,
+          )
+        : null}
+      {duplicate || error ? (
         <Text accessibilityRole="alert" className="text-danger-foreground">
-          {error}
+          {duplicate ? gt`Choose a different account name.` : error}
         </Text>
       ) : null}
       <View className="flex-row justify-end gap-2">
@@ -264,7 +380,7 @@ function ClaudeAccountForm({
         <ControlPill
           variant="primary"
           label={instanceId === null ? gt`Add` : gt`Save`}
-          disabled={pending}
+          disabled={disabled}
           onPress={save}
         />
       </View>

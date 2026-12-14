@@ -11,6 +11,11 @@ import {
   deriveAvailableInstanceId,
   deriveInstanceId,
 } from "@t3tools/client-runtime/provider-instance-ids";
+import {
+  canAddProviderAccount,
+  createProviderAccount,
+  providerAccountDraft,
+} from "@t3tools/client-runtime/provider-accounts";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { ProviderClientDefinition } from "@t3tools/provider-core/client";
 import {
@@ -29,7 +34,7 @@ import {
   usePersistEnvironmentProviderInstanceMutation,
 } from "../../hooks/useSettings";
 
-import { cn } from "../../lib/utils";
+import { cn, randomUUID } from "../../lib/utils";
 import { normalizeProviderAccentColor } from "../../providerInstances";
 import { managedInstanceLocks, useManagedPolicy } from "../../state/managedPolicy";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
@@ -111,13 +116,13 @@ function ProviderOptionGrid({
       disabled={disabled}
       value={value}
       onValueChange={onValueChange}
-      className="grid grid-cols-1 sm:grid-cols-2"
+      className="grid grid-cols-1 min-[360px]:grid-cols-2"
     >
       {options.map((option) => (
         <RadioPrimitive.Root
           key={option.driverKind}
           value={option.driverKind}
-          className="relative flex cursor-pointer items-center gap-3 rounded-lg bg-card px-3 py-3 text-left text-muted-foreground outline-none ring-1 ring-black/5 hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-checked:bg-primary/8 data-checked:text-foreground data-checked:ring-2 data-checked:ring-inset data-checked:ring-primary data-checked:hover:bg-primary/8 dark:bg-white/3 dark:ring-white/5 dark:hover:bg-white/5 dark:data-checked:bg-primary/15 dark:data-checked:ring-primary dark:data-checked:hover:bg-primary/15"
+          className="relative flex cursor-pointer items-center gap-2 rounded-lg bg-card px-2 py-3 text-left sm:gap-3 sm:px-3 text-muted-foreground outline-none ring-1 ring-black/5 motion-safe:transition-[background-color,box-shadow] motion-safe:duration-150 hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-checked:bg-primary/8 data-checked:text-foreground data-checked:ring-2 data-checked:ring-inset data-checked:ring-primary data-checked:hover:bg-primary/8 dark:bg-white/3 dark:ring-white/5 dark:hover:bg-white/5 dark:data-checked:bg-primary/15 dark:data-checked:ring-primary dark:data-checked:hover:bg-primary/15"
         >
           <ProviderInstanceIcon
             driverKind={option.driverKind}
@@ -128,7 +133,7 @@ function ProviderOptionGrid({
             {option.label}
           </span>
           <RadioPrimitive.Indicator
-            className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"
+            className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground motion-safe:transition-[opacity,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:starting:scale-95 motion-safe:starting:opacity-0"
             aria-hidden
           >
             <CheckIcon className="size-3.5 shrink-0" />
@@ -174,6 +179,7 @@ export function AddProviderInstanceDialog({
 
   const [wizardStep, setWizardStep] = useState(0);
   const [addingChatGptAccount, setAddingChatGptAccount] = useState(false);
+  const [accountName, setAccountName] = useState("");
   // Drivers the administrator's policy leaves out are not offered at all.
   const managedPolicy = useManagedPolicy(environmentId);
   const featuredDriverOptions = FEATURED_DRIVER_OPTIONS.filter((option) =>
@@ -212,6 +218,10 @@ export function AddProviderInstanceDialog({
 
   const driverOption = providerClients.get(driver) ?? DEFAULT_DRIVER_OPTION;
   const isAcpRegistry = driver === ACP_REGISTRY_DRIVER_KIND;
+  const driverLocks = managedInstanceLocks(managedPolicy, driver, m);
+  const canAddAccount = canAddProviderAccount(driver, managedPolicy);
+  const account = providerAccountDraft(driver, accountName, settings.providerInstances);
+  const accountLabel = (canAddAccount && account.displayName) || driverOption.label;
   const showRegistrySearch =
     !createdInstanceId &&
     !addingChatGptAccount &&
@@ -221,7 +231,7 @@ export function AddProviderInstanceDialog({
   const registry = useAcpRegistrySearch(environmentId, showRegistrySearch);
   const isPreparingRegistryAgent = registry.preparingId !== null;
   const defaultIdentity: ProviderIdentityDraft = {
-    label: driverOption.label,
+    label: accountLabel,
     accentColor: "",
     instanceIdOverride: null,
   };
@@ -380,38 +390,41 @@ export function AddProviderInstanceDialog({
     setHasAttemptedSubmit(false);
   };
 
-  // A policy that owns this driver's launch settings also rules out ChatGPT's own runtime.
-  const driverLocks = managedInstanceLocks(managedPolicy, driver, m);
+  const nameTaken = account.duplicate;
+  const canSignIn =
+    canAddAccount &&
+    canManageProviders &&
+    !isPreparingRegistryAgent &&
+    !!accountName.trim() &&
+    !nameTaken;
 
-  // `signIn` moves on to the new instance's sign-in instead of closing, as Sign in to Codex does.
   const handleSave = async ({ signIn = false } = {}) => {
     if (!readEnvironmentScope(environmentId, AuthProvidersManageScope)) return;
     if (isSaving || createdInstanceId) return;
     setHasAttemptedSubmit(true);
-    if (instanceIdError !== null || (isAcpRegistry && acpSelectionError !== null)) return;
+    const manualError = instanceIdError ?? (isAcpRegistry ? acpSelectionError : null);
+    if (signIn ? !canSignIn : manualError !== null) return;
 
-    const config =
-      driver === "codex"
-        ? { ...configByDriver[driver], setupMode: "existing" }
-        : (configByDriver[driver] ?? {});
-    const hasConfig = Object.keys(config).length > 0;
+    const config = driver === "codex" ? { ...configDraft, setupMode: "existing" } : configDraft;
     const normalizedAccentColor = normalizeProviderAccentColor(accentColor);
-
-    const nextInstance: ProviderInstanceConfig = {
+    const manualInstance: ProviderInstanceConfig = {
       driver,
       enabled: true,
-      ...(label.trim().length > 0 ? { displayName: label.trim() } : {}),
+      ...(label.trim() ? { displayName: label.trim() } : {}),
       ...(normalizedAccentColor ? { accentColor: normalizedAccentColor } : {}),
-      ...(hasConfig ? { config } : {}),
+      ...(Object.keys(config).length > 0 ? { config } : {}),
       ...(isLocalAcp && localEnvironment.length > 0 ? { environment: localEnvironment } : {}),
     };
-    const brandedId = ProviderInstanceId.make(instanceId);
+    const mutation = signIn
+      ? createProviderAccount(driver, accountLabel, randomUUID())
+      : {
+          operation: "create" as const,
+          instanceId: ProviderInstanceId.make(instanceId),
+          instance: manualInstance,
+        };
+    const brandedId = mutation.instanceId;
     setIsSaving(true);
-    const result = await persistProviderInstance({
-      operation: "create",
-      instanceId: brandedId,
-      instance: nextInstance,
-    });
+    const result = await persistProviderInstance(mutation);
     if (result._tag === "Failure") {
       const error = squashAtomCommandFailure(result);
       setIsSaving(false);
@@ -461,14 +474,14 @@ export function AddProviderInstanceDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <WizardPopup size="wide">
         <WizardHeader
-          title={gt`Add provider`}
+          title={createdInstanceId && !isAcpRegistry ? accountLabel : gt`Add provider`}
           description={
             <T>
               Add an account or configure a provider on <Var>{environmentLabel}</Var>.
             </T>
           }
         >
-          {isAcpRegistry ? (
+          {createdInstanceId && !isAcpRegistry ? null : isAcpRegistry ? (
             <AddProviderInstanceWizardSteps
               currentStep={wizardStep}
               summaries={wizardStepSummaries}
@@ -507,11 +520,46 @@ export function AddProviderInstanceDialog({
                 <ProviderOptionGrid
                   options={featuredDriverOptions}
                   value={driver}
-                  disabled={isPreparingRegistryAgent}
+                  disabled={isSaving || isPreparingRegistryAgent}
                   onValueChange={selectDriver}
                   aria-labelledby="add-instance-driver-label"
                 />
-                <MultipleAccountsNote environmentId={environmentId} driver={driver} />
+                {canAddAccount ? (
+                  <SettingsRow
+                    title={<label htmlFor="add-provider-account-name">{gt`Account name`}</label>}
+                    description={gt`Each account has a separate sign-in and history. Choose it in the model picker when you start a new chat.`}
+                    status={
+                      nameTaken ? (
+                        <span role="alert" className="text-destructive">
+                          {gt`Choose a different account name.`}
+                        </span>
+                      ) : undefined
+                    }
+                    control={
+                      <Input
+                        id="add-provider-account-name"
+                        dir="auto"
+                        size="sm"
+                        placeholder={gt`e.g. Personal or Work`}
+                        disabled={isSaving}
+                        value={accountName}
+                        aria-invalid={nameTaken}
+                        onChange={(event) => setAccountName(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (
+                            event.key === "Enter" &&
+                            event.keyCode !== 229 &&
+                            !event.nativeEvent.isComposing &&
+                            !event.repeat
+                          ) {
+                            event.preventDefault();
+                            void handleSave({ signIn: true });
+                          }
+                        }}
+                      />
+                    }
+                  />
+                ) : null}
                 {offerChatGptAccount &&
                 driver === "codex" &&
                 !driverLocks?.configKeys.has("setupMode") ? (
@@ -519,6 +567,7 @@ export function AddProviderInstanceDialog({
                     variant="ghost-muted"
                     size="xs"
                     className="w-fit"
+                    disabled={isSaving || isPreparingRegistryAgent}
                     onClick={() => setAddingChatGptAccount(true)}
                   >
                     <T>Connect a ChatGPT account instead</T>
@@ -543,7 +592,7 @@ export function AddProviderInstanceDialog({
                       <ProviderOptionGrid
                         options={moreDriverOptions}
                         value={driver}
-                        disabled={isPreparingRegistryAgent}
+                        disabled={isSaving || isPreparingRegistryAgent}
                         onValueChange={selectDriver}
                         aria-label={gt`More providers`}
                       />
@@ -746,6 +795,7 @@ export function AddProviderInstanceDialog({
 
               {!isAcpRegistry && driverSettingsFields.length > 0 ? (
                 <SettingsGroup variant="plain" className={cn(wizardStep !== 2 && "hidden")}>
+                  <MultipleAccountsNote environmentId={environmentId} driver={driver} />
                   <ProviderSettingsForm
                     definition={driverOption}
                     value={configDraft}
@@ -782,17 +832,26 @@ export function AddProviderInstanceDialog({
               >
                 {wizardStep === 0 ? gt`Cancel` : gt`Back`}
               </Button>
-              {wizardStep === 0 && driver === "codex" ? (
+              {wizardStep === 0 && canAddAccount ? (
                 <>
-                  <Button variant="outline" size="sm" onClick={() => navigateToStep(1)}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={isSaving || isPreparingRegistryAgent}
+                    onClick={() => navigateToStep(1)}
+                  >
                     <T>Configure manually</T>
                   </Button>
                   <Button
                     size="sm"
-                    disabled={isSaving || !canManageProviders || instanceIdError !== null}
+                    disabled={isSaving || !canSignIn}
                     onClick={() => void handleSave({ signIn: true })}
                   >
-                    {isSaving ? gt`Adding...` : gt`Sign in to Codex`}
+                    {isSaving
+                      ? gt`Adding...`
+                      : driver === "codex"
+                        ? gt`Sign in to Codex`
+                        : gt`Sign in to Claude`}
                   </Button>
                 </>
               ) : wizardStep < (isAcpRegistry ? 1 : 2) ? (

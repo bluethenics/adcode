@@ -10,6 +10,7 @@ import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
+import type * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as TestClock from "effect/testing/TestClock";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -21,13 +22,14 @@ import {
   codexRoutesSpendNativeQuota,
   makeCodexSkillsProbe,
   mapCodexModelCapabilities,
+  withCodexAppServerClient,
 } from "./CodexProvider.ts";
 
 const defaultCodexSettings = Schema.decodeSync(CodexSettings)({});
 
 function makeFakeCodexAppServers() {
   const helpers: Array<{
-    readonly codexHome: unknown;
+    readonly options: ChildProcess.CommandOptions;
     readonly crash: Effect.Effect<void>;
     readonly requests: Array<unknown>;
     closed: boolean;
@@ -66,7 +68,7 @@ function makeFakeCodexAppServers() {
         Effect.asVoid,
       );
       const helper = {
-        codexHome: command._tag === "StandardCommand" ? command.options.env?.CODEX_HOME : undefined,
+        options: command._tag === "StandardCommand" ? command.options : {},
         crash,
         requests: [] as Array<unknown>,
         closed: false,
@@ -138,6 +140,34 @@ function makeFakeCodexAppServers() {
   return { helpers, spawner, startupWork };
 }
 
+it.effect("keeps filtered Codex account environments intact through app-server spawn", () =>
+  Effect.gen(function* () {
+    const { helpers, spawner } = makeFakeCodexAppServers();
+    const start = (environment?: NodeJS.ProcessEnv) =>
+      withCodexAppServerClient({
+        binaryPath: "codex",
+        cwd: "/workspace",
+        homePath: "/account",
+        environment,
+      }).pipe(
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+        Effect.scoped,
+      );
+
+    yield* start({ PATH: "/bin" });
+    const isolated = helpers[0]!.options;
+    assert.strictEqual(isolated.extendEnv, false);
+    assert.strictEqual(isolated.env?.PATH, "/bin");
+    assert.strictEqual(isolated.env?.CODEX_HOME, "/account");
+    assert.strictEqual(isolated.env?.OPENAI_API_KEY, undefined);
+
+    yield* start({ OPENAI_API_KEY: "explicit" });
+    assert.strictEqual(helpers[1]!.options.env?.OPENAI_API_KEY, "explicit");
+    yield* start();
+    assert.strictEqual(helpers[2]!.options.extendEnv, true);
+  }).pipe(Effect.provideService(HostProcess.Platform, "linux")),
+);
+
 it.effect("reuses one Codex skills helper per launch until it idles out", () =>
   Effect.gen(function* () {
     const { helpers, spawner } = makeFakeCodexAppServers();
@@ -163,7 +193,7 @@ it.effect("reuses one Codex skills helper per launch until it idles out", () =>
     assert.deepStrictEqual(yield* read("/alpha", "/home-b"), ["skill-in-/alpha"]);
     assert.strictEqual(helpers.length, 2);
     assert.strictEqual(helpers[0]!.closed, true);
-    assert.strictEqual(helpers[1]!.codexHome, "/home-b");
+    assert.strictEqual(helpers[1]!.options.env?.CODEX_HOME, "/home-b");
 
     // A helper that exits is replaced within the same read.
     yield* helpers[1]!.crash;

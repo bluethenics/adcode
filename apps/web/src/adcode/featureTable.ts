@@ -147,15 +147,17 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
   {
     id: "accounts",
     group: "models",
-    title: msg("Several Claude Code accounts"),
-    plain: msg("Add a second Claude Code sign-in and pick which one a thread uses."),
+    title: msg("Several Codex or Claude Code accounts"),
+    plain: msg(
+      "Keep work and personal sign-ins separate and choose which account a new chat uses.",
+    ),
     why: msg(
-      "When one account hits its limit you switch to another instead of waiting, and work and personal accounts stay apart. Codex works too, but the app itself advises one ChatGPT account there.",
+      "Use two Codex Pro subscriptions or multiple Claude accounts without signing out. Each account has its own history. ADCode Studio never switches accounts automatically.",
     ),
     how: [
       msg("Open Settings, then Providers."),
-      msg("Press Add provider, choose Claude, and press Next."),
-      msg("Give it a name in the Identity step, finish the Config step, then sign in to it."),
+      msg("Press Add account and choose Codex or Claude."),
+      msg("Give the account a name, then sign in with the intended provider account."),
       msg("Select that account from the model picker when you start a thread."),
     ],
     to: "/settings/providers",
@@ -285,30 +287,26 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
   {
     id: "team",
     group: "agents",
-    title: msg("Team on GitHub (Labs)"),
+    title: msg("Team on GitHub"),
     plain: msg(
       "Several people, and their agents, build one GitHub repository together: everyone sees who is here, what each person's agent is working on and which files it is changing, and what they finished.",
     ),
     why: msg(
-      "The team is whoever can push to the repository, so there is no second account, invite or service to run. Status lives on its own adcode-team branch, one file per person, so two people saving at once never conflict and your checkout is never touched. Agents read it before every message and steer clear of files a teammate is changing.",
+      "GitHub access determines who can join. The adcode-team branch stores activity and notes, including notes to one person. Anyone with read access can see them.",
     ),
     how: [
-      msg("Open Settings › Labs and turn on Team on GitHub, then press Open Team."),
+      msg("Open Team in the sidebar, check the selected project and turn on Team."),
       msg(
         "Pick a project that is on GitHub and press Start team (or Join team if a teammate already did). Git must know your name and email.",
       ),
-      msg(
-        "Invite people as collaborators on the repository on GitHub. Each of them turns on the same Labs switch and presses Join team.",
-      ),
+      msg("Give teammates write access on GitHub and copy the joining instructions."),
       msg(
         "Work as usual. When your agent starts a message your teammates see what it is working on; when it finishes they see what it did. The team chip at the bottom of the sidebar shows who is working right now.",
       ),
       msg(
-        "Press Sync to share code: it commits your changes (files that look like secrets are never included), brings in what teammates pushed, and pushes your branch. If you and a teammate changed the same lines it stops, loses nothing and names the files.",
+        "Check the branch before you confirm Sync. ADCode commits local changes, pulls updates and pushes that branch.",
       ),
-      msg(
-        "Leave notes for everyone or one person, or ask your agent to. Press Leave to remove your file; turning the Labs switch off stops sharing without leaving.",
-      ),
+      msg("Open a teammate’s note as a draft and review it before sending it to your agent."),
     ],
     to: "/settings/team",
     tryIt: msg("Check who else is working in this repository, then tell me what to avoid."),

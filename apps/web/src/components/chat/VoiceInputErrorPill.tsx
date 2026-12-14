@@ -1,5 +1,5 @@
 import { msg, useGT, useMessages } from "gt-react";
-import type { VoiceInputErrorCode } from "@t3tools/client-runtime/voice-input";
+import type { VoiceInputErrorCode, VoiceInputState } from "@t3tools/client-runtime/voice-input";
 import { useNavigate } from "@tanstack/react-router";
 import { CircleAlertIcon, XIcon } from "lucide-react";
 
@@ -26,9 +26,7 @@ const VOICE_ERROR_LABELS: Readonly<Record<VoiceInputErrorCode, string>> = {
 };
 
 export function VoiceInputErrorPill(props: {
-  error: string | null;
-  errorAction: "retry" | "settings" | null;
-  errorCode?: VoiceInputErrorCode | undefined;
+  state: VoiceInputState;
   disabled?: boolean;
   cancelShortcutLabel?: string | null;
   size?: "default" | "compact" | undefined;
@@ -38,13 +36,14 @@ export function VoiceInputErrorPill(props: {
   const gt = useGT();
   const m = useMessages();
   const navigate = useNavigate();
-  const message = props.error ?? gt`Voice input failed`;
-  const openSettings = props.errorAction === "settings";
+  const { error, errorAction, errorCode, retainedRecording } = props.state;
+  const message = error ?? gt`Voice input failed`;
+  const openSettings = errorAction === "settings";
   const compact = props.size === "compact";
-  const errorLabel = props.errorCode ? VOICE_ERROR_LABELS[props.errorCode] : undefined;
+  const errorLabel = errorCode ? VOICE_ERROR_LABELS[errorCode] : undefined;
   const action = openSettings
     ? { label: gt`Open voice settings`, text: gt`Settings` }
-    : props.errorCode === "transcription-failed"
+    : retainedRecording
       ? {
           label: gt`Retry transcription`,
           text: gt({ context: "verb, retries transcription" })`Retry`,
@@ -86,7 +85,7 @@ export function VoiceInputErrorPill(props: {
         <CircleAlertIcon aria-hidden className="size-3.5 shrink-0" />
         <span className="truncate">{errorLabel ? m(errorLabel) : gt`Voice input failed`}</span>
       </SharedTooltipTrigger>
-      {props.errorAction ? (
+      {errorAction ? (
         <Button
           type="button"
           size={compact ? "xs-pill" : "sm-pill"}

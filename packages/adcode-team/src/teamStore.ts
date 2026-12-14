@@ -167,8 +167,11 @@ export async function readTeam(
 }
 
 export interface TeamSave {
-  /** The person's file to write, or the id of one to remove (leaving the team). */
-  readonly person: TeamPerson | { readonly remove: string };
+  /** A new member, a change reapplied to the current file on each retry, or a departure. */
+  readonly person:
+    | TeamPerson
+    | { readonly id: string; readonly update: (current: TeamPerson) => TeamPerson }
+    | { readonly remove: string };
   /** Starting the team: its settings, written only if the branch has none yet. */
   readonly config?: TeamConfig;
   readonly message: string;
@@ -192,28 +195,35 @@ export async function saveTeam(
       );
 
     const rootEntries =
-      parent === null ? [] : parseLsTree(await must(repo, ["ls-tree", "-z", parent]));
+      parent === null
+        ? []
+        : parseLsTree(await must(repo, ["ls-tree", "-z", "--full-tree", parent]));
     const peopleEntry = rootEntries.find(
       (entry) => entry.name === "people" && entry.type === "tree",
     );
     let peopleEntries =
       peopleEntry === undefined
         ? []
-        : parseLsTree(await must(repo, ["ls-tree", "-z", peopleEntry.sha]));
+        : parseLsTree(await must(repo, ["ls-tree", "-z", "--full-tree", peopleEntry.sha]));
     if ("remove" in save.person) {
       const gone = `${save.person.remove}.json`;
       peopleEntries = peopleEntries.filter((entry) => entry.name !== gone);
     } else {
-      const blob = await must(
-        repo,
-        ["hash-object", "-w", "--stdin"],
-        serializeTeamPerson(save.person),
-      );
+      const name = `${save.person.id}.json`;
+      let person = save.person;
+      if ("update" in person) {
+        const entry = peopleEntries.find((one) => one.name === name && one.type === "blob");
+        const current =
+          entry && parseTeamPerson(await must(repo, ["cat-file", "blob", entry.sha]), person.id);
+        if (!current) throw new TeamGitError("Join the team before sharing updates.");
+        person = person.update(current);
+      }
+      const blob = await must(repo, ["hash-object", "-w", "--stdin"], serializeTeamPerson(person));
       peopleEntries = upsert(peopleEntries, {
         mode: "100644",
         type: "blob",
         sha: blob,
-        name: `${save.person.id}.json`,
+        name,
       });
     }
     let entries: TreeEntry[] = rootEntries.filter((entry) => entry.name !== "people");

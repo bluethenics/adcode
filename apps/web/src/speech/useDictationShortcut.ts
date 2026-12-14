@@ -168,7 +168,7 @@ export function useDictationShortcut(input: ShortcutInput) {
         return;
       if (
         event.key === "Escape" &&
-        (held !== null || (speech.state.phase !== "idle" && speech.state.phase !== "error")) &&
+        (held !== null || speech.state.phase !== "idle") &&
         !inOtherShortcutTarget(id.current, event)
       ) {
         event.preventDefault();

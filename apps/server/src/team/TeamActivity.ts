@@ -53,13 +53,20 @@ const make = Effect.gen(function* () {
   configureTeamLog(config.logsDir);
 
   const since = yield* DateTime.now;
-  const runFork = Effect.runForkWith(yield* Effect.context<never>());
+  const context = yield* Effect.context<never>();
+  const runFork = Effect.runForkWith(context);
+  const runPromise = Effect.runPromiseWith(context);
   const record = (entry: TeamRecord) => {
     recordTeam(entry);
     runFork(increment(teamOperationsTotal, { operation: entry.op, outcome: entry.outcome }));
   };
+  const enabled = settings.getSettings.pipe(
+    Effect.map((current) => current.teamEnabled),
+    Effect.orElseSucceed(() => false),
+  );
   const publisher = new TeamPublisher({
-    update: updateMyTeamFile,
+    update: async (...args) =>
+      (await runPromise(enabled)) ? updateMyTeamFile(...args) : "skipped",
     changedFiles: myChangedFiles,
     record,
     now: () => Date.now(),
@@ -67,11 +74,6 @@ const make = Effect.gen(function* () {
   /** The folder each tracked run works in. */
   const tracked = new Map<RunId, string>();
   const answers = new Map<RunId, string>();
-
-  const enabled = settings.getSettings.pipe(
-    Effect.map((current) => current.teamEnabled),
-    Effect.orElseSucceed(() => false),
-  );
 
   const handle: TeamActivity["Service"]["handle"] = Effect.fnUntraced(
     function* (event) {

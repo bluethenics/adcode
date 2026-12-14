@@ -119,11 +119,16 @@ describe("the team branch", () => {
       doing: "Pricing page",
     });
     // Starting again does not replace the team's settings.
-    await saveTeam(bo, {
-      person: newTeamPerson(boId, "Bo", "main", 4),
-      config: { ...config, bell: "c".repeat(32) },
-      message: "again",
-    });
+    const nested = NodePath.join(bo.root, "nested");
+    NodeFS.mkdirSync(nested);
+    await saveTeam(
+      { ...bo, root: nested },
+      {
+        person: newTeamPerson(boId, "Bo", "main", 4),
+        config: { ...config, bell: "c".repeat(32) },
+        message: "again",
+      },
+    );
     expect(
       (await readTeam(bo, ((await fetchTeam(bo)) as { head: string }).head)).config?.bell,
     ).toBe(config.bell);
@@ -146,6 +151,15 @@ describe("the team branch", () => {
 
   it("removes a person who leaves", async () => {
     await saveTeam(bo, { person: { remove: boId }, message: "Bo left" });
+    await expect(
+      saveTeam(bo, {
+        person: {
+          id: boId,
+          update: (current) => withTeamLog(current, { kind: "done", text: "Finished" }, 20),
+        },
+        message: "Late update",
+      }),
+    ).rejects.toThrow(/Join the team/);
     const team = await readTeam(ana, ((await fetchTeam(ana)) as { head: string }).head);
     expect(team.people.map((one) => one.name)).toEqual(["Ana"]);
   });

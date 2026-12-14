@@ -7,6 +7,7 @@ import { useEffect, useEffectEvent, type PointerEvent } from "react";
 import { VoiceInputErrorPill } from "./VoiceInputErrorPill";
 import { VoiceLevelLine } from "./VoiceLevelLine";
 import { VoiceInputPill } from "./VoiceInputPill";
+import { useNowSecond } from "~/hooks/useNowSecond";
 import { m, type MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
 import { useVoiceTranscriptionDestination } from "~/speech/useEnvironmentSpeechInput";
@@ -14,6 +15,7 @@ import {
   SILENT_LEVEL_HISTORY,
   useRetainedVoiceInputSession,
   useVoiceInputSessionActivity,
+  useVoiceInputSessionSnapshot,
 } from "~/speech/voiceInputSession";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
@@ -22,6 +24,9 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 type DownloadProgress = { downloaded: number; total: number } | null;
 
 const keepFocus = (event: PointerEvent) => event.preventDefault();
+
+const statusTransition =
+  "motion-safe:transition-[opacity,scale] motion-safe:duration-150 motion-safe:ease-out motion-safe:starting:scale-95 motion-safe:starting:opacity-0";
 
 /** One short status line per phase; also mirrored into the preview annotation editor. */
 export function resolveSpeechPresentation(
@@ -80,6 +85,7 @@ type SpeechControlsProps = {
   state: VoiceInputState;
   shortcutLabel?: string | null | undefined;
   disabled?: boolean | undefined;
+  needsSetup?: boolean | undefined;
   /** Compact matches the `xs` buttons beside text-field editors. */
   size?: "default" | "compact" | undefined;
   /**
@@ -108,12 +114,12 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
   const recording = phase === "recording";
   // With its notice floating, a failed dictation leaves the mic ready to record again.
   const idle = (phase === "idle" || phase === "error") && download === null;
-  // A failed transcription keeps its audio, so the next press retries it instead of recording.
-  const retries = phase === "error" && props.state.errorCode === "transcription-failed";
   const label = idle
-    ? retries
+    ? props.state.retainedRecording
       ? gt`Retry transcription`
-      : gt`Start voice input`
+      : props.needsSetup
+        ? gt`Set up voice input`
+        : gt`Start voice input`
     : recording
       ? gt`Stop voice input`
       : (resolveSpeechPresentation(
@@ -155,7 +161,16 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
         </>
       }
     >
-      {idle ? <MicIcon /> : recording ? <StopGlyph /> : <Spinner aria-hidden size="sm" />}
+      {idle ? (
+        <MicIcon />
+      ) : (
+        <span
+          key={phase}
+          className={cn("inline-flex items-center justify-center", statusTransition)}
+        >
+          {recording ? <StopGlyph /> : <Spinner aria-hidden size="sm" />}
+        </span>
+      )}
     </SharedTooltipTrigger>
   );
 }
@@ -170,9 +185,7 @@ export function ComposerSpeechControls(
     return (
       <VoiceInputErrorPill
         size={props.size}
-        error={props.state.error}
-        errorAction={props.state.errorAction}
-        errorCode={props.state.errorCode}
+        state={props.state}
         disabled={props.disabled ?? false}
         cancelShortcutLabel="Esc"
         onRetry={props.onStart}
@@ -237,10 +250,27 @@ function ComposerSpeechDownload(props: {
   );
 }
 
-/**
- * While a draft records, a full row of level bars stands in for its text. It subscribes to the
- * level itself, so the editor around it does not re-render many times a second.
- */
+export function VoiceRecordingTime({ startedAt }: { startedAt: number }) {
+  const gt = useGT();
+  const elapsed = Math.max(0, Math.floor((useNowSecond() - startedAt) / 1_000));
+  return (
+    <span
+      role="timer"
+      aria-label={gt`Recording time`}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 text-xs font-medium tabular-nums",
+        statusTransition,
+      )}
+    >
+      <span aria-hidden className="size-1.5 rounded-full bg-destructive" />
+      <span dir="ltr">
+        {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}
+      </span>
+    </span>
+  );
+}
+
+/** Only the meter subscribes to microphone levels, keeping the editor out of frequent redraws. */
 export function ComposerDictationLevel(props: {
   ownerKey: string;
   live: boolean;
@@ -248,23 +278,42 @@ export function ComposerDictationLevel(props: {
   size?: "row" | "pill" | "compact";
 }) {
   const session = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
+  const { recordingStartedAt, state, target } = useVoiceInputSessionSnapshot(session);
   const { levels } = useVoiceInputSessionActivity(session, props.ownerKey);
+  const gt = useGT();
+  const showStatus = props.size !== "compact" && target?.ownerKey === props.ownerKey;
   // After Stop the bars hold their last shape, dimmed, until the transcript takes their place.
   return (
-    <VoiceLevelLine
-      revision={levels}
-      history={session?.getLevelHistory() ?? SILENT_LEVEL_HISTORY}
-      fadeEdges
+    <span
       className={cn(
-        "text-foreground",
+        "flex items-center gap-2 text-foreground",
         props.size === "pill"
           ? "h-5 w-40 shrink-0"
           : props.size === "compact"
             ? "h-5 min-w-6 flex-1"
             : "h-8 w-full",
-        !props.live && "opacity-50",
       )}
-    />
+    >
+      {showStatus && recordingStartedAt !== null ? (
+        <VoiceRecordingTime startedAt={recordingStartedAt} />
+      ) : showStatus && state.phase === "transcribing" ? (
+        <span
+          role="status"
+          className={cn("max-w-3/4 truncate text-xs text-muted-foreground", statusTransition)}
+        >
+          {gt`Transcribing…`}
+        </span>
+      ) : null}
+      <VoiceLevelLine
+        revision={levels}
+        history={session?.getLevelHistory() ?? SILENT_LEVEL_HISTORY}
+        fadeEdges
+        className={cn(
+          "h-full flex-1 motion-safe:transition-opacity motion-safe:duration-150",
+          !props.live && "opacity-50",
+        )}
+      />
+    </span>
   );
 }
 
@@ -330,9 +379,7 @@ export function ComposerSpeechNotice(props: {
       </VoiceInputPill>
     ) : phase === "error" ? (
       <VoiceInputErrorPill
-        error={props.state.error}
-        errorAction={props.state.errorAction}
-        errorCode={props.state.errorCode}
+        state={props.state}
         disabled={props.disabled ?? false}
         cancelShortcutLabel="Esc"
         onRetry={props.onStart}

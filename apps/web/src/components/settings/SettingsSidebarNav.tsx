@@ -73,7 +73,6 @@ import {
 import {
   useAvailableSettingsSearchItems,
   useHasMcpGatewayEnvironment,
-  useHasTeamEnvironment,
   useHasSecretProvidersEnvironment,
 } from "./useAvailableSettingsSearchItems";
 import { handleSettingsSectionKeyDown } from "./settingsSectionNavigation";
@@ -170,7 +169,6 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
   const navGroups = settingsNavGroups(
     useHasSecretProvidersEnvironment(),
     useHasMcpGatewayEnvironment(),
-    useHasTeamEnvironment(),
   );
   const results = searchSettings(query, searchableItems, m);
   const isSearching = query.trim().length > 0;

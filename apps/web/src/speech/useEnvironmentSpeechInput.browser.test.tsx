@@ -327,6 +327,7 @@ it.each([["nothing is configured", {}]])(
     await using screen = await render(<Probe />);
     // The composer mic and the dictation shortcut both gate on this.
     expect(mocks.voice.available).toBe(true);
+    expect(mocks.voice.needsSetup).toBe(true);
     await act(() => mocks.voice.start());
     expect(screen.router?.state.location).toMatchObject({
       pathname: "/settings/voice",
@@ -385,7 +386,10 @@ it.each([["revoked", null]])(
     expect(mocks.voice.state.phase).toBe("recording");
     setDestination(next);
     await screen.rerender(<Probe />);
-    if (next === null) expect(mocks.voice.available).toBe(false);
+    if (next === null) {
+      expect(mocks.voice.available).toBe(false);
+      expect(mocks.voice.needsSetup).toBe(false);
+    }
     expect(mocks.voice.state.phase).toBe("idle");
     await act(() => mocks.voice.stop());
     expect(mocks.transcribeCalls).toEqual([]);
@@ -416,10 +420,14 @@ it.each([true])(
   },
 );
 
-it.each([["a stored thread draft keeps recording into it", true, false]])(
+it.each([
+  ["a stored thread draft keeps recording into it", true, false, false],
+  ["a failed transcription retries into the original draft", true, false, true],
+] as const)(
   "when the editor switches owner mid-recording, %s",
-  async (_name, persistent, onDevice) => {
+  async (_name, persistent, onDevice, retry) => {
     setup({ destination: "env-a" });
+    if (retry) mocks.transcripts = [new Error("offline"), "dictated"];
     if (onDevice) {
       mocks.appleSpeech = true;
       chooseAudioDestination({ kind: "device" });
@@ -449,9 +457,14 @@ it.each([["a stored thread draft keeps recording into it", true, false]])(
       return;
     }
     await page.getByRole("button", { name: "Stop voice input" }).click();
+    if (retry) {
+      await page.getByRole("button", { name: "Retry transcription" }).click();
+    }
 
     await vi.waitFor(() => expect(mocks.storedDraft).toBe("Earlier text dictated"));
-    expect(mocks.transcribeCalls).toEqual([onDevice ? "apple-speech" : "env-a"]);
+    const destination = onDevice ? "apple-speech" : "env-a";
+    expect(mocks.microphoneRequests).toEqual([destination]);
+    expect(mocks.transcribeCalls).toEqual(retry ? [destination, destination] : [destination]);
     expect(mocks.committed).not.toHaveBeenCalled();
   },
 );

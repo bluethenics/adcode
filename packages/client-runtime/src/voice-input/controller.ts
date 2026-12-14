@@ -62,6 +62,8 @@ export type VoiceInputState = {
   readonly error: string | null;
   readonly errorAction: "retry" | "settings" | null;
   readonly errorCode?: VoiceInputErrorCode;
+  /** The next attempt can reuse this draft's audio without opening the microphone. */
+  readonly retainedRecording?: true;
 };
 
 type VoiceInputFailure = { readonly message: string; readonly code?: VoiceInputErrorCode };
@@ -382,8 +384,7 @@ export class VoiceInputController {
       this.transcriptionAbortController = abortController;
 
       if (this.retryRecording && this.retryRecording.ownerKey !== initiatingDraft.ownerKey) {
-        this.retryRecording = null;
-        this.deleteOwnedRecordings();
+        this.discardRetryRecording();
       }
       if (this.retryRecording) {
         this.recordingUri = this.retryRecording.uri;
@@ -492,8 +493,7 @@ export class VoiceInputController {
       case "idle":
         return;
       case "error":
-        this.retryRecording = null;
-        this.deleteOwnedRecordings();
+        this.discardRetryRecording();
         this.setState(IDLE_STATE);
         return;
       case "preparing":
@@ -761,6 +761,12 @@ export class VoiceInputController {
     this.skipPostProcessingRequested = false;
   }
 
+  private discardRetryRecording(): void {
+    if (!this.retryRecording) return;
+    this.retryRecording = null;
+    this.deleteOwnedRecordings();
+  }
+
   private deleteOwnedRecordings(): void {
     for (const uri of this.ownedRecordingUris) {
       if (uri === this.retryRecording?.uri) continue;
@@ -786,6 +792,8 @@ export class VoiceInputController {
 
   private invalidateOperation(): void {
     this.operationToken += 1;
+    // A retry waiting for another recorder to release has no session to clean up yet.
+    this.discardRetryRecording();
     if (this.sessionToken) this.sessionToken.abandoned = true;
     this.transcriptionAbortController?.abort();
     this.postProcessingAbortController?.abort();
@@ -800,11 +808,13 @@ export class VoiceInputController {
     errorAction: VoiceInputState["errorAction"],
     errorCode?: VoiceInputErrorCode,
   ): void {
-    this.setState(
-      errorCode === undefined
-        ? { phase: "error", error, errorAction }
-        : { phase: "error", error, errorAction, errorCode },
-    );
+    this.setState({
+      phase: "error",
+      error,
+      errorAction,
+      ...(errorCode === undefined ? {} : { errorCode }),
+      ...(this.retryRecording ? { retainedRecording: true } : {}),
+    });
   }
 
   private setFailure(failure: VoiceInputFailure, errorAction: VoiceInputState["errorAction"]) {

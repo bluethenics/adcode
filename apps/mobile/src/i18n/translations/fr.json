@@ -2552,6 +2552,8 @@
     ["provider"],
     " déjà connecté sur ce serveur."
   ],
+  "de712effded903e7": "Choisissez un autre nom de compte.",
+  "9c239cd8bbce4799": "Nom du compte",
   "f86c9de8d9bae612": [
     "Indiquez un dossier ",
     ["variable"],
@@ -2563,7 +2565,9 @@
     ["cli"],
     " sur cette machine."
   ],
+  "086fd559450e79b3": "Connectez-vous séparément sur ce serveur. Choisissez le compte dans le sélecteur de modèles.",
   "a68b246164e32833": "Nom, ex. Travail",
+  "ac7ea63e95ce6d61": "Utiliser un dossier de configuration existant",
   "4453bd64f3953ed4": ["Dossier de configuration, ex. ", ["path"]],
   "200b118f02777c45": "Ajouter",
   "a7ddc2e3231f2462": "Actualiser les environnements",
@@ -11312,9 +11316,10 @@
   ],
   "691c08f08800a319": "Fournisseur non autorisé",
   "7f6dda27bd0ba283": [["message"], " Choisissez un autre modèle."],
+  "95893f3af79e8bf9": ["Modèle ", ["provider"], " indisponible"],
+  "026f462c4daaac32": "Connectez-vous dans Fournisseurs ou choisissez un autre modèle.",
   "06e3ce911dc8cc02": "Modèle désactivé pour ce projet",
   "daa3a3fe99993cdb": "Réactivez-le depuis le web ou le bureau, ou choisissez un autre modèle.",
-  "95893f3af79e8bf9": ["Modèle ", ["provider"], " indisponible"],
   "26192bf14d0bf04d": [
     "Configurez ",
     ["provider"],
@@ -12710,7 +12715,6 @@
   "2c5bf0d0534bc852": "Impossible de charger le diff. Sélectionnez le fichier pour réessayer.",
   "8787cd7cbc42d9c9": "Sélectionnez un diff",
   "96e7eff0afd7ffac": "Actualiser le diff actuel",
-  "9c239cd8bbce4799": "Nom du compte",
   "58e26374ba52ebca": ["Dossier de configuration ", ["provider"]],
   "2ba0f280f63fb82d": ["Rechercher des modèles ", ["provider"]],
   "37f9b68c26ad0411": ["Référence de la clé d’API ", ["provider"]],
@@ -13004,8 +13008,8 @@
   "89c5ab924f851b78": "Supprimer le checkout",
   "e127a4080352792f": "Connectez-vous pour charger les modèles",
   "4a5edce8eacf5f5a": "Supprimer la connexion incomplète",
-  "76a590ec14e574b9": "Impossible d’ouvrir la documentation du fournisseur.",
   "59c47b8b26ebf553": ["Options du compte ", ["provider"]],
+  "76a590ec14e574b9": "Impossible d’ouvrir la documentation du fournisseur.",
   "0f76020eb2fe072e": ["Se connecter à ", ["provider"]],
   "6807a49afa0a3a1a": "Se connecter avec",
   "ee2a86b9e8fc959c": ["Se connecter à ", ["provider"]],

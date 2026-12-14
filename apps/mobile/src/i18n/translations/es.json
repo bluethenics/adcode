@@ -2539,6 +2539,8 @@
     ["provider"],
     " que ya tenga la sesión iniciada en este servidor."
   ],
+  "de712effded903e7": "Elige otro nombre de cuenta.",
+  "9c239cd8bbce4799": "Nombre de la cuenta",
   "f86c9de8d9bae612": [
     "Apunta a una carpeta ",
     ["variable"],
@@ -2550,7 +2552,9 @@
     ["cli"],
     "."
   ],
+  "086fd559450e79b3": "Inicia sesión por separado en este servidor. Elige la cuenta en el selector de modelos.",
   "a68b246164e32833": "Nombre, p. ej., Trabajo",
+  "ac7ea63e95ce6d61": "Usar una carpeta de configuración existente",
   "4453bd64f3953ed4": ["Carpeta de configuración, p. ej., ", ["path"]],
   "200b118f02777c45": "Añadir",
   "a7ddc2e3231f2462": "Actualizar entornos",
@@ -11271,9 +11275,10 @@
   ],
   "691c08f08800a319": "Proveedor no permitido",
   "7f6dda27bd0ba283": [["message"], " Elige otro modelo."],
+  "95893f3af79e8bf9": ["Modelo de ", ["provider"], " no disponible"],
+  "026f462c4daaac32": "Inicia sesión en Proveedores o elige otro modelo.",
   "06e3ce911dc8cc02": "Modelo desactivado para este proyecto",
   "daa3a3fe99993cdb": "Vuelve a activarlo desde la web o el escritorio, o elige otro modelo.",
-  "95893f3af79e8bf9": ["Modelo de ", ["provider"], " no disponible"],
   "26192bf14d0bf04d": [
     "Configura ",
     ["provider"],
@@ -12672,7 +12677,6 @@
   "2c5bf0d0534bc852": "No se pudo cargar el diff. Selecciona el archivo para reintentarlo.",
   "8787cd7cbc42d9c9": "Selecciona un diff",
   "96e7eff0afd7ffac": "Actualizar diff actual",
-  "9c239cd8bbce4799": "Nombre de la cuenta",
   "58e26374ba52ebca": ["Carpeta de configuración de ", ["provider"]],
   "2ba0f280f63fb82d": ["Buscar modelos de ", ["provider"]],
   "37f9b68c26ad0411": ["Referencia de la clave de API de ", ["provider"]],
@@ -12970,8 +12974,8 @@
   "89c5ab924f851b78": "Quitar checkout",
   "e127a4080352792f": "Conéctate para cargar los modelos",
   "4a5edce8eacf5f5a": "Quitar conexión incompleta",
-  "76a590ec14e574b9": "No se pudo abrir la documentación del proveedor.",
   "59c47b8b26ebf553": ["Opciones de la cuenta de ", ["provider"]],
+  "76a590ec14e574b9": "No se pudo abrir la documentación del proveedor.",
   "0f76020eb2fe072e": ["Iniciar sesión en ", ["provider"]],
   "6807a49afa0a3a1a": "Iniciar sesión con",
   "ee2a86b9e8fc959c": ["Conectar con ", ["provider"]],

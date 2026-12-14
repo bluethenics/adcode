@@ -102,7 +102,7 @@ export function createBrowserPcmCapture(
         node.port.onmessage = ({
           data,
         }: MessageEvent<Float32Array<ArrayBuffer> | number | "stopped">) => {
-          if (captureSignal.aborted) return;
+          if (worklet !== node || captureSignal.aborted) return;
           if (data === "stopped") {
             stopped?.resolve();
             return;
@@ -115,6 +115,7 @@ export function createBrowserPcmCapture(
           else chunks.push(data);
         };
         node.onprocessorerror = () => {
+          if (worklet !== node || captureSignal.aborted) return;
           stopped?.reject(new Error(m(msg("Microphone processing failed."))));
           input.onError(m(msg("Microphone processing failed.")), "microphone-failed");
         };
@@ -124,6 +125,7 @@ export function createBrowserPcmCapture(
             () => input.onError(m(msg("The microphone disconnected.")), "microphone-disconnected"),
             {
               once: true,
+              signal: captureSignal,
             },
           );
         context.createMediaStreamSource(captured).connect(node);
@@ -142,7 +144,8 @@ export function createBrowserPcmCapture(
     },
     stop: async () => {
       if (!worklet) return;
-      if (signal?.aborted) {
+      const captureSignal = signal;
+      if (!captureSignal || captureSignal.aborted) {
         cleanupCapture();
         return;
       }
@@ -153,15 +156,18 @@ export function createBrowserPcmCapture(
         () => stopped?.reject(new Error(m(msg("Microphone capture did not stop.")))),
         5_000,
       );
-      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- AudioWorklet MessagePorts do not accept a target origin
-      worklet.port.postMessage("stop");
+      const onAbort = () => stopped?.resolve();
+      captureSignal.addEventListener("abort", onAbort, { once: true });
       try {
+        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- AudioWorklet MessagePorts do not accept a target origin
+        worklet.port.postMessage("stop");
         await pending;
-        if (!feed && chunks.length) {
+        if (!captureSignal.aborted && !feed && chunks.length) {
           const blob = new Blob(chunks, { type: "application/octet-stream" });
           recordingUri = URL.createObjectURL(blob);
         }
       } finally {
+        captureSignal.removeEventListener("abort", onAbort);
         clearTimeout(timeout);
         cleanupCapture();
       }

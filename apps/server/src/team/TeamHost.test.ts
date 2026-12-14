@@ -5,6 +5,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "@effect/vitest";
+import { withTeamActivity } from "@adcode/team";
 
 import { teamAction, updateMyTeamFile } from "./TeamHost.ts";
 import { TeamPublisher } from "./TeamPublisher.ts";
@@ -126,6 +127,46 @@ describe("teamAction", () => {
     NodeFS.rmSync(NodePath.join(ana, "login.ts"));
   });
 
+  it("does not revive stale agent work when someone opens Team", async () => {
+    await updateMyTeamFile(
+      ana,
+      (mine, branch) =>
+        withTeamActivity(mine, [{ doing: "Old task", files: ["old.ts"], since: 1 }], branch, 1),
+      () => "Ana is working",
+    );
+    const seen = await teamAction({ cwd: ana, action: "status", seen: true });
+    expect(seen.people.find((person) => person.me)).toMatchObject({
+      presence: "here",
+      doing: "",
+      files: [],
+    });
+  });
+
+  it("keeps a note and a simultaneous agent update from the same person", async () => {
+    const other = computer("laptop", "ana@example.com");
+    sh(other, "config", "user.name", "ana");
+    await Promise.all([
+      teamAction({ cwd: ana, action: "note", text: "I am updating the parser." }),
+      updateMyTeamFile(
+        other,
+        (mine, branch) =>
+          withTeamActivity(
+            mine,
+            [{ doing: "Parser", files: ["parser.ts"], since: SOON }],
+            branch,
+            SOON,
+          ),
+        () => "Ana is working",
+      ),
+    ]);
+    const after = await teamAction({ cwd: bo, action: "status" });
+    expect(after.people.find((person) => person.name === "ana")).toMatchObject({
+      doing: "Parser",
+      at: SOON,
+    });
+    expect(after.feed.some((entry) => entry.text === "I am updating the parser.")).toBe(true);
+  });
+
   it("publishes nothing for someone who is not on the team", async () => {
     const stranger = computer("dee", "dee@example.com");
     const outcome = await updateMyTeamFile(
@@ -150,12 +191,28 @@ describe("teamAction", () => {
     const left = await teamAction({ cwd: bo, action: "leave" });
     expect(left.joined).toBe(false);
     expect(left.people.map((person) => person.name)).toEqual(["ana"]);
+    const text = "For Bo only";
+    const result = await teamAction({ cwd: ana, action: "note", text, to: left.me!.id });
+    expect(result.status).toBe("failed");
+    const after = await teamAction({ cwd: ana, action: "status" });
+    expect(after.feed.some((item) => item.text === text)).toBe(false);
   });
 
   it("sync sends one person's work and brings it to the other, leaving secrets behind", async () => {
     NodeFS.writeFileSync(NodePath.join(ana, "feature.ts"), lines("export const feature = 1;"));
+    const sync = {
+      cwd: ana,
+      action: "sync",
+      expectedRepository: "ada/engine",
+      expectedBranch: "main",
+    } as const;
+    const wrongRepo = await teamAction({ ...sync, expectedRepository: "ada/another" });
+    expect(wrongRepo.status).toBe("failed");
+    const wrongBranch = await teamAction({ ...sync, expectedBranch: "another" });
+    expect(wrongBranch.sync?.kind).toBe("blocked");
+    expect(sh(ana, "status", "--porcelain", "--", "feature.ts")).toBe("?? feature.ts");
     NodeFS.writeFileSync(NodePath.join(ana, ".env"), lines("TOKEN=secret"));
-    const sent = await teamAction({ cwd: ana, action: "sync" });
+    const sent = await teamAction(sync);
     expect(sent.sync).toMatchObject({ kind: "done", pushed: 1, left: [".env"] });
 
     const got = await teamAction({ cwd: bo, action: "sync" });

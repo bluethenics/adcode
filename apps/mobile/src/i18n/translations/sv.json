@@ -2518,6 +2518,8 @@
     ["provider"],
     "-konfigurationsmapp som redan är inloggad på den här servern."
   ],
+  "de712effded903e7": "Välj ett annat kontonamn.",
+  "9c239cd8bbce4799": "Kontonamn",
   "f86c9de8d9bae612": [
     "Peka på en ",
     ["variable"],
@@ -2529,7 +2531,9 @@
     ["cli"],
     " först."
   ],
+  "086fd559450e79b3": "Logga in separat på den här servern. Välj kontot i modellväljaren.",
   "a68b246164e32833": "Namn, t.ex. Jobb",
+  "ac7ea63e95ce6d61": "Använd en befintlig konfigurationsmapp",
   "4453bd64f3953ed4": ["Konfigurationsmapp, t.ex. ", ["path"]],
   "200b118f02777c45": "Lägg till",
   "a7ddc2e3231f2462": "Uppdatera miljöer",
@@ -11163,9 +11167,10 @@
   ],
   "691c08f08800a319": "Leverantören är inte tillåten",
   "7f6dda27bd0ba283": [["message"], " Välj en annan modell."],
+  "95893f3af79e8bf9": ["Modellen för ", ["provider"], " är inte tillgänglig"],
+  "026f462c4daaac32": "Logga in under Leverantörer eller välj en annan modell.",
   "06e3ce911dc8cc02": "Modellen är avstängd för det här projektet",
   "daa3a3fe99993cdb": "Slå på den igen från webben eller skrivbordet, eller välj en annan modell.",
-  "95893f3af79e8bf9": ["Modellen för ", ["provider"], " är inte tillgänglig"],
   "26192bf14d0bf04d": [
     "Konfigurera ",
     ["provider"],
@@ -12543,7 +12548,6 @@
   "2c5bf0d0534bc852": "Kunde inte läsa in diffen. Välj filen för att försöka igen.",
   "8787cd7cbc42d9c9": "Välj en diff",
   "96e7eff0afd7ffac": "Uppdatera aktuell diff",
-  "9c239cd8bbce4799": "Kontonamn",
   "58e26374ba52ebca": [["provider"], "-konfigurationsmapp"],
   "2ba0f280f63fb82d": ["Sök ", ["provider"], "-modeller"],
   "37f9b68c26ad0411": ["Referens till ", ["provider"], "-API-nyckel"],
@@ -12837,8 +12841,8 @@
   "89c5ab924f851b78": "Ta bort utcheckning",
   "e127a4080352792f": "Anslut för att läsa in modeller",
   "4a5edce8eacf5f5a": "Ta bort ofullständig anslutning",
-  "76a590ec14e574b9": "Kunde inte öppna leverantörens dokumentation.",
   "59c47b8b26ebf553": ["Kontoalternativ för ", ["provider"]],
+  "76a590ec14e574b9": "Kunde inte öppna leverantörens dokumentation.",
   "0f76020eb2fe072e": ["Logga in på ", ["provider"]],
   "6807a49afa0a3a1a": "Logga in med",
   "ee2a86b9e8fc959c": ["Anslut till ", ["provider"]],

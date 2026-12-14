@@ -1045,23 +1045,10 @@ export function EnvironmentProviderSettings({
         variant="plain"
         titleAction={
           canAddProvider ? (
-            <SharedTooltipTrigger
-              render={
-                <Button
-                  size="icon-xs"
-                  variant="ghost-muted"
-                  onClick={() => setIsAddInstanceDialogOpen(true)}
-                  aria-label={gt`Add provider`}
-                >
-                  <PlusIcon />
-                </Button>
-              }
-              label={
-                <>
-                  <T>Add provider</T>
-                </>
-              }
-            />
+            <Button size="xs" variant="outline" onClick={() => setIsAddInstanceDialogOpen(true)}>
+              <PlusIcon />
+              <T>Add account</T>
+            </Button>
           ) : null
         }
         headerAction={

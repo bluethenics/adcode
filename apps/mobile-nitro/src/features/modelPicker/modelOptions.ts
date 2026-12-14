@@ -1,5 +1,6 @@
 import { resolveModelShortName } from "@t3tools/client-runtime/provider-clients";
 import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
+import { unavailableNamedAccountDriver } from "@t3tools/client-runtime/provider-accounts";
 import {
   isManagedDriverAllowed,
   isProviderDriverKind,
@@ -193,7 +194,7 @@ export function withOption(
 
 /**
  * apps/mobile's isModelSelectionUnavailable: the selection's provider is off for the project,
- * barred by policy, or an Antigravity model it can no longer run.
+ * barred by policy, signed out of a named account, or an Antigravity model it can no longer run.
  */
 export function isModelSelectionUnavailable(
   config: ServerConfig | null,
@@ -211,6 +212,7 @@ export function isModelSelectionUnavailable(
         ]?.enabled
       : undefined;
   if (projectOverride === false) return true;
+  if (unavailableNamedAccountDriver(selection.instanceId, provider)) return true;
   if (
     provider !== undefined &&
     !(config.settings

@@ -25,7 +25,9 @@ The **Model** line downloads the selected model. To pick another, open **Advance
 
 ## Dictate and shortcuts
 
-- Press the microphone button or `mod+shift+d` to start (`Esc` discards; max recording length: **5 minutes**). While you record, the microphone becomes **Stop**: press it or the shortcut again to put the transcript in your draft without sending.
+- Press the microphone button or `mod+shift+d` to start. Press **Stop** or the shortcut again to put the transcript in your draft for review. Press `Esc` to discard the recording.
+- On web and desktop, the timer beside the waveform shows how long you’ve been recording. If you switch threads, the floating control takes you back to the original draft.
+- If transcription fails on web or desktop, **Retry** uses the same recording. **Record again** starts a new one. Dismissing an error discards any recording held for retry.
 - Configure tap vs. hold behavior in **Settings → Voice → Advanced → Dictation shortcut** (**Auto**, **Hold**, or **Toggle**), or remap the chord in [Keybindings](./keybindings.md).
 - Pressing **Send** (or Save/Comment/Submit) while recording finishes transcription and submits automatically.
 

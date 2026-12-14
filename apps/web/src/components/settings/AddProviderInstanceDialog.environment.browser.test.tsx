@@ -1,5 +1,10 @@
-import { EnvironmentId, ProviderDriverKind, type AcpRegistrySearchAgent } from "@t3tools/contracts";
-import { userEvent } from "vite-plus/test/browser";
+import {
+  EnvironmentId,
+  ProviderDriverKind,
+  type AcpRegistrySearchAgent,
+  type ProviderInstanceMutation,
+} from "@t3tools/contracts";
+import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { act, render } from "../../../test/render";
@@ -11,7 +16,7 @@ const actions = vi.hoisted(() => ({
 }));
 const settingsHooks = vi.hoisted(() => ({
   read: vi.fn(() => ({ providerInstances: {} })),
-  mutate: vi.fn(),
+  mutate: vi.fn<(mutation: ProviderInstanceMutation) => Promise<unknown>>(),
   useMutation: vi.fn(),
 }));
 const preparedAgent = vi.hoisted((): AcpRegistrySearchAgent => ({
@@ -135,6 +140,46 @@ function setup() {
 }
 
 describe("AddProviderInstanceDialog environment routing", () => {
+  it.each([
+    ["codex", "Codex"],
+    ["claudeAgent", "Claude"],
+  ])(
+    "creates a separate named %s home and routes sign-in to that account",
+    async (driver, name) => {
+      setup();
+      settingsHooks.read.mockReturnValue({
+        providerInstances: {
+          [`${driver}_2`]: { driver, enabled: true, displayName: `${name} · Work` },
+        },
+      });
+      await using _screen = await render(dialog());
+      if (driver !== "codex") await userEvent.click(page.getByRole("radio", { name }));
+      const signIn = `Sign in to ${name}`;
+      expect(button(signIn).disabled).toBe(true);
+      await type("#add-provider-account-name", " work ");
+      expect(button(signIn).disabled).toBe(true);
+      await type("#add-provider-account-name", "Personal");
+      await click(signIn);
+      expect(settingsHooks.mutate).toHaveBeenCalledTimes(1);
+      const { instanceId } = settingsHooks.mutate.mock.calls[0]![0];
+      expect(instanceId).toMatch(new RegExp(`^${driver}_[a-f0-9-]{36}$`));
+      expect(settingsHooks.mutate).toHaveBeenCalledWith({
+        operation: "create",
+        instanceId,
+        instance: {
+          driver,
+          enabled: true,
+          displayName: `${name} · Personal`,
+          config: {
+            ...(driver === "codex" ? { setupMode: "existing" } : {}),
+            homePath: `~/.adcode-studio/accounts/${instanceId}`,
+          },
+        },
+      });
+      expect(signInStep()?.textContent).toContain(`remote-device/${instanceId}`);
+    },
+  );
+
   it("chooses an unused identity for another account without replacing configured instances", async () => {
     setup();
     settingsHooks.read.mockReturnValue({

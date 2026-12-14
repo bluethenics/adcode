@@ -16,7 +16,7 @@ import * as Context from "effect/Context";
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import { fileHistory } from "./git/FileHistory.ts";
-import { teamAction } from "./team/TeamHost.ts";
+import { projectTeamAction } from "./team/TeamTurnBrief.ts";
 import { diagnoseResult, languageResult, lspHost } from "./lsp/LspHost.ts";
 import * as AgentMcpServers from "./mcp/AgentMcpServers.ts";
 import { listAgentTools } from "./mcp/resolveAgentTools.ts";
@@ -4128,7 +4128,7 @@ export const layerWsRpc = (
             };
           }
           const result = yield* Effect.tryPromise({
-            try: () => teamAction(input),
+            try: () => projectTeamAction(input),
             catch: (cause) =>
               new ProjectTeamError({
                 cwd: input.cwd,

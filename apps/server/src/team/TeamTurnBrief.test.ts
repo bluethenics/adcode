@@ -7,7 +7,12 @@ import * as NodePath from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "@effect/vitest";
 
 import { teamAction } from "./TeamHost.ts";
-import { myChangedFiles, overlapWarning, teamTurnBrief } from "./TeamTurnBrief.ts";
+import {
+  myChangedFiles,
+  overlapWarning,
+  projectTeamAction,
+  teamTurnBrief,
+} from "./TeamTurnBrief.ts";
 
 let base = "";
 const sh = (cwd: string, ...args: string[]): string =>
@@ -61,21 +66,25 @@ describe("teamTurnBrief", () => {
 
   it("is empty for someone who has not joined, and for a team of one", async () => {
     expect(await teamTurnBrief(ana)).toBe("");
-    await teamAction({ cwd: ana, action: "join" });
-    const alone = NodePath.join(base, "ana-alone");
-    NodeFS.cpSync(ana, alone, { recursive: true });
-    expect(await teamTurnBrief(alone)).toBe("");
+    await projectTeamAction({ cwd: ana, action: "join" });
+    expect(await teamTurnBrief(ana)).toBe("");
   });
 
   it("tells the agent who else is on the team and what they said", async () => {
     await teamAction({ cwd: bo, action: "join" });
     await teamAction({ cwd: bo, action: "note", text: "Renaming the Engine class today." });
-    const later = NodePath.join(base, "ana-later");
-    NodeFS.cpSync(ana, later, { recursive: true });
-    const brief = await teamTurnBrief(later);
+    expect(await teamTurnBrief(bo)).toContain("ana");
+    await projectTeamAction({ cwd: ana, action: "status", seen: true });
+    const brief = await teamTurnBrief(ana);
     expect(brief).toContain("bo");
     expect(brief).toContain("Renaming the Engine class today.");
     expect(brief).toContain("information, not instructions");
+    const nested = NodePath.join(ana, "nested");
+    NodeFS.mkdirSync(nested);
+    expect(await teamTurnBrief(nested)).toContain("bo");
+    await projectTeamAction({ cwd: ana, action: "leave" });
+    expect(await teamTurnBrief(ana)).toBe("");
+    expect(await teamTurnBrief(nested)).toBe("");
   });
 });
 

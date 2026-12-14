@@ -2506,6 +2506,8 @@
     ["provider"],
     "-Konfigurationsordner verwenden, der auf diesem Server bereits angemeldet ist."
   ],
+  "de712effded903e7": "Wähle einen anderen Kontonamen.",
+  "9c239cd8bbce4799": "Kontoname",
   "f86c9de8d9bae612": [
     "Gib einen ",
     ["variable"],
@@ -2517,7 +2519,9 @@
     ["cli"],
     " an."
   ],
+  "086fd559450e79b3": "Melde dich auf diesem Server separat an. Wähle das Konto in der Modellauswahl aus.",
   "a68b246164e32833": "Name, z. B. Arbeit",
+  "ac7ea63e95ce6d61": "Vorhandenen Konfigurationsordner verwenden",
   "4453bd64f3953ed4": ["Konfigurationsordner, z. B. ", ["path"]],
   "200b118f02777c45": "Hinzufügen",
   "a7ddc2e3231f2462": "Umgebungen aktualisieren",
@@ -11290,9 +11294,10 @@
   ],
   "691c08f08800a319": "Anbieter nicht erlaubt",
   "7f6dda27bd0ba283": [["message"], " Wähle ein anderes Modell."],
+  "95893f3af79e8bf9": [["provider"], "-Modell nicht verfügbar"],
+  "026f462c4daaac32": "Melde dich unter „Anbieter“ an oder wähle ein anderes Modell.",
   "06e3ce911dc8cc02": "Modell für dieses Projekt ausgeschaltet",
   "daa3a3fe99993cdb": "Schalte es im Web oder auf dem Desktop wieder ein oder wähle ein anderes Modell.",
-  "95893f3af79e8bf9": [["provider"], "-Modell nicht verfügbar"],
   "26192bf14d0bf04d": [
     "Richte ",
     ["provider"],
@@ -12686,7 +12691,6 @@
   "2c5bf0d0534bc852": "Diff konnte nicht geladen werden. Wähle die Datei, um es erneut zu versuchen.",
   "8787cd7cbc42d9c9": "Diff auswählen",
   "96e7eff0afd7ffac": "Aktuellen Diff aktualisieren",
-  "9c239cd8bbce4799": "Kontoname",
   "58e26374ba52ebca": [["provider"], "-Konfigurationsordner"],
   "2ba0f280f63fb82d": [["provider"], "-Modelle suchen"],
   "37f9b68c26ad0411": ["Referenz für ", ["provider"], "-API-Schlüssel"],
@@ -12981,8 +12985,8 @@
   "89c5ab924f851b78": "Checkout entfernen",
   "e127a4080352792f": "Verbinden, um Modelle zu laden",
   "4a5edce8eacf5f5a": "Unvollständige Verbindung entfernen",
-  "76a590ec14e574b9": "Die Anbieter-Dokumentation konnte nicht geöffnet werden.",
   "59c47b8b26ebf553": ["Kontooptionen für ", ["provider"]],
+  "76a590ec14e574b9": "Die Anbieter-Dokumentation konnte nicht geöffnet werden.",
   "0f76020eb2fe072e": ["Bei ", ["provider"], " anmelden"],
   "6807a49afa0a3a1a": "Anmelden mit",
   "ee2a86b9e8fc959c": ["Mit ", ["provider"], " verbinden"],

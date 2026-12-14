@@ -11,9 +11,11 @@ import {
   shareCode,
   saveTeam,
   fetchTeam,
+  TEAM_WORKING_STALE_MS,
   TeamGitError,
   teamPersonId,
   teamView,
+  withTeamActivity,
   withTeamLog,
   type TeamPerson,
   type TeamRepo,
@@ -118,6 +120,15 @@ async function readState(repo: TeamRepo) {
   return { fetched, contents, exists: head !== null };
 }
 
+// Only the agent can refresh its own heartbeat. Visiting Team must not revive a stopped turn.
+function hasRecentWork(person: TeamPerson, now: number): boolean {
+  return person.working && now - person.at < TEAM_WORKING_STALE_MS;
+}
+
+function seenPerson(person: TeamPerson, branch: string, now: number): TeamPerson {
+  return hasRecentWork(person, now) ? person : withTeamActivity(person, [], branch, now);
+}
+
 async function runTeamAction(input: ProjectTeamInput): Promise<ProjectTeamResult> {
   const context = await teamContext(input.cwd);
   if (context.kind !== "ready") {
@@ -129,6 +140,9 @@ async function runTeamAction(input: ProjectTeamInput): Promise<ProjectTeamResult
     };
   }
   const { repo, me, branch, repository } = context;
+  if (input.expectedRepository !== undefined && input.expectedRepository !== repository) {
+    return fail(repository, "The repository changed. Refresh Team and check the project again.");
+  }
 
   try {
     let state = await readState(repo);
@@ -162,23 +176,32 @@ async function runTeamAction(input: ProjectTeamInput): Promise<ProjectTeamResult
       const mine = mineNow();
       if (mine === undefined) return fail(repository, "Join the team before leaving notes.");
       if (text === "") return fail(repository, "Write the note first.");
-      const to =
-        input.to !== undefined &&
-        isTeamPersonId(input.to) &&
-        state.contents.people.some((person) => person.id === input.to)
-          ? input.to
-          : undefined;
+      const { to } = input;
+      if (
+        to !== undefined &&
+        (!isTeamPersonId(to) || !state.contents.people.some((person) => person.id === to))
+      ) {
+        return fail(repository, "This teammate is no longer available. Choose a recipient again.");
+      }
       await saveTeam(repo, {
-        person: withTeamLog(mine, { kind: "note", text, ...(to === undefined ? {} : { to }) }, now),
+        person: {
+          id: mine.id,
+          update: (current) =>
+            withTeamLog(
+              seenPerson(current, branch, now),
+              { kind: "note", text, ...(to === undefined ? {} : { to }) },
+              now,
+            ),
+        },
         message: `${me.name}: note`,
       });
       state = await readState(repo);
     } else if (input.action === "status" && input.seen === true && state.fetched.kind === "team") {
       // Someone looking at Team is here; a failed refresh must not hide the team from them.
       const mine = mineNow();
-      if (mine !== undefined && now - mine.at > TEAM_SEEN_REFRESH_MS) {
+      if (mine !== undefined && now - mine.at > TEAM_SEEN_REFRESH_MS && !hasRecentWork(mine, now)) {
         const saved = await saveTeam(repo, {
-          person: { ...mine, at: now, branch: branch || mine.branch },
+          person: { id: mine.id, update: (current) => seenPerson(current, branch, now) },
           message: `${me.name} is here`,
         }).then(
           () => true,
@@ -201,7 +224,7 @@ async function runTeamAction(input: ProjectTeamInput): Promise<ProjectTeamResult
 
     let sync: ProjectTeamResult["sync"];
     if (input.action === "sync") {
-      const done = await shareCode(repo, `Team changes from ${me.name}`);
+      const done = await shareCode(repo, `Team changes from ${me.name}`, input.expectedBranch);
       sync = {
         kind: done.kind,
         branch: done.kind === "blocked" ? branch : done.branch,
@@ -308,7 +331,7 @@ export async function updateMyTeamFile(
   const mine = state.contents.people.find((person) => person.id === context.me.id);
   if (mine === undefined) return "skipped";
   await saveTeam(context.repo, {
-    person: change(mine, context.branch),
+    person: { id: mine.id, update: (current) => change(current, context.branch) },
     message: message(context.me.name),
   });
   return "saved";

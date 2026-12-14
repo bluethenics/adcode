@@ -23,6 +23,7 @@ import {
   getProviderOptionDescriptors,
 } from "@t3tools/shared/model";
 import { resolveModelShortName } from "@t3tools/client-runtime/provider-clients";
+import { unavailableNamedAccountDriver } from "@t3tools/client-runtime/provider-accounts";
 import { resolveProvidersForCwd } from "@t3tools/client-runtime/providerSkills";
 import { resolveUnstartedThreadModelSelection } from "@t3tools/client-runtime/state/unstarted-thread-model";
 
@@ -231,6 +232,7 @@ export function isModelSelectionUnavailable(
   if (isDriverDisallowed(config, driver)) {
     return true;
   }
+  if (unavailableNamedAccountDriver(selection.instanceId, provider)) return true;
   return (
     driver === "antigravity" &&
     (!provider ||
@@ -263,6 +265,13 @@ export function describeUnavailableModelSelection(
       detail: m(
         msg`${{ message: disallowedProviderText(config?.managedPolicy?.organization, label) }} Choose another model.`,
       ),
+    };
+  }
+  const account = unavailableNamedAccountDriver(selection.instanceId, provider);
+  if (account && !isDisabledForProject(config, provider, selection.instanceId, projectId)) {
+    return {
+      title: m(msg`${{ provider: account === "codex" ? "Codex" : "Claude" }} model unavailable`),
+      detail: m(msg("Sign in under Providers or choose another model.")),
     };
   }
   return isDisabledForProject(config, provider, selection.instanceId, projectId)
@@ -562,7 +571,10 @@ function computeModelOptions(
     ) {
       const instanceConfig = config?.settings?.providerInstances[fallbackModelSelection.instanceId];
       const providerDriver =
-        provider?.driver ?? instanceConfig?.driver ?? fallbackModelSelection.instanceId;
+        provider?.driver ??
+        instanceConfig?.driver ??
+        unavailableNamedAccountDriver(fallbackModelSelection.instanceId, provider) ??
+        fallbackModelSelection.instanceId;
       const providerLabel = providerDisplayLabel({
         driver: providerDriver,
         displayName: provider?.displayName ?? instanceConfig?.displayName,

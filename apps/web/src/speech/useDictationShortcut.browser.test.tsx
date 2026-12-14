@@ -145,6 +145,22 @@ const recording = () => ({
   state: { phase: "recording" as const, error: null, errorAction: null },
 });
 
+it("uses Escape to dismiss a failed dictation before it can interrupt the running agent", async () => {
+  const speech = actions(true);
+  await using screen = await render(
+    <Probe
+      speech={{
+        ...speech,
+        state: { phase: "error", error: "Transcription failed", errorAction: "retry" },
+      }}
+    />,
+  );
+  expect(window.dispatchEvent(escape())).toBe(false);
+  expect(speech.cancel).toHaveBeenCalledOnce();
+  await screen.rerender(<Probe speech={speech} />);
+  expect(window.dispatchEvent(escape())).toBe(true);
+});
+
 it("cancels the recording on Escape outside other shown dictation editors", async () => {
   const speech = recording();
   const reviewRef = createRef<HTMLTextAreaElement>();

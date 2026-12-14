@@ -2260,7 +2260,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     label: activeThread?.title ?? null,
     presented: !hiddenThread,
     readsActivity: false,
-    offerSetup: false,
+    offerSetup: questionAttachmentTarget === null && !isEditingQueuedMessage,
     inlineSetup: true,
     persistentDraft: questionAttachmentTarget
       ? questionVoicePersistentDraft
@@ -2430,6 +2430,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         />
         <ComposerSpeechControls
           floatingStatus
+          needsSetup={speechInput.needsSetup}
           download={speechDownload}
           state={speechInput.state}
           shortcutLabel={dictationShortcutLabel}

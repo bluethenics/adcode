@@ -2547,6 +2547,8 @@
     ["provider"],
     " que já esteja conectada neste servidor."
   ],
+  "de712effded903e7": "Escolha outro nome para a conta.",
+  "9c239cd8bbce4799": "Nome da conta",
   "f86c9de8d9bae612": [
     "Aponte para uma pasta ",
     ["variable"],
@@ -2558,7 +2560,9 @@
     ["cli"],
     " primeiro."
   ],
+  "086fd559450e79b3": "Entre separadamente neste servidor. Escolha a conta no seletor de modelos.",
   "a68b246164e32833": "Nome, ex.: Trabalho",
+  "ac7ea63e95ce6d61": "Usar uma pasta de configuração existente",
   "4453bd64f3953ed4": ["Pasta de configuração, ex.: ", ["path"]],
   "200b118f02777c45": "Adicionar",
   "a7ddc2e3231f2462": "Atualizar ambientes",
@@ -11245,9 +11249,10 @@
   ],
   "691c08f08800a319": "Provedor não permitido",
   "7f6dda27bd0ba283": [["message"], " Escolha outro modelo."],
+  "95893f3af79e8bf9": ["Modelo do ", ["provider"], " indisponível"],
+  "026f462c4daaac32": "Entre em Provedores ou escolha outro modelo.",
   "06e3ce911dc8cc02": "Modelo desativado neste projeto",
   "daa3a3fe99993cdb": "Ative-o novamente pela web ou pelo desktop, ou escolha outro modelo.",
-  "95893f3af79e8bf9": ["Modelo do ", ["provider"], " indisponível"],
   "26192bf14d0bf04d": [
     "Configure o ",
     ["provider"],
@@ -12643,7 +12648,6 @@
   "2c5bf0d0534bc852": "Não foi possível carregar o diff. Selecione o arquivo para tentar novamente.",
   "8787cd7cbc42d9c9": "Selecione um diff",
   "96e7eff0afd7ffac": "Atualizar o diff atual",
-  "9c239cd8bbce4799": "Nome da conta",
   "58e26374ba52ebca": ["Pasta de configuração do ", ["provider"]],
   "2ba0f280f63fb82d": ["Pesquisar modelos do ", ["provider"]],
   "37f9b68c26ad0411": ["Referência da chave de API do ", ["provider"]],
@@ -12937,8 +12941,8 @@
   "89c5ab924f851b78": "Remover checkout",
   "e127a4080352792f": "Conecte para carregar os modelos",
   "4a5edce8eacf5f5a": "Remover conexão incompleta",
-  "76a590ec14e574b9": "Não foi possível abrir a documentação do provedor.",
   "59c47b8b26ebf553": ["Opções da conta do ", ["provider"]],
+  "76a590ec14e574b9": "Não foi possível abrir a documentação do provedor.",
   "0f76020eb2fe072e": ["Entrar no ", ["provider"]],
   "6807a49afa0a3a1a": "Entrar com",
   "ee2a86b9e8fc959c": ["Conectar ao ", ["provider"]],

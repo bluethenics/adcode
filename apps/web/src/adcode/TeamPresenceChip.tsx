@@ -2,10 +2,11 @@ import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, ProjectTeamResult } from "@t3tools/contracts";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { useNavigate } from "@tanstack/react-router";
-import { T, useGT, Var } from "gt-react";
-import { ChevronRightIcon } from "lucide-react";
+import { T, Var } from "gt-react";
+import { ChevronRightIcon, UsersIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { useSidebarMobile } from "~/components/ui/sidebar";
 import { useActiveProjectTarget } from "~/hooks/useActiveProjectTarget";
 import { cn } from "~/lib/utils";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
@@ -17,23 +18,23 @@ const REFRESH_MS = 60_000;
 
 function useTeam(environmentId: EnvironmentId, cwd: string) {
   const on = useAtomValue(serverEnvironment.settingsValueAtom(environmentId))?.teamEnabled === true;
+  const allowed = useAtomValue(projectEnvironment.team.permissionAtom(environmentId));
   const [result, setResult] = useState<ProjectTeamResult | null>(null);
-  const [readFor, setReadFor] = useState<string | null>(null);
-  const key = on ? `${environmentId}:${cwd}` : null;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Polls the team on GitHub through the server while the window is visible; the team lives on GitHub, not in an atom.
   useEffect(() => {
-    if (key === null) return;
+    if (!on || !allowed) return;
     let live = true;
+    let pending = false;
     const read = () => {
-      if (document.visibilityState !== "visible") return;
+      if (pending || document.visibilityState !== "visible") return;
+      pending = true;
       void runAtomCommand(appAtomRegistry, projectEnvironment.team, {
         environmentId,
         input: { cwd, action: "status" },
       }).then((outcome) => {
-        if (!live || outcome._tag !== "Success") return;
-        setResult(outcome.value);
-        setReadFor(key);
+        pending = false;
+        if (live) setResult(outcome._tag === "Success" ? outcome.value : null);
       });
     };
     read();
@@ -47,15 +48,11 @@ function useTeam(environmentId: EnvironmentId, cwd: string) {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [key, environmentId, cwd]);
+  }, [on, allowed, environmentId, cwd]);
 
-  return readFor === key ? result : null;
+  return on && allowed ? result : null;
 }
 
-/**
- * The active project's teammates at a glance: who is working and who is here, one click from
- * Team. Shown only with Labs → Team on GitHub on and after joining the project's team.
- */
 export function TeamPresenceChip() {
   const target = useActiveProjectTarget();
   if (target === null) return null;
@@ -75,39 +72,34 @@ function TeamPresenceFor({
   readonly environmentId: EnvironmentId;
   readonly cwd: string;
 }) {
-  const gt = useGT();
   const navigate = useNavigate();
+  const { isMobile, setOpenMobile } = useSidebarMobile();
   const result = useTeam(environmentId, cwd);
 
-  if (result === null || result.status !== "team" || !result.joined) return null;
-  const others = result.people.filter((person) => !person.me);
-  if (others.length === 0) return null;
+  const others =
+    result?.status === "team" && result.joined && !result.warning
+      ? result.people.filter((person) => !person.me)
+      : [];
   const working = others.filter((person) => person.presence === "working");
   const here = others.filter((person) => person.presence === "here");
-  const shown = [...working, ...here, ...others].filter(
-    (person, index, all) => all.findIndex((one) => one.id === person.id) === index,
-  );
   const first = working[0];
 
   return (
     <button
       type="button"
-      aria-label={
-        first === undefined
-          ? gt`Team`
-          : first.doing === ""
-            ? gt`${first.name} is working`
-            : gt`${first.name} is working on “${first.doing}”`
-      }
-      onClick={() => void navigate({ to: "/settings/team" })}
+      onClick={() => {
+        if (isMobile) setOpenMobile(false);
+        void navigate({ to: "/settings/team" });
+      }}
       className={cn(
         "group flex h-9 w-full items-center gap-2.5 rounded-lg border border-border/70 bg-card/50 px-2.5 text-left outline-none",
-        "transition-[background-color,border-color] duration-150 hover:border-border hover:bg-accent/60",
+        "transition-[background-color,border-color] duration-150 hover:border-border hover:bg-accent/60 motion-reduce:transition-none",
         "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
       )}
     >
-      <span className="flex -space-x-1.5">
-        {shown.slice(0, 3).map((person) => (
+      <span aria-hidden className="flex -space-x-1.5">
+        {others.length === 0 ? <UsersIcon className="size-4 text-muted-foreground" /> : null}
+        {others.slice(0, 3).map((person) => (
           <span
             key={person.id}
             className={cn(
@@ -123,6 +115,9 @@ function TeamPresenceFor({
           </span>
         ))}
       </span>
+      <span className="text-xs font-medium">
+        <T>Team</T>
+      </span>
       <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground group-hover:text-foreground">
         {working.length === 1 && first !== undefined ? (
           <T>
@@ -136,9 +131,9 @@ function TeamPresenceFor({
           <T>
             <Var>{here.length}</Var> here
           </T>
-        ) : (
+        ) : others.length > 0 ? (
           <T>Team is away</T>
-        )}
+        ) : null}
       </span>
       <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground/60 group-hover:text-foreground" />
     </button>

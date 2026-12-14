@@ -7,7 +7,13 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodePath from "node:path";
 import { expect, it } from "@effect/vitest";
-import { EnvironmentId, ProviderInstanceId, ProviderSessionId, ThreadId } from "@t3tools/contracts";
+import {
+  EnvironmentId,
+  providerAccountHomePath,
+  ProviderInstanceId,
+  ProviderSessionId,
+  ThreadId,
+} from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -553,6 +559,79 @@ it.layer(layerTest)("CodexDriver", (it) => {
         "model_auto_compact_token_limit=250000",
       ]);
     }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, noSpawn), Effect.scoped),
+  );
+
+  it.effect("keeps named CLI sign-ins and sessions separate from the host and one another", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const home = yield* fs.makeTempDirectoryScoped({ prefix: "adcode accounts " });
+      const inherited = NodePath.join(home, "existing");
+      const first = ProviderInstanceId.make("codex_first");
+      const second = ProviderInstanceId.make("codex_second");
+      for (const instanceId of [first, second]) {
+        const launches: Array<
+          Parameters<CodexAdapterV2.CodexAppServerClientFactoryShape["open"]>[0]
+        > = [];
+        const instance = yield* CodexDriver.create({
+          instanceId,
+          displayName: "Work",
+          enabled: true,
+          environment: [],
+          config: {
+            ...CodexDriver.defaultConfig(),
+            setupMode: "existing",
+            homePath: providerAccountHomePath(instanceId),
+          },
+        }).pipe(
+          Effect.provideService(HostProcess.HomeDirectory, home),
+          Effect.provideService(HostProcess.Environment, {
+            CODEX_HOME: inherited,
+            OPENAI_API_KEY: "host-only",
+            OPENAI_BASE_URL: "https://gateway.example.test",
+          }),
+          Effect.provideService(
+            CodexAdapterV2.CodexAppServerClientFactory,
+            CodexAdapterV2.CodexAppServerClientFactory.of({
+              open: (launch) =>
+                Effect.sync(() => launches.push(launch)).pipe(
+                  Effect.andThen(Effect.die("The fixture stops after recording the launch")),
+                ),
+            }),
+          ),
+          Effect.provideService(
+            ChildProcessSpawner.ChildProcessSpawner,
+            ChildProcessSpawner.make(() =>
+              PlatformError.badArgument({
+                module: "ChildProcessSpawner",
+                method: "spawn",
+                description: "The fixture has no Codex executable",
+              }),
+            ),
+          ),
+        );
+        const directory = NodePath.join(home, ".adcode-studio", "accounts", instanceId);
+        expect(yield* fs.readDirectory(directory)).toEqual([]);
+        expect(instance.auth?.credentialBinding?.key).toBe(`codex:${directory}`);
+        expect(instance.continuationIdentity.continuationKey).toBe(`codex:home:${directory}`);
+        yield* instance.orchestrationAdapter
+          .openSession({
+            threadId: ThreadId.make(`thread-${instanceId}`),
+            providerSessionId: ProviderSessionId.make(`session-${instanceId}`),
+            modelSelection: { instanceId, model: "gpt-5.4" },
+            runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+              runtimeMode: "full-access",
+              interactionMode: "default",
+              cwd: home,
+            }),
+          })
+          .pipe(Effect.scoped, Effect.exit);
+        expect(launches).toHaveLength(1);
+        expect(launches[0]!.settings.homePath).toBe(directory);
+        expect(launches[0]!.environment.OPENAI_API_KEY).toBeUndefined();
+        expect(launches[0]!.environment.OPENAI_BASE_URL).toBeUndefined();
+      }
+      expect(yield* fs.exists(inherited)).toBe(false);
+    }),
   );
 
   it.effect("uses each instance's environment CODEX_HOME for continuation", () =>

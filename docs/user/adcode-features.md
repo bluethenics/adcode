@@ -68,15 +68,15 @@ OpenCode with its own free models, plus the models on your ADCode account, and n
 2. Scroll to OpenCode models and press Add to OpenCode.
 3. Start a thread and pick a model from OpenCode. Press Update there after the model list changes.
 
-### Several Claude Code accounts
+### Several Codex or Claude Code accounts
 
-Add a second Claude Code sign-in and pick which one a thread uses.
+Keep work and personal sign-ins separate and choose which account a new chat uses.
 
-**Why it is better.** When one account hits its limit you switch to another instead of waiting, and work and personal accounts stay apart. Codex works too, but the app itself advises one ChatGPT account there.
+**Why it is better.** Use two Codex Pro subscriptions or multiple Claude accounts without signing out. Each account has its own history. ADCode Studio never switches accounts automatically.
 
 1. Open Settings, then Providers.
-2. Press Add provider, choose Claude, and press Next.
-3. Give it a name in the Identity step, finish the Config step, then sign in to it.
+2. Press Add account and choose Codex or Claude.
+3. Give the account a name, then sign in with the intended provider account.
 4. Select that account from the model picker when you start a thread.
 
 ## Agents
@@ -117,18 +117,18 @@ Agents write down decisions and conventions, and every other agent in the projec
 
 Try saying: "Read the project memory first, and record any decision we make in this thread."
 
-### Team on GitHub (Labs)
+### Team on GitHub
 
 Several people, and their agents, build one GitHub repository together: everyone sees who is here, what each person's agent is working on and which files it is changing, and what they finished.
 
-**Why it is better.** The team is whoever can push to the repository, so there is no second account, invite or service to run. Status lives on its own adcode-team branch, one file per person, so two people saving at once never conflict and your checkout is never touched. Agents read it before every message and steer clear of files a teammate is changing.
+**Why it is better.** GitHub access determines who can join. The adcode-team branch stores activity and notes, including notes to one person. Anyone with read access can see them.
 
-1. Open Settings › Labs and turn on Team on GitHub, then press Open Team.
+1. Open Team in the sidebar, check the selected project and turn on Team.
 2. Pick a project that is on GitHub and press Start team (or Join team if a teammate already did). Git must know your name and email.
-3. Invite people as collaborators on the repository on GitHub. Each of them turns on the same Labs switch and presses Join team.
+3. Give teammates write access on GitHub and copy the joining instructions.
 4. Work as usual. When your agent starts a message your teammates see what it is working on; when it finishes they see what it did. The team chip at the bottom of the sidebar shows who is working right now.
-5. Press Sync to share code: it commits your changes (files that look like secrets are never included), brings in what teammates pushed, and pushes your branch. If you and a teammate changed the same lines it stops, loses nothing and names the files.
-6. Leave notes for everyone or one person, or ask your agent to. Press Leave to remove your file; turning the Labs switch off stops sharing without leaving.
+5. Check the branch before you confirm Sync. ADCode commits local changes, pulls updates and pushes that branch.
+6. Open a teammate’s note as a draft and review it before sending it to your agent.
 
 Try saying: "Check who else is working in this repository, then tell me what to avoid."
 

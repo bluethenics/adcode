@@ -4,7 +4,7 @@ ADCode Studio runs OpenAI's Codex CLI on your environment and uses the CLI's own
 
 ## Set up Codex
 
-Click **Set up** next to Codex on the Welcome page, or **Add provider → Codex → Sign in to Codex** in **Settings → Providers**. ADCode Studio installs the Codex CLI if it is missing, then signs you in.
+Click **Set up** next to Codex on the Welcome page, or select Codex in **Settings → Providers**. ADCode Studio installs the Codex CLI if it is missing, then starts sign-in.
 
 - **Same computer**: OpenAI's sign-in page opens in your browser. Sign in with your ChatGPT account and ADCode Studio updates.
 - **Another device**: ADCode Studio shows a code. Open the link, enter the code, and sign in. The first time, turn on device code sign-in in your ChatGPT security settings.
@@ -15,7 +15,18 @@ If provider status checks time out on a slower machine, set `ADCODE_CODEX_PROBE_
 
 ## Use multiple accounts
 
-Configure multiple CLI logins with a **shadow home** so work and personal accounts can continue the same threads:
+1. In **Settings → Providers**, select **Add account → Codex**.
+2. Give the account a name such as **Work** and select **Sign in to Codex**. In your browser, check that you are signing in with the intended ChatGPT account.
+3. To add another subscription, repeat those steps with a different name. If you already use the default Codex account, you can keep using it alongside the new one.
+4. Start a new chat and choose the account in the model picker. The provider list shows each account's limits when Codex reports them and usage access is enabled.
+
+On mobile, open **Settings → Providers** on the connected environment. Choose **Add Codex account**, enter a name, and tap **Add**. Tap **Sign in** on the new account. Use its **…** menu to rename or remove it. If the account used by an existing chat becomes unavailable, sign in again or open model settings to see the available choices.
+
+Each named account has its own Codex home on the environment's machine. You can rename or disable it in **Settings → Providers**. Removing an account from the list leaves its files on that machine. Sign out first if you want to end the login.
+
+### Share sessions between CLI logins
+
+To continue the same Codex threads across accounts, choose **Configure manually** and set up a **shadow home** on a system that supports symbolic links.
 
 ```bash
 mkdir -p ~/.codex_personal

@@ -30,6 +30,7 @@ import {
   type CodexAdapterV2DriverEnv,
 } from "../../orchestration-v2/Adapters/CodexAdapterV2.ts";
 import { ProviderDriverError } from "../Errors.ts";
+import { prepareProviderAccount } from "./providerAccountHome.ts";
 import * as ResetCreditCoordinator from "../resetCreditCoordinator.ts";
 import {
   checkCodexProviderStatus,
@@ -192,6 +193,12 @@ export const CodexDriver: ProviderDriver<
         enabled,
         config,
       });
+    const hostEnvironment = yield* prepareProviderAccount(
+      DRIVER_KIND,
+      instanceId,
+      config.homePath,
+      enabled,
+    );
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const resetCreditCoordinator = yield* ResetCreditCoordinator.ResetCreditCoordinator;
     const fileSystem = yield* FileSystem.FileSystem;
@@ -204,7 +211,7 @@ export const CodexDriver: ProviderDriver<
     const modelCatalog = yield* ModelCatalog.ModelCatalog;
     const currentCatalog = modelCatalog.current(DRIVER_KIND);
     const processEnv = yield* withVendorCliInstallPath(
-      yield* mergeProviderInstanceEnvironment(environment, yield* HostProcess.Environment),
+      yield* mergeProviderInstanceEnvironment(environment, hostEnvironment),
     );
     const environmentHome = processEnv.CODEX_HOME;
     const homeConfig =
@@ -282,6 +289,7 @@ export const CodexDriver: ProviderDriver<
         compatibility: installation.compatibility,
       },
     ).pipe(
+      Effect.provideService(HostProcess.Environment, hostEnvironment),
       Effect.mapError(
         (cause) =>
           new ProviderDriverError({

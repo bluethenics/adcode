@@ -4,7 +4,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { TeamPublisher } from "./TeamPublisher.ts";
 import type { TeamRecord } from "./TeamTelemetry.ts";
 
-function fakeTeam(options: { fail?: () => boolean } = {}) {
+function fakeTeam(options: { fail?: () => boolean; changed?: () => string[] } = {}) {
   let mine: TeamPerson = newTeamPerson("ana-0000abcd", "ana", "main", 1);
   const writes: TeamPerson[] = [];
   const records: TeamRecord[] = [];
@@ -18,7 +18,7 @@ function fakeTeam(options: { fail?: () => boolean } = {}) {
       writes.push(mine);
       return "saved";
     },
-    changedFiles: async () => new Set(["src/app.ts"]),
+    changedFiles: async () => new Set(options.changed?.() ?? ["src/app.ts"]),
     record: (entry) => records.push(entry),
     now: () => 1_000,
   });
@@ -44,12 +44,22 @@ describe("TeamPublisher", () => {
     team.releaseWrite();
     await team.publisher.idle();
     expect(team.writes).toHaveLength(2);
-    expect(team.writes.at(-1)).toMatchObject({ working: true, files: ["src/app.ts"] });
+    expect(team.writes.at(-1)).toMatchObject({
+      working: true,
+      doing: "Third task",
+      files: ["src/app.ts"],
+    });
+    team.publisher.ended("/repo", "c", false, "");
+    await team.publisher.idle();
+    expect(team.writes.at(-1)).toMatchObject({ working: true, doing: "Second task" });
   });
 
   it("keeps finished work through a failed write and sends it with the next", async () => {
     let offline = true;
-    const team = fakeTeam({ fail: () => offline });
+    const team = fakeTeam({
+      fail: () => offline,
+      changed: () => (offline ? ["parser.ts"] : ["other.ts"]),
+    });
     team.publisher.started("/repo", "a", "Fix the parser");
     await team.publisher.idle();
     team.publisher.ended("/repo", "a", true, "Fixed the parser crash on empty input.");
@@ -64,6 +74,7 @@ describe("TeamPublisher", () => {
     expect(team.writes.at(-1)?.log.at(-1)).toMatchObject({
       kind: "done",
       text: "Fixed the parser crash on empty input.",
+      files: ["parser.ts"],
     });
   });
 });

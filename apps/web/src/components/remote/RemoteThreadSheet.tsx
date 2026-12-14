@@ -33,6 +33,7 @@ import { ComposerPendingApprovalActions } from "~/components/chat/ComposerPendin
 import { useForceStopThread } from "~/components/chat/useForceStopThread";
 import { Spinner } from "~/components/ui/spinner";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
+import { hasActiveThreadRun } from "~/hooks/useBackgroundProcesses";
 import { cn, newMessageId } from "~/lib/utils";
 import { trackFeatureUsage, trackModelUsage } from "~/lib/usageTracker";
 import { derivePendingApprovals } from "~/session-logic";
@@ -47,12 +48,6 @@ import { threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { DEFAULT_INTERACTION_MODE } from "~/types";
-
-function isRunningStatus(status: string): boolean {
-  return (
-    status === "preparing" || status === "queued" || status === "starting" || status === "running"
-  );
-}
 
 export function RemoteThreadSheet(props: {
   readonly environmentId: EnvironmentId;
@@ -99,9 +94,7 @@ export function RemoteThreadSheet(props: {
       ? derivePendingApprovals(pendingRequests.approvals)
       : [];
 
-  const isRunning =
-    shell !== null &&
-    (isRunningStatus(shell.runtime?.status ?? "idle") || shell.runtime?.activeRunId !== null);
+  const isRunning = hasActiveThreadRun(shell?.runtime);
   const stopRequested = shell?.source.latestRunStopRequested === true;
 
   const itemCount = visibleItems.length;

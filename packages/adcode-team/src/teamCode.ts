@@ -161,8 +161,18 @@ export async function catchUp(repo: CodeRepo): Promise<CodeSync> {
  * Sync: commit what changed here (secrets left out), bring in teammates' work on top of
  * GitHub's copy of the branch, and push. A push that loses a race goes round once more.
  */
-export async function shareCode(repo: CodeRepo, message: string): Promise<CodeSync> {
+export async function shareCode(
+  repo: CodeRepo,
+  message: string,
+  expectedBranch?: string,
+): Promise<CodeSync> {
   const branch = await currentBranch(repo);
+  if (expectedBranch !== undefined && branch !== expectedBranch) {
+    return {
+      kind: "blocked",
+      message: "The branch changed. Refresh Team and confirm the branch again.",
+    };
+  }
   if (branch === null)
     return {
       kind: "blocked",

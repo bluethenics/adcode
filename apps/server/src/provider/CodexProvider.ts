@@ -635,8 +635,12 @@ const codexProcessEnvironment = Effect.fn("codexProcessEnvironment")(function* (
     ? expandHomePath(input.homePath, yield* HostProcess.HomeDirectory)
     : undefined;
   return {
-    ...codexAppServerEnvironment(input.environment),
-    ...(resolvedHomePath ? { CODEX_HOME: resolvedHomePath } : {}),
+    env: {
+      ...codexAppServerEnvironment(input.environment),
+      ...(resolvedHomePath ? { CODEX_HOME: resolvedHomePath } : {}),
+    },
+    // Account environments are complete. Merging again would restore removed host credentials.
+    extendEnv: input.environment === undefined,
   };
 });
 
@@ -652,14 +656,13 @@ export const withCodexAppServerClient = Effect.fn("withCodexAppServerClient")(fu
   const spawnCommand = yield* resolveSpawnCommand(
     input.binaryPath,
     yield* resolveCodexAppServerArgs(input),
-    { env: environment, extendEnv: true },
+    environment,
   );
   const child = yield* spawner
     .spawn(
       ChildProcess.make(spawnCommand.command, spawnCommand.args, {
         cwd: input.cwd,
-        env: environment,
-        extendEnv: true,
+        ...environment,
         forceKillAfter: CODEX_APP_SERVER_PROBE_FORCE_KILL_AFTER,
         shell: spawnCommand.shell,
       }),
@@ -842,16 +845,12 @@ export const probeCodexCliVersion = Effect.fn("probeCodexCliVersion")(
     readonly environment?: NodeJS.ProcessEnv | undefined;
   }) {
     const environment = yield* codexProcessEnvironment(input);
-    const spawnCommand = yield* resolveSpawnCommand(input.binaryPath, ["--version"], {
-      env: environment,
-      extendEnv: true,
-    });
+    const spawnCommand = yield* resolveSpawnCommand(input.binaryPath, ["--version"], environment);
     const result = yield* spawnAndCollect(
       input.binaryPath,
       ChildProcess.make(spawnCommand.command, spawnCommand.args, {
         cwd: input.cwd,
-        env: environment,
-        extendEnv: true,
+        ...environment,
         forceKillAfter: CODEX_APP_SERVER_PROBE_FORCE_KILL_AFTER,
         shell: spawnCommand.shell,
       }),

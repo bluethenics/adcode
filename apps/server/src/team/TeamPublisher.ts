@@ -1,5 +1,6 @@
 import {
   teamDoingFrom,
+  teamLogFiles,
   teamTurnSummary,
   withTeamActivity,
   withTeamLog,
@@ -32,7 +33,7 @@ interface Run {
 interface PendingLog {
   readonly kind: TeamLogKind;
   readonly text: string;
-  readonly files: readonly string[];
+  readonly files: Promise<readonly string[]>;
   readonly at: number;
 }
 
@@ -75,7 +76,7 @@ export class TeamPublisher {
     list.push({
       kind: completed ? "done" : "stopped",
       text: completed ? teamTurnSummary(answer, run.request) : run.doing,
-      files: [],
+      files: completed ? this.files(root).then(teamLogFiles) : Promise.resolve([]),
       at: this.deps.now(),
     });
     this.pending.set(root, list.slice(-PENDING_LOG_LIMIT));
@@ -111,16 +112,20 @@ export class TeamPublisher {
     this.writing.set(root, write);
   }
 
+  private async files(root: string): Promise<readonly string[]> {
+    return [...(await this.deps.changedFiles(root).catch(() => new Set<string>()))];
+  }
+
   private async write(root: string): Promise<void> {
     const started = this.deps.now();
     const logs = this.pending.get(root) ?? [];
     this.pending.delete(root);
     const runs = [...(this.runs.get(root)?.values() ?? [])];
     try {
-      const files =
-        runs.length > 0 || logs.length > 0
-          ? [...(await this.deps.changedFiles(root).catch(() => new Set<string>()))]
-          : [];
+      const [files, finished] = await Promise.all([
+        runs.length > 0 ? this.files(root) : [],
+        Promise.all(logs.map(async (log) => ({ ...log, files: await log.files }))),
+      ]);
       const now = this.deps.now();
       const outcome = await this.deps.update(
         root,
@@ -131,12 +136,8 @@ export class TeamPublisher {
             branch,
             now,
           );
-          for (const log of logs) {
-            next = withTeamLog(
-              next,
-              { kind: log.kind, text: log.text, files: log.kind === "done" ? files : [] },
-              log.at,
-            );
+          for (const log of finished) {
+            next = withTeamLog(next, log, log.at);
           }
           return { ...next, at: now };
         },

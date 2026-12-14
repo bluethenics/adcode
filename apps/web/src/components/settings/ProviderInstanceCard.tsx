@@ -31,6 +31,7 @@ import {
   type SecretReference,
   type ServerProvider,
   type ServerProviderModel,
+  type ServerProviderUsageWindow,
 } from "@t3tools/contracts";
 
 import {
@@ -38,8 +39,10 @@ import {
   readCustomModelEntries,
   toCustomModelSetting,
 } from "@t3tools/shared/model";
+import { remainingPercent, usageLimitDisplayPercent } from "@t3tools/shared/usageLimits";
 import { cn } from "../../lib/utils";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
+import { useClientSettings } from "../../hooks/useSettings";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { normalizeProviderAccentColor } from "../../providerInstances";
 import { Badge } from "../ui/badge";
@@ -91,6 +94,25 @@ import {
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const ENVIRONMENT_VARIABLE_NAME_PATTERN = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+
+function AccountLimits({ windows }: { readonly windows: readonly ServerProviderUsageWindow[] }) {
+  const gt = useGT();
+  const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
+  return (
+    <span className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground tabular-nums">
+      {windows.slice(0, 2).map((window) => {
+        const displayed = usageLimitDisplayPercent(remainingPercent(window), showUsed);
+        return (
+          <span key={window.id}>
+            {showUsed
+              ? gt`${{ label: window.label }}: ${{ used: displayed }}% used`
+              : gt`${{ label: window.label }}: ${{ left: displayed }}% left`}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 function ProviderStatusDiagnostic({
   detail,
@@ -1283,6 +1305,13 @@ export function ProviderInstanceCard({
                 </span>
               </ProviderStatusDiagnostic>
             </span>
+            {isAuthenticated &&
+            liveProvider.usageLimits &&
+            !liveProvider.usageLimits.unavailable &&
+            !liveProvider.usageLimits.needsUsageAccess &&
+            liveProvider.usageLimits.windows.length > 0 ? (
+              <AccountLimits windows={liveProvider.usageLimits.windows} />
+            ) : null}
           </span>
         </div>
         <span className="pointer-events-none relative flex h-5 shrink-0 items-center gap-1 *:pointer-events-auto">

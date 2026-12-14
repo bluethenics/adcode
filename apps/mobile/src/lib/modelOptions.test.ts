@@ -170,6 +170,69 @@ describe("mobile model options", () => {
     },
   );
 
+  it.each([
+    ["codex", "Codex"],
+    ["claudeAgent", "Claude"],
+  ])(
+    "keeps an unavailable %s sign-in out of new chats and marks it in the original chat",
+    (driver, label) => {
+      const instanceId = ProviderInstanceId.make(`${driver}_bf356c3b-f98f-4f97-8b46-70e2ec8b4037`);
+      const selection = { instanceId, model: "model-a" };
+      const saved = {
+        driver,
+        instanceId,
+        displayName: `${label} · Work`,
+        enabled: true,
+        installed: true,
+        models: [{ slug: "model-a", name: "Model A", capabilities: null }],
+      };
+      const second = {
+        ...saved,
+        instanceId: ProviderInstanceId.make(`${driver}_1283c372-31e9-48be-95bc-8d91cf427612`),
+        displayName: `${label} · Personal`,
+        auth: { status: "authenticated" },
+      };
+      for (const state of ["authenticated", "renamed", "unauthenticated", "removed"]) {
+        const active = state === "authenticated" || state === "renamed";
+        const displayName = state === "renamed" ? `${label} · Studio` : saved.displayName;
+        const selected = {
+          ...saved,
+          displayName,
+          auth: { status: active ? "authenticated" : "unauthenticated" },
+        };
+        const config = {
+          providers: state === "removed" ? [second] : [selected, second],
+          settings: {
+            ...DEFAULT_SERVER_SETTINGS,
+            providerInstances: {
+              [second.instanceId]: { driver, enabled: true, displayName: second.displayName },
+              ...(state === "removed"
+                ? {}
+                : { [instanceId]: { driver, enabled: true, displayName } }),
+            },
+          },
+        } as unknown as ServerConfig;
+        expect(isModelSelectionUnavailable(config, selection, null)).toBe(!active);
+        expect(resolveSelectableModelSelection(config, selection, null)).toEqual(
+          active ? selection : null,
+        );
+        const options = buildModelOptions(config, selection, undefined, null);
+        const option = options.find((candidate) => candidate.providerKey === instanceId);
+        expect(options).toHaveLength(2);
+        expect(
+          options.find((candidate) => candidate.providerKey === second.instanceId)?.providerLabel,
+        ).toBe(second.displayName);
+        expect(option?.providerLabel).toBe(state === "removed" ? label : displayName);
+        expect(option?.isUnavailable === true).toBe(!active);
+        if (!active)
+          expect(describeUnavailableModelSelection(config, selection, null).title).toBe(
+            `${label} model unavailable`,
+          );
+      }
+      expect(isModelSelectionUnavailable(null, selection, null)).toBe(false);
+    },
+  );
+
   it("rejects stored selections whose provider is not usable", () => {
     const config = {
       providers: [

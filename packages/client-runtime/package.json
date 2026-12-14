@@ -786,6 +786,10 @@
       "types": "./src/pullRequestSelection.ts",
       "default": "./src/pullRequestSelection.ts"
     },
+    "./provider-accounts": {
+      "types": "./src/providerAccounts.ts",
+      "default": "./src/providerAccounts.ts"
+    },
     "./provider-clients": {
       "types": "./src/providerClients.ts",
       "default": "./src/providerClients.ts"

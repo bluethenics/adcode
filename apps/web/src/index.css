@@ -624,7 +624,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   opacity: 0.8;
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-reduced-motion="true"]) & {
-      animation: adcode-art-twinkle 3.6s ease-in-out infinite;
+      animation: adcode-art-twinkle 1.4s ease-in-out;
     }
   }
 }
@@ -634,7 +634,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   transform-origin: center;
   @media (prefers-reduced-motion: no-preference) {
     :root:not([data-reduced-motion="true"]) & {
-      animation: adcode-art-bob 4.8s ease-in-out infinite;
+      animation: adcode-art-bob 1.6s ease-in-out;
     }
   }
 }

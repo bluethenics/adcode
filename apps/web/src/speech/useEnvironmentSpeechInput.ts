@@ -512,6 +512,10 @@ export function useEnvironmentSpeechInput(input: HookInput) {
     },
   );
 
+  const needsSetup =
+    destination.offerFirstRunSetup === true &&
+    !destination.localDefaultEnvironmentId &&
+    input.offerSetup !== false;
   const start = useStableCallback(async () => {
     if (latestRef.current.input.disabled) return;
     if (setup.downloading) {
@@ -536,7 +540,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
         });
         return;
       }
-      if (destination.offerFirstRunSetup && latestRef.current.input.offerSetup !== false)
+      if (needsSetup)
         await navigate({ to: "/settings/voice", hash: "voice-transcription-destination" });
       return;
     }
@@ -607,8 +611,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
 
   const destinationReady =
     grantId === null
-      ? Boolean(destination.localDefaultEnvironmentId) ||
-        (Boolean(destination.offerFirstRunSetup) && input.offerSetup !== false)
+      ? Boolean(destination.localDefaultEnvironmentId) || needsSetup
       : onDevice ||
         (prepared !== null &&
           (cloudProvider !== undefined ||
@@ -621,6 +624,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
       typeof navigator !== "undefined" &&
       Boolean(navigator.mediaDevices?.getUserMedia) &&
       typeof AudioWorkletNode !== "undefined",
+    needsSetup,
     status: currentStatus,
     transcriptionEnvironmentId: destination.environmentId,
     transcriptionEnvironmentLabel: destination.label,

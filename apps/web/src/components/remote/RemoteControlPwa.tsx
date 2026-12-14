@@ -48,16 +48,22 @@ import {
   SquareIcon,
   TerminalIcon,
   WifiOffIcon,
+  XIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { percentOf, summarizeHostStorage } from "~/components/chat/ThreadDetailsMachineLoad.logic";
 import { useForceStopThread } from "~/components/chat/useForceStopThread";
 import { Badge } from "~/components/ui/badge";
 import { Button } from "~/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
 import { Spinner } from "~/components/ui/spinner";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
-import { type BackgroundProcessItem, useBackgroundProcesses } from "~/hooks/useBackgroundProcesses";
+import {
+  type BackgroundProcessItem,
+  hasActiveThreadRun,
+  useBackgroundProcesses,
+} from "~/hooks/useBackgroundProcesses";
 import { usePwaInstall } from "~/hooks/usePwaInstall";
 import { formatBytes } from "~/lib/formatBytes";
 import { trackFeatureUsage } from "~/lib/usageTracker";
@@ -82,12 +88,6 @@ export type RemoteTab = "threads" | "processes" | "inbox" | "host";
 const IDLE_HOST_RESOURCES_ATOM = Atom.make(
   AsyncResult.initial<HostResourcesSnapshot, never>(),
 ).pipe(Atom.withLabel("remote-pwa:host-resources:idle"));
-
-function isThreadRunningStatus(status: string): boolean {
-  return (
-    status === "preparing" || status === "queued" || status === "starting" || status === "running"
-  );
-}
 
 function connectionDotClass(phase: string | undefined): string {
   if (phase === "connected") return "bg-success";
@@ -185,14 +185,10 @@ export function RemoteControlPwa(props: {
         .filter((thread) => thread.environmentId === environmentId && thread.archivedAt === null)
         .toSorted((left, right) => {
           const leftNeedsAttention = left.hasPendingApprovals || left.hasPendingUserInput;
-          const leftWorking =
-            isThreadRunningStatus(left.runtime?.status ?? "idle") ||
-            left.runtime?.activeRunId !== null;
+          const leftWorking = hasActiveThreadRun(left.runtime);
           const leftPriority = leftNeedsAttention ? 0 : leftWorking ? 1 : 2;
           const rightNeedsAttention = right.hasPendingApprovals || right.hasPendingUserInput;
-          const rightWorking =
-            isThreadRunningStatus(right.runtime?.status ?? "idle") ||
-            right.runtime?.activeRunId !== null;
+          const rightWorking = hasActiveThreadRun(right.runtime);
           const rightPriority = rightNeedsAttention ? 0 : rightWorking ? 1 : 2;
           if (leftPriority !== rightPriority) return leftPriority - rightPriority;
           return Date.parse(right.updatedAt) - Date.parse(left.updatedAt);
@@ -201,8 +197,7 @@ export function RemoteControlPwa(props: {
 
   const activeThreads = envThreads.filter(
     (thread) =>
-      isThreadRunningStatus(thread.runtime?.status ?? "idle") ||
-      thread.runtime?.activeRunId !== null ||
+      hasActiveThreadRun(thread.runtime) ||
       thread.hasPendingApprovals ||
       thread.hasPendingUserInput ||
       (thread.pendingBackgroundTasks?.length ?? 0) > 0,
@@ -217,8 +212,7 @@ export function RemoteControlPwa(props: {
   );
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const baseThreads =
-    threadFilter === "active" && activeThreads.length > 0 ? activeThreads : envThreads;
+  const baseThreads = threadFilter === "active" ? activeThreads : envThreads;
   const filteredThreads =
     normalizedQuery.length === 0
       ? baseThreads
@@ -342,7 +336,7 @@ export function RemoteControlPwa(props: {
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
       <header className="sticky top-0 z-20 shrink-0 border-b border-border/65 bg-background/88 pt-safe backdrop-blur-xl">
-        <div className="px-3.5 py-3">
+        <div className="scrollbar-gutter-both overflow-hidden px-3.5 py-3">
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
             <button
               type="button"
@@ -439,7 +433,7 @@ export function RemoteControlPwa(props: {
       </header>
 
       <main className="scrollbar-gutter-both min-h-0 flex-1 overflow-y-auto px-3.5 pt-3.5 pb-24 [overscroll-behavior-y:contain]">
-        <div className="mx-auto flex max-w-2xl flex-col gap-4">
+        <div className="mx-auto flex max-w-2xl flex-col gap-3 sm:gap-4">
           {activeEnvironment && activeEnvironment.connection.phase !== "connected" ? (
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-warning/40 bg-warning-surface px-3.5 py-2.5 text-xs">
               <div className="flex min-w-0 items-center gap-2">
@@ -622,6 +616,49 @@ function BottomTabButton(props: {
         ) : null}
       </span>
       <span className="text-3xs font-semibold tracking-tight">{props.label}</span>
+    </button>
+  );
+}
+
+function RemoteSummaryButton(props: {
+  readonly label: React.ReactNode;
+  readonly value: number | string;
+  readonly selected: boolean;
+  readonly tone?: "warning" | "success" | undefined;
+  readonly onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={props.selected}
+      onClick={props.onClick}
+      className={cn(
+        "flex min-w-0 cursor-pointer flex-col items-start justify-between gap-1 rounded-xl border px-1.5 py-2.5 text-start outline-none hover:border-foreground/25 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-safe:transition-[background-color,border-color,scale] motion-safe:duration-150 motion-safe:active:scale-[0.97] min-[375px]:px-2.5 sm:px-3",
+        props.tone === "warning"
+          ? "border-warning/40 bg-warning-surface"
+          : props.selected
+            ? "border-foreground/35 bg-secondary"
+            : "border-border/80 bg-card/85",
+        props.selected && "ring-1 ring-inset ring-foreground/10",
+      )}
+    >
+      <span
+        className={cn(
+          "max-w-full text-3xs font-medium wrap-anywhere min-[350px]:text-2xs",
+          !props.selected && "text-muted-foreground",
+        )}
+      >
+        {props.label}
+      </span>
+      <span
+        className={cn(
+          "text-lg font-semibold leading-none tabular-nums",
+          props.tone === "warning" && "text-warning-foreground",
+          props.tone === "success" && "text-success-foreground",
+        )}
+      >
+        {props.value}
+      </span>
     </button>
   );
 }
@@ -820,146 +857,128 @@ function RemoteEnvironmentBody(props: {
     return gt`Scheduled automation`;
   };
 
+  const searchRef = useRef<HTMLInputElement>(null);
+  const hasQuery = props.searchQuery.trim().length > 0;
+  const clearSearch = () => {
+    props.onSearchQueryChange("");
+    searchRef.current?.focus();
+  };
+
   return (
     <>
-      <section aria-label={gt`Live status summary`} className="grid grid-cols-4 gap-2">
-        <button
-          type="button"
+      <section
+        aria-label={gt`Live status summary`}
+        className="grid grid-cols-4 gap-1.5 min-[350px]:gap-2"
+      >
+        <RemoteSummaryButton
+          label={<T>Working</T>}
+          value={props.activeThreads.length}
+          selected={props.activeTab === "threads" && props.threadFilter === "active"}
           onClick={() => {
             props.onThreadFilterChange("active");
+            props.onSearchQueryChange("");
             props.onSelectTab("threads");
           }}
-          className="flex cursor-pointer flex-col items-start rounded-2xl border border-border/65 bg-card/85 px-3 py-2.5 text-left transition-transform duration-150 active:scale-[0.97]"
-        >
-          <span className="text-3xs font-medium text-muted-foreground">
-            <T>Working</T>
-          </span>
-          <span className="mt-1 text-lg font-semibold leading-none text-foreground tabular-nums">
-            {props.activeThreads.length}
-          </span>
-        </button>
-
-        <button
-          type="button"
+        />
+        <RemoteSummaryButton
+          label={<T>Processes</T>}
+          value={processes.counts.all}
+          selected={props.activeTab === "processes"}
+          tone={processes.counts.all > 0 ? "success" : undefined}
           onClick={() => props.onSelectTab("processes")}
-          className="flex cursor-pointer flex-col items-start rounded-2xl border border-border/65 bg-card/85 px-3 py-2.5 text-left transition-transform duration-150 active:scale-[0.97]"
-        >
-          <span className="text-3xs font-medium text-muted-foreground">
-            <T>Processes</T>
-          </span>
-          <span className="mt-1 text-lg font-semibold leading-none text-success-foreground tabular-nums">
-            {processes.counts.all}
-          </span>
-        </button>
-
-        <button
-          type="button"
+        />
+        <RemoteSummaryButton
+          label={<T>Inbox</T>}
+          value={props.inboxThreads.length}
+          selected={props.activeTab === "inbox"}
+          tone={props.inboxThreads.length > 0 ? "warning" : undefined}
           onClick={() => props.onSelectTab("inbox")}
-          className={cn(
-            "flex cursor-pointer flex-col items-start rounded-2xl border px-3 py-2.5 text-left transition-transform duration-150 active:scale-[0.97]",
-            props.inboxThreads.length > 0
-              ? "border-warning/40 bg-warning-surface"
-              : "border-border/65 bg-card/85",
-          )}
-        >
-          <span className="text-3xs font-medium text-muted-foreground">
-            <T>Inbox</T>
-          </span>
-          <span
-            className={cn(
-              "mt-1 text-lg font-semibold leading-none tabular-nums",
-              props.inboxThreads.length > 0 ? "text-warning-foreground" : "text-foreground",
-            )}
-          >
-            {props.inboxThreads.length}
-          </span>
-        </button>
-
-        <button
-          type="button"
+        />
+        <RemoteSummaryButton
+          label={<T>CPU</T>}
+          value={cpuPercent !== null ? `${cpuPercent}%` : "-"}
+          selected={props.activeTab === "host"}
           onClick={() => props.onSelectTab("host")}
-          className="flex cursor-pointer flex-col items-start rounded-2xl border border-border/65 bg-card/85 px-3 py-2.5 text-left transition-transform duration-150 active:scale-[0.97]"
-        >
-          <span className="text-3xs font-medium text-muted-foreground">
-            <T>CPU</T>
-          </span>
-          <span className="mt-1 text-lg font-semibold leading-none text-foreground tabular-nums">
-            {cpuPercent !== null ? `${cpuPercent}%` : "-"}
-          </span>
-        </button>
+        />
       </section>
 
       {props.activeTab === "threads" ? (
         <section className="flex flex-col gap-3">
-          <div className="flex items-center gap-2">
-            <div className="flex shrink-0 items-center rounded-xl border border-border/65 bg-card/80 p-0.5">
-              <button
-                type="button"
-                aria-pressed={props.threadFilter === "active"}
-                onClick={() => props.onThreadFilterChange("active")}
-                className={cn(
-                  "h-8 cursor-pointer rounded-lg px-3 text-xs font-medium transition-colors duration-150",
-                  props.threadFilter === "active"
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <T>
-                  Active (<Var>{props.activeThreads.length}</Var>)
-                </T>
-              </button>
-              <button
-                type="button"
-                aria-pressed={props.threadFilter === "all"}
-                onClick={() => props.onThreadFilterChange("all")}
-                className={cn(
-                  "h-8 cursor-pointer rounded-lg px-3 text-xs font-medium transition-colors duration-150",
-                  props.threadFilter === "all"
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                <T>
-                  All (<Var>{props.envThreads.length}</Var>)
-                </T>
-              </button>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-border/80 bg-card/80 p-0.5 sm:shrink-0">
+              {(["active", "all"] as const).map((filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  aria-pressed={props.threadFilter === filter}
+                  onClick={() => props.onThreadFilterChange(filter)}
+                  className="min-h-10 cursor-pointer rounded-lg px-3 py-1 text-sm font-medium text-muted-foreground tabular-nums outline-none aria-pressed:bg-foreground aria-pressed:text-background hover:not-aria-pressed:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-safe:transition-colors motion-safe:duration-150 sm:min-h-8 sm:text-xs"
+                >
+                  {filter === "active" ? (
+                    <T>
+                      Active (<Var>{props.activeThreads.length}</Var>)
+                    </T>
+                  ) : (
+                    <T>
+                      All (<Var>{props.envThreads.length}</Var>)
+                    </T>
+                  )}
+                </button>
+              ))}
             </div>
-
-            <div className="relative flex min-w-0 flex-1 items-center">
-              <SearchIcon
-                aria-hidden
-                className="pointer-events-none absolute left-3 size-3.5 text-muted-foreground"
-              />
-              <input
+            <InputGroup>
+              <InputGroupAddon>
+                <SearchIcon aria-hidden className="text-muted-foreground" />
+              </InputGroupAddon>
+              <InputGroupInput
+                ref={searchRef}
                 type="search"
+                size="lg"
                 value={props.searchQuery}
                 onChange={(event) => props.onSearchQueryChange(event.currentTarget.value)}
+                aria-label={gt`Filter threads…`}
                 placeholder={gt`Filter threads…`}
-                className="h-9 w-full rounded-xl border border-border/65 bg-card/80 pr-3 pl-8.5 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-foreground/30"
               />
-            </div>
+              {props.searchQuery.length > 0 ? (
+                <InputGroupAddon align="inline-end">
+                  <Button
+                    size="icon-sm"
+                    variant="ghost-muted"
+                    aria-label={gt`Clear thread search`}
+                    onClick={clearSearch}
+                  >
+                    <XIcon />
+                  </Button>
+                </InputGroupAddon>
+              ) : null}
+            </InputGroup>
           </div>
 
           {props.filteredThreads.length === 0 ? (
-            <div className="rounded-2xl border border-border/60 bg-card/65 px-5 py-10 text-center">
-              <BotIcon aria-hidden className="mx-auto size-7 text-muted-foreground opacity-50" />
-              <p className="mt-2.5 text-sm font-medium text-foreground">
-                {props.searchQuery.trim().length > 0 ? (
-                  <T>No matching threads</T>
-                ) : (
-                  <T>No active threads right now</T>
-                )}
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-border/80 bg-card/65 px-4 py-5 text-center">
+              {hasQuery ? (
+                <SearchIcon aria-hidden className="size-6 text-muted-foreground" />
+              ) : (
+                <CheckCircle2Icon aria-hidden className="size-6 text-success" />
+              )}
+              <p role="status" className="text-sm font-medium text-foreground">
+                {hasQuery ? <T>No matching threads</T> : <T>No active threads right now</T>}
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                <T>Tap any thread to read live output, approve commands, or steer the agent.</T>
-              </p>
+              {hasQuery ? (
+                <Button variant="outline" onClick={clearSearch}>
+                  <T>Clear search</T>
+                </Button>
+              ) : props.envThreads.length > 0 && props.threadFilter === "active" ? (
+                <Button variant="outline" onClick={() => props.onThreadFilterChange("all")}>
+                  <T>Show all threads</T>
+                  <ChevronRightIcon />
+                </Button>
+              ) : null}
             </div>
           ) : (
             <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
               {props.filteredThreads.map((thread) => {
-                const isWorking =
-                  isThreadRunningStatus(thread.runtime?.status ?? "idle") ||
-                  thread.runtime?.activeRunId !== null;
+                const isWorking = hasActiveThreadRun(thread.runtime);
                 const needsApproval = thread.hasPendingApprovals || thread.hasPendingUserInput;
                 const project = props.projectById.get(thread.projectId);
                 const latestText = thread.source.latestVisibleMessage?.text.trim() ?? "";

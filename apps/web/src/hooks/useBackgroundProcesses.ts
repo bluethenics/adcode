@@ -1,7 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/models";
+import {
+  threadRuntimeIsActive,
+  type ThreadStructureRuntime,
+} from "@t3tools/client-runtime/state/models";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -105,10 +108,8 @@ export type BackgroundProcessItem =
       readonly stoppable: false;
     };
 
-function isActiveThreadStatus(status: string): boolean {
-  return (
-    status === "preparing" || status === "queued" || status === "starting" || status === "running"
-  );
+export function hasActiveThreadRun(runtime: ThreadStructureRuntime | null | undefined): boolean {
+  return threadRuntimeIsActive(runtime) || runtime?.activeRunId != null;
 }
 
 export function useBackgroundProcesses(input: {
@@ -230,10 +231,7 @@ export function useBackgroundProcesses(input: {
     const subagentCount = thread.runningSubagentCount ?? 0;
     const runtimeStatus = thread.runtime?.status ?? "idle";
     const activeRunId = thread.runtime?.activeRunId ?? null;
-    const runtimeActive =
-      threadRuntimeIsActive(thread.runtime) ||
-      isActiveThreadStatus(runtimeStatus) ||
-      activeRunId !== null;
+    const runtimeActive = hasActiveThreadRun(thread.runtime);
     const isWorking = runtimeActive || pendingBgCount > 0 || subagentCount > 0;
     if (!isWorking) continue;
     allItems.push({

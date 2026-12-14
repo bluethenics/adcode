@@ -2682,6 +2682,8 @@
     ["provider"],
     ", który jest już zalogowany na tym serwerze."
   ],
+  "de712effded903e7": "Wybierz inną nazwę konta.",
+  "9c239cd8bbce4799": "Nazwa konta",
   "f86c9de8d9bae612": [
     "Wskaż folder ",
     ["variable"],
@@ -2693,7 +2695,9 @@
     ["cli"],
     "."
   ],
+  "086fd559450e79b3": "Zaloguj się osobno na tym serwerze. Wybierz konto na liście modeli.",
   "a68b246164e32833": "Nazwa, np. Praca",
+  "ac7ea63e95ce6d61": "Użyj istniejącego folderu konfiguracji",
   "4453bd64f3953ed4": ["Folder konfiguracji, np. ", ["path"]],
   "200b118f02777c45": "Dodaj",
   "a7ddc2e3231f2462": "Odśwież środowiska",
@@ -12072,9 +12076,10 @@
   ],
   "691c08f08800a319": "Dostawca niedozwolony",
   "7f6dda27bd0ba283": [["message"], " Wybierz inny model."],
+  "95893f3af79e8bf9": ["Model ", ["provider"], " niedostępny"],
+  "026f462c4daaac32": "Zaloguj się w sekcji Dostawcy lub wybierz inny model.",
   "06e3ce911dc8cc02": "Model wyłączony dla tego projektu",
   "daa3a3fe99993cdb": "Włącz go ponownie z poziomu webu albo desktopa, albo wybierz inny model.",
-  "95893f3af79e8bf9": ["Model ", ["provider"], " niedostępny"],
   "26192bf14d0bf04d": [
     "Skonfiguruj ",
     ["provider"],
@@ -13701,7 +13706,6 @@
   "2c5bf0d0534bc852": "Nie udało się wczytać diffu. Zaznacz plik, aby spróbować ponownie.",
   "8787cd7cbc42d9c9": "Wybierz diff",
   "96e7eff0afd7ffac": "Odśwież bieżący diff",
-  "9c239cd8bbce4799": "Nazwa konta",
   "58e26374ba52ebca": ["Folder konfiguracji ", ["provider"]],
   "2ba0f280f63fb82d": ["Szukaj modeli ", ["provider"]],
   "37f9b68c26ad0411": ["Nazwa klucza API ", ["provider"]],
@@ -14002,8 +14006,8 @@
   "89c5ab924f851b78": "Usuń checkout",
   "e127a4080352792f": "Połącz, aby wczytać modele",
   "4a5edce8eacf5f5a": "Usuń niekompletne połączenie",
-  "76a590ec14e574b9": "Nie udało się otworzyć dokumentacji dostawcy.",
   "59c47b8b26ebf553": ["Opcje konta ", ["provider"]],
+  "76a590ec14e574b9": "Nie udało się otworzyć dokumentacji dostawcy.",
   "0f76020eb2fe072e": ["Zaloguj się do ", ["provider"]],
   "6807a49afa0a3a1a": "Zaloguj się przez",
   "ee2a86b9e8fc959c": ["Połącz z ", ["provider"]],

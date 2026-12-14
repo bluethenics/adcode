@@ -2522,6 +2522,8 @@
     ["provider"],
     " config folder that is already signed in on this server."
   ],
+  "de712effded903e7": "Choose a different account name.",
+  "9c239cd8bbce4799": "Account name",
   "f86c9de8d9bae612": [
     "Point at a ",
     ["variable"],
@@ -2533,7 +2535,9 @@
     ["cli"],
     " first."
   ],
+  "086fd559450e79b3": "Use a separate sign-in on this server. Choose the account in the model picker.",
   "a68b246164e32833": "Name, e.g. Work",
+  "ac7ea63e95ce6d61": "Use an existing config folder",
   "4453bd64f3953ed4": ["Config folder, e.g. ", ["path"]],
   "200b118f02777c45": "Add",
   "a7ddc2e3231f2462": "Refresh environments",
@@ -11076,9 +11080,10 @@
   "d97bd583d69dc5a9": [["organization"], "'s policy does not allow the ", ["label"], " provider."],
   "691c08f08800a319": "Provider not allowed",
   "7f6dda27bd0ba283": [["message"], " Choose another model."],
+  "95893f3af79e8bf9": [["provider"], " model unavailable"],
+  "026f462c4daaac32": "Sign in under Providers or choose another model.",
   "06e3ce911dc8cc02": "Model turned off for this project",
   "daa3a3fe99993cdb": "Turn it back on from web or desktop, or choose another model.",
-  "95893f3af79e8bf9": [["provider"], " model unavailable"],
   "26192bf14d0bf04d": ["Set up ", ["provider"], " on web or desktop, or choose another model."],
   "76dd7a460d949bda": "The server did not return a PDF. Check the connection and try again.",
   "aba2fe3ecdb4e1ed": [
@@ -12473,7 +12478,6 @@
   "2c5bf0d0534bc852": "Could not load diff. Select the file to retry.",
   "8787cd7cbc42d9c9": "Select a diff",
   "96e7eff0afd7ffac": "Refresh current diff",
-  "9c239cd8bbce4799": "Account name",
   "58e26374ba52ebca": [["provider"], " config folder"],
   "2ba0f280f63fb82d": ["Search ", ["provider"], " models"],
   "37f9b68c26ad0411": [["provider"], " API key reference"],
@@ -12762,8 +12766,8 @@
   "89c5ab924f851b78": "Remove checkout",
   "e127a4080352792f": "Connect to load models",
   "4a5edce8eacf5f5a": "Remove incomplete connection",
-  "76a590ec14e574b9": "Could not open the provider docs.",
   "59c47b8b26ebf553": [["provider"], " account options"],
+  "76a590ec14e574b9": "Could not open the provider docs.",
   "0f76020eb2fe072e": ["Sign in to ", ["provider"]],
   "6807a49afa0a3a1a": "Sign in with",
   "ee2a86b9e8fc959c": ["Connect to ", ["provider"]],

@@ -22,6 +22,10 @@ export const isProviderDriverKind = Schema.is(ProviderDriverKind);
 export const ProviderInstanceId = slugSchema.pipe(Schema.brand("ProviderInstanceId"));
 export type ProviderInstanceId = typeof ProviderInstanceId.Type;
 
+/** The account wizard saves a host-relative path. Renaming a provider never moves its login. */
+export const providerAccountHomePath = (instanceId: ProviderInstanceId) =>
+  `~/.adcode-studio/accounts/${instanceId}`;
+
 export const ProviderInstanceEnvironmentVariableName = TrimmedNonEmptyString.check(
   Schema.isMaxLength(ENVIRONMENT_VARIABLE_NAME_MAX_CHARS),
   Schema.isPattern(ENVIRONMENT_VARIABLE_NAME_PATTERN),

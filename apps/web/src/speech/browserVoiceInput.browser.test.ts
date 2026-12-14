@@ -24,8 +24,10 @@ vi.mock("../connection/runtime", async () => {
   };
 });
 
-function capture() {
+function capture({ acknowledgeStop = true } = {}) {
   let receive: ((event: { data: Float32Array | "stopped" }) => void) | undefined;
+  const tracks: EventTarget[] = [];
+  const processors: Array<{ onprocessorerror: (() => void) | null }> = [];
   const stopTrack = vi.fn();
   const resources = new DisposableStack();
   resources.use(
@@ -45,12 +47,16 @@ function capture() {
     stubGlobal(
       "AudioWorkletNode",
       class {
+        onprocessorerror: (() => void) | null = null;
+        constructor() {
+          processors.push(this);
+        }
         port = {
           set onmessage(handler: typeof receive) {
             receive = handler;
           },
           postMessage(message: string) {
-            if (message === "stop") receive?.({ data: "stopped" });
+            if (message === "stop" && acknowledgeStop) receive?.({ data: "stopped" });
           },
           close() {},
         };
@@ -60,12 +66,16 @@ function capture() {
     ),
   );
   resources.use(
-    vi.spyOn(navigator.mediaDevices, "getUserMedia").mockResolvedValue({
-      getTracks: () => [{ stop: stopTrack, addEventListener() {} }],
-    } as unknown as MediaStream),
+    vi.spyOn(navigator.mediaDevices, "getUserMedia").mockImplementation(async () => {
+      const track = Object.assign(new EventTarget(), { stop: stopTrack });
+      tracks.push(track);
+      return { getTracks: () => [track] } as unknown as MediaStream;
+    }),
   );
   return {
     feed: (data: Float32Array) => receive?.({ data }),
+    tracks,
+    processors,
     stopTrack,
     [Symbol.dispose]: () => resources.dispose(),
   };
@@ -186,10 +196,33 @@ it("retains all PCM until stop, retries batch audio, and captures preferences be
   expect(onError).not.toHaveBeenCalled();
   streaming = false;
   await controller.start();
+  microphone.tracks[0]!.dispatchEvent(new Event("ended"));
+  microphone.processors[0]!.onprocessorerror?.();
+  expect(onError).not.toHaveBeenCalled();
+  microphone.tracks[1]!.dispatchEvent(new Event("ended"));
+  expect(onError).toHaveBeenCalledExactlyOnceWith(expect.any(String), "microphone-disconnected");
   microphone.feed(new Float32Array([0.4]));
   controller.cancel();
   await vi.waitFor(() => expect(microphone.stopTrack).toHaveBeenCalledTimes(2));
   expect(requests).toHaveLength(2);
+  expect(platform.recorder.uri).toBeNull();
+});
+
+it("releases the microphone on cancellation even if the worklet never acknowledges Stop", async () => {
+  using microphone = capture({ acknowledgeStop: false });
+  const platform = createBrowserPcmCapture(
+    { getMicrophoneId: () => "", onLevel() {}, onError() {} },
+    async () => ({ locale: "en", transcribe: async () => "" }),
+  );
+  const abort = new AbortController();
+  await platform.transcriber.prepare({ signal: abort.signal });
+  await platform.recorder.prepareToRecordAsync(abort.signal);
+  platform.recorder.record();
+  microphone.feed(new Float32Array([0.1]));
+  const stopping = platform.recorder.stop();
+  abort.abort();
+  await stopping;
+  expect(microphone.stopTrack).toHaveBeenCalledOnce();
   expect(platform.recorder.uri).toBeNull();
 });
 

@@ -27,6 +27,7 @@ import {
   ClaudeSettings,
   CodexSettings,
   DEFAULT_SERVER_SETTINGS,
+  providerAccountHomePath,
   ProviderDriverKind,
   ProviderInstanceId,
   ServerSettings,
@@ -51,6 +52,7 @@ import {
 } from "./CodexProvider.ts";
 import { BUNDLED_CLAUDE_MODEL_CATALOG } from "./ClaudeModelCatalog.ts";
 import { checkClaudeProviderStatus, probeClaudeWorkspaceSnapshot } from "./ClaudeProvider.ts";
+import { prepareProviderAccount } from "./Drivers/providerAccountHome.ts";
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as AntigravityInstallation from "./AntigravityInstallation.ts";
 import * as ModelManifest from "./ModelManifest.ts";
@@ -3335,6 +3337,41 @@ it.layer(
             throw new Error(`Unexpected args: ${joined}`);
           }),
         ),
+      ),
+    );
+
+    it.effect("requires a new Claude login even when the host uses a gateway", () =>
+      Effect.gen(function* () {
+        const driver = ProviderDriverKind.make("claudeAgent");
+        const instanceId = ProviderInstanceId.make("claudeAgent_personal");
+        const homePath = providerAccountHomePath(instanceId);
+        const host = {
+          ANTHROPIC_BASE_URL: "https://gateway.example.test",
+          CLAUDE_CODE_OAUTH_TOKEN: "host",
+        };
+        const environment = yield* prepareProviderAccount(driver, instanceId, homePath, true).pipe(
+          Effect.provideService(HostProcess.Environment, host),
+        );
+        assert.isUndefined(environment.CLAUDE_CODE_OAUTH_TOKEN);
+        const status = yield* checkClaudeProviderStatus(
+          { ...defaultClaudeSettings, homePath },
+          claudeCapabilities({
+            tokenSource: "none",
+            apiKeySource: "none",
+            apiProvider: "firstParty",
+          }),
+          environment,
+        );
+        assert.strictEqual(status.auth.status, "unauthenticated");
+        const manual = yield* prepareProviderAccount(
+          driver,
+          instanceId,
+          "~/.claude-work",
+          true,
+        ).pipe(Effect.provideService(HostProcess.Environment, host));
+        assert.deepStrictEqual(manual, host);
+      }).pipe(
+        Effect.provide(layerMockSpawner(() => ({ stdout: "2.1.316\n", stderr: "", code: 0 }))),
       ),
     );
 

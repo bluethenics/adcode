@@ -30,22 +30,9 @@
     --adcode-base: 200ms;
   }
 
-  /* Pressing a control gives back a tiny, immediate squeeze. */
-  [data-slot="button"]:not(:disabled, [aria-disabled="true"]) {
-    transition:
-      transform var(--adcode-fast) var(--adcode-ease),
-      background-color var(--adcode-fast) var(--adcode-ease),
-      border-color var(--adcode-fast) var(--adcode-ease),
-      color var(--adcode-fast) var(--adcode-ease),
-      box-shadow var(--adcode-fast) var(--adcode-ease);
-  }
-  [data-slot="button"]:not(:disabled, [aria-disabled="true"]):active {
-    transform: scale(0.97);
-  }
-
   /* Sidebar rows and menu items ease their hover instead of snapping. */
   [data-app-sidebar] a,
-  [data-app-sidebar] button,
+  [data-app-sidebar] button:not([data-slot="button"]),
   [role="menuitem"],
   [role="option"] {
     transition:
@@ -66,17 +53,9 @@
     animation-delay: 80ms;
   }
 
-  /* Dialogs and popovers come in with a short pop, not a hard cut. */
-  [data-slot="dialog-popup"],
-  [data-slot="popover-popup"],
   [data-slot="menu-popup"],
   [data-slot="select-popup"] {
-    animation: adcode-pop var(--adcode-fast) var(--adcode-ease) both;
-  }
-
-  /* Keyboard focus lands softly. */
-  :focus-visible {
-    transition: outline-color var(--adcode-fast) var(--adcode-ease);
+    animation: adcode-pop var(--adcode-fast) var(--adcode-ease);
   }
 }
 
@@ -106,8 +85,8 @@
 @keyframes adcode-art-twinkle {
   0%,
   100% {
-    opacity: 0.35;
-    scale: 0.7;
+    opacity: 0.8;
+    scale: 1;
   }
   50% {
     opacity: 1;

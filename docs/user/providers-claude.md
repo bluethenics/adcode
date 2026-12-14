@@ -13,14 +13,18 @@ Click **Set up** next to Claude Code on the Welcome page, or open Claude Code in
 
 ## Multiple accounts and presets
 
-Isolate separate Claude accounts or router presets with distinct `CLAUDE_CONFIG_DIR` directories:
+In **Settings → Providers**, select **Add account**, choose Claude, enter a name such as **Work**, and select **Sign in to Claude**. Each account gets a separate Claude configuration directory on the environment's machine. Choose the account from the model picker when you start a new chat.
+
+On mobile, choose **Add Claude account** in **Settings → Providers**, enter a name, and tap **Add**. Tap **Sign in** on the new account. You can rename or remove the account from its **…** menu. Sign out before removing it if you also want to end the login on the server.
+
+If you already use a separate Claude login or a router preset, choose **Configure manually** to point to its `CLAUDE_CONFIG_DIR`. To set up a directory yourself, run the following commands on the environment's machine.
 
 ```bash
 mkdir -p ~/.claude_personal
 CLAUDE_CONFIG_DIR=~/.claude_personal claude auth login
 ```
 
-Add a second Claude instance in **Settings → Providers** (or **Add Claude account** on mobile) pointing **CLAUDE_CONFIG_DIR path** to `~/.claude_personal` (leave empty for the default directory). Always use `CLAUDE_CONFIG_DIR` rather than `HOME` so system keychain paths stay intact.
+In **Settings → Providers**, set **CLAUDE_CONFIG_DIR path** to `~/.claude_personal`. On mobile, select **Add Claude account → Use an existing config folder** and enter that path. Older servers may ask for the folder immediately. Use `CLAUDE_CONFIG_DIR` so system keychain paths stay intact.
 
 - Existing threads can only switch between Claude instances sharing the same config directory.
 - Put API keys and endpoint overrides in **Environment variables** (not **Launch arguments**).

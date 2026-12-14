@@ -93,7 +93,10 @@ describe("environment voice input", () => {
     });
     await harness.controller.start();
     await harness.controller.stop();
-    expect(harness.controller.currentState.phase).toBe("error");
+    expect(harness.controller.currentState).toMatchObject({
+      phase: "error",
+      retainedRecording: true,
+    });
     expect(harness.deleted).toEqual([]);
 
     harness.setDraft(draft({ text: "updated ", selection: { start: 8, end: 8 } }));
@@ -120,7 +123,36 @@ describe("environment voice input", () => {
     await harness.controller.start();
     await harness.controller.stop();
     harness.controller.cancel();
+    expect(harness.controller.currentState.retainedRecording).toBeUndefined();
     expect(harness.deleted).toEqual(["file:///voice.m4a"]);
+  });
+
+  it("discards a cancelled retry even while a previous recorder is releasing", async () => {
+    const transcribe = vi.fn(async () => {
+      throw new Error("inference failed");
+    });
+    const harness = createHarness({
+      retryFailedRecording: true,
+      getTranscriber: () => ({ prepare: async () => preparedTranscription(transcribe) }),
+    });
+    await harness.controller.start();
+    await harness.controller.stop();
+    expect(harness.controller.currentState.retainedRecording).toBe(true);
+
+    const release = deferred<void>();
+    const previous = createHarness({ releaseRecording: () => release.promise });
+    await previous.controller.start();
+    previous.controller.cancel();
+    const retry = harness.controller.start();
+    expect(harness.controller.currentState.phase).toBe("preparing");
+    harness.controller.cancel();
+    release.resolve(undefined);
+    await retry;
+    expect(harness.deleted).toEqual(["file:///voice.m4a"]);
+    await harness.controller.start();
+    expect(harness.controller.currentState.phase).toBe("recording");
+    expect(transcribe).toHaveBeenCalledOnce();
+    await harness.controller.interruptRecording();
   });
 
   it("flushes capture before finishing a stream and commits once without a file", async () => {
@@ -409,6 +441,7 @@ describe("VoiceInputController", () => {
     const transcript = deferred<string>();
     const released = deferred<void>();
     const harness = createHarness({
+      retryFailedRecording: true,
       getTranscriber: () => ({
         prepare: async () => ({ ...preparedTranscription(), start: () => transcript.promise }),
       }),
@@ -427,6 +460,7 @@ describe("VoiceInputController", () => {
       error: "Speech quota reached.",
       errorAction: "retry",
     });
+    expect(harness.controller.currentState.retainedRecording).toBeUndefined();
     expect(harness.recorder.stop).toHaveBeenCalled();
     expect(harness.commits).toEqual([]);
     const next = createHarness();
