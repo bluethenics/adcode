@@ -7,7 +7,12 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
-import type { AdcodeFrequency, AdcodeLegacyImport, Receipt } from "@adcode/ads";
+import {
+  isReceipt,
+  type AdcodeFrequency,
+  type AdcodeLegacyImport,
+  type Receipt,
+} from "@adcode/ads";
 
 export interface LegacyImportPaths {
   /** ADCode 2.9's userData, `<appData>/ADCode`. */
@@ -70,11 +75,7 @@ function readIdentity(file: string): LegacyIdentity | null {
 
 function readReceipts(file: string): Receipt[] {
   const parsed = readJson(file);
-  if (!Array.isArray(parsed)) return [];
-  return parsed.filter(
-    (entry): entry is Receipt =>
-      isRecord(entry) && typeof entry["receiptId"] === "string" && entry["receiptId"].length > 0,
-  );
+  return Array.isArray(parsed) ? parsed.filter(isReceipt) : [];
 }
 
 /** 2.9's `{ version, values }` settings, falling back to its `.bak` copy like 2.9 does. */
@@ -171,6 +172,8 @@ export function createLegacyImport(paths: LegacyImportPaths, log: (message: stri
   }
 
   return {
+    log,
+
     /**
      * The part that needs only the disk, run before the ADCode runtime and the server read their
      * files. An account this app already has is left for `pendingIdentity`, which needs the network.

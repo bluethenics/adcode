@@ -1102,7 +1102,7 @@ export function createAdcodeRuntime(
         debug("start failed", String(error));
       }
       await finishLegacyImport().catch((error: unknown) =>
-        debug("2.9 account import failed", String(error)),
+        host.legacyImport.log(`2.9 account import skipped: ${String(error)}`),
       );
       schedule();
     },

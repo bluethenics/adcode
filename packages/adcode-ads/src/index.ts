@@ -24,7 +24,7 @@ export {
   type SponsorsViewInput,
 } from "./sponsorsView.ts";
 
-export { createReceiptQueue, type ReceiptQueue } from "./receiptQueue.ts";
+export { createReceiptQueue, isReceipt, type ReceiptQueue } from "./receiptQueue.ts";
 export {
   createFirebaseAuth,
   REFRESH_SKEW_MS,

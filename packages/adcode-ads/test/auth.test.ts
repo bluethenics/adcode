@@ -244,6 +244,30 @@ describe("reset", () => {
 
     expect(await auth.getToken()).toEqual({ ok: true, value: "id-new" });
   });
+
+  it("adopts an identity an older ADCode saved, and refreshes with its token", async () => {
+    const { http, clock, store, auth } = build([
+      signUpOk(),
+      {
+        json: {
+          id_token: "id-old",
+          refresh_token: "refresh-old",
+          user_id: "uid-old",
+          expires_in: "3600",
+        },
+      },
+    ]);
+    await auth.getToken();
+
+    await auth.adopt({ uid: "uid-old", refreshToken: "refresh-old" });
+
+    expect(auth.uid()).toBe("uid-old");
+    expect(await auth.getToken()).toEqual({ ok: true, value: "id-old" });
+    expect(http.calls[1]!.body).toContain("refresh_token=refresh-old");
+    const revived = createFirebaseAuth({ http, clock, store, apiKey: API_KEY });
+    await revived.load();
+    expect(revived.uid()).toBe("uid-old");
+  });
 });
 
 /* ── Linking an account ─────────────────────────────────────────────────── */

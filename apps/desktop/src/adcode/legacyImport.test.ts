@@ -39,7 +39,8 @@ function legacy29(values: Record<string, unknown>): void {
     uid: "uid-29",
     refreshToken: "refresh-29",
   });
-  write(file("ADCode", "ads", "ads", "receipts.json"), [RECEIPT]);
+  // The second entry is missing fields, as a crash mid-write or a hand edit can leave it.
+  write(file("ADCode", "ads", "ads", "receipts.json"), [RECEIPT, { receiptId: "r-2" }]);
 }
 
 const run = () => {
@@ -149,6 +150,7 @@ describe("ADCode 2.9 import", () => {
     // The account waits for the runtime, which can ask the server whether this one is signed in.
     expect(legacyImport.notice()).toBeNull();
     expect(legacyImport.pendingIdentity()).toEqual({ uid: "uid-29", refreshToken: "refresh-29" });
+    expect(legacyImport.legacyReceipts()).toEqual([RECEIPT]);
 
     const signedIn = { linked: true, lifetimeMicros: 0n, pendingReceipts: 0 };
     expect(shouldAdoptLegacyAccount(signedIn)).toBe(false);
