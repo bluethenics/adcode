@@ -15,7 +15,7 @@ ADCode 3 is a fresh start: one fast app that runs Claude Code, Codex, OpenCode a
 ## Getting 3.1
 
 - **On ADCode 3.0:** 3.0 shipped without an update feed, so it cannot find 3.1 by itself. Download 3.1 once from the [download page](/versions) and install it over 3.0. Everything after that arrives automatically.
-- **On ADCode 2.9:** download 3.1 from the [download page](/versions). On Windows it installs over 2.9, but it is a new app with a new data folder. Your 2.9 settings and chats stay behind. Your earnings, credits and invite rewards live on your ADCode account, so they come back as soon as you sign in. If ADCode does not sign you in automatically, sign in with the same account. [Moving from 2.9](/docs/adcode-3-moving-from-2-9) has the details.
+- **On ADCode 2.9:** if you installed 2.9 from this website on Windows, it updates itself to 3.1. Otherwise download 3.1 from the [download page](/versions). ADCode 3 is a new app with a new data folder, but the first time it starts it signs you in to your 2.9 account and keeps your sponsored card choices, so your earnings, credits and invite rewards are right there. 2.9's chats and project list stay behind. [Moving from 2.9](/docs/adcode-3-moving-from-2-9) has the details.
 - **New to ADCode:** pick your system on the [download page](/versions). It is free, with no credit card.
 
 ## Automatic updates
@@ -34,6 +34,14 @@ Every download is on the [download page](/versions), and [Installing ADCode](/do
 
 Type `/remote`, or open **Settings**, **Sharing & access**, choose **Same Wi-Fi only** and scan the QR code. Your phone opens a web app that follows your threads live, so you can answer an agent's question or approve a step while you are away from the desk. It works over the same Wi-Fi as your computer. Anywhere access, for use over mobile data, is not available yet. See [Control ADCode from your phone](/docs/adcode-3-phone-remote).
 
+## More than one Claude Code or Codex account
+
+If you have more than one Claude or ChatGPT plan, add each one under **Settings**, **Providers**, **Add account**, give it a name, and pick which one a chat uses in the model picker. It works on your phone too. A chat stays on the account it started with, and if that account is removed or signed out, ADCode asks instead of quietly switching to another plan.
+
+## Voice input
+
+Press the microphone in the message box, or use the dictation shortcut, and speak. Recording and transcribing are easier to follow, a word list in **Settings**, **Voice** teaches it names and terms it gets wrong, and if a transcription fails you can retry it without losing your draft.
+
 ## Computer use on Windows
 
 When you allow it, an agent can work in any desktop app on your Windows computer: read a window, take a screenshot, click, type and switch between apps. While it has control, a banner at the top of the screen and an **ADCode** label under the mouse pointer show you where it is working, and moving the mouse or typing hands control back to you. Turn it on in **Settings**, **Browser**, **Agent computer access**. See [Computer use on Windows](/docs/adcode-3-computer-use).
@@ -50,7 +58,7 @@ See [Notices, What's new, reports and Help improve ADCode](/docs/adcode-3-notice
 
 Two features you can try today under **Settings**, **Labs**:
 
-- **Team on GitHub:** build one GitHub project with other people and their agents. Everyone sees who is here, what each agent is working on and which files it is changing. See [Team on GitHub in ADCode 3](/docs/adcode-3-team-on-github).
+- **Team on GitHub:** build one GitHub project with other people and their agents. One screen shows who is here, what each agent is working on, files two people are both changing, invites and branch sync. See [Team on GitHub in ADCode 3](/docs/adcode-3-team-on-github).
 - **Power & background:** keep ADCode running in the system tray, keep the computer awake while it works, and have it sleep or shut down after your agents finish, with a countdown you can cancel. See [Power and background in ADCode 3](/docs/adcode-3-power-and-background).
 
 ## A clearer Usage page
