@@ -17,6 +17,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+import { RetentionEvents } from "../telemetry/RetentionEvents.ts";
 import * as CheckpointService from "./CheckpointService.ts";
 import * as EventSink from "./EventSink.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
@@ -68,6 +69,7 @@ export const layer: Layer.Layer<
     const ids = yield* IdAllocator.IdAllocatorV2;
     const projections = yield* ProjectionStore.ProjectionStoreV2;
     const threadCommands = yield* ThreadCommandExecutor.ThreadCommandExecutor;
+    const retention = yield* RetentionEvents;
 
     const execute = Effect.fn("orchestrationV2.checkpointCapture.execute")(function* (input: {
       readonly threadId: ThreadId;
@@ -411,6 +413,12 @@ export const layer: Layer.Layer<
                   ]),
             ],
           });
+          // The turn changed files: the step 2.9 counted as an edit applied.
+          if (
+            checkpoint.files.length > 0 ||
+            repositoryCaptures.flat().some((capture) => capture.checkpoint.files.length > 0)
+          )
+            yield* retention.record({ name: "edit_applied", code: "automatic" });
         }),
       );
     });
