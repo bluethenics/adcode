@@ -2453,7 +2453,9 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       const raw = await jsonBodyOr400();
       if (raw === undefined) return;
 
-      const input = parseRelease(raw);
+      const version = (raw as { version?: unknown } | null)?.version;
+      const existingVersion = typeof version === "string" && version.length <= 32 && (await store.getRelease(version)) !== null;
+      const input = parseRelease(raw, { existingVersion });
       if (input === null) {
         send(res, 400, { error: "malformed release" }, cors);
         return;

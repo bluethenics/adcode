@@ -56,6 +56,9 @@ describe("parseRelease", () => {
     expect(parseRelease(input({ version: "3.0" }))).toBeNull();
     expect(parseRelease(input({ version: "v3.1.0" }))).toBeNull();
     expect(parseRelease(input({ version: "3.1.0" }))?.version).toBe("3.1.0");
+    // A note already saved under the old rule stays editable, so it can be unpublished.
+    expect(parseRelease(input({ version: "3.0" }), { existingVersion: true })?.version).toBe("3.0");
+    expect(parseRelease(input({ version: "../../etc/passwd" }), { existingVersion: true })).toBeNull();
   });
 
   it("refuses a missing title", () => {

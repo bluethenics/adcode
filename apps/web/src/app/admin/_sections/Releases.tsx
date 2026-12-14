@@ -101,7 +101,8 @@ export function ReleasesBody() {
       setError("A release note needs a version and a headline.");
       return;
     }
-    if (!/^\d{1,4}\.\d{1,4}\.\d{1,6}$/.test(draft.version.trim())) {
+    const known = rows.some((row) => row.version === draft.version.trim());
+    if (!known && !/^\d{1,4}\.\d{1,4}\.\d{1,6}$/.test(draft.version.trim())) {
       setError("Write the version as three numbers, such as 3.1.0. The app skips notes for versions like 3.0.");
       return;
     }

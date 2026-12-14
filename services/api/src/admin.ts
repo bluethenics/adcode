@@ -540,7 +540,7 @@ export async function handleDraftRelease(
  * `announce` and `critical` - default to false rather than to whatever a malformed body
  * happened to contain. The safe default for "interrupt everybody" is no.
  */
-export function parseRelease(raw: unknown): ReleaseInput | null {
+export function parseRelease(raw: unknown, options: { existingVersion?: boolean } = {}): ReleaseInput | null {
   if (typeof raw !== "object" || raw === null) return null;
   const body = raw as Record<string, unknown>;
 
@@ -550,7 +550,9 @@ export function parseRelease(raw: unknown): ReleaseInput | null {
 
   // Plain x.y.z: it becomes a document id and a key in the desktop client's dismissed-versions
   // file, and both 2.x and 3.x clients skip a note whose version is not x.y.z (such as "3.0").
-  if (typeof version !== "string" || !/^\d{1,4}\.\d{1,4}\.\d{1,6}$/.test(version)) return null;
+  // A note saved under the older, looser rule can still be edited or unpublished.
+  const versionRule = options.existingVersion === true ? /^[0-9A-Za-z.\-+]{1,32}$/ : /^\d{1,4}\.\d{1,4}\.\d{1,6}$/;
+  if (typeof version !== "string" || !versionRule.test(version)) return null;
   if (typeof title !== "string" || title.length === 0 || title.length > 140) return null;
   if (typeof text !== "string" || text.length > 20000) return null;
 
