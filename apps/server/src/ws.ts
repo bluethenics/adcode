@@ -113,6 +113,8 @@ import {
   ProviderSetupError,
   RelayClientInstallFailedError,
   type RelayClientInstallProgressEvent,
+  EMPTY_REMOTE_TUNNEL_SNAPSHOT,
+  RemoteTunnelOperationError,
   type CompactServerConfig,
   type ResolvedKeybindingsConfig,
   SERVER_SETTINGS_DEFAULTS_DIGEST,
@@ -172,7 +174,6 @@ import * as Workflows from "./workflows/Workflows.ts";
 import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
 import * as SecretRequests from "./secrets/SecretRequests.ts";
 import * as FeedbackStore from "./feedback/FeedbackStore.ts";
-import * as HardwareLabService from "./hardware/HardwareLabService.ts";
 import * as GuestShareService from "./guest/GuestShareService.ts";
 import {
   applyShellStreamWireOptions,
@@ -249,6 +250,7 @@ import * as ManagedProviders from "./policy/managedProviders.ts";
 import * as ServerSettings from "./serverSettings.ts";
 import { invalidateSettingsSecrets } from "./sourceControl/sourceControlHostSecrets.ts";
 import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
+import * as HostPowerControl from "./background/HostPowerControl.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
 import * as TerminalManager from "./terminal/Manager.ts";
 import { makePrepareTerminalLaunch } from "./workspace/restoreMissingWorktree.ts";
@@ -337,6 +339,7 @@ import { failEnvironmentAuthInvalid, failEnvironmentInternal } from "./auth/http
 import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
 import { isNetworkPath } from "@t3tools/shared/path";
 import * as RelayClient from "@t3tools/shared/relayClient";
+import * as QuickTunnelService from "./remote/QuickTunnelService.ts";
 import {
   parseSocketAckWindow,
   SOCKET_ACK_WINDOW_QUERY_PARAM,
@@ -2058,7 +2061,6 @@ export const layerWsRpc = (
         new WorkflowRequestError({ message: error.message });
       const secretRequests = yield* SecretRequests.SecretRequests;
       const feedbackStore = yield* FeedbackStore.FeedbackStore;
-      const hardwareLab = yield* HardwareLabService.HardwareLabService;
       const guestShares = yield* GuestShareService.GuestShareService;
       const pullRequests = yield* PullRequestService.PullRequestService;
       const issues = yield* IssueService.IssueService;
@@ -2131,6 +2133,7 @@ export const layerWsRpc = (
       const lifecycleEvents = yield* ServerLifecycleEvents.ServerLifecycleEvents;
       const storageCleanup = yield* StorageCleanup.StorageCleanup;
       const databaseStorage = yield* DatabaseStorage.DatabaseStorage;
+      const hostPowerControl = yield* HostPowerControl.HostPowerControl;
       const serverSettings = yield* ServerSettings.ServerSettingsService;
       const hostEnvironment = yield* HostProcess.Environment;
       const secretResolver = yield* SecretResolver.SecretResolver;
@@ -2182,6 +2185,7 @@ export const layerWsRpc = (
       const processResourceMonitor = yield* ProcessResourceMonitor.ProcessResourceMonitor;
       const resourceTelemetry = yield* ResourceTelemetry.ResourceTelemetry;
       const relayClient = yield* RelayClient.RelayClient;
+      const quickTunnelOption = yield* Effect.serviceOption(QuickTunnelService.QuickTunnelService);
       // Webhook URLs start agents; expose them only to operate-scoped sessions while keeping tasks readable.
       const withVisibleWebhookUrls = (result: ScheduledTaskListResult): ScheduledTaskListResult =>
         currentSession.scopes.includes(AuthOrchestrationOperateScope)
@@ -3169,13 +3173,6 @@ export const layerWsRpc = (
         [WS_METHODS.workflowsSaveDefinition]: (input) =>
           workflowDefinitions.save(input.name, input.source),
         [WS_METHODS.workflowsDeleteDefinition]: (input) => workflowDefinitions.remove(input.name),
-        [WS_METHODS.hardwareList]: (input) => hardwareLab.list(input),
-        [WS_METHODS.hardwareRead]: (input) => hardwareLab.read(input),
-        [WS_METHODS.hardwareSave]: (input) => hardwareLab.save(input),
-        [WS_METHODS.hardwarePatch]: (input) => hardwareLab.patch(input),
-        [WS_METHODS.hardwareCreateFromTemplate]: (input) => hardwareLab.createFromTemplate(input),
-        [WS_METHODS.hardwareVerify]: (input) => hardwareLab.verify(input),
-        [WS_METHODS.hardwareExport]: (input) => hardwareLab.exportDesign(input),
         [WS_METHODS.scheduledTasksSubscribe]: (_input) =>
           scheduledTasks.subscribeList().pipe(Stream.map(withVisibleWebhookUrls)),
         [WS_METHODS.scheduledTasksUpsert]: (input) => scheduledTasks.upsert(input),
@@ -3581,6 +3578,8 @@ export const layerWsRpc = (
         [WS_METHODS.serverGetStorageCleanupReport]: () => storageCleanup.reports,
         [WS_METHODS.serverGetDatabaseStorage]: () => databaseStorage.status,
         [WS_METHODS.serverReclaimDatabaseSpace]: () => databaseStorage.requestReclaim,
+        [WS_METHODS.serverHostPowerAction]: (input) => hostPowerControl.scheduleAction(input),
+        [WS_METHODS.serverCancelHostPowerAction]: () => hostPowerControl.cancelPending,
         [WS_METHODS.peerLinksList]: (_input) =>
           peerLinks.list.pipe(Effect.map((links) => ({ links }))),
         [WS_METHODS.peerLinksNames]: (_input) =>
@@ -3759,6 +3758,31 @@ export const layerWsRpc = (
                 Effect.forkScoped,
               ),
           ),
+        [WS_METHODS.remoteTunnelGetStatus]: (_input) =>
+          Option.match(quickTunnelOption, {
+            onNone: () => Effect.succeed(EMPTY_REMOTE_TUNNEL_SNAPSHOT),
+            onSome: (service) => service.getStatus,
+          }),
+        [WS_METHODS.remoteTunnelSubscribe]: (_input) =>
+          Option.match(quickTunnelOption, {
+            onNone: () => Stream.succeed(EMPTY_REMOTE_TUNNEL_SNAPSHOT),
+            onSome: (service) => service.subscribe,
+          }),
+        [WS_METHODS.remoteTunnelStart]: (_input) =>
+          Option.match(quickTunnelOption, {
+            onNone: () =>
+              Effect.fail(
+                new RemoteTunnelOperationError({
+                  message: "Remote HTTPS tunnel is not available on this server.",
+                }),
+              ),
+            onSome: (service) => service.start,
+          }),
+        [WS_METHODS.remoteTunnelStop]: (_input) =>
+          Option.match(quickTunnelOption, {
+            onNone: () => Effect.succeed(EMPTY_REMOTE_TUNNEL_SNAPSHOT),
+            onSome: (service) => service.stop,
+          }),
         [WS_METHODS.pullRequestsList]: (input) => pullRequests.list(input),
         [WS_METHODS.pullRequestsListStats]: (input) => pullRequests.listStats(input),
         [WS_METHODS.pullRequestsFilterOptions]: (input) => pullRequests.filterOptions(input),
@@ -4609,6 +4633,16 @@ export const layerWsRpc = (
                       })),
                     )
                   : Stream.empty;
+              const hostPowerUpdates =
+                input.hostPower === true
+                  ? hostPowerControl.streamChanges.pipe(
+                      Stream.map((payload) => ({
+                        version: 1 as const,
+                        type: "hostPowerUpdated" as const,
+                        payload,
+                      })),
+                    )
+                  : Stream.empty;
               const settingsUpdates = settingsChanges.pipe(
                 Stream.map((settings) =>
                   ServerSettings.redactServerSettingsForClient(settings, settingsClient),
@@ -4628,7 +4662,10 @@ export const layerWsRpc = (
                     settingsUpdates,
                     Stream.merge(
                       environmentThemeUpdates,
-                      Stream.merge(usageLimitSourceUpdates, hostPressureUpdates),
+                      Stream.merge(
+                        usageLimitSourceUpdates,
+                        Stream.merge(hostPressureUpdates, hostPowerUpdates),
+                      ),
                     ),
                   ),
                 ),

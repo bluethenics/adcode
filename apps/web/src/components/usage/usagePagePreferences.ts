@@ -8,8 +8,12 @@ const UsagePagePreferencesSchema = Schema.Struct({
   metric: Schema.Literals(["cost", "tokens", "limits"]),
   windowDays: Schema.Literals([1, 7, 30, 90]),
   hiddenProviders: Schema.optional(Schema.Array(UsageProviderKind)),
+  limitsView: Schema.optional(Schema.Literals(["compact", "detailed"])),
+  limitsSort: Schema.optional(Schema.Literals(["provider", "leastLeft", "soonestReset"])),
 });
 export type UsagePagePreferences = typeof UsagePagePreferencesSchema.Type;
+export type LimitsView = NonNullable<UsagePagePreferences["limitsView"]>;
+export type LimitsSort = NonNullable<UsagePagePreferences["limitsSort"]>;
 
 const DEFAULT_PREFERENCES: UsagePagePreferences = { metric: "limits", windowDays: 30 };
 

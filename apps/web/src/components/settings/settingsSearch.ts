@@ -80,6 +80,7 @@ export interface SettingsSearchItem {
   readonly managedTunnelOnly?: boolean;
   readonly peerLinksOnly?: boolean;
   readonly fastWorktreeCheckoutOnly?: boolean;
+  readonly hostPowerControlOnly?: boolean;
   readonly agentFeedbackOnly?: boolean;
   readonly textGeneratorsOnly?: boolean;
   readonly secondary?: boolean;
@@ -97,6 +98,7 @@ export interface SettingsSearchAvailability {
   readonly managedTunnelActive?: boolean;
   readonly hasPeerLinkHost?: boolean;
   readonly hasFastWorktreeCheckoutEnvironment?: boolean;
+  readonly hasHostPowerControlEnvironment?: boolean;
   readonly hasAgentFeedbackEnvironment?: boolean;
   /** An environment without a provider allow-list, which hides text generators. */
   readonly hasTextGeneratorsEnvironment?: boolean;
@@ -666,15 +668,6 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
-    id: "hardware-lab-beta",
-    title: msg("3D Hardware Lab"),
-    to: "/settings/labs",
-    scope: "environment-defaults",
-    searchTerms: [
-      msg("beta 3d hardware cad pcb circuit board wiring enclosure simulation stl kicad lab mode"),
-    ],
-  },
-  {
     id: "simlock-hosts",
     title: msg("Simlock device hosts (alpha)"),
     to: "/settings/labs",
@@ -690,6 +683,38 @@ const SETTINGS_SEARCH_ITEMS = [
     scope: "environment",
     fastWorktreeCheckoutOnly: true,
     searchTerms: [msg("beta fast worktree checkout clone apfs copy-on-write cache macos speed")],
+  },
+  {
+    id: "run-in-background",
+    title: msg("Run in background (system tray)"),
+    to: "/settings/labs",
+    desktopOnly: true,
+    searchTerms: [msg("labs tray minimize close window background keep running")],
+  },
+  {
+    id: "keep-awake-in-background",
+    title: msg("Keep working in the background"),
+    to: "/settings/labs",
+    scope: "environment",
+    hostPowerControlOnly: true,
+    searchTerms: [msg("labs sleep laptop lid awake background caffeinate screen off locked")],
+  },
+  {
+    id: "host-power-control",
+    title: msg("PC sleep & shutdown controls"),
+    to: "/settings/labs",
+    scope: "environment",
+    hostPowerControlOnly: true,
+    searchTerms: [msg("labs power sleep shutdown turn off pc computer remote after agents finish")],
+  },
+  {
+    id: "host-power-after-agents-finish",
+    title: msg("After agents finish"),
+    to: "/settings/labs",
+    scope: "environment",
+    hostPowerControlOnly: true,
+    secondary: true,
+    searchTerms: [msg("labs auto sleep shutdown turn off pc when done finish countdown")],
   },
   {
     id: "voice-transcription-destination",
@@ -1895,6 +1920,7 @@ export function filterAvailableSettingsSearchItems(
       (!item.peerLinksOnly || availability.hasPeerLinkHost === true) &&
       (!item.fastWorktreeCheckoutOnly ||
         availability.hasFastWorktreeCheckoutEnvironment === true) &&
+      (!item.hostPowerControlOnly || availability.hasHostPowerControlEnvironment === true) &&
       (!item.agentFeedbackOnly || availability.hasAgentFeedbackEnvironment === true) &&
       (!item.textGeneratorsOnly || availability.hasTextGeneratorsEnvironment === true) &&
       (!item.secretProvidersOnly || availability.hasSecretProvidersEnvironment === true) &&

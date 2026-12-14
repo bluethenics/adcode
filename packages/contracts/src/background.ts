@@ -3,6 +3,7 @@ import * as Schema from "effect/Schema";
 import {
   AuthSessionId,
   EnvironmentId,
+  IsoDateTime,
   RpcClientId,
   ThreadId,
   TrimmedNonEmptyString,
@@ -104,3 +105,52 @@ export const BackgroundPolicySnapshot = Schema.Struct({
   updatedAt: Schema.DateTimeUtc,
 });
 export type BackgroundPolicySnapshot = typeof BackgroundPolicySnapshot.Type;
+
+export const HostPowerAction = Schema.Literals(["sleep", "shutdown"]);
+export type HostPowerAction = typeof HostPowerAction.Type;
+
+export const HostPowerAfterAgentsAction = Schema.Literals(["none", "sleep", "shutdown"]);
+export type HostPowerAfterAgentsAction = typeof HostPowerAfterAgentsAction.Type;
+
+export const HostPowerPendingReason = Schema.Literals(["manual", "after-agents-finish"]);
+export type HostPowerPendingReason = typeof HostPowerPendingReason.Type;
+
+export const HostPowerPendingAction = Schema.Struct({
+  action: HostPowerAction,
+  reason: HostPowerPendingReason,
+  scheduledAt: IsoDateTime,
+  executeAt: IsoDateTime,
+});
+export type HostPowerPendingAction = typeof HostPowerPendingAction.Type;
+
+export const HostPowerState = Schema.Struct({
+  pending: Schema.NullOr(HostPowerPendingAction),
+});
+export type HostPowerState = typeof HostPowerState.Type;
+
+export const HostPowerScheduleInput = Schema.Struct({
+  action: HostPowerAction,
+  delaySeconds: Schema.optionalKey(
+    Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 600 })),
+  ),
+});
+export type HostPowerScheduleInput = typeof HostPowerScheduleInput.Type;
+
+export class HostPowerError extends Schema.TaggedError<HostPowerError>()("HostPowerError", {
+  reason: Schema.Literals(["disabled", "unsupported", "execution-failed"]),
+  action: Schema.optionalKey(HostPowerAction),
+  cause: Schema.optionalKey(Schema.Defect()),
+}) {
+  override get message(): string {
+    switch (this.reason) {
+      case "disabled":
+        return "PC power controls are turned off in Labs on this environment.";
+      case "unsupported":
+        return "This environment does not support PC power controls.";
+      case "execution-failed":
+        return this.action === "shutdown"
+          ? "Failed to shut down this computer."
+          : "Failed to put this computer to sleep.";
+    }
+  }
+}

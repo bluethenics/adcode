@@ -1,4 +1,5 @@
 import { ReadAloudPreference, ReadAloudSettings } from "./readAloud.ts";
+import { HostPowerAfterAgentsAction } from "./background.ts";
 import { EasDeviceHostConfigs, SimlockDeviceHostConfigs, SshDeviceHostConfigs } from "./device.ts";
 import {
   AuthOrchestrationOperateScope,
@@ -1473,6 +1474,14 @@ export const ServerSettings = Schema.Struct({
   ),
   /** Holds an OS sleep inhibitor while any run is active; closing a laptop lid still sleeps it. */
   keepAwakeWhileAgentsWork: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** Labs: keep the machine awake continuously while ADCode runs, allowing display off and overriding lock/battery pauses. */
+  keepAwakeInBackground: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  /** Labs: opt in to PC sleep/shutdown controls (manual and after-agents-finish automation). */
+  hostPowerControlEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  /** Labs: action to run after a cancelable countdown once active agent runs finish; resets to "none" after running. */
+  hostPowerAfterAgentsFinish: HostPowerAfterAgentsAction.pipe(
+    Schema.withDecodingDefault(Effect.succeed("none" as const)),
+  ),
   /** New ADCode Connect device keys wait for approval from someone already trusted here. */
   requireConnectDeviceApproval: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
@@ -1588,8 +1597,6 @@ export const ServerSettings = Schema.Struct({
   mcpGatewayEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /** Labs: Team on GitHub. Off publishes nothing, briefs no agent and hides the team tools; joined teams stay on GitHub. */
   teamEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
-  /** Beta: 3D Hardware Lab workspace mode, parametric CAD/PCB builder, live simulator, and agent hw_studio tool. */
-  hardwareLabEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   sidebarAutoSettleKeepPullRequests: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
@@ -2209,6 +2216,9 @@ export const ServerSettingsPatch = Schema.Struct({
   enableProviderUpdateChecks: Schema.optionalKey(Schema.Boolean),
   continueThreadsAfterServerUpdate: Schema.optionalKey(Schema.Boolean),
   keepAwakeWhileAgentsWork: Schema.optionalKey(Schema.Boolean),
+  keepAwakeInBackground: Schema.optionalKey(Schema.Boolean),
+  hostPowerControlEnabled: Schema.optionalKey(Schema.Boolean),
+  hostPowerAfterAgentsFinish: Schema.optionalKey(HostPowerAfterAgentsAction),
   requireConnectDeviceApproval: Schema.optionalKey(Schema.Boolean),
   enableAgentBrowserAccess: Schema.optionalKey(Schema.Boolean),
   enablePreviewTunnel: Schema.optionalKey(Schema.Boolean),
@@ -2279,7 +2289,6 @@ export const ServerSettingsPatch = Schema.Struct({
   promptSuggestionsEnabled: Schema.optionalKey(Schema.Boolean),
   mcpGatewayEnabled: Schema.optionalKey(Schema.Boolean),
   teamEnabled: Schema.optionalKey(Schema.Boolean),
-  hardwareLabEnabled: Schema.optionalKey(Schema.Boolean),
   backgroundActivity: Schema.optionalKey(
     Schema.Struct({
       schemaVersion: Schema.optionalKey(Schema.Literal(1)),

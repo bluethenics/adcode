@@ -16,6 +16,7 @@ import {
   getLocalEnvironmentEnabled,
   setLocalEnvironmentEnabled,
 } from "./methods/localEnvironment.ts";
+import { getRunInBackgroundEnabled, setRunInBackgroundEnabled } from "./methods/runInBackground.ts";
 import {
   getAdvertisedEndpoints,
   getServerExposureState,
@@ -117,6 +118,8 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handleSync(getLocalEnvironmentBootstraps);
   yield* ipc.handleSync(getLocalEnvironmentEnabled);
   yield* ipc.handle(setLocalEnvironmentEnabled);
+  yield* ipc.handleSync(getRunInBackgroundEnabled);
+  yield* ipc.handle(setRunInBackgroundEnabled);
   yield* ipc.handle(getHostEnvironmentId);
   yield* ipc.handle(getLocalEnvironmentBearerToken);
 

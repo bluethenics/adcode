@@ -27,6 +27,7 @@ import { ManagedPolicySummary } from "./managedPolicy.ts";
 import { ModelCapabilities, ModelCapabilityProfiles, ProviderOptionDescriptor } from "./model.ts";
 import { RuntimeMode } from "./providerPolicy.ts";
 import { HostPressure } from "./resourceTelemetry.ts";
+import { HostPowerState } from "./background.ts";
 import { ProviderDriverKind, ProviderInstanceId } from "./providerInstance.ts";
 import {
   ServerProviderUsageLimits,
@@ -1152,6 +1153,8 @@ export const ServerConfig = Schema.Struct({
   usageLimitSources: Schema.optional(UsageLimitSourceSnapshots),
   /** Stream-only and opt-in, like `usageLimitSources`; absent while there is none. */
   hostPressure: Schema.optional(HostPressure),
+  /** Stream-only and opt-in; absent while no sleep/shutdown countdown is pending. */
+  hostPower: Schema.optional(HostPowerState),
 });
 export type ServerConfig = typeof ServerConfig.Type;
 
@@ -1359,6 +1362,14 @@ export const ServerConfigStreamHostPressureUpdatedEvent = Schema.Struct({
 export type ServerConfigStreamHostPressureUpdatedEvent =
   typeof ServerConfigStreamHostPressureUpdatedEvent.Type;
 
+export const ServerConfigStreamHostPowerUpdatedEvent = Schema.Struct({
+  version: Schema.Literal(1),
+  type: Schema.Literal("hostPowerUpdated"),
+  payload: HostPowerState,
+});
+export type ServerConfigStreamHostPowerUpdatedEvent =
+  typeof ServerConfigStreamHostPowerUpdatedEvent.Type;
+
 export const ServerConfigDiscoveryUpdatedPayload = Schema.Struct({
   availableEditors: Schema.optionalKey(ForwardCompatibleArray(EditorId)),
   shellRevealInFileManager: Schema.optionalKey(Schema.Boolean),
@@ -1402,6 +1413,7 @@ export const ServerConfigStreamEvent = Schema.Union([
   ServerConfigStreamEnvironmentThemesUpdatedEvent,
   ServerConfigStreamUsageLimitSourcesUpdatedEvent,
   ServerConfigStreamHostPressureUpdatedEvent,
+  ServerConfigStreamHostPowerUpdatedEvent,
   ServerConfigStreamDiscoveryUpdatedEvent,
   ServerConfigStreamCheckStampsUpdatedEvent,
 ]);

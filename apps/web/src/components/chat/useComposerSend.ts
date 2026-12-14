@@ -3,6 +3,8 @@ import { msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { isClearComposerCommand, parseSideChatCommand } from "@t3tools/shared/composerTrigger";
+import { openRemotePwaLauncher } from "../remote/RemotePwaLauncherHost";
+import { trackFeatureUsage, trackModelUsage } from "~/lib/usageTracker";
 import { readWorktreeBaseBranch } from "../../worktreeRepositoryChoiceStore";
 import { armFreshSession, disarmFreshSession, readFreshSessionArm } from "./freshSessionArms";
 import {
@@ -967,7 +969,18 @@ export function useComposerSend(input: ComposerSendInput) {
       composerThreadContexts.length === 0 &&
       composerEnvironmentContexts.length === 0 &&
       replyTo === null;
+    if (composerHoldsOnlyText && /^\/remote(?:\s|$)/i.test(trimmed)) {
+      trackFeatureUsage("slash.remote", "remote");
+      clearComposerDraftContent(composerDraftTarget);
+      if (currentRouteThreadKeyRef.current === routeThreadKey) {
+        promptRef.current = "";
+        composerRef.current?.resetCursorState();
+      }
+      openRemotePwaLauncher(environmentId);
+      return;
+    }
     if (freshSessionAvailable && composerHoldsOnlyText && isClearComposerCommand(trimmed)) {
+      trackFeatureUsage("slash.clear", "composer");
       armFreshSession(routeThreadKey);
       clearComposerDraftContent(composerDraftTarget);
       if (currentRouteThreadKeyRef.current === routeThreadKey) {
@@ -1646,6 +1659,8 @@ export function useComposerSend(input: ComposerSendInput) {
           )
         : null;
       if (backgroundThreadRef) beginBackgroundDraftSubmissionByRef(backgroundThreadRef);
+      trackModelUsage(ctxSelectedModelSelection.model, ctxSelectedModelSelection.instanceId);
+      trackFeatureUsage("chat.send_turn", "agents");
       const startPromise = startThreadTurn({
         environmentId,
         input: {

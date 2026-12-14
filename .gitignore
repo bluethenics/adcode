@@ -6,6 +6,10 @@ node_modules
 *.tsbuildinfo
 apps/*/dist
 apps/*/dist-exe
+apps/*/.wrangler/
+apps/web/.next/
+apps/web/.open-next/
+apps/desktop/out/
 infra/*/dist
 .astro
 packages/*/dist
@@ -15,6 +19,16 @@ build/
 .logs/
 release/
 release-mock/
+/.adcode-cache/
+/.tmp/
+/.worktrees/
+/output/**/*.appx
+/output/*/profile/
+/artifacts/*/profile/
+/artifacts/launch-video-*/*.mp4
+/artifacts/*-worker-dryrun/
+/artifacts/release-*/*.exe
+/artifacts/release-*/win-unpacked*/
 .t3
 .adcode-studio
 .idea/

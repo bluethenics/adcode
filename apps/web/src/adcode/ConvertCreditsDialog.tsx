@@ -3,7 +3,9 @@ import {
   conversionErrorMessage,
   dollarInputText,
   formatUsd,
+  heldEarningsMessage,
   previewConversion,
+  reconcileQuoteAfterInsufficientFunds,
   type CreditConversionQuote,
 } from "@adcode/ads/credits";
 import { T, useGT } from "gt-react";
@@ -48,6 +50,7 @@ export function ConvertCreditsDialog({
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const requestId = useRef(newRequestId());
+  const quoteEpoch = useRef(0);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Loads the live quote from the main process once per mounted dialog.
   useEffect(() => {
@@ -72,9 +75,38 @@ export function ConvertCreditsDialog({
   const quote = phase.step === "ready" ? phase.quote : null;
   const preview = quote === null ? null : previewConversion(quote, text);
   const blocked = quote?.blocked ?? null;
+  const heldNote = quote === null ? null : heldEarningsMessage(quote);
+
+  const updateText = (next: string) => {
+    quoteEpoch.current += 1;
+    setText(next);
+    setFailure(null);
+    requestId.current = newRequestId();
+  };
+
+  const refreshQuote = async (maxAvailableMicros?: string) => {
+    const epoch = quoteEpoch.current;
+    const fresh = await adcode.quote();
+    if (epoch !== quoteEpoch.current || fresh === null || !fresh.ok) return;
+    // If an older server's GET quote still reports gross balance above POST's spendable balance,
+    // keep the lower authoritative spendable figure so the dialog doesn't snap back.
+    if (
+      maxAvailableMicros !== undefined &&
+      BigInt(fresh.quote.availableMicros) > BigInt(maxAvailableMicros)
+    ) {
+      return;
+    }
+    setPhase({ step: "ready", quote: fresh.quote });
+    setText(
+      fresh.quote.convertibleMaxMicros === "0"
+        ? ""
+        : dollarInputText(fresh.quote.convertibleMaxMicros),
+    );
+  };
 
   const submit = async () => {
     if (preview === null || !preview.ok || busy) return;
+    quoteEpoch.current += 1;
     setBusy(true);
     setFailure(null);
     const result = await adcode.convert({
@@ -85,7 +117,24 @@ export function ConvertCreditsDialog({
     if (result === null) return setFailure(conversionErrorMessage("offline"));
     if (!result.ok) {
       if (!result.retryable) requestId.current = newRequestId();
-      return setFailure(conversionErrorMessage(result.error));
+      setFailure(conversionErrorMessage(result.error, result.availableMicros));
+      if (result.error === "insufficient-funds" && quote !== null) {
+        if (result.availableMicros !== undefined) {
+          const reconciled = reconcileQuoteAfterInsufficientFunds(quote, result.availableMicros);
+          setPhase({ step: "ready", quote: reconciled });
+          setText(
+            reconciled.convertibleMaxMicros === "0"
+              ? ""
+              : dollarInputText(reconciled.convertibleMaxMicros),
+          );
+          void refreshQuote(result.availableMicros);
+        } else {
+          void refreshQuote();
+        }
+      } else if (!result.retryable) {
+        void refreshQuote();
+      }
+      return;
     }
     setPhase({
       step: "done",
@@ -145,6 +194,9 @@ export function ConvertCreditsDialog({
                     </dd>
                   </div>
                 </dl>
+                {heldNote !== null && blocked !== "review" ? (
+                  <p className="text-xs text-muted-foreground">{heldNote}</p>
+                ) : null}
                 {blocked !== null ? (
                   <p className="rounded-lg border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
                     {blockedMessage(blocked, quote)}
@@ -164,7 +216,7 @@ export function ConvertCreditsDialog({
                           inputMode="decimal"
                           autoComplete="off"
                           value={text}
-                          onChange={(event) => setText(event.target.value)}
+                          onChange={(event) => updateText(event.target.value)}
                           onKeyDown={(event) => {
                             if (event.key === "Enter") void submit();
                           }}
@@ -172,7 +224,7 @@ export function ConvertCreditsDialog({
                       </div>
                       <Button
                         variant="outline"
-                        onClick={() => setText(dollarInputText(quote.convertibleMaxMicros))}
+                        onClick={() => updateText(dollarInputText(quote.convertibleMaxMicros))}
                       >
                         <T>Max</T>
                       </Button>

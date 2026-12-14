@@ -1,1 +1,56 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="15.5309 37 94.3941 56.96" fill="currentColor"><path d="M33.4509 93V47.56H15.5309V37H64.3309V47.56H46.4109V93H33.4509ZM86.7253 93.96C82.832 93.96 78.9653 93.4533 75.1253 92.44C71.2853 91.3733 68.032 89.88 65.3653 87.96L70.4053 78.04C72.5386 79.5867 75.0186 80.8133 77.8453 81.72C80.672 82.6267 83.5253 83.08 86.4053 83.08C89.6586 83.08 92.2186 82.44 94.0853 81.16C95.952 79.88 96.8853 78.12 96.8853 75.88C96.8853 73.7467 96.0586 72.0667 94.4053 70.84C92.752 69.6133 90.0853 69 86.4053 69H80.4853V60.44L96.0853 42.76L97.5253 47.4H68.1653V37H107.365V45.4L91.8453 63.08L85.2853 59.32H89.0453C95.9253 59.32 101.125 60.8667 104.645 63.96C108.165 67.0533 109.925 71.0267 109.925 75.88C109.925 79.0267 109.099 81.9867 107.445 84.76C105.792 87.48 103.259 89.6933 99.8453 91.4C96.432 93.1067 92.0586 93.96 86.7253 93.96Z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1024" height="1024" viewBox="0 0 256 256" role="img">
+  <title>ADCode</title>
+  <defs>
+    <linearGradient id="adcode-ink" x2=".12" y2="1">
+      <stop stop-color="#202126"/>
+      <stop offset=".6" stop-color="#0c0d11"/>
+      <stop offset="1" stop-color="#070709"/>
+    </linearGradient>
+    <linearGradient id="adcode-rim" x2=".28" y2="1">
+      <stop stop-color="#fff" stop-opacity=".18"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".055"/>
+    </linearGradient>
+    <linearGradient id="adcode-fold" gradientUnits="userSpaceOnUse" x1="37" y1="120" x2="73" y2="84">
+      <stop stop-color="#7f8591"/>
+      <stop offset=".36" stop-color="#d4d8e0"/>
+      <stop offset=".85" stop-color="#fff"/>
+      <stop offset="1" stop-color="#f4f5fa"/>
+    </linearGradient>
+    <linearGradient id="adcode-bracket">
+      <stop stop-color="#d7dbe4"/>
+      <stop offset=".34" stop-color="#fff"/>
+      <stop offset="1" stop-color="#f5f7fb"/>
+    </linearGradient>
+    <linearGradient id="adcode-loop" gradientUnits="userSpaceOnUse" x1="122" y1="75" x2="115" y2="111">
+      <stop stop-color="#a6a9b4"/>
+      <stop offset=".35" stop-color="#e1e4ec"/>
+      <stop offset=".68" stop-color="#a4a9b4"/>
+      <stop offset="1" stop-color="#646974"/>
+    </linearGradient>
+    <linearGradient id="adcode-stem" x1=".2" y1="1" x2=".7" y2="0">
+      <stop stop-color="#dbdfe7"/>
+      <stop offset=".47" stop-color="#fff"/>
+      <stop offset="1" stop-color="#eff2f7"/>
+    </linearGradient>
+    <linearGradient id="adcode-ribbon">
+      <stop stop-color="#fafbff"/>
+      <stop offset=".25" stop-color="#fff"/>
+      <stop offset=".72" stop-color="#f9fafc"/>
+      <stop offset="1" stop-color="#e0e4ea"/>
+    </linearGradient>
+  </defs>
+  <path id="adcode-tile" fill="url(#adcode-ink)" stroke="url(#adcode-rim)"
+        d="M84 .5H172C208 .5 223 1 239 17S255.5 48 255.5 84V172C255.5 208 255 223 239 239S208 255.5 172 255.5H84C48 255.5 33 255 17 239S.5 208 .5 172V84C.5 48 1 33 17 17S48 .5 84 .5Z"/>
+  <g id="adcode-mark">
+    <g id="adcode-half">
+      <path fill="url(#adcode-fold)" d="M24 123Q24 117 29 112L62 79Q66 75 70 79L78 87Q82 91 78 95L41 132H24Z"/>
+      <path fill="url(#adcode-bracket)" d="M29 112L78 161Q82 165 78 169L70 177Q66 181 62 177L29 144Q24 139 24 133V123Q24 117 29 112Z"/>
+      <path fill="url(#adcode-loop)" d="M112 76.8H132L150 97H121C115 97 111 100 111 105C111 109 113 110.92 119 113L111 122 93 108C93 99 94 87.36 102 81.6C105 79.44 108.4 77.76 112 76.8Z"/>
+      <path fill="url(#adcode-stem)" d="M118 76V57Q118 52 123 52H133Q138 52 138 57V69.5Q138 72 140 73.75L161.5 92.7Q165.75 96.45 162 100.7L155.75 107.7Q152 111.95 147.75 108.2L112 76.8Q115 76 118 76Z"/>
+    </g>
+    <use xlink:href="#adcode-half" transform="rotate(180 128 128)"/>
+    <path fill="url(#adcode-ribbon)" d="M102 81.6C92 88.8 96 105.04 119 113L145 122C160 127.2 166 136 166 150C166 160.6 161 169.4 154 174.4C164 167.2 160 150.96 137 143L111 134C96 128.8 90 120 90 106C90 95.4 95 86.6 102 81.6Z"/>
+  </g>
+</svg>

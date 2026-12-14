@@ -2,17 +2,20 @@ import { T, useGT, msg, useMessages } from "gt-react-native";
 import { Button } from "../../components/ui/Button";
 import {
   type AgentFeedbackMode,
+  AuthEnvironmentMaintainScope,
   AuthSettingsWriteScope,
+  type HostPowerAction,
+  type HostPowerAfterAgentsAction,
   isManagedSettingPath,
   type ServerSettingsPatch,
 } from "@t3tools/contracts";
+import { Alert, View } from "react-native";
 import { useEnvironmentsWithScope } from "../../state/session";
 import { AutoSettleDaysField } from "./components/AutoSettleDaysField";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import type { ComponentProps } from "react";
-import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts";
@@ -81,12 +84,13 @@ export function SettingsLabsRouteScreen() {
           description={gt`On a Mac, clone new worktrees from a checkout cached in the ADCode home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.`}
         />
         <MachineBetaSection
-          title={gt`3D Hardware Lab`}
+          title={gt`Keep working in the background`}
           icon="bolt.circle"
-          capability="hardwareLab"
-          setting="hardwareLabEnabled"
-          description={gt`Enable 3D Hardware Lab mode and the compact hw_studio agent tool to design, wire, enclose, simulate, and verify 3D hardware builds.`}
+          capability="hostPowerControl"
+          setting="keepAwakeInBackground"
+          description={gt`Keep each machine awake continuously while ADCode is running—even with the screen off or locked—and override lock and battery background pauses. OS sleep freezes all apps, so this prevents sleep instead.`}
         />
+        <HostPowerControlSection />
         <AgentFeedbackSection />
       </ScrollView>
     </SettingsScreen>
@@ -285,7 +289,170 @@ export function NewThreadSettingsSection() {
 type MachineBetaSetting =
   | "linkedEnvironmentsEnabled"
   | "fastWorktreeCheckout"
-  | "hardwareLabEnabled";
+  | "keepAwakeInBackground";
+
+const HOST_POWER_AFTER_AGENTS_CHOICES: ReadonlyArray<{
+  readonly action: HostPowerAfterAgentsAction;
+  readonly label: string;
+}> = [
+  { action: "none", label: msg("Off") },
+  { action: "sleep", label: msg("Sleep PC") },
+  { action: "shutdown", label: msg("Shut down PC") },
+];
+
+function HostPowerControlSection() {
+  const gt = useGT();
+  const m = useMessages();
+  const { environments } = useEnvironments();
+  const supported = environments.filter(
+    (environment) =>
+      environment.connection.phase === "connected" &&
+      environment.serverConfig?.environment.capabilities.hostPowerControl === true,
+  );
+  const writable = useEnvironmentsWithScope(supported, AuthSettingsWriteScope);
+  const maintainable = useEnvironmentsWithScope(supported, AuthEnvironmentMaintainScope);
+  const updateSettings = useAtomCommand(serverEnvironment.updateSettings, {
+    label: "hostPowerControl beta update",
+    reportFailure: true,
+  });
+  const runPowerAction = useAtomCommand(serverEnvironment.hostPowerAction, {
+    label: "hostPowerAction",
+    reportFailure: true,
+  });
+  const cancelPowerAction = useAtomCommand(serverEnvironment.cancelHostPowerAction, {
+    label: "cancelHostPowerAction",
+    reportFailure: true,
+  });
+
+  if (supported.length === 0) return null;
+
+  const confirmAndRun = (
+    environmentId: (typeof supported)[number]["environmentId"],
+    label: string,
+    action: HostPowerAction,
+  ) => {
+    Alert.alert(
+      action === "shutdown"
+        ? gt`Shut down ${{ environment: label }}?`
+        : gt`Put ${{ environment: label }} to sleep?`,
+      action === "shutdown"
+        ? gt`This starts a 10-second countdown before shutting down the computer. Running agents and unsaved work will stop.`
+        : gt`This starts a 10-second countdown before putting the computer to sleep.`,
+      [
+        { text: gt`Cancel`, style: "cancel" },
+        {
+          text: action === "shutdown" ? gt`Shut down in 10s` : gt`Sleep in 10s`,
+          style: action === "shutdown" ? "destructive" : "default",
+          onPress: () => {
+            void runPowerAction({ environmentId, input: { action } });
+          },
+        },
+      ],
+    );
+  };
+
+  return (
+    <View className="gap-3">
+      {supported.map((environment) => {
+        const settings = environment.serverConfig?.settings;
+        const policy = environment.serverConfig?.managedPolicy;
+        const enabled = settings?.hostPowerControlEnabled === true;
+        const afterFinish = settings?.hostPowerAfterAgentsFinish ?? "none";
+        const pending = environment.serverConfig?.hostPower?.pending ?? null;
+        const managedToggle = isManagedSettingPath(policy, "hostPowerControlEnabled");
+        const managedAfter = isManagedSettingPath(policy, "hostPowerAfterAgentsFinish");
+        const canWrite = writable.has(environment.environmentId);
+        const canMaintain = maintainable.has(environment.environmentId);
+        return (
+          <View key={environment.environmentId} className="gap-3">
+            <SettingsSection
+              title={
+                supported.length === 1
+                  ? gt`Beta: PC sleep & shutdown controls`
+                  : gt`Beta: PC sleep & shutdown · ${{ label: environment.label }}`
+              }
+            >
+              <SettingsSwitchRow
+                icon="moon"
+                label={gt`Enable PC power controls`}
+                {...(managedToggle
+                  ? { subtitle: gt`Managed by ${{ organization: policy?.organization }}.` }
+                  : {})}
+                value={enabled}
+                disabled={managedToggle || !canWrite}
+                onValueChange={(value) =>
+                  void updateSettings({
+                    environmentId: environment.environmentId,
+                    input: { patch: { hostPowerControlEnabled: value } },
+                  })
+                }
+              />
+              {enabled
+                ? HOST_POWER_AFTER_AGENTS_CHOICES.map((choice) => (
+                    <SettingsChoiceRow
+                      key={choice.action}
+                      label={gt`After agents finish: ${{ action: m(choice.label) }}`}
+                      selected={afterFinish === choice.action}
+                      separated
+                      disabled={managedAfter || !canWrite}
+                      onPress={() =>
+                        void updateSettings({
+                          environmentId: environment.environmentId,
+                          input: { patch: { hostPowerAfterAgentsFinish: choice.action } },
+                        })
+                      }
+                    />
+                  ))
+                : null}
+            </SettingsSection>
+            {enabled && canMaintain ? (
+              <View className="flex-row flex-wrap gap-2 px-1">
+                {pending !== null ? (
+                  <Button
+                    label={
+                      pending.action === "shutdown"
+                        ? gt`Cancel scheduled shut down`
+                        : gt`Cancel scheduled sleep`
+                    }
+                    tone="secondary"
+                    onPress={() =>
+                      void cancelPowerAction({
+                        environmentId: environment.environmentId,
+                        input: {},
+                      })
+                    }
+                  />
+                ) : (
+                  <>
+                    <Button
+                      label={gt`Sleep PC`}
+                      icon="moon"
+                      tone="secondary"
+                      onPress={() =>
+                        confirmAndRun(environment.environmentId, environment.label, "sleep")
+                      }
+                    />
+                    <Button
+                      label={gt`Shut down PC`}
+                      icon="stop.fill"
+                      tone="danger"
+                      onPress={() =>
+                        confirmAndRun(environment.environmentId, environment.label, "shutdown")
+                      }
+                    />
+                  </>
+                )}
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
+      <Text className="px-2 text-sm text-foreground-muted">
+        {gt`Allow putting each machine to sleep or shutting it down remotely, or automatically 60 seconds after active agents finish. Every action runs a cancelable countdown.`}
+      </Text>
+    </View>
+  );
+}
 
 const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
   readonly mode: AgentFeedbackMode;
@@ -383,7 +550,7 @@ function MachineBetaSection({
 }: {
   readonly title: string;
   readonly icon: ComponentProps<typeof SettingsSwitchRow>["icon"];
-  readonly capability: "peerLinks" | "fastWorktreeCheckout" | "hardwareLab";
+  readonly capability: "peerLinks" | "fastWorktreeCheckout" | "hostPowerControl";
   readonly setting: MachineBetaSetting;
   readonly description: string;
 }) {
@@ -425,9 +592,9 @@ function MachineBetaSection({
                     patch:
                       setting === "linkedEnvironmentsEnabled"
                         ? { linkedEnvironmentsEnabled: value }
-                        : setting === "hardwareLabEnabled"
-                          ? { hardwareLabEnabled: value }
-                          : { fastWorktreeCheckout: value },
+                        : setting === "fastWorktreeCheckout"
+                          ? { fastWorktreeCheckout: value }
+                          : { keepAwakeInBackground: value },
                   },
                 })
               }

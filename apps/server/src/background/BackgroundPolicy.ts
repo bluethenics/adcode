@@ -127,13 +127,16 @@ function hasThermalPressure(hostPower: HostPowerSnapshot): boolean {
 function isHostConstrained(
   hostPower: HostPowerSnapshot,
   settings: ResolvedBackgroundActivitySettings,
+  keepAwakeInBackground: boolean,
 ): boolean {
   if (hostPower.stale) return false;
-  if (
-    hostPower.suspended ||
-    (settings.pauseWhenHostLocked && hostPower.locked === "true") ||
-    hasThermalPressure(hostPower)
-  ) {
+  if (hostPower.suspended || hasThermalPressure(hostPower)) {
+    return true;
+  }
+  if (keepAwakeInBackground) {
+    return false;
+  }
+  if (settings.pauseWhenHostLocked && hostPower.locked === "true") {
     return true;
   }
   if (settings.pauseWhenHostLowPower && hostPower.lowPowerMode === "true") return true;
@@ -168,6 +171,7 @@ function computeSnapshot(input: {
   readonly leases: ReadonlyMap<string, ClientActivityLease>;
   readonly now: DateTime.Utc;
   readonly settings: ResolvedBackgroundActivitySettings;
+  readonly keepAwakeInBackground: boolean;
   readonly updatedAt: DateTime.Utc;
 }): BackgroundPolicySnapshot {
   const activeLeases = [...input.leases.values()].filter((lease) =>
@@ -188,7 +192,7 @@ function computeSnapshot(input: {
     activeScopeKeys: [...activeScopeKeys].toSorted(),
     shouldRunOpportunisticWork:
       foregroundLeases.some((lease) => !isClientConstrained(lease, input.settings)) &&
-      !isHostConstrained(input.hostPower, input.settings),
+      !isHostConstrained(input.hostPower, input.settings, input.keepAwakeInBackground),
     updatedAt: input.updatedAt,
   };
 }
@@ -199,19 +203,32 @@ export const make = Effect.fn("background.policy.make")(function* () {
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const leasesRef = yield* Ref.make(new Map<string, ClientActivityLease>());
 
-  const backgroundActivitySettings = serverSettings.getSettings.pipe(
-    Effect.map(resolveServerBackgroundActivitySettings),
-    Effect.orElseSucceed(() => getBackgroundActivityPresetSettings("balanced")),
+  const backgroundActivityConfig = serverSettings.getSettings.pipe(
+    Effect.map((s) => ({
+      settings: resolveServerBackgroundActivitySettings(s),
+      keepAwakeInBackground: s.keepAwakeInBackground,
+    })),
+    Effect.orElseSucceed(() => ({
+      settings: getBackgroundActivityPresetSettings("balanced"),
+      keepAwakeInBackground: false,
+    })),
   );
 
   const snapshot = Effect.gen(function* () {
-    const [hostPower, leases, now, settings] = yield* Effect.all([
+    const [hostPower, leases, now, config] = yield* Effect.all([
       hostPowerMonitor.snapshot,
       Ref.get(leasesRef),
       DateTime.now,
-      backgroundActivitySettings,
+      backgroundActivityConfig,
     ]);
-    return computeSnapshot({ hostPower, leases, now, settings, updatedAt: now });
+    return computeSnapshot({
+      hostPower,
+      leases,
+      now,
+      settings: config.settings,
+      keepAwakeInBackground: config.keepAwakeInBackground,
+      updatedAt: now,
+    });
   });
 
   const reportClientActivity: BackgroundPolicy["Service"]["reportClientActivity"] = Effect.fn(
@@ -254,19 +271,24 @@ export const make = Effect.fn("background.policy.make")(function* () {
   const shouldRunScopeWork: BackgroundPolicy["Service"]["shouldRunScopeWork"] = Effect.fn(
     "BackgroundPolicy.shouldRunScopeWork",
   )(function* (scope) {
-    const [current, settings] = yield* Effect.all([snapshot, backgroundActivitySettings]);
-    if (isHostConstrained(current.hostPower, settings)) {
+    const [current, config] = yield* Effect.all([snapshot, backgroundActivityConfig]);
+    if (isHostConstrained(current.hostPower, config.settings, config.keepAwakeInBackground)) {
       return false;
     }
     return current.leases.some((lease) =>
-      leaseMayRunScopedWork(lease, scope, current.updatedAt, settings),
+      leaseMayRunScopedWork(lease, scope, current.updatedAt, config.settings),
     );
   });
 
   const shouldRunHostWork = Effect.all([
     hostPowerMonitor.snapshot,
-    backgroundActivitySettings,
-  ]).pipe(Effect.map(([hostPower, settings]) => !isHostConstrained(hostPower, settings)));
+    backgroundActivityConfig,
+  ]).pipe(
+    Effect.map(
+      ([hostPower, config]) =>
+        !isHostConstrained(hostPower, config.settings, config.keepAwakeInBackground),
+    ),
+  );
 
   const shouldRunOpportunisticWork = Effect.map(
     snapshot,

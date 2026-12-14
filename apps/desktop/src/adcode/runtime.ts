@@ -177,7 +177,8 @@ export function createAdcodeRuntime(
   }
 
   // ── ads ─────────────────────────────────────────────────────────────────────────────────
-  let windowFocused = true;
+  let windowFocused = focusedWindow() !== null;
+  let rendererReady = false;
   let themeKind: ThemeKind = "dark";
   let workspaceFilenames: string[] = [];
   let workspaceKey = "";
@@ -188,6 +189,7 @@ export function createAdcodeRuntime(
   let cardRateAskedAt = Number.NEGATIVE_INFINITY;
   let watchdog: NodeJS.Timeout | null = null;
   let timer: NodeJS.Timeout | null = null;
+  let receiptChain: Promise<void> = Promise.resolve();
   let stopped = false;
 
   const clearWatchdog = (): void => {
@@ -219,6 +221,7 @@ export function createAdcodeRuntime(
     } catch (error) {
       debug("asset fetch threw", String(error));
     }
+    if (stopped || liveCreativeId !== notification.creativeId) return;
     emit({
       type: "toast",
       payload: {
@@ -255,7 +258,17 @@ export function createAdcodeRuntime(
     sink,
     clock,
     isSuppressed: () => stopped,
-    onReceipt: (receipt: Receipt) => void queue.enqueue(receipt).catch(() => undefined),
+    onReceipt: (receipt: Receipt) => {
+      // Persist and flush earned receipts immediately instead of waiting up to a minute for
+      // the next tick, so verified views and clicks are reported before the user closes the app.
+      receiptChain = receiptChain
+        .then(async () => {
+          await queue.enqueue(receipt);
+          await service.flushReceipts();
+          if (!stopped) await pushEarnings();
+        })
+        .catch(() => undefined);
+    },
   });
 
   const preset = (): FrequencyPreset => settings.frequency as FrequencyPreset;
@@ -326,7 +339,7 @@ export function createAdcodeRuntime(
         : { settleMs: Number(process.env["ADCODE_SETTLE_MS"]) }),
     },
     ide: {
-      windowFocused: () => windowFocused,
+      windowFocused: () => windowFocused && rendererReady && focusedWindow() !== null,
       debugActive: () => false,
       doNotDisturb: () => false,
       newcomer: () => false,
@@ -453,10 +466,18 @@ export function createAdcodeRuntime(
         typeof (body as { error?: unknown }).error === "string"
           ? (body as { error: string }).error
           : "unexpected";
+      const availableMicros =
+        typeof body === "object" &&
+        body !== null &&
+        typeof (body as { availableMicros?: unknown }).availableMicros === "string" &&
+        /^[0-9]{1,19}$/.test((body as { availableMicros: string }).availableMicros)
+          ? (body as { availableMicros: string }).availableMicros
+          : undefined;
       return {
         ok: false,
         error: response.status === 401 ? "signed-out" : error,
         retryable: response.status >= 500,
+        ...(availableMicros === undefined ? {} : { availableMicros }),
       };
     };
     let result: CreditConversionResult;
@@ -472,7 +493,8 @@ export function createAdcodeRuntime(
     }
     if (result.ok) {
       try {
-        await service.tick();
+        await service.flushReceipts();
+        await service.refreshBalance();
       } catch {
         // The answer already carries the new figures.
       }
@@ -875,7 +897,8 @@ export function createAdcodeRuntime(
         return snapshot();
       case "earnings.refresh":
         try {
-          await service.tick();
+          await service.flushReceipts();
+          await service.refreshBalance();
         } catch {
           // The last known figures are still the honest answer.
         }
@@ -902,6 +925,22 @@ export function createAdcodeRuntime(
         void pushEarnings();
         return null;
       }
+      case "ads.ready": {
+        const wasReady = rendererReady;
+        rendererReady = args[0] === true;
+        if (rendererReady && !wasReady && !stopped && windowFocused && focusedWindow() !== null) {
+          if (clock.now() >= service.nextSlotAt()) {
+            void service
+              .tick()
+              .then(() => pushEarnings())
+              .catch((error: unknown) => debug("ready tick failed", String(error)))
+              .finally(schedule);
+          } else {
+            schedule();
+          }
+        }
+        return null;
+      }
       case "ads.theme":
         themeKind = args[0] === "light" ? "light" : "dark";
         service.onThemeChange(themeKind);
@@ -922,7 +961,21 @@ export function createAdcodeRuntime(
             : settings.frequency,
         };
         await saveSettings();
-        if (!settings.enabled || settings.frequency === "off") service.dismiss();
+        if (!settings.enabled || settings.frequency === "off") {
+          service.dismiss();
+        } else if (
+          !stopped &&
+          windowFocused &&
+          rendererReady &&
+          focusedWindow() !== null &&
+          clock.now() >= service.nextSlotAt()
+        ) {
+          void service
+            .tick()
+            .then(() => pushEarnings())
+            .catch((error: unknown) => debug("configure tick failed", String(error)))
+            .finally(schedule);
+        }
         if (timer !== null) schedule();
         void pushEarnings();
         return settings;
@@ -977,7 +1030,14 @@ export function createAdcodeRuntime(
       const wasFocused = windowFocused;
       windowFocused = focused;
       service.onFocusChange(focused);
-      if (focused && !wasFocused && !stopped && clock.now() >= service.nextSlotAt()) {
+      if (
+        focused &&
+        !wasFocused &&
+        !stopped &&
+        rendererReady &&
+        focusedWindow() !== null &&
+        clock.now() >= service.nextSlotAt()
+      ) {
         void service
           .tick()
           .then(() => pushEarnings())
@@ -986,6 +1046,7 @@ export function createAdcodeRuntime(
       }
     },
     async start(): Promise<void> {
+      windowFocused = focusedWindow() !== null;
       await loadSettings();
       engagement.start();
       startBanWatch();
@@ -1000,6 +1061,9 @@ export function createAdcodeRuntime(
       schedule();
     },
     stop(): void {
+      // Settle any card currently on screen before stopping so an already-earned view is
+      // persisted and flushed instead of dropped on quit or reload.
+      if (liveCreativeId !== null) service.dismiss();
       stopped = true;
       if (timer !== null) clearTimeout(timer);
       timer = null;
@@ -1017,9 +1081,17 @@ export function createAdcodeRuntime(
   };
 }
 
-/** The window a card appears in: the focused one, or any real window. */
+/** The live focused window that can actually paint a card, or null if none is visible and ready. */
 export function focusedWindow(): BrowserWindow | null {
   const focused = BrowserWindow.getFocusedWindow();
-  if (focused !== null && !focused.isDestroyed()) return focused;
-  return BrowserWindow.getAllWindows().find((window) => !window.isDestroyed()) ?? null;
+  if (
+    focused === null ||
+    focused.isDestroyed() ||
+    !focused.isVisible() ||
+    focused.isMinimized() ||
+    focused.webContents.isLoading()
+  ) {
+    return null;
+  }
+  return focused;
 }

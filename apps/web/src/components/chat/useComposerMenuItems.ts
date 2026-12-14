@@ -302,6 +302,13 @@ export function useComposerMenuItems({
               },
             ] as const)
           : []),
+        {
+          id: "slash:remote",
+          type: "slash-command",
+          command: "remote",
+          label: "/remote",
+          description: gt`Connect a phone or open Remote Control PWA`,
+        },
       ] satisfies ReadonlyArray<Extract<ComposerCommandItem, { type: "slash-command" }>>;
       const slashMenuSkills = getProviderSkillsForSlashMenu(
         selectedProviderSkills,

@@ -7,10 +7,25 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ADCode" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <link id="app-manifest-link" rel="manifest" href="/manifest.webmanifest" />
     <script>
+      if (
+        window.location.pathname === "/remote" ||
+        window.location.pathname.startsWith("/remote/")
+      ) {
+        const manifestLink = document.getElementById("app-manifest-link");
+        if (manifestLink) manifestLink.setAttribute("href", "/remote-manifest.webmanifest");
+        const iosTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+        if (iosTitle) iosTitle.setAttribute("content", "ADCode Remote");
+      }
+    </script>
+    <script id="boot-theme">
       (() => {
         const LIGHT_BACKGROUND = "#ffffff";
         const DARK_BACKGROUND = "#000000";
@@ -415,6 +430,7 @@
 
       #boot-shell {
         position: relative;
+        isolation: isolate;
         overflow: hidden;
         display: flex;
         min-height: 100%;
@@ -431,28 +447,31 @@
 
       #boot-shell-card {
         position: relative;
-        z-index: 1;
         display: flex;
+        flex-direction: column;
         align-items: center;
-        justify-content: center;
-        width: 224px;
-        height: 224px;
+        user-select: none;
       }
 
-      /* The ADCode logo image. It is white on black, so on a dark ground it is blended with
-         "screen" (the black drops out and only the mark and its glow remain), and on a light
-         ground it is inverted and multiplied so it reads as a dark mark. It fades in, then
-         breathes while the app loads. */
+      #boot-shell-card::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: -220px -240px;
+        background:
+          radial-gradient(closest-side, var(--boot-accent, #7785a6) 18%, transparent 56%),
+          radial-gradient(circle, currentColor 0.8px, transparent 1px) center / 20px 20px;
+        mask-image: radial-gradient(closest-side, black 32%, transparent);
+        opacity: 0.1;
+      }
+
+      /* The silver artwork has a black matte. Blend it into the selected background. */
       #boot-shell-logo {
         display: block;
-        width: 224px;
-        height: 224px;
-        object-fit: contain;
-        user-select: none;
+        width: 160px;
+        height: 88px;
+        object-fit: cover;
         mix-blend-mode: screen;
-        animation:
-          boot-in 0.5s ease-out both,
-          boot-breathe 2.4s ease-in-out 0.8s infinite;
       }
 
       html:not(.dark) #boot-shell-logo {
@@ -460,30 +479,68 @@
         mix-blend-mode: multiply;
       }
 
+      #boot-shell-name {
+        margin-top: 4px;
+        font:
+          600 26px/32px system-ui,
+          sans-serif;
+        letter-spacing: -0.035em;
+      }
+
+      #boot-shell-activity {
+        width: 120px;
+        height: 2px;
+        margin-top: 26px;
+        overflow: hidden;
+        background: color-mix(in srgb, currentColor 12%, transparent);
+        mask-image: linear-gradient(90deg, transparent, black 20% 80%, transparent);
+      }
+
+      #boot-shell-activity::before {
+        content: "";
+        display: block;
+        height: 100%;
+        background: linear-gradient(
+          90deg,
+          transparent 15%,
+          var(--boot-accent, currentColor),
+          transparent 85%
+        );
+      }
+
+      @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+        #boot-shell-logo,
+        #boot-shell-name,
+        #boot-shell-activity {
+          animation: boot-in 240ms var(--adcode-ease, cubic-bezier(0.23, 1, 0.32, 1)) backwards;
+        }
+
+        #boot-shell-name {
+          animation-delay: 50ms;
+        }
+
+        #boot-shell-activity {
+          animation-delay: 100ms;
+        }
+
+        #boot-shell-activity::before {
+          animation: boot-sweep 1.2s linear infinite;
+        }
+      }
+
       @keyframes boot-in {
         from {
           opacity: 0;
-          transform: scale(0.94);
+          transform: translateY(5px);
+        }
+      }
+
+      @keyframes boot-sweep {
+        from {
+          transform: translateX(-90%);
         }
         to {
-          opacity: 1;
-          transform: scale(1);
-        }
-      }
-
-      @keyframes boot-breathe {
-        0%,
-        100% {
-          opacity: 1;
-        }
-        50% {
-          opacity: 0.6;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        #boot-shell-logo {
-          animation: none;
+          transform: translateX(90%);
         }
       }
 
@@ -491,6 +548,7 @@
         position: absolute;
         top: 100%;
         width: min(360px, 80vw);
+        margin: 14px 0 0;
         text-align: center;
         font: 13px system-ui;
         opacity: 0.7;
@@ -737,17 +795,19 @@
   <body>
     <div id="root">
       <div id="boot-shell">
-        <div id="boot-shell-card" aria-label="ADCode splash screen">
+        <div id="boot-shell-card">
           <img
             id="boot-shell-logo"
             src="/adcode-logo.webp"
-            width="224"
-            height="224"
-            alt="ADCode"
+            width="160"
+            height="88"
+            alt=""
             decoding="async"
             fetchpriority="high"
             draggable="false"
           />
+          <span id="boot-shell-name">ADCode</span>
+          <div id="boot-shell-activity" aria-hidden="true"></div>
           <p id="boot-shell-progress" role="status" aria-live="polite"></p>
         </div>
       </div>

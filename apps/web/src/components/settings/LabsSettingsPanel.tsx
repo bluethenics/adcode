@@ -1,20 +1,44 @@
-import { msg } from "gt-react";
+import { useAtomValue } from "@effect/atom-react";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
+import {
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import { useAuth } from "@clerk/react";
 import { Link } from "@tanstack/react-router";
 import {
   AgentFeedbackMode,
   DEFAULT_WORKFLOW_SKIPPED_RUNS_KEPT,
+  type EnvironmentId,
+  type HostPowerAction,
+  HostPowerAfterAgentsAction,
   MAX_WORKFLOW_SKIPPED_RUNS_KEPT,
 } from "@t3tools/contracts";
-import { T, useGT, useMessages } from "gt-react";
+import { msg, T, useGT, useMessages } from "gt-react";
+import { MoonIcon, PowerIcon } from "lucide-react";
+import { useState } from "react";
 
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
+import { m } from "~/i18n/messages";
+import { environmentHostPowerAtom } from "~/state/presentation";
+import { serverEnvironment } from "~/state/server";
+import { useAtomCommand } from "~/state/use-atom-command";
 import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-field";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
+import { toastManager } from "../ui/toast";
 import { commitNumberFieldOnEnter } from "./commitNumberFieldOnEnter";
 import { ScopedSwitch } from "./ScopedSwitch";
 import {
@@ -47,11 +71,11 @@ export function LabsSettingsPanel() {
         <PromptSuggestionsRow />
         <McpGatewayRow />
         <TeamRow />
-        <HardwareLabRow />
         <SimlockHostsRow />
         <FastWorktreeCheckoutRow />
         <AgentFeedbackRow />
       </SettingsSection>
+      <PowerAndBackgroundSection />
     </SettingsPageContainer>
   );
 }
@@ -360,29 +384,6 @@ function TeamRow() {
   );
 }
 
-function HardwareLabRow() {
-  const searchableSetting = useSearchableSetting();
-  const settings = useScopedSettings();
-  const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
-  return (
-    <SettingsRow
-      serverScoped
-      {...searchableSetting("hardware-lab-beta")}
-      settingKeys={["hardwareLabEnabled"]}
-      description={gt`Enable 3D Hardware Lab mode alongside Code mode. Gives agents the compact hw_studio tool to design, wire, enclose, simulate, verify (ERC & 3D clearances), and export 3D hardware and PCB cards with dramatically fewer tokens.`}
-      control={
-        <ScopedSwitch
-          settingKeys={["hardwareLabEnabled"]}
-          checked={settings.hardwareLabEnabled}
-          onCheckedChange={(checked) => updateSettings({ hardwareLabEnabled: Boolean(checked) })}
-          aria-label={gt`3D Hardware Lab`}
-        />
-      }
-    />
-  );
-}
-
 function SimlockHostsRow() {
   const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
@@ -528,5 +529,348 @@ function AgentFeedbackRow() {
         </Select>
       }
     />
+  );
+}
+
+const HOST_POWER_AFTER_AGENTS_ACTIONS = HostPowerAfterAgentsAction.literals;
+const HOST_POWER_AFTER_AGENTS_LABELS: Record<HostPowerAfterAgentsAction, string> = {
+  none: msg("Off"),
+  sleep: msg("Sleep PC"),
+  shutdown: msg("Shut down PC"),
+};
+
+function PowerAndBackgroundSection() {
+  const gt = useGT();
+  const { scope, connectedEnvironments } = useSettingsScope();
+  const hasDesktopTray =
+    window.desktopBridge?.getRunInBackgroundEnabled !== undefined &&
+    window.desktopBridge?.setRunInBackgroundEnabled !== undefined;
+  const hasServerPowerControls =
+    scope.kind !== "project" &&
+    scope.kind !== "checkout" &&
+    connectedEnvironments.length > 0 &&
+    connectedEnvironments.every(
+      (environment) => environment.serverConfig?.environment.capabilities.hostPowerControl === true,
+    );
+
+  if (!hasDesktopTray && !hasServerPowerControls) return null;
+
+  return (
+    <SettingsSection id="power-and-background" title={gt`Power & background`}>
+      {hasDesktopTray ? <RunInBackgroundRow /> : null}
+      {hasServerPowerControls ? (
+        <>
+          <KeepAwakeInBackgroundRow />
+          <HostPowerControlRow />
+        </>
+      ) : null}
+    </SettingsSection>
+  );
+}
+
+function RunInBackgroundRow() {
+  const searchableSetting = useSearchableSetting();
+  const gt = useGT();
+  const getEnabled = window.desktopBridge?.getRunInBackgroundEnabled;
+  const setEnabled = window.desktopBridge?.setRunInBackgroundEnabled;
+  const [enabled, setLocalEnabled] = useState(() => getEnabled?.() === true);
+  const [saving, setSaving] = useState(false);
+  if (!getEnabled || !setEnabled) return null;
+
+  const onCheckedChange = (checked: boolean) => {
+    const next = Boolean(checked);
+    const previous = enabled;
+    setLocalEnabled(next);
+    setSaving(true);
+    void setEnabled(next).then(
+      () => {
+        setSaving(false);
+      },
+      (cause: unknown) => {
+        setLocalEnabled(previous);
+        setSaving(false);
+        toastManager.add({
+          type: "error",
+          title: gt`Could not update background mode`,
+          description:
+            cause instanceof Error
+              ? (thrownErrorMessage(cause, m) ?? cause.message)
+              : gt`An error occurred.`,
+        });
+      },
+    );
+  };
+
+  return (
+    <SettingsRow
+      {...searchableSetting("run-in-background")}
+      devicePreference
+      description={gt`Hide ADCode to the system tray when you close the window so agents and remote connections keep running. Quit from the tray menu to stop completely.`}
+      control={
+        <Switch
+          checked={enabled}
+          disabled={saving}
+          onCheckedChange={onCheckedChange}
+          aria-label={gt`Run in background (system tray)`}
+        />
+      }
+    />
+  );
+}
+
+function KeepAwakeInBackgroundRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      serverScoped
+      {...searchableSetting("keep-awake-in-background")}
+      settingKeys={["keepAwakeInBackground"]}
+      description={gt`Keep this computer awake continuously while ADCode is running—even with the screen off or locked—and override lock and battery background pauses. OS sleep freezes all apps, so this prevents sleep instead (lid-close sleep is inhibited where the OS permits; on Windows or a Mac on battery, closing the lid may still follow OS power settings).`}
+      control={
+        <ScopedSwitch
+          settingKeys={["keepAwakeInBackground"]}
+          checked={settings.keepAwakeInBackground}
+          onCheckedChange={(checked) => updateSettings({ keepAwakeInBackground: Boolean(checked) })}
+          aria-label={gt`Keep working in the background`}
+        />
+      }
+    />
+  );
+}
+
+function HostPowerControlRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      serverScoped
+      {...searchableSetting("host-power-control")}
+      settingKeys={["hostPowerControlEnabled"]}
+      description={gt`Allow putting this computer to sleep or shutting it down from ADCode, or automatically after active agents finish working. Every action runs a cancelable countdown.`}
+      control={
+        <ScopedSwitch
+          settingKeys={["hostPowerControlEnabled"]}
+          checked={settings.hostPowerControlEnabled}
+          onCheckedChange={(checked) =>
+            updateSettings({ hostPowerControlEnabled: Boolean(checked) })
+          }
+          aria-label={gt`PC sleep & shutdown controls`}
+        />
+      }
+    >
+      {settings.hostPowerControlEnabled ? (
+        <div className="mt-2 mb-2 border-l-2 border-border/60 ps-3">
+          <HostPowerAfterAgentsRow />
+          <HostPowerManualActionsRow />
+        </div>
+      ) : null}
+    </SettingsRow>
+  );
+}
+
+function HostPowerAfterAgentsRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const mixed = useScopedSettingsMixed(["hostPowerAfterAgentsFinish"]);
+  const gt = useGT();
+  const messages = useMessages();
+  return (
+    <SettingsRow
+      serverScoped
+      {...searchableSetting("host-power-after-agents-finish")}
+      settingKeys={["hostPowerAfterAgentsFinish"]}
+      className="px-0 py-2 sm:px-0"
+      description={gt`Automatically put this computer to sleep or shut it down 60 seconds after all active agents finish. Resets to Off after running.`}
+      control={
+        <Select
+          value={mixed ? null : settings.hostPowerAfterAgentsFinish}
+          onValueChange={(action) => {
+            if (action !== null) updateSettings({ hostPowerAfterAgentsFinish: action });
+          }}
+        >
+          <SelectTrigger size="sm" className="w-full sm:w-40" aria-label={gt`After agents finish`}>
+            <SelectValue>
+              {(action: HostPowerAfterAgentsAction | null) =>
+                action === null ? gt`Mixed` : messages(HOST_POWER_AFTER_AGENTS_LABELS[action])
+              }
+            </SelectValue>
+          </SelectTrigger>
+          <SelectPopup align="end" alignItemWithTrigger={false}>
+            {HOST_POWER_AFTER_AGENTS_ACTIONS.map((action) => (
+              <SelectItem key={action} hideIndicator value={action}>
+                {messages(HOST_POWER_AFTER_AGENTS_LABELS[action])}
+              </SelectItem>
+            ))}
+          </SelectPopup>
+        </Select>
+      }
+    />
+  );
+}
+
+function HostPowerManualActionsRow() {
+  const { connectedEnvironments } = useSettingsScope();
+  const gt = useGT();
+  const singleEnvironment = connectedEnvironments.length === 1 ? connectedEnvironments[0]! : null;
+  if (singleEnvironment === null) {
+    return (
+      <p className="py-2 text-xs text-muted-foreground">
+        {gt`Select a single environment above to run manual sleep or shut down actions.`}
+      </p>
+    );
+  }
+  return (
+    <HostPowerSingleEnvironmentActions
+      environmentId={singleEnvironment.environmentId}
+      label={singleEnvironment.label}
+    />
+  );
+}
+
+function HostPowerSingleEnvironmentActions(props: {
+  readonly environmentId: EnvironmentId;
+  readonly label: string;
+}) {
+  const gt = useGT();
+  const canOperate = useAtomValue(
+    serverEnvironment.hostPowerAction.permissionAtom(props.environmentId),
+  );
+  const hostPowerByEnv = useAtomValue(environmentHostPowerAtom);
+  const pending = hostPowerByEnv.get(props.environmentId)?.pending ?? null;
+  const runAction = useAtomCommand(serverEnvironment.hostPowerAction);
+  const cancelAction = useAtomCommand(serverEnvironment.cancelHostPowerAction);
+  const [confirmAction, setConfirmAction] = useState<HostPowerAction | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const startAction = async (action: HostPowerAction) => {
+    setConfirmAction(null);
+    setBusy(true);
+    const result = await runAction({
+      environmentId: props.environmentId,
+      input: { action },
+    });
+    setBusy(false);
+    if (result._tag === "Success") return;
+    if (isAtomCommandInterrupted(result)) return;
+    const error = squashAtomCommandFailure(result);
+    toastManager.add({
+      type: "error",
+      title:
+        action === "shutdown"
+          ? gt`Could not schedule shut down on ${{ environment: props.label }}`
+          : gt`Could not schedule sleep on ${{ environment: props.label }}`,
+      description:
+        error instanceof Error
+          ? (thrownErrorMessage(error, m) ?? error.message)
+          : gt`An error occurred.`,
+    });
+  };
+
+  const onCancel = async () => {
+    setBusy(true);
+    const result = await cancelAction({ environmentId: props.environmentId, input: {} });
+    setBusy(false);
+    if (result._tag === "Success" || isAtomCommandInterrupted(result)) return;
+    const error = squashAtomCommandFailure(result);
+    toastManager.add({
+      type: "error",
+      title: gt`Could not cancel scheduled power action`,
+      description:
+        error instanceof Error
+          ? (thrownErrorMessage(error, m) ?? error.message)
+          : gt`An error occurred.`,
+    });
+  };
+
+  return (
+    <>
+      <SettingsRow
+        title={<T>Manual power actions</T>}
+        className="px-0 py-2 sm:px-0"
+        description={
+          pending !== null
+            ? pending.action === "shutdown"
+              ? gt`Shut down is scheduled on ${{ environment: props.label }}.`
+              : gt`Sleep is scheduled on ${{ environment: props.label }}.`
+            : gt`Put ${{ environment: props.label }} to sleep or shut it down after a 10-second cancelable countdown.`
+        }
+        control={
+          <div className="flex flex-wrap items-center gap-2">
+            {pending !== null ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!canOperate || busy}
+                onClick={() => void onCancel()}
+              >
+                <T>Cancel scheduled</T>
+              </Button>
+            ) : (
+              <>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!canOperate || busy}
+                  onClick={() => setConfirmAction("sleep")}
+                >
+                  <MoonIcon />
+                  <T>Sleep PC</T>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive-outline"
+                  disabled={!canOperate || busy}
+                  onClick={() => setConfirmAction("shutdown")}
+                >
+                  <PowerIcon />
+                  <T>Shut down PC</T>
+                </Button>
+              </>
+            )}
+          </div>
+        }
+      />
+      <AlertDialog
+        open={confirmAction !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmAction(null);
+        }}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmAction === "shutdown"
+                ? gt`Shut down ${{ environment: props.label }}?`
+                : gt`Put ${{ environment: props.label }} to sleep?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmAction === "shutdown"
+                ? gt`This starts a 10-second countdown before shutting down the computer. Running agents and unsaved work on that machine will stop. You can cancel during the countdown.`
+                : gt`This starts a 10-second countdown before putting the computer to sleep. You can cancel during the countdown.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button variant="outline" />}>
+              <T>Cancel</T>
+            </AlertDialogClose>
+            <Button
+              variant={confirmAction === "shutdown" ? "destructive" : "default"}
+              disabled={busy || confirmAction === null}
+              onClick={() => {
+                if (confirmAction !== null) void startAction(confirmAction);
+              }}
+            >
+              {confirmAction === "shutdown" ? <T>Shut down in 10s</T> : <T>Sleep in 10s</T>}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
+    </>
   );
 }

@@ -6,6 +6,15 @@ import {
   PairingRouteSurface,
 } from "../components/auth/PairingRouteSurface";
 
+function resolveSafeNextPath(): string {
+  if (typeof window === "undefined") return "/";
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/pair")) {
+    return "/";
+  }
+  return next;
+}
+
 export const Route = createFileRoute("/pair")({
   beforeLoad: async ({ context }) => {
     const { authGateState } = context;
@@ -20,7 +29,7 @@ export const Route = createFileRoute("/pair")({
       authGateState.status === "hosted-static" ||
       authGateState.status === "guest"
     ) {
-      throw redirect({ to: "/", replace: true });
+      throw redirect({ href: resolveSafeNextPath(), replace: true });
     }
     return {
       authGateState,
@@ -47,7 +56,7 @@ function PairRouteView() {
       auth={authGateState.auth}
       onAuthenticated={() => {
         // Recreate the connection so WebSocket and cached scopes use the new pairing cookie.
-        router.history.replace("/");
+        router.history.replace(resolveSafeNextPath());
         router.history.flush();
         window.location.reload();
       }}

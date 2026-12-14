@@ -11,6 +11,7 @@ import {
   parseConversionResponse,
   parseDollarAmount,
   previewConversion,
+  reconcileQuoteAfterInsufficientFunds,
   type CreditConversionQuote,
 } from "../src/creditConversion.ts";
 
@@ -116,6 +117,7 @@ describe("reading the server", () => {
     expect(
       parseConversionQuote({ ...QUOTE, creditBalanceMicros: "-2350000" })?.creditBalanceMicros,
     ).toBe("-2350000");
+    expect(parseConversionQuote({ ...QUOTE, heldMicros: "3000000" })?.heldMicros).toBe("3000000");
   });
 
   it.each([
@@ -176,7 +178,30 @@ describe("words", () => {
 
   it("tells somebody whose conversion failed that nothing moved, and that retrying is safe", () => {
     expect(conversionErrorMessage("insufficient-funds")).toMatch(/Nothing was converted/);
+    expect(conversionErrorMessage("insufficient-funds", "2000000")).toContain("$2.00");
+    expect(conversionErrorMessage("insufficient-funds", "0")).toMatch(/None of your earnings/);
     expect(conversionErrorMessage("offline")).toMatch(/never convert twice/);
+  });
+
+  it("reconciles a stale quote when insufficient-funds reports the spendable balance", () => {
+    const partial = reconcileQuoteAfterInsufficientFunds(QUOTE, "2000000");
+    expect(partial).toMatchObject({
+      availableMicros: "2000000",
+      convertibleMaxMicros: "2000000",
+      blocked: null,
+    });
+    const zero = reconcileQuoteAfterInsufficientFunds(QUOTE, "0");
+    expect(zero).toMatchObject({
+      availableMicros: "0",
+      convertibleMaxMicros: "0",
+      blocked: "below-minimum",
+    });
+    const held = reconcileQuoteAfterInsufficientFunds({ ...QUOTE, heldMicros: "5000000" }, "0");
+    expect(held).toMatchObject({
+      availableMicros: "0",
+      convertibleMaxMicros: "0",
+      blocked: "review",
+    });
   });
 
   it("withdraws on the website's payouts section", () => {

@@ -1,13 +1,12 @@
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
-  BoxIcon,
   ChartNoAxesColumnIcon,
   SettingsIcon,
+  SmartphoneIcon,
 } from "lucide-react";
 import { SidebarAdcodeChip } from "../../adcode/SidebarAdcodeChip";
 import { TeamPresenceChip } from "../../adcode/TeamPresenceChip";
-import { useHardwareLabEnabled, useHardwareModeStore } from "../../hardwareModeStore";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -52,6 +51,9 @@ import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
+import { isElectron } from "~/env";
+import { trackFeatureUsage } from "~/lib/usageTracker";
+import { openRemotePwaLauncher } from "../remote/RemotePwaLauncherHost";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
@@ -89,7 +91,6 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
       <div className="pointer-events-none relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5">
         <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
           <SidebarBrand onBackdrop={backdropVariant !== null} />
-          <SidebarWorkspaceModeToggle onBackdrop={backdropVariant !== null} />
           {isElectron ? (
             <div className="hidden items-center md:flex">
               <HistoryNavigationButton direction="back" onBackdrop={backdropVariant !== null} />
@@ -130,7 +131,6 @@ export function SidebarBrandWidthProbe({
     >
       <div className="ml-[var(--workspace-titlebar-content-left)] flex items-center gap-1.5">
         <SidebarBrandMark onBackdrop={false} />
-        <SidebarWorkspaceModeToggle onBackdrop={false} />
         {isElectron ? <div className="w-[calc(2*var(--workspace-titlebar-control-size))]" /> : null}
       </div>
     </div>
@@ -198,86 +198,18 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
 }
 
 function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
-  const hardwareLabEnabled = useHardwareLabEnabled();
   return (
     <span className="inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight">
       <T3Wordmark aria-label="ADCode" className="h-[1cap] w-auto shrink-0" />
-      {hardwareLabEnabled ? null : (
-        <span
-          className={cn(
-            "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
-            onBackdrop ? "text-white/70" : "text-muted-foreground",
-          )}
-        >
-          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
-          {"Code"}
-        </span>
-      )}
+      <span
+        className={cn(
+          "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
+          onBackdrop ? "text-white/90" : "text-foreground",
+        )}
+      >
+        {"ADCode"}
+      </span>
     </span>
-  );
-}
-
-function SidebarWorkspaceModeToggle({ onBackdrop }: { onBackdrop: boolean }) {
-  const hardwareLabEnabled = useHardwareLabEnabled();
-  const workspaceMode = useHardwareModeStore((state) => state.workspaceMode);
-  const setWorkspaceMode = useHardwareModeStore((state) => state.setWorkspaceMode);
-  const gt = useGT();
-
-  if (!hardwareLabEnabled) return null;
-
-  const activeMode = workspaceMode === "hardware" ? "hardware" : "code";
-
-  return (
-    <div
-      role="group"
-      aria-label={gt`Workspace mode`}
-      className={cn(
-        "[-webkit-app-region:no-drag] inline-flex h-6 shrink-0 items-center rounded-md border p-0.5 text-2xs font-medium",
-        onBackdrop
-          ? "border-white/20 bg-black/25 text-white/75"
-          : "border-border/80 bg-muted/70 text-muted-foreground",
-      )}
-    >
-      <button
-        type="button"
-        aria-pressed={activeMode === "code"}
-        onClick={() => setWorkspaceMode("code")}
-        className={cn(
-          "inline-flex h-full items-center gap-1 rounded-sm px-1.5 transition-colors",
-          activeMode === "code"
-            ? onBackdrop
-              ? "bg-white/20 text-white shadow-2xs"
-              : "bg-background text-foreground shadow-2xs"
-            : onBackdrop
-              ? "hover:text-white"
-              : "hover:text-foreground",
-        )}
-      >
-        <span>
-          <T>Code</T>
-        </span>
-      </button>
-      <button
-        type="button"
-        aria-pressed={activeMode === "hardware"}
-        onClick={() => setWorkspaceMode("hardware")}
-        className={cn(
-          "inline-flex h-full items-center gap-1 rounded-sm px-1.5 transition-colors",
-          activeMode === "hardware"
-            ? onBackdrop
-              ? "bg-white/20 text-white shadow-2xs"
-              : "bg-background text-foreground shadow-2xs"
-            : onBackdrop
-              ? "hover:text-white"
-              : "hover:text-foreground",
-        )}
-      >
-        <BoxIcon className="size-3 shrink-0" />
-        <span>
-          <T>3D Lab</T>
-        </span>
-      </button>
-    </div>
   );
 }
 
@@ -321,6 +253,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     }
   };
   const handlePullRequestsClick = () => {
+    trackFeatureUsage("sidebar.pull_requests", "navigation");
     closeMobileSidebar();
     void navigate({
       to: "/pull-requests",
@@ -328,19 +261,32 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     });
   };
   const handleIssuesClick = () => {
+    trackFeatureUsage("sidebar.issues", "navigation");
     closeMobileSidebar();
     void navigate({ to: "/issues", search: readIssueListPreferences() });
   };
   const handleSettingsClick = () => {
+    trackFeatureUsage("sidebar.settings", "navigation");
     closeMobileSidebar();
     void navigate({ to: "/settings" });
   };
 
   const handleUsageClick = () => {
+    trackFeatureUsage("sidebar.usage", "navigation");
     if (isMobile) {
       setOpenMobile(false);
     }
     void navigate({ to: "/usage" });
+  };
+
+  const handleRemoteControlClick = () => {
+    trackFeatureUsage("sidebar.remote_pwa", "remote");
+    closeMobileSidebar();
+    if (isMobile && !isElectron) {
+      void navigate({ to: "/remote" });
+      return;
+    }
+    openRemotePwaLauncher();
   };
 
   const handleBackClick = () => {
@@ -387,6 +333,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               onClick={handleUsageClick}
             />
           ) : null}
+          <SidebarUtilityItem
+            icon={<SmartphoneIcon />}
+            label={gt`Remote Control PWA`}
+            onClick={handleRemoteControlClick}
+          />
         </>
       )}
       <SidebarThreadUndoNotice />

@@ -100,8 +100,6 @@ import * as AttachmentHandlers from "./toolkits/attachment/handlers.ts";
 import { ThreadToolkit } from "./toolkits/thread/tools.ts";
 import { WorkflowToolkit } from "./toolkits/workflow/tools.ts";
 import * as WorkflowHandlers from "./toolkits/workflow/handlers.ts";
-import { HardwareToolkit } from "./toolkits/hardware/tools.ts";
-import * as HardwareHandlers from "./toolkits/hardware/handlers.ts";
 import * as ThreadHandlers from "./toolkits/thread/handlers.ts";
 import * as ThreadMetadataMcpService from "./ThreadMetadataMcpService.ts";
 import * as McpSessionRegistry from "./McpSessionRegistry.ts";
@@ -355,7 +353,6 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
       agentFeedback: settings.agentFeedback.mode,
       workflows: settings.workflowsEnabled,
       team: settings.teamEnabled,
-      hardwareLab: settings.hardwareLabEnabled,
       computerUse: computerUseSupported && settings.enableAgentComputerAccess,
     })),
     Effect.orElseSucceed(() => ({
@@ -363,7 +360,6 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
       agentFeedback: "off" as const,
       workflows: false,
       team: false,
-      hardwareLab: false,
       computerUse: false,
     })),
   );
@@ -443,7 +439,7 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
     );
     if (asked === undefined) return invalidModeLimit;
     const limited = McpInvocationContext.withRuntimeModeCeiling(asked, runtimeModeCeiling);
-    const { linkedEnvironments, agentFeedback, workflows, team, hardwareLab, computerUse } =
+    const { linkedEnvironments, agentFeedback, workflows, team, computerUse } =
       yield* settingsFlags;
     if (limited.client?.linked === true && !linkedEnvironments) return linkedEnvironmentsOff;
     const origin = Option.getOrUndefined(Option.map(requestUrl(request), (url) => url.origin));
@@ -465,7 +461,6 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
       agentFeedback,
       workflows,
       team,
-      hardwareLab,
       computerUse,
       origin,
       ...(forge === undefined ? {} : { forge }),
@@ -1677,8 +1672,6 @@ const layerWorkflowToolkit = toolkitRegistration(WorkflowToolkit, WorkflowHandle
 
 export const layerMessageToolkit = toolkitRegistration(MessageToolkit, MessageHandlers.layer);
 
-const layerHardwareToolkit = toolkitRegistration(HardwareToolkit, HardwareHandlers.layer);
-
 const layerWorktreeToolkitRegistration = toolkitRegistration(
   WorktreeToolkit,
   WorktreeHandlers.layer,
@@ -1797,7 +1790,6 @@ export const layerTools = Layer.mergeAll(
   layerComputerToolkit,
   layerHtmlToolkit,
   layerMessageToolkit,
-  layerHardwareToolkit,
 );
 
 const enabledWhenFallbackClient = {

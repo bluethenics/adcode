@@ -171,8 +171,6 @@ export interface McpInvocationScope {
   readonly workflows?: boolean;
   /** True while Labs → Team on GitHub is on here; `/mcp` reads it per request. Unset is off. */
   readonly team?: boolean;
-  /** True while Labs → 3D Hardware Lab is on here; `/mcp` reads it per request. Unset is off. */
-  readonly hardwareLab?: boolean;
   /** True while agent computer access is on here and the host can serve it; `/mcp` reads it per request. */
   readonly computerUse?: boolean;
   /**
@@ -277,13 +275,6 @@ export const hiddenUnlessWorkflowEvents = (): boolean => {
   const fiber = Fiber.getCurrent();
   const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
   return scope !== undefined && scope.thread === undefined && scope.workflows === true;
-};
-
-/** `McpSchema.EnabledWhen` for 3D Hardware Lab tools: calling thread only, while Labs → 3D Hardware Lab is on. */
-export const hiddenWhileHardwareLabOff = (): boolean => {
-  const fiber = Fiber.getCurrent();
-  const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
-  return scope !== undefined && scope.thread !== undefined && scope.hardwareLab === true;
 };
 
 /** `McpSchema.EnabledWhen` for team tools: calling thread only, while Labs → Team on GitHub is on. */

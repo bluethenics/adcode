@@ -26,6 +26,7 @@ export function ThreadDetailsCard({
   handle,
   contentKey,
   onContextMenu,
+  secondaryCard,
   children,
 }: {
   threadRef: ScopedThreadRef;
@@ -34,6 +35,8 @@ export function ThreadDetailsCard({
   /** Changes when the set of rendered items changes, so cached heights are measured again. */
   contentKey: string;
   onContextMenu?: MouseEventHandler<HTMLDivElement>;
+  /** Optional sibling card stacked directly below the details card in the same right rail. */
+  secondaryCard?: ReactNode;
   children: (density: "full" | "compact" | "essential") => ReactNode;
 }) {
   const gt = useGT();
@@ -96,10 +99,17 @@ export function ThreadDetailsCard({
       // Only the laid-out DOM knows the full card height, and the canvas keeps preview
       // frames clear of it, so it is reported from this measure effect.
       if (density === "full" && cardWidth !== undefined) {
+        const aside = element.closest<HTMLElement>("[data-thread-details-panel='inline']");
+        const secondary = aside?.querySelector<HTMLElement>(
+          "[data-thread-background-processes-card]",
+        );
+        const stackHeight = secondary
+          ? next + THREAD_DETAILS_CARD_GAP + secondary.offsetHeight
+          : next;
         measureDetailsCard?.({
           threadRef: { environmentId, threadId },
           width: cardWidth,
-          fullContentHeight: next,
+          fullContentHeight: stackHeight,
         });
       }
     };
@@ -117,11 +127,10 @@ export function ThreadDetailsCard({
   const card = (
     <div
       className={cn(
-        "dropdown-glass isolate contain-paint grid max-h-full grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl",
+        "dropdown-glass isolate contain-paint grid min-h-0 shrink grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl",
         mode === "popover" &&
           "max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))]",
       )}
-      style={placement ? { maxHeight: height } : undefined}
       onContextMenu={onContextMenu}
       data-thread-details-card
     >
@@ -159,14 +168,21 @@ export function ThreadDetailsCard({
         useRightPanelStore.getState().setThreadPanelOpen(threadRef, "popover", open);
       }}
     >
-      {placement && inlineOpen ? (
+      {placement ? (
         <aside
-          {...detailsArea}
-          data-workspace-focus-key={`details:${threadRef.environmentId}:${threadRef.threadId}`}
-          // Skip the return transition to avoid overlapping the rising preview.
+          {...(inlineOpen ? detailsArea : {})}
+          aria-hidden={!inlineOpen || undefined}
+          inert={!inlineOpen || undefined}
+          data-workspace-focus-key={
+            inlineOpen ? `details:${threadRef.environmentId}:${threadRef.threadId}` : undefined
+          }
+          // Skip the top return transition to avoid overlapping the rising preview.
           className={cn(
-            "absolute z-20",
-            topInset > 0 && "transition-[top] duration-150 ease-out motion-reduce:transition-none",
+            "absolute z-20 flex origin-top-right flex-col gap-3 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
+            topInset > 0 && "transition-[top,opacity,transform] duration-150",
+            inlineOpen
+              ? "translate-y-0 scale-100 opacity-100"
+              : "pointer-events-none -translate-y-1 scale-95 opacity-0",
           )}
           style={{
             right: placement.right,
@@ -175,9 +191,10 @@ export function ThreadDetailsCard({
             maxHeight: height,
           }}
           data-density={density}
-          data-thread-details-panel="inline"
+          data-thread-details-panel={inlineOpen ? "inline" : undefined}
         >
           {card}
+          {secondaryCard}
         </aside>
       ) : null}
       {/* Rendered in both modes: base-ui keeps a popup that unmounts mid-open
@@ -202,8 +219,13 @@ export function ThreadDetailsCard({
         padding="none"
       >
         {mode === "popover" ? (
-          <div data-density={density} data-thread-details-panel="popover">
+          <div
+            data-density={density}
+            data-thread-details-panel="popover"
+            className="flex flex-col gap-2.5"
+          >
             {card}
+            {secondaryCard}
           </div>
         ) : null}
       </PopoverPopup>
