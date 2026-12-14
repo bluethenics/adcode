@@ -13,6 +13,15 @@ The server sends usage events to `ingest.t3.codes` under a hashed random install
 - **Managed policy**: Administrators can set `"telemetry": false` in [managed policy](./managed-policy.md#other-capabilities) for servers and desktop apps.
 - **Mobile app**: Toggle **Send crash reports** and **Send connection traces** separately in **Settings → About ADCode Studio → Diagnostics**.
 
+## Help improve ADCode
+
+In the desktop app, **Help improve ADCode** (**Settings → ADCode account**, on by default) sends the ADCode team:
+
+- With your ADCode account: active time per day, when sessions start and end, milestones such as first launch, sign-in, first message and first applied edit (each at most once a day), and problems by kind, such as a failed CLI agent turn, a usage limit, a slow first answer, a crash or a failed update (at most 20 of each kind a day).
+- Without your account: for each request to ADCode's own models, the model name, how the request ended and how long it took.
+
+None of this includes prompts, responses, code, file paths or project names. Turning the switch off stops it and discards anything waiting to be sent. The telemetry opt-outs above do not turn it off.
+
 ## Relay connection diagnostics
 
 ADCode Connect sends connection timings, request paths, environment/thread IDs, and error types (no addresses, logs, or stack frames) to Axiom. Disabled by the server telemetry opt-outs above or by `ADCODE_OTEL_SDK_DISABLED` / `OTEL_SDK_DISABLED`.

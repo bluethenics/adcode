@@ -18,13 +18,63 @@ import type {
   FileStore,
   TokenProvider,
 } from "@adcode/ads";
+import {
+  modelOutcomeItem,
+  type ModelOutcome,
+  type ModelOutcomeItem,
+  type RetentionEventName,
+} from "@adcode/ads/engagement";
 
 import { apiBaseUrl } from "./backend.ts";
 
 const PREFERRED_PORT = 47731;
 const MAX_BODY_BYTES = 32 * 1024 * 1024;
+const MAX_ERROR_BYTES = 64 * 1024;
 const CONFIG_TTL_MS = 5 * 60_000;
 const KEY_FILE = "gateway.json";
+/** 2.9 reported ADCode's own models under this provider, so the admin rows line up. */
+const OUTCOME_PROVIDER = "tagflow";
+// OpenAI-compatible clients send the model first, so the head of the body is enough.
+const MODEL_FIELD = /"model"\s*:\s*"([^"\\]{1,200})"/;
+const STREAM_ERROR = 'data: {"error":';
+
+export interface GatewayError {
+  readonly code?: unknown;
+  readonly limit?: unknown;
+}
+
+/** How one upstream answer ended, as the service's fixed word, from its status and error code. */
+function gatewayOutcome(status: number, error: GatewayError | null): ModelOutcome {
+  if (status >= 200 && status < 300) return "ok";
+  if (status === 401 || status === 403) return "auth";
+  if (status === 402) return "credits";
+  if (status === 413 || error?.code === "context-length") return "too_large";
+  // An allowance used up is a credit problem; anything else at 429 is a passing rate limit.
+  if (status === 429) return error?.code === "daily-limit" ? "credits" : "rate_limit";
+  if (status === 404) return "model_missing";
+  return status >= 500 ? "server" : "other";
+}
+
+/** The retention moment an upstream refusal is, or null; never the message. */
+function gatewaySignal(
+  status: number,
+  error: GatewayError | null,
+): readonly [RetentionEventName, string?] | null {
+  if (status === 403 && error?.code === "verify-account") return ["sign_in_needed"];
+  if (status === 429 && error?.code === "daily-limit")
+    return ["limit_reached", typeof error.limit === "string" ? error.limit : "daily"];
+  if (status === 503 && error?.code === "unavailable") return ["no_api_key", "free_unavailable"];
+  return null;
+}
+
+const errorOf = (text: string): GatewayError | null => {
+  try {
+    const error = (JSON.parse(text) as { error?: unknown } | null)?.error;
+    return typeof error === "object" && error !== null ? (error as GatewayError) : null;
+  } catch {
+    return null;
+  }
+};
 
 interface Saved {
   readonly key: string;
@@ -106,6 +156,8 @@ export function buildOpenCodeConfig(input: {
 export function createGateway(deps: {
   readonly tokens: TokenProvider;
   readonly store: FileStore;
+  readonly onOutcome?: (item: ModelOutcomeItem | null) => void;
+  readonly onSignal?: (name: RetentionEventName, code?: string) => void;
 }): Gateway {
   let server: NodeHttp.Server | null = null;
   let saved: Saved | null = null;
@@ -196,29 +248,72 @@ export function createGateway(deps: {
     const token = await deps.tokens.getToken();
     if (!token.ok)
       return sendJson(response, 401, { error: { message: "Sign in to ADCode first." } });
+    const startedAt = Date.now();
+    const model = MODEL_FIELD.exec(body.subarray(0, 2048).toString("utf8"))?.[1];
+    const known = model !== undefined && (offered?.models.some((one) => one.id === model) ?? true);
+    let reported = false;
+    const report = (outcome: ModelOutcome): void => {
+      if (reported || !known) return;
+      reported = true;
+      deps.onOutcome?.(modelOutcomeItem(OUTCOME_PROVIDER, model, outcome, Date.now() - startedAt));
+    };
     const controller = new AbortController();
-    response.on("close", () => controller.abort());
-    const upstream = await fetch(`${apiBaseUrl()}/ai/tagflow/chat/completions`, {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${token.value}`,
-        "content-type": request.headers["content-type"] ?? "application/json",
-        "x-adcode-ai-source": "agent",
-        "x-adcode-paid-credits": "1",
-        "x-adcode-ai-persona": "coding-assistant",
-      },
-      body: new Uint8Array(body),
-      redirect: "manual",
-      signal: controller.signal,
+    response.on("close", () => {
+      if (!response.writableFinished) report("cancelled");
+      controller.abort();
     });
+    let upstream: Response;
+    try {
+      upstream = await fetch(`${apiBaseUrl()}/ai/tagflow/chat/completions`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${token.value}`,
+          "content-type": request.headers["content-type"] ?? "application/json",
+          "x-adcode-ai-source": "agent",
+          "x-adcode-paid-credits": "1",
+          "x-adcode-ai-persona": "coding-assistant",
+        },
+        body: new Uint8Array(body),
+        redirect: "manual",
+        signal: controller.signal,
+      });
+    } catch (error) {
+      report(controller.signal.aborted ? "cancelled" : "network");
+      throw error;
+    }
     const headers: Record<string, string> = { "cache-control": "no-store" };
     for (const name of ["content-type", "x-adcode-request-id", "retry-after"]) {
       const value = upstream.headers.get(name);
       if (value !== null) headers[name] = value;
     }
+    if (!upstream.ok) {
+      // A refusal is small JSON: read it whole to learn its code, then pass it on unchanged.
+      const bytes = Buffer.from(await upstream.arrayBuffer()).subarray(0, MAX_ERROR_BYTES);
+      const error = errorOf(bytes.toString("utf8"));
+      const signal = gatewaySignal(upstream.status, error);
+      if (signal !== null) deps.onSignal?.(...signal);
+      report(gatewayOutcome(upstream.status, error));
+      response.writeHead(upstream.status, headers);
+      return void response.end(bytes);
+    }
     response.writeHead(upstream.status, headers);
-    if (upstream.body === null) return void response.end();
-    NodeStream.Readable.fromWeb(upstream.body as never).pipe(response);
+    if (upstream.body === null) {
+      report("ok");
+      return void response.end();
+    }
+    // The cloud ends a broken stream with an error event rather than a status.
+    let tail = "";
+    let streamError = false;
+    const stream = NodeStream.Readable.fromWeb(upstream.body as never);
+    stream.on("data", (chunk: Buffer) => {
+      if (streamError) return;
+      const text = tail + chunk.toString("utf8");
+      streamError = text.includes(STREAM_ERROR);
+      tail = text.slice(-STREAM_ERROR.length);
+    });
+    stream.on("error", () => report(controller.signal.aborted ? "cancelled" : "network"));
+    stream.on("end", () => report(streamError ? "network" : "ok"));
+    stream.pipe(response);
   }
 
   async function handle(

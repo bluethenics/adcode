@@ -88,23 +88,139 @@ export function activityBody(day: string, value: ActivityDay) {
 
 /* ── Retention events ──────────────────────────────────────────────────────── */
 
-/** The subset of the service's vocabulary this app can observe honestly. */
+export const FUNNEL_STEPS = [
+  "first_launch",
+  "signed_in",
+  "project_opened",
+  "ai_message",
+  "ai_turn_ok",
+  "edit_applied",
+  "preview_opened",
+] as const;
+
+export const FRICTION_EVENTS = [
+  "turn_failed",
+  "cli_failed",
+  "limit_reached",
+  "no_api_key",
+  "sign_in_needed",
+  "sign_in_failed",
+  "slow_first_answer",
+  "turn_cancelled",
+  "crash",
+  "renderer_gone",
+  "update_failed",
+] as const;
+
+const SESSION_EVENTS = ["day_active", "session_start", "session_end"] as const;
+
 export type RetentionEventName =
-  | "first_launch"
-  | "signed_in"
-  | "project_opened"
-  | "ai_message"
-  | "ai_turn_ok"
-  | "day_active"
-  | "session_start"
-  | "session_end"
-  | "turn_failed"
-  | "turn_cancelled";
+  | (typeof FUNNEL_STEPS)[number]
+  | (typeof FRICTION_EVENTS)[number]
+  | (typeof SESSION_EVENTS)[number];
 
 export interface RetentionEvent {
   readonly name: RetentionEventName;
   readonly at: number;
   readonly code?: string;
+  readonly ms?: number;
+}
+
+const CLI_IDS = ["claude", "codex", "opencode", "gemini", "freebuff"];
+const CLI_FAILURES = ["failed", "signed_out", "missing", "stopped_part_way", "empty"];
+
+/** The codes each name may carry: null for none, "version" for an app version. */
+const EVENT_CODES: { readonly [K in RetentionEventName]: readonly string[] | "version" | null } = {
+  first_launch: null,
+  signed_in: ["google", "github", "password"],
+  project_opened: ["folder", "new", "recent", "shared"],
+  ai_message: null,
+  ai_turn_ok: null,
+  edit_applied: ["automatic", "review"],
+  preview_opened: null,
+  day_active: null,
+  session_start: "version",
+  session_end: ["quit", "update", "unclean"],
+  turn_failed: [
+    "auth",
+    "credits",
+    "rate_limit",
+    "too_large",
+    "model_missing",
+    "no_tools",
+    "tool_format",
+    "network",
+    "server",
+    "output_limit",
+    "thinking_limit",
+    "history",
+    "refused",
+    "setup",
+    "other",
+  ],
+  cli_failed: CLI_IDS.flatMap((cli) => CLI_FAILURES.map((failure) => `${cli}.${failure}`)),
+  limit_reached: ["daily", "weekly", "session", "tokens", "credits", "paid", "rate"],
+  no_api_key: ["key", "custom", "free_unavailable"],
+  sign_in_needed: null,
+  sign_in_failed: ["google", "github", "password", "not_configured"],
+  slow_first_answer: null,
+  turn_cancelled: null,
+  crash: ["main_exception", "gpu_gone", "utility_gone"],
+  renderer_gone: [
+    "crashed",
+    "oom",
+    "killed",
+    "launch-failed",
+    "integrity-failure",
+    "abnormal-exit",
+    "memory-eviction",
+  ],
+  update_failed: ["check", "download", "install", "prepare"],
+};
+
+const VERSION = /^\d{1,3}\.\d{1,3}\.\d{1,4}(?:-[a-z0-9.]{1,20})?$/;
+const MAX_MS = 86_400_000;
+const FUNNEL: ReadonlySet<string> = new Set(FUNNEL_STEPS);
+const FRICTION: ReadonlySet<string> = new Set(FRICTION_EVENTS);
+
+/** A first answer slower than this is friction worth naming. */
+export const SLOW_FIRST_ANSWER_MS = 20_000;
+
+export const isRetentionEventName = (value: unknown): value is RetentionEventName =>
+  typeof value === "string" && Object.hasOwn(EVENT_CODES, value);
+
+/**
+ * The event as the service accepts it, or null for an unknown name. The service refuses a whole
+ * batch over one code it does not list, so a code off the list is dropped, never sent.
+ */
+export function retentionEvent(
+  name: unknown,
+  at: number,
+  code?: unknown,
+  ms?: unknown,
+): RetentionEvent | null {
+  if (!isRetentionEventName(name) || !Number.isSafeInteger(at) || at <= 0) return null;
+  const allowed = EVENT_CODES[name];
+  const keepCode =
+    typeof code === "string" &&
+    allowed !== null &&
+    (allowed === "version" ? VERSION.test(code) : allowed.includes(code));
+  const keepMs = typeof ms === "number" && Number.isFinite(ms) && ms >= 0;
+  return {
+    name,
+    at,
+    ...(keepCode ? { code } : {}),
+    ...(keepMs ? { ms: Math.min(MAX_MS, Math.round(ms)) } : {}),
+  };
+}
+
+/**
+ * How many of one name and code a UTC day keeps: a funnel step or `day_active` once, a kind of
+ * friction up to twenty times, so a failure loop says so twenty times, not two thousand.
+ */
+export function dailyCap(name: RetentionEventName): number {
+  if (FUNNEL.has(name) || name === "day_active") return 1;
+  return FRICTION.has(name) ? 20 : Number.POSITIVE_INFINITY;
 }
 
 /** What the renderer may report; everything else is observed by the main process itself. */
@@ -116,8 +232,13 @@ export const RENDERER_EVENTS: ReadonlySet<string> = new Set<RetentionEventName>(
   "turn_cancelled",
 ]);
 
-const VERSION = /^\d{1,3}\.\d{1,3}\.\d{1,4}(?:-[a-z0-9.]{1,20})?$/;
-const SIGN_IN_CODES = new Set(["google", "github", "password"]);
+/** What the local server may report through its event files. */
+export const SERVER_EVENTS: ReadonlySet<string> = new Set<RetentionEventName>([
+  "edit_applied",
+  "cli_failed",
+  "limit_reached",
+  "slow_first_answer",
+]);
 
 export function sessionStart(version: string, at: number): RetentionEvent {
   return VERSION.test(version)
@@ -126,13 +247,55 @@ export function sessionStart(version: string, at: number): RetentionEvent {
 }
 
 export function signedIn(method: string, at: number): RetentionEvent {
-  return SIGN_IN_CODES.has(method)
-    ? { name: "signed_in", at, code: method }
-    : { name: "signed_in", at };
+  return retentionEvent("signed_in", at, method) ?? { name: "signed_in", at };
 }
 
 /** At most this many events per request, as the service allows. */
 export const RETENTION_BATCH = 100;
+
+/* ── Model outcomes ────────────────────────────────────────────────────────── */
+
+/** The service's words for how a model request ended (`services/api/src/modelOutcomes.ts`). */
+export type ModelOutcome =
+  | "ok"
+  | "refused"
+  | "cancelled"
+  | "auth"
+  | "credits"
+  | "rate_limit"
+  | "too_large"
+  | "model_missing"
+  | "no_tools"
+  | "tool_format"
+  | "network"
+  | "server"
+  | "output_limit"
+  | "thinking_limit"
+  | "history"
+  | "other";
+
+export interface ModelOutcomeItem {
+  readonly provider: string;
+  readonly model: string;
+  readonly outcome: ModelOutcome;
+  readonly ms: number;
+}
+
+/** At most this many outcomes per request, as the service allows. */
+export const MODEL_OUTCOME_BATCH = 50;
+
+/** The item as the service accepts it, or null for one it would refuse. */
+export function modelOutcomeItem(
+  provider: string,
+  model: unknown,
+  outcome: ModelOutcome,
+  ms: number,
+): ModelOutcomeItem | null {
+  if (!/^[a-z0-9._-]{1,40}$/.test(provider)) return null;
+  if (typeof model !== "string" || model.length === 0 || model.length > 200) return null;
+  if (/[\0\r\n]/.test(model)) return null;
+  return { provider, model, outcome, ms: Math.max(0, Math.min(Math.round(ms), 3_600_000)) };
+}
 
 /* ── Agent actions ─────────────────────────────────────────────────────────── */
 

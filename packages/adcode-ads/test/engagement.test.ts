@@ -3,8 +3,11 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   activityBody,
   buildReport,
+  dailyCap,
+  modelOutcomeItem,
   parseNotices,
   pickAnnouncement,
+  retentionEvent,
   sessionStart,
 } from "../src/engagement.ts";
 
@@ -40,6 +43,44 @@ describe("engagement payloads", () => {
   it("leaves the version off a session start the service would refuse", () => {
     expect(sessionStart("3.0.0", 1)).toEqual({ name: "session_start", at: 1, code: "3.0.0" });
     expect(sessionStart("dev build", 1)).toEqual({ name: "session_start", at: 1 });
+  });
+
+  it("drops a code or time the service would refuse the whole batch over", () => {
+    expect(retentionEvent("update_failed", 5, "download", 1.6)).toEqual({
+      name: "update_failed",
+      at: 5,
+      code: "download",
+      ms: 2,
+    });
+    expect(retentionEvent("update_failed", 5, "C:\\Users\\me")).toEqual({
+      name: "update_failed",
+      at: 5,
+    });
+    expect(retentionEvent("crash", 5, "main_exception", 1e12)).toMatchObject({ ms: 86_400_000 });
+    expect(retentionEvent("crash", 5, undefined, -1)).toEqual({ name: "crash", at: 5 });
+    expect(retentionEvent("made_up", 5)).toBeNull();
+    expect(retentionEvent("crash", 0)).toBeNull();
+  });
+
+  it("keeps a funnel step once a day and a kind of friction twenty times", () => {
+    expect(dailyCap("edit_applied")).toBe(1);
+    expect(dailyCap("day_active")).toBe(1);
+    expect(dailyCap("cli_failed")).toBe(20);
+    expect(dailyCap("session_start")).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it("builds only model outcomes the service accepts", () => {
+    expect(modelOutcomeItem("tagflow", "free-1", "ok", 4_000_000.2)).toEqual({
+      provider: "tagflow",
+      model: "free-1",
+      outcome: "ok",
+      ms: 3_600_000,
+    });
+    expect(modelOutcomeItem("tagflow", "free-1", "network", -3)).toMatchObject({ ms: 0 });
+    expect(modelOutcomeItem("Tag Flow", "free-1", "ok", 1)).toBeNull();
+    expect(modelOutcomeItem("tagflow", "", "ok", 1)).toBeNull();
+    expect(modelOutcomeItem("tagflow", "a\nb", "ok", 1)).toBeNull();
+    expect(modelOutcomeItem("tagflow", undefined, "ok", 1)).toBeNull();
   });
 
   it("keeps only https buttons and hands the window labels, not links", () => {
