@@ -17,7 +17,11 @@ import { Atom } from "effect/reactivity";
 import type { EnvironmentRegistry } from "../connection/registry.ts";
 import { subscribe } from "../rpc/client.ts";
 import { executeConnectedEnvironmentHttpRequest } from "./environmentHttpAuth.ts";
-import { createEnvironmentCommand, createEnvironmentSubscriptionAtomFamily } from "./runtime.ts";
+import {
+  createEnvironmentCommand,
+  createEnvironmentRpcCommand,
+  createEnvironmentSubscriptionAtomFamily,
+} from "./runtime.ts";
 
 const ACCESS_REQUEST_TIMEOUT_MS = 8_000;
 
@@ -163,6 +167,18 @@ export function createAuthEnvironmentAtoms<R, E>(
         subscribe(WS_METHODS.subscribeAuthAccess, {}).pipe(
           Stream.mapAccum(() => EMPTY_AUTH_ACCESS_SNAPSHOT, projectAuthAccessSnapshot),
         ),
+    }),
+    remoteTunnel: createEnvironmentSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:remote-tunnel",
+      subscribe: (_input: null) => subscribe(WS_METHODS.remoteTunnelSubscribe, {}),
+    }),
+    startRemoteTunnel: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:server:remote-tunnel-start",
+      tag: WS_METHODS.remoteTunnelStart,
+    }),
+    stopRemoteTunnel: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:server:remote-tunnel-stop",
+      tag: WS_METHODS.remoteTunnelStop,
     }),
   };
 }

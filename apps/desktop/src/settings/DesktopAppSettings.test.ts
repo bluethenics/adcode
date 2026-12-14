@@ -111,6 +111,11 @@ describe("DesktopSettings", () => {
           assert.isFalse((yield* settings.setLocalEnvironmentEnabled(false)).changed);
           yield* settings.setLocalEnvironmentEnabled(true);
           assert.deepEqual(yield* settings.load, before);
+          assert.isTrue((yield* settings.setRunInBackground(true)).changed);
+          assert.isTrue((yield* settings.load).runInBackground);
+          assert.isFalse((yield* settings.setRunInBackground(true)).changed);
+          yield* settings.setRunInBackground(false);
+          assert.deepEqual(yield* settings.load, before);
         }),
       ),
   );

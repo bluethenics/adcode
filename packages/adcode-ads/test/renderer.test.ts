@@ -125,6 +125,19 @@ describe("the three-part impression rule", () => {
     expect(receipts).toHaveLength(0);
   });
 
+  it("preserves an already-earned view when focus is lost after MIN_DWELL_MS", () => {
+    renderer.present(creative, "dark");
+    renderer.onPainted();
+    clock.advance(MIN_DWELL_MS + 2_000);
+    renderer.onFocusChange(false);
+    clock.advance(8_000);
+    renderer.dismiss();
+
+    expect(receipts).toHaveLength(1);
+    expect(receipts[0]!.outcome).toBe("impression");
+    expect(receipts[0]!.dwellMs).toBe(MIN_DWELL_MS + 2_000);
+  });
+
   it("discards locally rather than reporting a rejected impression", () => {
     renderer.present(creative, "dark");
     renderer.dismiss();
@@ -153,6 +166,19 @@ describe("clicks", () => {
     renderer.onPainted();
 
     expect(renderer.click()).toBe("https://sentry.io/");
+  });
+
+  it("reports a single click receipt when clicked after an earned blur", () => {
+    renderer.present(creative, "dark");
+    renderer.onPainted();
+    clock.advance(MIN_DWELL_MS + 1_000);
+    renderer.onFocusChange(false);
+    renderer.onFocusChange(true);
+    renderer.click();
+    renderer.dismiss();
+
+    expect(receipts).toHaveLength(1);
+    expect(receipts[0]!.outcome).toBe("click");
   });
 
   it("reports at most one receipt per toast", () => {

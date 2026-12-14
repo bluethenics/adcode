@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
-import { TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { IsoDateTime, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { RelayClientInstallProgressStageSchema } from "./relayClient.ts";
 
 export const AdvertisedEndpointProviderKind = Schema.Literals([
   "core",
@@ -66,3 +67,38 @@ export const AdvertisedEndpoint = Schema.Struct({
   description: Schema.optional(TrimmedNonEmptyString),
 });
 export type AdvertisedEndpoint = typeof AdvertisedEndpoint.Type;
+
+export const RemoteTunnelStatus = Schema.Literals([
+  "stopped",
+  "installing",
+  "starting",
+  "running",
+  "error",
+]);
+export type RemoteTunnelStatus = typeof RemoteTunnelStatus.Type;
+
+export const RemoteTunnelSnapshot = Schema.Struct({
+  status: RemoteTunnelStatus,
+  code: Schema.NullOr(TrimmedNonEmptyString),
+  publicUrl: Schema.NullOr(TrimmedNonEmptyString),
+  installStage: Schema.NullOr(RelayClientInstallProgressStageSchema),
+  startedAt: Schema.NullOr(IsoDateTime),
+  error: Schema.NullOr(Schema.String),
+});
+export type RemoteTunnelSnapshot = typeof RemoteTunnelSnapshot.Type;
+
+export const EMPTY_REMOTE_TUNNEL_SNAPSHOT: RemoteTunnelSnapshot = {
+  status: "stopped",
+  code: null,
+  publicUrl: null,
+  installStage: null,
+  startedAt: null,
+  error: null,
+};
+
+export class RemoteTunnelOperationError extends Schema.TaggedError<RemoteTunnelOperationError>()(
+  "RemoteTunnelOperationError",
+  {
+    message: Schema.String,
+  },
+) {}

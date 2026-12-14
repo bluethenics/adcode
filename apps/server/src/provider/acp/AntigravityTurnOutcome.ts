@@ -11,6 +11,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import type * as EffectAcpSchema from "effect-acp/compat";
 
+import { antigravityPlannerStepHasToolCalls } from "./AntigravityChildWork.ts";
 import { antigravityManagedPath, antigravityProfileRoot } from "./AntigravityProfilePaths.ts";
 
 // CORTEX_STEP_TYPE_ERROR_MESSAGE in the native trajectory.
@@ -21,6 +22,8 @@ const PLANNER_RESPONSE_STEP_TYPE = 15;
 const DONE_STEP_STATUS = 3;
 // The harness error text leads the payload; a Go stack trace follows it.
 const MAX_ERROR_PAYLOAD_BYTES = 16_384;
+// Match AntigravityChildWork's per-step cap when inspecting a planner response for tool calls.
+const MAX_PLANNER_PAYLOAD_BYTES = 1024 * 1024;
 // The Go harness's rendering of a Google API error, as the agent's api_errors.py reads it.
 // Status is a gRPC code, or an HTTP status line such as "502 Bad Gateway". A message
 // stops at the next error, so each start scans its own span and the match stays linear.
@@ -80,9 +83,14 @@ const NATIVE_SESSION_ID = /^[\w-]+$/;
 
 interface LastStep {
   readonly type: number;
-  readonly status: number | null;
   readonly payload: Uint8Array | null;
   readonly reachedModel: boolean;
+  readonly plannerFinal: boolean;
+}
+
+interface PromptOutcomeOptions {
+  readonly retired?: boolean;
+  readonly requireToolCallCheck?: boolean;
 }
 
 class AntigravitySessionLogError extends Schema.TaggedError<AntigravitySessionLogError>()(
@@ -121,28 +129,52 @@ const lastStepIndex = (database: NodeSqlite.DatabaseSync) => {
 
 // The final step is the current prompt's own; whether the model answered spans the whole turn.
 const lastStepAfter =
-  (index: number, turnStartIndex: number) =>
+  (index: number, turnStartIndex: number, options?: PromptOutcomeOptions) =>
   (database: NodeSqlite.DatabaseSync): LastStep | undefined => {
-    const hasStatus =
-      database.prepare("SELECT 1 FROM pragma_table_info('steps') WHERE name = 'status'").get() !==
-      undefined;
+    const columns = new Set(
+      database
+        .prepare("SELECT name FROM pragma_table_info('steps')")
+        .all()
+        .flatMap((column) => (typeof column.name === "string" ? [column.name] : [])),
+    );
+    const hasStatus = columns.has("status");
+    const hasFormat = columns.has("step_format");
     const row = database
       .prepare(
         `SELECT step_type AS type, ${hasStatus ? "status" : "NULL"} AS status,
-           substr(step_payload, 1, ?) AS payload
+           ${hasFormat ? "step_format" : "NULL"} AS format,
+           CASE WHEN step_type = ? THEN substr(step_payload, 1, ?)
+                WHEN step_type = ? AND length(step_payload) <= ? THEN step_payload
+           END AS payload
          FROM steps WHERE idx > ? ORDER BY idx DESC LIMIT 1`,
       )
-      .get(MAX_ERROR_PAYLOAD_BYTES, index);
+      .get(
+        ERROR_STEP_TYPE,
+        MAX_ERROR_PAYLOAD_BYTES,
+        options?.retired && hasFormat ? PLANNER_RESPONSE_STEP_TYPE : null,
+        MAX_PLANNER_PAYLOAD_BYTES,
+        index,
+      );
     if (typeof row?.type !== "number") return undefined;
+    // Older logs only prove DONE. Keep their inactivity fallback, but never detach early on that alone.
+    const plannerFinal =
+      options?.retired === true &&
+      row.type === PLANNER_RESPONSE_STEP_TYPE &&
+      row.status === DONE_STEP_STATUS &&
+      (hasFormat
+        ? row.format === 0 &&
+          row.payload instanceof Uint8Array &&
+          antigravityPlannerStepHasToolCalls(row.payload) === false
+        : !options.requireToolCallCheck);
     const reachedModel =
       database
         .prepare("SELECT 1 FROM steps WHERE idx > ? AND step_type = ? LIMIT 1")
         .get(turnStartIndex, PLANNER_RESPONSE_STEP_TYPE) !== undefined;
     return {
       type: row.type,
-      status: typeof row.status === "number" ? row.status : null,
       payload: row.payload instanceof Uint8Array ? row.payload : null,
       reachedModel,
+      plannerFinal,
     };
   };
 
@@ -292,7 +324,7 @@ const conversationSegments = ["antigravity-acp", "conversations"];
 
 type PromptOutcomeCheck = (
   result: EffectAcpSchema.PromptResponse,
-  options?: { readonly retired?: boolean },
+  options?: PromptOutcomeOptions,
 ) => Effect.Effect<ReturnType<typeof turnFailure> | "completed">;
 
 interface PromptBaseline {
@@ -369,7 +401,7 @@ export const watchAntigravityPromptOutcome = Effect.fn("AntigravityTurnOutcome.w
       : startIndex;
   const check: PromptOutcomeCheck = Effect.fn("AntigravityTurnOutcome.check")(function* (
     result: EffectAcpSchema.PromptResponse,
-    options?: { readonly retired?: boolean },
+    options?: PromptOutcomeOptions,
   ) {
     // The same file as before the prompt, or one this prompt created, still unlinked.
     const after = yield* Effect.tryPromise({
@@ -380,8 +412,9 @@ export const watchAntigravityPromptOutcome = Effect.fn("AntigravityTurnOutcome.w
       after !== undefined &&
       (before.identity === undefined ||
         (after.info.dev === before.identity.dev && after.info.ino === before.identity.ino));
+    const retired = options?.retired === true;
     const step = sameFile
-      ? yield* readSteps(after.path, lastStepAfter(startIndex, turnStartIndex)).pipe(
+      ? yield* readSteps(after.path, lastStepAfter(startIndex, turnStartIndex, options)).pipe(
           Effect.tapError(() =>
             Effect.logWarning("Could not read the Antigravity session log after the prompt."),
           ),
@@ -389,15 +422,10 @@ export const watchAntigravityPromptOutcome = Effect.fn("AntigravityTurnOutcome.w
         )
       : undefined;
     // A retired prompt's check runs long after the error, so a relative delay has no anchor.
-    const retired = options?.retired === true;
     const now = retired ? undefined : yield* DateTime.now;
     const failure = turnFailure(result.stopReason, step, now);
     // The reply finished but session/prompt never answered.
-    const finished =
-      retired &&
-      failure === undefined &&
-      step?.type === PLANNER_RESPONSE_STEP_TYPE &&
-      step.status === DONE_STEP_STATUS;
+    const finished = retired && failure === undefined && step?.plannerFinal === true;
     return finished ? ("completed" as const) : failure;
   });
   promptBaselines.set(check, {

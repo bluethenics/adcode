@@ -86,6 +86,8 @@ import {
 import { WorkspacePageContainer } from "../WorkspacePageContainer";
 import { UsageAccessQuestion, type UsageAccessPrompt } from "./UsageAccessDialog";
 import { UsageLimitsSection } from "./UsageLimits";
+import { LimitsControls } from "./UsageLimitsPooled";
+import { ProductInsightsSection } from "./ProductInsightsSection";
 import { UsagePriceOverrides } from "./UsagePriceOverrides";
 import { UsageProviderChart } from "./UsageProviderChart";
 import { SpeedPremium, UsageModelDialog } from "./UsageModelDialog";
@@ -390,6 +392,17 @@ export function UsagePage() {
       : gt`${{ start: formatDayShort(shownWindow.sinceDay, locale) }} to ${{ end: formatDayShort(shownWindow.untilDay, locale) }}`;
   const windowOptionLabel = WINDOW_OPTIONS.find((option) => option.days === windowDays)?.label;
   const metricOptionLabel = METRIC_OPTIONS.find((option) => option.value === metric)?.label;
+  const limitsView = preferences.limitsView ?? "compact";
+  const limitsSort = preferences.limitsSort ?? "provider";
+  const limitsControls = (narrow: boolean) => (
+    <LimitsControls
+      view={limitsView}
+      sort={limitsSort}
+      onViewChange={(next) => updatePreferences({ limitsView: next })}
+      onSortChange={(next) => updatePreferences({ limitsSort: next })}
+      narrow={narrow}
+    />
+  );
   const topbarContent = (
     <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2 @4xl/usage-header:flex">
       <WorkspaceBreadcrumb ariaLabel={gt`Usage breadcrumb`} className="min-w-0">
@@ -427,9 +440,11 @@ export function UsagePage() {
         </span>
       ) : null}
       <div className="ms-auto hidden shrink-0 items-center justify-end gap-2 @4xl/usage-header:flex">
-        {/* Limits are always current, so they have no period. The period sits before the metric
-            tabs so dropping it never moves them. */}
-        {showingLimits ? null : (
+        {/* Limits are always current, so they have no period; their sort and layout take its place
+            before the metric tabs, so switching tabs never moves them. */}
+        {showingLimits ? (
+          limitsControls(false)
+        ) : (
           <ToggleGroup
             aria-label={gt`Usage period`}
             variant="segmented"
@@ -473,7 +488,9 @@ export function UsagePage() {
         </Button>
       </div>
       <div className="ms-auto flex shrink-0 items-center justify-end gap-1 @4xl/usage-header:hidden">
-        {showingLimits ? null : (
+        {showingLimits ? (
+          limitsControls(true)
+        ) : (
           <Select value={String(windowDays)} onValueChange={(value) => selectWindow(Number(value))}>
             <SelectTrigger
               aria-label={gt`Usage period`}
@@ -559,6 +576,8 @@ export function UsagePage() {
                 selectedEnvironmentIds={selectedEnvironmentIds}
                 hiddenProviders={hiddenProviders}
                 now={limitsNow}
+                view={limitsView}
+                sort={limitsSort}
               />
             ) : shown === null ? (
               <UsageSkeleton />
@@ -1113,6 +1132,8 @@ function UsageOverview({
           </div>
         )}
       </section>
+
+      <ProductInsightsSection mergedUsage={merged} />
     </div>
   );
 }

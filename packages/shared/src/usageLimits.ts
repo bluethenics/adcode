@@ -892,6 +892,33 @@ function paceOfShares(usedPercent: number, elapsed: number): LimitPace {
   return "on";
 }
 
+export type LimitProjection =
+  | { readonly kind: "runsOut"; readonly at: number }
+  | { readonly kind: "lasts"; readonly spareAtResetPercent: number };
+
+/**
+ * Extends the window's average spend rate so far to its reset. The first tenth of a window (and at
+ * least its first quarter hour) says too little about the rate, so it projects nothing yet.
+ */
+export function projectLimitWindow(
+  window: ServerProviderUsageWindow,
+  now: number,
+): LimitProjection | null {
+  const resetsAt = resetMillis(window);
+  const elapsed = elapsedShare(window, now);
+  if (resetsAt === null || resetsAt <= now || elapsed === null || !window.windowDurationMins) {
+    return null;
+  }
+  const used = Math.max(0, Math.min(100, window.usedPercent));
+  const elapsedMs = elapsed * window.windowDurationMins * MINUTE;
+  if (used <= 0 || used >= 100 || elapsed < 0.1 || elapsedMs < 15 * MINUTE) return null;
+  const usedAtReset = used / elapsed;
+  if (usedAtReset < 100) {
+    return { kind: "lasts", spareAtResetPercent: Math.round(100 - usedAtReset) };
+  }
+  return { kind: "runsOut", at: now + (elapsedMs * (100 - used)) / used };
+}
+
 /** One redeemable reset as clients offer it; `input` already names the chosen credit. */
 export interface ResetCreditChoice {
   readonly key: string;

@@ -13,7 +13,7 @@ import * as Electron from "electron";
 
 import { createAdcodeRuntime, focusedWindow, type AdcodeRuntime } from "./runtime.ts";
 
-/** A card goes to one window, so one card is one view. Everything else reaches every window. */
+/** A card goes only to the live focused window so it can actually paint and earn a view. */
 function emit(event: AdcodeEvent): void {
   if (event.type === "toast") {
     focusedWindow()?.webContents.send(ADCODE_EVENT_CHANNEL, event);
@@ -24,7 +24,13 @@ function emit(event: AdcodeEvent): void {
   }
 }
 
-const start = Effect.sync((): AdcodeRuntime => {
+interface StartedHost {
+  readonly runtime: AdcodeRuntime;
+  readonly onFocus: () => void;
+  readonly onBlur: () => void;
+}
+
+const start = Effect.sync((): StartedHost => {
   const runtime = createAdcodeRuntime(emit);
 
   Electron.ipcMain.removeHandler(ADCODE_CALL_CHANNEL);
@@ -34,17 +40,25 @@ const start = Effect.sync((): AdcodeRuntime => {
   });
 
   const onFocus = (): void => runtime.windowFocus(true);
-  const onBlur = (): void => runtime.windowFocus(false);
+  const onBlur = (): void => {
+    // Switching between two ADCode windows fires blur right before focus on the next window.
+    // Check on the next turn so internal window switches do not cancel an active card's view.
+    setImmediate(() => {
+      if (Electron.BrowserWindow.getFocusedWindow() === null) runtime.windowFocus(false);
+    });
+  };
   Electron.app.on("browser-window-focus", onFocus);
   Electron.app.on("browser-window-blur", onBlur);
 
   void Electron.app.whenReady().then(() => runtime.start());
-  return runtime;
+  return { runtime, onFocus, onBlur };
 });
 
 export const layer = Layer.effectDiscard(
-  Effect.acquireRelease(start, (runtime) =>
+  Effect.acquireRelease(start, ({ runtime, onFocus, onBlur }) =>
     Effect.sync(() => {
+      Electron.app.removeListener("browser-window-focus", onFocus);
+      Electron.app.removeListener("browser-window-blur", onBlur);
       Electron.ipcMain.removeHandler(ADCODE_CALL_CHANNEL);
       runtime.stop();
     }),

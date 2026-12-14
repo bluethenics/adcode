@@ -218,4 +218,40 @@ describe("BackgroundPolicy", () => {
       ),
     ),
   );
+
+  it.effect(
+    "keepAwakeInBackground overrides lock and battery pauses while still honoring suspend and thermals",
+    () =>
+      Effect.gen(function* () {
+        const lockedOnBattery = yield* BackgroundPolicy.BackgroundPolicy.pipe(
+          Effect.provide(
+            layerFor(
+              {
+                ...nominalHostPower,
+                locked: "true",
+                onBattery: "true",
+                lowPowerMode: "true",
+                stale: false,
+              },
+              { backgroundActivityProfile: "battery-saver", keepAwakeInBackground: true },
+            ),
+          ),
+        );
+        assert.equal(yield* lockedOnBattery.shouldRunHostWork, true);
+
+        const thermalCritical = yield* BackgroundPolicy.BackgroundPolicy.pipe(
+          Effect.provide(
+            layerFor(
+              {
+                ...nominalHostPower,
+                thermalState: "critical",
+                stale: false,
+              },
+              { keepAwakeInBackground: true },
+            ),
+          ),
+        );
+        assert.equal(yield* thermalCritical.shouldRunHostWork, false);
+      }),
+  );
 });

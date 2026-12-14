@@ -38,7 +38,6 @@ import {
 import { useTimelineRewind } from "./chat/useTimelineRewind";
 import { useThreadLifecycle } from "./chat/useThreadLifecycle";
 import { useRightPanelActions } from "./chat/useRightPanelActions";
-import { useHardwareModeStore } from "../hardwareModeStore";
 import { type TerminalLaunchContext, useChatTerminalActions } from "./chat/useChatTerminalActions";
 import { useComposerSend } from "./chat/useComposerSend";
 import { useComposerResume } from "./chat/useComposerResume";
@@ -2712,7 +2711,6 @@ export default function ChatView(props: ChatViewProps) {
     addDeviceSurfaceStable,
     addDiffSurfaceStable,
     addFilesSurfaceStable,
-    addHardwareSurfaceStable,
     addPullRequestSurfaceStable,
     addPullRequestsSurfaceStable,
     closePreviewPanelStable,
@@ -2754,41 +2752,6 @@ export default function ChatView(props: ChatViewProps) {
     onDiffPanelOpen,
   });
   const pullRequestSurfaceAvailable = supportsPullRequests && pullRequestPanelTarget !== null;
-  const hardwareLabEnabled = serverConfig?.settings.hardwareLabEnabled === true;
-  const workspaceMode = useHardwareModeStore((state) => state.workspaceMode);
-  const previousHardwareModeRef = useRef<{
-    threadKey: string | null;
-    mode: string;
-    enabled: boolean;
-  }>({
-    threadKey: null,
-    mode: workspaceMode,
-    enabled: hardwareLabEnabled,
-  });
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the 3D Hardware Lab right panel when switching into 3D Lab mode or entering a thread while 3D Lab mode is active
-  useEffect(() => {
-    const previous = previousHardwareModeRef.current;
-    previousHardwareModeRef.current = {
-      threadKey: activeThreadKey,
-      mode: workspaceMode,
-      enabled: hardwareLabEnabled,
-    };
-    if (embedded || !hardwareLabEnabled || workspaceMode !== "hardware" || !activeThreadRef || !activeProject) {
-      return;
-    }
-    const switchedIntoHardware = previous.mode !== "hardware" || !previous.enabled;
-    const switchedThreadWithoutPanel = previous.threadKey !== activeThreadKey && !rightPanelOpen;
-    if (switchedIntoHardware || switchedThreadWithoutPanel) {
-      useRightPanelStore.getState().openHardware(activeThreadRef);
-    }
-  }, [activeProject, activeThreadKey, activeThreadRef, embedded, hardwareLabEnabled, rightPanelOpen, workspaceMode]);
-
-  const sendHardwarePromptStable = useStableCallback((prompt: string) => {
-    setComposerDraftPrompt(composerDraftTarget, prompt);
-    promptRef.current = prompt;
-    focusComposerStable();
-  });
   const {
     acknowledgeActiveThreadWoke,
     activeBranchMismatchKey,
@@ -3775,7 +3738,6 @@ export default function ChatView(props: ChatViewProps) {
       workspaceRevision={workspaceRevision.revision}
       getShortcutContext={getShortcutContextStable}
       onSendAnnotation={sendPreviewAnnotationStable}
-      onSendHardwarePrompt={hardwareLabEnabled ? sendHardwarePromptStable : undefined}
       onCloseSurface={closeRightPanelSurface}
       sideChatParentPanel={sideChatParentPanel}
       terminal={{
@@ -4640,7 +4602,6 @@ export default function ChatView(props: ChatViewProps) {
           onAddPullRequest={addPullRequestSurfaceStable}
           onAddPullRequests={addPullRequestsSurfaceStable}
           onAddDevice={addDeviceSurfaceStable}
-          onAddHardware={hardwareLabEnabled ? addHardwareSurfaceStable : undefined}
           onAddSideChat={sideChatsOffered ? openSideChatStable : undefined}
           browserAvailable={canOperatePreview && browserAvailable}
           terminalAvailable={activeProject !== null && canOperateTerminal}
@@ -4649,7 +4610,6 @@ export default function ChatView(props: ChatViewProps) {
           pullRequestAvailable={pullRequestSurfaceAvailable}
           pullRequestsAvailable={linkedItemsSurfaceAvailable}
           deviceAvailable={activeThreadRef !== null}
-          hardwareAvailable={hardwareLabEnabled && activeProject !== null}
           sideChatAvailable={sideChat.available}
           sideChatDisabledReason={sideChatDisabledReason}
         >

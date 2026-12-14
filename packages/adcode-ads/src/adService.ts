@@ -140,6 +140,8 @@ export function createAdService(deps: AdServiceDeps): AdService {
   let fallbackAt: number | null = null;
   let lastReason: SuppressReason | null = null;
   let stopped = false;
+  let ticking = false;
+  let flushing: Promise<void> | null = null;
 
   function localCaps(): FrequencyCaps {
     return PRESETS[deps.settings.preset] ?? PRESETS[DEFAULT_PRESET];
@@ -166,13 +168,38 @@ export function createAdService(deps: AdServiceDeps): AdService {
     if (result.ok) cachedBalance = result.value;
   }
 
+  function pruneInventory(now: number): void {
+    const fetchedAt = inventoryFetchedAt;
+    if (fetchedAt === null) return;
+    inventory = inventory.filter((creative) => now - fetchedAt < creative.ttlMs);
+    if (inventory.length === 0) inventoryFetchedAt = null;
+  }
+
+  function decideNow(now: number, creativeAvailable: boolean) {
+    return decide({
+      now,
+      adsEnabled: deps.settings.adsEnabled,
+      killSwitch: remote?.killSwitch ?? false,
+      preset: deps.settings.preset,
+      caps: effectiveCaps(),
+      launchedAt,
+      settleMs: deps.settings.settleMs ?? SETTLE_MS,
+      windowFocused: signal(() => deps.ide.windowFocused(), false),
+      debugActive: signal(() => deps.ide.debugActive(), true),
+      doNotDisturb: signal(() => deps.ide.doNotDisturb(), true),
+      newcomer: signal(() => deps.ide.newcomer?.() ?? false, false),
+      impressionsToday: impressionsToday(now),
+      lastImpressionAt: impressions.at(-1) ?? null,
+      creativeAvailable,
+      // The card about to be shown is the one at the front of the queue, and it is
+      // the only one whose test flag can matter to this decision.
+      testCardWaiting: inventory[0]?.test === true,
+    });
+  }
+
   async function prefetch(): Promise<void> {
     const now = deps.clock.now();
-    const fetchedAt = inventoryFetchedAt;
-    if (fetchedAt !== null) {
-      inventory = inventory.filter((creative) => now - fetchedAt < creative.ttlMs);
-      if (inventory.length === 0) inventoryFetchedAt = null;
-    }
+    pruneInventory(now);
     if (inventory.length > 0) return;
 
     // §1 and §8.2: only vocabulary tags leave the machine, and the tagger sees
@@ -190,19 +217,25 @@ export function createAdService(deps: AdServiceDeps): AdService {
 
     if (result.ok) {
       inventory = [...result.value];
-      inventoryFetchedAt = inventory.length > 0 ? now : null;
+      inventoryFetchedAt = inventory.length > 0 ? deps.clock.now() : null;
     }
   }
 
   async function flushReceipts(): Promise<void> {
-    const pending = await deps.queue.all();
-    if (pending.length === 0) return;
+    if (flushing !== null) return flushing;
+    flushing = (async () => {
+      const pending = await deps.queue.all();
+      if (pending.length === 0) return;
 
-    const result = await deps.client.postReceipts(pending);
-    if (result.ok) {
-      await deps.queue.ack(result.value);
-      await refreshBalance();
-    }
+      const result = await deps.client.postReceipts(pending);
+      if (result.ok) {
+        await deps.queue.ack(result.value);
+        await refreshBalance();
+      }
+    })().finally(() => {
+      flushing = null;
+    });
+    return flushing;
   }
 
   return {
@@ -212,85 +245,94 @@ export function createAdService(deps: AdServiceDeps): AdService {
       });
       // Never on the critical path to first paint (§9): these are awaited here only
       // because `start` is itself called off the startup path.
+      // Do not call `prefetch()` here: startup is still inside the settle period and the
+      // renderer may not be ready or focused yet, so fetching here burns serves unused.
       await contain(refreshConfig);
       await contain(refreshBalance);
-      await contain(prefetch);
       await contain(flushReceipts);
     },
 
     async tick(): Promise<void> {
-      if (stopped) return;
+      if (stopped || ticking) return;
+      ticking = true;
 
-      await contain(async () => {
-        const now = deps.clock.now();
-        const focused = signal(() => deps.ide.windowFocused(), false);
+      try {
+        await contain(async () => {
+          await contain(flushReceipts);
 
-        // Only fetch fresh inventory when ads are enabled and the window is focused,
-        // so prefetched cards do not expire unused in backgrounded windows.
-        if (
-          deps.settings.adsEnabled &&
-          deps.settings.preset !== "off" &&
-          !(remote?.killSwitch ?? false) &&
-          focused
-        ) {
-          await contain(prefetch);
-        }
-        await contain(flushReceipts);
+          if (signal(() => deps.renderer.isShowing(), false)) return;
 
-        const decision = decide({
-          now,
-          adsEnabled: deps.settings.adsEnabled,
-          killSwitch: remote?.killSwitch ?? false,
-          preset: deps.settings.preset,
-          caps: effectiveCaps(),
-          launchedAt,
-          settleMs: deps.settings.settleMs ?? SETTLE_MS,
-          windowFocused: focused,
-          debugActive: signal(() => deps.ide.debugActive(), true),
-          doNotDisturb: signal(() => deps.ide.doNotDisturb(), true),
-          newcomer: signal(() => deps.ide.newcomer?.() ?? false, false),
-          impressionsToday: impressionsToday(now),
-          lastImpressionAt: impressions.at(-1) ?? null,
-          creativeAvailable: inventory.length > 0,
-          // The card about to be shown is the one at the front of the queue, and it is
-          // the only one whose test flag can matter to this decision.
-          testCardWaiting: inventory[0]?.test === true,
-        });
+          const now = deps.clock.now();
+          pruneInventory(now);
 
-        if (!decision.show) {
-          // Only inventory was missing: everything that protects the person already passed.
-          const fallback = deps.fallback;
-          if (
-            decision.reason === "no-creative" &&
-            fallback !== undefined &&
-            signal(() => fallback.present(signal(() => deps.ide.themeKind(), "dark")), false)
-          ) {
-            lastReason = null;
-            impressions.push(now);
-            fallbackAt = now;
+          // Check slot eligibility before calling `/serve` so we never fetch creatives
+          // during settle, min-interval, daily-cap, or unfocused windows.
+          const eligible = decideNow(now, true);
+          if (!eligible.show) {
+            lastReason = eligible.reason;
             return;
           }
-          lastReason = decision.reason;
-          return;
-        }
 
-        lastReason = null;
-        const next = inventory.shift();
-        if (next === undefined) return;
+          if (inventory.length === 0) {
+            await contain(prefetch);
+          }
 
-        // Warm the asset so the toast never waits on the network to paint.
-        await contain(async () => {
-          await deps.assets.get(
-            signal(() => deps.ide.themeKind(), "dark") === "dark" ? next.logoDark : next.logoLight,
+          if (stopped || signal(() => deps.renderer.isShowing(), false)) return;
+
+          const afterFetchNow = deps.clock.now();
+          pruneInventory(afterFetchNow);
+          const decision = decideNow(afterFetchNow, inventory.length > 0);
+
+          if (!decision.show) {
+            // Only inventory was missing: everything that protects the person already passed.
+            const fallback = deps.fallback;
+            if (
+              decision.reason === "no-creative" &&
+              fallback !== undefined &&
+              signal(() => fallback.present(signal(() => deps.ide.themeKind(), "dark")), false)
+            ) {
+              lastReason = null;
+              impressions.push(afterFetchNow);
+              fallbackAt = afterFetchNow;
+              return;
+            }
+            lastReason = decision.reason;
+            return;
+          }
+
+          const next = inventory[0];
+          if (next === undefined) return;
+
+          // Warm the asset so the toast never waits on the network to paint.
+          await contain(async () => {
+            await deps.assets.get(
+              signal(() => deps.ide.themeKind(), "dark") === "dark"
+                ? next.logoDark
+                : next.logoLight,
+            );
+          });
+
+          // Re-verify after async asset warm so an unfocused or closed window keeps the
+          // fetched creative cached in inventory instead of burning it.
+          if (stopped || signal(() => deps.renderer.isShowing(), false)) return;
+          const showNow = deps.clock.now();
+          const finalDecision = decideNow(showNow, true);
+          if (!finalDecision.show) {
+            lastReason = finalDecision.reason;
+            return;
+          }
+
+          lastReason = null;
+          inventory.shift();
+          impressions.push(showNow);
+          deps.renderer.present(
+            next,
+            signal(() => deps.ide.themeKind(), "dark"),
           );
         });
-
-        impressions.push(now);
-        deps.renderer.present(
-          next,
-          signal(() => deps.ide.themeKind(), "dark"),
-        );
-      });
+      } finally {
+        ticking = false;
+      }
     },
 
     flushReceipts: () => contain(flushReceipts),
@@ -349,7 +391,9 @@ export function createAdService(deps: AdServiceDeps): AdService {
 
     nextSlotAt(): number {
       const last = impressions.at(-1);
-      return last === undefined ? deps.clock.now() : last + effectiveCaps().minIntervalMs;
+      if (last !== undefined) return last + effectiveCaps().minIntervalMs;
+      const settleEndsAt = launchedAt + (deps.settings.settleMs ?? SETTLE_MS);
+      return Math.max(deps.clock.now(), settleEndsAt);
     },
 
     lastReason: () => lastReason,

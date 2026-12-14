@@ -33,8 +33,11 @@ Usage aggregates history across Codex, Claude Code, Grok Build, OpenCode, Antigr
 
 **Usage → Limits** pools subscription quotas per provider across connected environments and hubs (deduplicating the same account signed in on multiple machines).
 
+- **At a glance**: The top of the page lists each provider: whether it is available, running low, partly limited (some models used up, as with Antigravity's Gemini quota), or limited, and when it comes back. Click a provider to jump to its windows.
+- **Forecast**: A window whose spending so far would use it up before it resets says so, for example "Empty in ~1h 20m at this pace". The first tenth of a window is too early to project.
+- **View and order**: **Compact** shows what is left and when it resets. **Detailed** adds exact reset times, the spare quota expected at reset, per-account bars, and a timeline of upcoming resets and banked-credit expiries. Sort providers by order, least left, or soonest reset. Both controls sit in the header beside **Limits**, and Usage remembers them.
 - **In chat**: Run `/usage-limits` in the composer to view the current model's snapshot without running the agent, or enable **Settings → Appearance → Thread details → Usage limits** (web/desktop). Drag the grip at an item's left edge to move it on the thread details card.
-- **Reset credits**: Click an account segment/row to inspect plan details and redeem banked Codex/Claude reset credits via **Use reset** (Claude resets unavailable on macOS Keychain logins).
+- **Reset credits**: Each provider's **Banked resets** row lists Codex and Claude reset credits with their expiry; redeem one with **Use** (Claude resets unavailable on macOS Keychain logins). Providers that don't report banked resets, such as Antigravity, say so. You can also click an account segment to inspect plan details and redeem from there.
 - **Provider notes**:
   - **OpenCode**: OpenCode 2 servers with usage reporting show Go allowances and Console budgets for the connected workspace. Local servers can also report Go usage from a Go API key (`OPENCODE_API_KEY`).
   - **Grok Build**: Reports monthly Auto + API quotas via `CURSOR_AUTH_TOKEN` or default-endpoint sign-in/`CURSOR_API_KEY`.

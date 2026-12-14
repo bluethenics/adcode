@@ -108,6 +108,7 @@ export interface AdcodeCalls {
   "ads.painted": (creativeId: string) => unknown;
   "ads.dismissed": (creativeId: string) => unknown;
   "ads.clicked": (creativeId: string) => unknown;
+  "ads.ready": (ready: boolean) => unknown;
   "ads.theme": (kind: "dark" | "light") => unknown;
   "ads.workspace": (paths: readonly string[]) => unknown;
   "ads.settings": () => unknown;

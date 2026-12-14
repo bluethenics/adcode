@@ -5,20 +5,6 @@ import {
   OrchestrationV2SearchThreadsInput,
   OrchestrationV2SearchThreadsResult,
 } from "./orchestrationV2.ts";
-import {
-  HardwareCreateFromTemplateInput,
-  HardwareDesignBundle,
-  HardwareExportInput,
-  HardwareExportResult,
-  HardwareLabError,
-  HardwareListInput,
-  HardwareListResult,
-  HardwarePatchInput,
-  HardwareReadInput,
-  HardwareSaveInput,
-  HardwareVerifyInput,
-  HardwareVerificationReport,
-} from "./hardware.ts";
 import { OrchestrationDispatchCommandError } from "./orchestrationDispatch.ts";
 import {
   AgentMcpServers,
@@ -121,7 +107,12 @@ import {
   AuthAccessStreamEvent,
   EnvironmentAuthorizationError,
 } from "./auth.ts";
-import { ClientActivityReportInput } from "./background.ts";
+import {
+  ClientActivityReportInput,
+  HostPowerError,
+  HostPowerScheduleInput,
+  HostPowerState,
+} from "./background.ts";
 import {
   FilesystemGetMetadataInput,
   FilesystemGetMetadataResult,
@@ -314,6 +305,7 @@ import {
   RelayClientInstallProgressEventSchema,
   RelayClientStatusSchema,
 } from "./relayClient.ts";
+import { RemoteTunnelOperationError, RemoteTunnelSnapshot } from "./remoteAccess.ts";
 import {
   ORCHESTRATION_V2_WS_METHODS,
   OrchestrationGetWorkflowScriptError,
@@ -668,6 +660,8 @@ export const WS_METHODS = {
   serverGetStorageCleanupReport: "server.getStorageCleanupReport",
   serverGetDatabaseStorage: "server.getDatabaseStorage",
   serverReclaimDatabaseSpace: "server.reclaimDatabaseSpace",
+  serverHostPowerAction: "server.hostPowerAction",
+  serverCancelHostPowerAction: "server.cancelHostPowerAction",
   peerLinksList: "peerLinks.list",
   peerLinksNames: "peerLinks.names",
   threadHandoffOptions: "threadHandoff.options",
@@ -722,14 +716,6 @@ export const WS_METHODS = {
   workflowsSaveDefinition: "workflows.saveDefinition",
   workflowsDeleteDefinition: "workflows.deleteDefinition",
 
-  hardwareList: "hardware.list",
-  hardwareRead: "hardware.read",
-  hardwareSave: "hardware.save",
-  hardwarePatch: "hardware.patch",
-  hardwareCreateFromTemplate: "hardware.createFromTemplate",
-  hardwareVerify: "hardware.verify",
-  hardwareExport: "hardware.export",
-
   scheduledTasksSubscribe: "scheduledTasks.subscribe",
   scheduledTasksUpsert: "scheduledTasks.upsert",
   scheduledTasksSetEnabled: "scheduledTasks.setEnabled",
@@ -744,6 +730,10 @@ export const WS_METHODS = {
 
   cloudGetRelayClientStatus: "cloud.getRelayClientStatus",
   cloudInstallRelayClient: "cloud.installRelayClient",
+  remoteTunnelGetStatus: "remoteTunnel.getStatus",
+  remoteTunnelSubscribe: "remoteTunnel.subscribe",
+  remoteTunnelStart: "remoteTunnel.start",
+  remoteTunnelStop: "remoteTunnel.stop",
 
   pullRequestsList: "pullRequests.list",
   pullRequestsListStats: "pullRequests.listStats",
@@ -1118,6 +1108,18 @@ const WsServerReclaimDatabaseSpaceRpc = Rpc.make(WS_METHODS.serverReclaimDatabas
   error: Schema.Union([DatabaseReclaimError, EnvironmentAuthorizationError]),
 });
 
+const WsServerHostPowerActionRpc = Rpc.make(WS_METHODS.serverHostPowerAction, {
+  payload: HostPowerScheduleInput,
+  success: HostPowerState,
+  error: Schema.Union([HostPowerError, EnvironmentAuthorizationError]),
+});
+
+const WsServerCancelHostPowerActionRpc = Rpc.make(WS_METHODS.serverCancelHostPowerAction, {
+  payload: Schema.Struct({}),
+  success: HostPowerState,
+  error: Schema.Union([HostPowerError, EnvironmentAuthorizationError]),
+});
+
 const WsPeerLinksListRpc = Rpc.make(WS_METHODS.peerLinksList, {
   payload: Schema.Struct({}),
   success: Schema.Struct({ links: Schema.Array(PeerLinkSummary) }),
@@ -1370,6 +1372,31 @@ const WsCloudInstallRelayClientRpc = Rpc.make(WS_METHODS.cloudInstallRelayClient
   success: RelayClientInstallProgressEventSchema,
   error: Schema.Union([RelayClientInstallFailedError, EnvironmentAuthorizationError]),
   stream: true,
+});
+
+const WsRemoteTunnelGetStatusRpc = Rpc.make(WS_METHODS.remoteTunnelGetStatus, {
+  payload: Schema.Struct({}),
+  success: RemoteTunnelSnapshot,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsRemoteTunnelSubscribeRpc = Rpc.make(WS_METHODS.remoteTunnelSubscribe, {
+  payload: Schema.Struct({}),
+  success: RemoteTunnelSnapshot,
+  error: EnvironmentAuthorizationError,
+  stream: true,
+});
+
+const WsRemoteTunnelStartRpc = Rpc.make(WS_METHODS.remoteTunnelStart, {
+  payload: Schema.Struct({}),
+  success: RemoteTunnelSnapshot,
+  error: Schema.Union([RemoteTunnelOperationError, EnvironmentAuthorizationError]),
+});
+
+const WsRemoteTunnelStopRpc = Rpc.make(WS_METHODS.remoteTunnelStop, {
+  payload: Schema.Struct({}),
+  success: RemoteTunnelSnapshot,
+  error: EnvironmentAuthorizationError,
 });
 
 const WsServerReportClientActivityRpc = Rpc.make(WS_METHODS.serverReportClientActivity, {
@@ -2061,48 +2088,6 @@ const WsMcpGatewaySignOutRpc = Rpc.make(WS_METHODS.mcpGatewaySignOut, {
   error: Schema.Union([ProviderMcpSignInError, EnvironmentAuthorizationError]),
 });
 
-const WsHardwareListRpc = Rpc.make(WS_METHODS.hardwareList, {
-  payload: HardwareListInput,
-  success: HardwareListResult,
-  error: Schema.Union([HardwareLabError, EnvironmentAuthorizationError]),
-});
-
-const WsHardwareReadRpc = Rpc.make(WS_METHODS.hardwareRead, {
-  payload: HardwareReadInput,
-  success: HardwareDesignBundle,
-  error: Schema.Union([HardwareLabError, EnvironmentAuthorizationError]),
-});
-
-const WsHardwareSaveRpc = Rpc.make(WS_METHODS.hardwareSave, {
-  payload: HardwareSaveInput,
-  success: HardwareDesignBundle,
-  error: Schema.Union([HardwareLabError, EnvironmentAuthorizationError]),
-});
-
-const WsHardwarePatchRpc = Rpc.make(WS_METHODS.hardwarePatch, {
-  payload: HardwarePatchInput,
-  success: HardwareDesignBundle,
-  error: Schema.Union([HardwareLabError, EnvironmentAuthorizationError]),
-});
-
-const WsHardwareCreateFromTemplateRpc = Rpc.make(WS_METHODS.hardwareCreateFromTemplate, {
-  payload: HardwareCreateFromTemplateInput,
-  success: HardwareDesignBundle,
-  error: Schema.Union([HardwareLabError, EnvironmentAuthorizationError]),
-});
-
-const WsHardwareVerifyRpc = Rpc.make(WS_METHODS.hardwareVerify, {
-  payload: HardwareVerifyInput,
-  success: HardwareVerificationReport,
-  error: Schema.Union([HardwareLabError, EnvironmentAuthorizationError]),
-});
-
-const WsHardwareExportRpc = Rpc.make(WS_METHODS.hardwareExport, {
-  payload: HardwareExportInput,
-  success: HardwareExportResult,
-  error: Schema.Union([HardwareLabError, EnvironmentAuthorizationError]),
-});
-
 const WsSubscribeVcsBranchRpc = Rpc.make(WS_METHODS.subscribeVcsBranch, {
   payload: VcsStatusInput,
   success: VcsBranchStatus,
@@ -2604,6 +2589,7 @@ export const WsSubscribeServerConfigRpc = Rpc.make(WS_METHODS.subscribeServerCon
     environmentThemes: Schema.optional(Schema.Boolean),
     usageLimitSources: Schema.optional(Schema.Boolean),
     hostPressure: Schema.optional(Schema.Boolean),
+    hostPower: Schema.optional(Schema.Boolean),
     /** Advertise client handling before the server offers /usage-limits, or older clients send it as a prompt. */
     usageLimitsCommand: Schema.optional(Schema.Boolean),
     /** Omit per-cwd provider snapshots; the client fetches its cwd through `server.refreshProviders`. */
@@ -2839,6 +2825,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerGetDatabaseStorageRpc,
   WsServerGetSettingsRpc,
   WsServerReclaimDatabaseSpaceRpc,
+  WsServerHostPowerActionRpc,
+  WsServerCancelHostPowerActionRpc,
   WsServerUpdateSettingsRpc,
   WsPeerLinksListRpc,
   WsPeerLinksNamesRpc,
@@ -2903,6 +2891,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerReportClientActivityRpc,
   WsCloudGetRelayClientStatusRpc,
   WsCloudInstallRelayClientRpc,
+  WsRemoteTunnelGetStatusRpc,
+  WsRemoteTunnelSubscribeRpc,
+  WsRemoteTunnelStartRpc,
+  WsRemoteTunnelStopRpc,
   WsPullRequestsListRpc,
   WsPullRequestsListStatsRpc,
   WsPullRequestsFilterOptionsRpc,
@@ -3070,11 +3062,4 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2SubscribeThreadRpc,
   WsOrchestrationV2SubscribeCommandOutputRpc,
   WsOrchestrationV2SubscribePromptSuggestionRpc,
-  WsHardwareListRpc,
-  WsHardwareReadRpc,
-  WsHardwareSaveRpc,
-  WsHardwarePatchRpc,
-  WsHardwareCreateFromTemplateRpc,
-  WsHardwareVerifyRpc,
-  WsHardwareExportRpc,
 ).middleware(RpcScopeAuthorization);

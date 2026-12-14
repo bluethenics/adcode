@@ -19,6 +19,7 @@ import ProjectScriptsControl, { type ProjectScriptActionResult } from "../Projec
 import { T } from "gt-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { ThreadDetailsCard } from "./ThreadDetailsCard";
+import { ThreadBackgroundProcessesCard } from "./ThreadBackgroundProcessesCard";
 import { OpenInPicker } from "./OpenInPicker";
 import { ThreadDetailsMachineLoad } from "./ThreadDetailsMachineLoad";
 import { ThreadAutomationsPanel } from "./ThreadAutomationsPanel";
@@ -166,6 +167,13 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
       contentKey={`${order.join()}:${THREAD_DETAILS_ITEMS.filter((item) => visible[item.id])
         .map((item) => item.id)
         .join()}`}
+      secondaryCard={
+        <ThreadBackgroundProcessesCard
+          environmentId={props.environmentId}
+          threadId={props.threadId}
+          isDraft={Boolean(props.draftId)}
+        />
+      }
       onContextMenu={(event) => {
         // Popups the card opens bubble here through React; they, fields, links, and selected text
         // keep their own menus.

@@ -16,11 +16,6 @@ export const loadThreadPullRequestsPanel = () =>
     default: module.ThreadPullRequestsPanel,
   }));
 
-export const loadHardwareLabPanel = () =>
-  import("../hardware/HardwareLabPanel").then((module) => ({
-    default: module.HardwareLabPanel,
-  }));
-
 export function preloadPullRequestDetailPanel(): void {
   preloadChunk(loadPullRequestDetailPanel);
 }
@@ -33,10 +28,6 @@ export function preloadThreadPullRequestsPanel(): void {
   preloadChunk(loadThreadPullRequestsPanel);
 }
 
-export function preloadHardwareLabPanel(): void {
-  preloadChunk(loadHardwareLabPanel);
-}
-
 export function preloadRightPanelSurface(kind: RightPanelSurface["kind"]): void {
   switch (kind) {
     case "pull-request":
@@ -47,9 +38,6 @@ export function preloadRightPanelSurface(kind: RightPanelSurface["kind"]): void 
       return;
     case "pull-requests":
       preloadThreadPullRequestsPanel();
-      return;
-    case "hardware":
-      preloadHardwareLabPanel();
       return;
     default:
       return;

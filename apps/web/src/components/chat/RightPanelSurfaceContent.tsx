@@ -33,7 +33,6 @@ import { pullRequestPanelContext } from "../pullRequest/pullRequestDetail.logic"
 import { PullRequestDetailGhost } from "../pullRequest/PullRequestGhosts";
 import { PullRequestsUnavailableState } from "../pullRequest/PullRequestsUnavailableState";
 import {
-  loadHardwareLabPanel,
   loadIssueDetailPanel,
   loadPullRequestDetailPanel,
   loadThreadPullRequestsPanel,
@@ -50,7 +49,6 @@ const FilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
 const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
 const IssueDetailPanel = lazy(() => trackRequiredChunkLoad(loadIssueDetailPanel));
 const ThreadPullRequestsPanel = lazy(() => trackRequiredChunkLoad(loadThreadPullRequestsPanel));
-const HardwareLabPanel = lazy(() => trackRequiredChunkLoad(loadHardwareLabPanel));
 
 type RightPanelTerminalProps = Omit<
   PersistentThreadTerminalPanelProps,
@@ -101,7 +99,6 @@ export function RightPanelSurfaceContent(props: {
   readonly issuesSupported: boolean;
   readonly files: RightPanelFileProps;
   readonly sideChatParentPanel: SideChatParentPanel;
-  readonly onSendHardwarePrompt?: ((prompt: string) => void) | undefined;
 }) {
   const { surface, threadRef, visible, onCloseSurface } = props;
   const gt = useGT();
@@ -291,20 +288,6 @@ export function RightPanelSurfaceContent(props: {
               props.onCloseSurface(surface);
               useRightPanelStore.getState().show(threadRef);
             }}
-          />
-        </Suspense>
-      );
-    case "hardware":
-      return (
-        <Suspense fallback={null}>
-          <HardwareLabPanel
-            key={`${props.environmentId}:${props.files.workspaceRoot ?? ""}`}
-            environmentId={props.environmentId}
-            workspaceRoot={props.files.workspaceRoot}
-            initialRelativePath={surface.relativePath}
-            workspaceRevision={props.workspaceRevision}
-            visible={visible}
-            onSendPromptToChat={props.onSendHardwarePrompt}
           />
         </Suspense>
       );
