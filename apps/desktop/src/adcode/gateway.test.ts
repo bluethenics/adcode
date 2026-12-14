@@ -3,6 +3,8 @@ import * as NodeHttp from "node:http";
 
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
+import type { ModelOutcomeItem } from "@adcode/ads/engagement";
+
 import { buildOpenCodeConfig, createGateway, type Gateway } from "./gateway.ts";
 
 const MODELS = {
@@ -42,10 +44,20 @@ describe("ADCode gateway bridge", () => {
   let seen: { auth?: string; body?: string; source?: string } = {};
   let gateway: Gateway;
   let previous: string | undefined;
+  let refusal: { status: number; body: unknown } | null = null;
+  let outcomes: (ModelOutcomeItem | null)[] = [];
+  let signals: (readonly [string, string | undefined])[] = [];
 
   beforeEach(async () => {
     seen = {};
+    refusal = null;
+    outcomes = [];
+    signals = [];
     upstream = NodeHttp.createServer((request, response) => {
+      if (refusal !== null) {
+        response.writeHead(refusal.status, { "content-type": "application/json" });
+        return void response.end(JSON.stringify(refusal.body));
+      }
       if (request.url === "/v1/ai/tagflow/config") {
         response.writeHead(200, { "content-type": "application/json" });
         return void response.end(JSON.stringify(MODELS));
@@ -77,6 +89,8 @@ describe("ADCode gateway bridge", () => {
         invalidate: () => undefined,
       },
       store: memoryStore(),
+      onOutcome: (item) => outcomes.push(item),
+      onSignal: (name, code) => signals.push([name, code]),
     });
     await gateway.start();
   });
@@ -128,6 +142,42 @@ describe("ADCode gateway bridge", () => {
     expect(text).toContain("hel");
     expect(text).toContain("[DONE]");
     expect(response.headers.get("x-adcode-request-id")).toBe("req-1");
+    expect(outcomes).toEqual([
+      { provider: "tagflow", model: "free-1", outcome: "ok", ms: expect.any(Number) },
+    ]);
+    expect(signals).toEqual([]);
+  });
+
+  it("passes a refusal on unchanged and reports it by its code alone", async () => {
+    const { baseURL, apiKey } = await configured();
+    const send = () =>
+      fetch(`${baseURL}/chat/completions`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+        body: JSON.stringify({ model: "paid-1", messages: [{ role: "user", content: "secret" }] }),
+      });
+    refusal = {
+      status: 429,
+      body: { error: { code: "daily-limit", limit: "weekly", message: "Used up." } },
+    };
+    const limited = await send();
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toEqual(refusal.body);
+    refusal = { status: 403, body: { error: { code: "verify-account", message: "Sign in." } } };
+    expect((await send()).status).toBe(403);
+    refusal = { status: 503, body: { error: { code: "unavailable", message: "Down." } } };
+    await send();
+
+    expect(signals).toEqual([
+      ["limit_reached", "weekly"],
+      ["sign_in_needed", undefined],
+      ["no_api_key", "free_unavailable"],
+    ]);
+    expect(outcomes.map((item) => [item?.model, item?.outcome])).toEqual([
+      ["paid-1", "credits"],
+      ["paid-1", "auth"],
+      ["paid-1", "server"],
+    ]);
   });
 
   it("describes the models for OpenCode, marking paid ones", () => {

@@ -3,23 +3,27 @@
 // undelivered row waits on disk for the next flush. Validity rules: `@adcode/ads/engagement`.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
-import { powerMonitor, shell } from "electron";
 import {
   activityBody,
   appUsageReport,
   buildReport,
+  dailyCap,
   parseNotices,
   pickAnnouncement,
   releaseVersions,
+  retentionEvent,
   sessionStart,
   signedIn,
   utcDay,
   APP_USAGE_LIMITS,
+  MODEL_OUTCOME_BATCH,
   RENDERER_EVENTS,
   RETENTION_BATCH,
+  SERVER_EVENTS,
   type ActivityDay,
   type AdcodeAnnouncement,
   type AdcodeNotice,
+  type ModelOutcomeItem,
   type ReportOutcome,
   type RetentionEvent,
   type RetentionEventName,
@@ -42,20 +46,34 @@ export interface EngagementDeps {
   readonly platform: string;
   /** Whether a window is focused and visible right now. */
   readonly focused: () => boolean;
+  /** Seconds since the last keyboard or mouse input anywhere on the machine. */
+  readonly idleSeconds: () => number;
+  readonly openExternal: (url: string) => Promise<void>;
   /** `<stateDir>/agent-actions`, where the ADCode server counts computer and browser tool calls per day. */
   readonly agentActionsDir?: string;
+  /** `<stateDir>/retention-events`, where the ADCode server leaves the retention events it saw. */
+  readonly serverEventsDir?: string;
+}
+
+interface Session {
+  readonly startedAt: number;
+  beatAt: number;
+  ended: boolean;
 }
 
 interface State {
   activity: Record<string, ActivityDay>;
   events: RetentionEvent[];
+  outcomes: ModelOutcomeItem[];
   helpImprove: boolean;
   dismissedNotices: string[];
   /** Null until the first release poll, which writes off everything already published. */
   seenReleases: string[] | null;
-  /** Per day, how many of each renderer event were kept, so a busy day cannot flood the queue. */
+  /** Per day, how many of each name and code were kept, so a busy day cannot flood the queue. */
   eventCounts: Record<string, number>;
   eventCountsDay: string;
+  /** This launch, kept on disk: one never marked ended is learnt as unclean at the next launch. */
+  session: Session | null;
 }
 
 const SAMPLE_MS = 60_000;
@@ -68,31 +86,40 @@ const RELEASE_FIRST_MS = 45_000;
 const RELEASE_EVERY_MS = 6 * 60 * 60_000;
 const KEEP_DAYS = 7;
 const MAX_QUEUED_EVENTS = 500;
+const MAX_QUEUED_OUTCOMES = 200;
+const MAX_EARLY = 50;
+const MAX_SERVER_FILES = 200;
+const HEARTBEAT_MS = 5 * 60_000;
 const REPORT_GAP_MS = 30_000;
 /** The server saves its counts every 30 s, so a quarter hour past midnight UTC a day is final. */
 const DAY_SETTLED_MS = 15 * 60_000;
 const DAY_FILE = /^(\d{4}-\d{2}-\d{2})\.json$/;
-/** Funnel steps count once a day; failures are worth more, but not without bound. */
-const DAILY_EVENT_CAP: Partial<Record<RetentionEventName, number>> = {
-  turn_failed: 20,
-  turn_cancelled: 20,
-};
+const BATCH_FILE = /^[\w-]{1,80}\.json$/;
 
 const fresh = (): State => ({
   activity: {},
   events: [],
+  outcomes: [],
   helpImprove: true,
   dismissedNotices: [],
   seenReleases: null,
   eventCounts: {},
   eventCountsDay: "",
+  session: null,
 });
+
+/** Signed out, offline or a service problem: what was sent waits for the next flush. */
+const retryLater = (answer: { status: number } | null): boolean =>
+  answer === null || answer.status >= 500 || answer.status === 429 || answer.status === 401;
 
 export function createEngagement(deps: EngagementDeps) {
   const folder = NodePath.join(deps.dir, "engagement");
   const file = NodePath.join(folder, "state.json");
   let state = fresh();
   let newInstall = false;
+  // Until the file is read, a save would write the defaults over a saved opt-out.
+  let loaded = false;
+  const early: Array<() => void> = [];
   const timers: ReturnType<typeof setInterval>[] = [];
   const noticeLinks = new Map<string, readonly string[]>();
   let notices: readonly AdcodeNotice[] = [];
@@ -136,24 +163,39 @@ export function createEngagement(deps: EngagementDeps) {
       state.events.splice(0, state.events.length - MAX_QUEUED_EVENTS);
   }
 
-  /** Once per day per name, or up to the name's own cap. */
-  function recordCapped(name: RetentionEventName, at: number, code?: string): void {
-    const day = utcDay(at);
+  /** Up to `dailyCap` of each name and code per UTC day, counted on the day it was noticed. */
+  function recordCapped(name: unknown, at: number, code?: unknown, ms?: unknown): void {
+    const event = retentionEvent(name, at, code, ms);
+    if (event === null || !state.helpImprove) return;
+    const day = utcDay(Date.now());
     if (state.eventCountsDay !== day) {
       state.eventCountsDay = day;
       state.eventCounts = {};
     }
-    const kept = state.eventCounts[name] ?? 0;
-    if (kept >= (DAILY_EVENT_CAP[name] ?? 1)) return;
-    state.eventCounts[name] = kept + 1;
-    record(code === undefined ? { name, at } : { name, at, code });
+    const key = `${event.name}:${event.code ?? ""}`;
+    const kept = state.eventCounts[key] ?? 0;
+    if (kept >= dailyCap(event.name)) return;
+    state.eventCounts[key] = kept + 1;
+    record(event);
+  }
+
+  /** Runs now once the state is loaded, or right after loading; a few early moments at most. */
+  function whenLoaded(run: () => void): void {
+    if (loaded) run();
+    else if (early.length < MAX_EARLY) early.push(run);
+  }
+
+  function beat(): void {
+    if (state.session === null) return;
+    state.session.beatAt = Date.now();
+    save();
   }
 
   function sample(): void {
     if (!deps.focused()) return;
     let idle = 0;
     try {
-      idle = powerMonitor.getSystemIdleTime();
+      idle = deps.idleSeconds();
     } catch {
       // Unknown idle time counts as active; a focused window is the stronger signal.
     }
@@ -164,10 +206,52 @@ export function createEngagement(deps: EngagementDeps) {
     save();
   }
 
+  /**
+   * Takes in what the local server left, one whole file at a time: the server never rewrites a
+   * file, so reading and deleting cannot race it. Off means the files are deleted unread.
+   */
+  function drainServerEvents(): void {
+    const dir = deps.serverEventsDir;
+    if (dir === undefined) return;
+    let files: string[];
+    try {
+      files = NodeFS.readdirSync(dir)
+        .filter((name) => BATCH_FILE.test(name))
+        .sort()
+        .slice(0, MAX_SERVER_FILES);
+    } catch {
+      return;
+    }
+    for (const name of files) {
+      const file = NodePath.join(dir, name);
+      if (state.helpImprove) {
+        let raw: unknown = null;
+        try {
+          raw = JSON.parse(NodeFS.readFileSync(file, "utf8"));
+        } catch {
+          raw = null;
+        }
+        for (const item of Array.isArray(raw) ? raw : []) {
+          if (typeof item !== "object" || item === null) continue;
+          const { name: eventName, at, code, ms } = item as Record<string, unknown>;
+          if (typeof eventName !== "string" || !SERVER_EVENTS.has(eventName)) continue;
+          if (typeof at !== "number") continue;
+          recordCapped(eventName, at, code, ms);
+        }
+      }
+      try {
+        NodeFS.rmSync(file, { force: true });
+      } catch {
+        // Read again next flush; a repeat is held to the same daily caps.
+      }
+    }
+  }
+
   async function flush(): Promise<void> {
-    if (flushing) return;
+    if (flushing || !loaded) return;
     flushing = true;
     try {
+      drainServerEvents();
       const oldest = utcDay(Date.now() - KEEP_DAYS * 86_400_000);
       for (const day of Object.keys(state.activity).sort()) {
         const value = state.activity[day];
@@ -177,13 +261,7 @@ export function createEngagement(deps: EngagementDeps) {
           continue;
         }
         const answer = await deps.call("POST", "/activity", activityBody(day, value));
-        if (
-          answer === null ||
-          answer.status >= 500 ||
-          answer.status === 429 ||
-          answer.status === 401
-        )
-          break;
+        if (retryLater(answer)) break;
         // Delivered, or refused for good: either way this much is settled. Anything counted while
         // the request was out stays for the next flush, because the service adds rows up.
         const now = state.activity[day] ?? value;
@@ -197,14 +275,14 @@ export function createEngagement(deps: EngagementDeps) {
       while (state.events.length > 0) {
         const batch = state.events.slice(0, RETENTION_BATCH);
         const answer = await deps.call("POST", "/milestones", { events: batch });
-        if (
-          answer === null ||
-          answer.status >= 500 ||
-          answer.status === 429 ||
-          answer.status === 401
-        )
-          break;
+        if (retryLater(answer)) break;
         state.events.splice(0, batch.length);
+      }
+      while (state.outcomes.length > 0) {
+        const batch = state.outcomes.slice(0, MODEL_OUTCOME_BATCH);
+        const answer = await deps.call("POST", "/model-outcomes", { outcomes: batch });
+        if (retryLater(answer)) break;
+        state.outcomes.splice(0, batch.length);
       }
       await sendAgentActions();
     } finally {
@@ -318,14 +396,25 @@ export function createEngagement(deps: EngagementDeps) {
   return {
     start(): void {
       load();
+      loaded = true;
       const now = Date.now();
+      const previous = state.session;
+      if (previous !== null && !previous.ended) {
+        const ms = Math.max(0, previous.beatAt - previous.startedAt);
+        const unclean = retentionEvent("session_end", previous.beatAt, "unclean", ms);
+        if (unclean !== null) record(unclean);
+      }
+      state.session = { startedAt: now, beatAt: now, ended: false };
       if (newInstall) record({ name: "first_launch", at: now });
       record(sessionStart(deps.appVersion, now));
       bumpDay(now, { sessions: 1 });
+      for (const run of early.splice(0)) run();
       save();
       const sampler = setInterval(sample, SAMPLE_MS);
       sampler.unref();
-      timers.push(sampler);
+      const heartbeat = setInterval(beat, HEARTBEAT_MS);
+      heartbeat.unref();
+      timers.push(sampler, heartbeat);
       every(FIRST_FLUSH_MS, FLUSH_MS, flush);
       every(NOTICE_FIRST_MS, NOTICE_EVERY_MS, pollNotices);
       every(RELEASE_FIRST_MS, RELEASE_EVERY_MS, pollReleases);
@@ -335,20 +424,44 @@ export function createEngagement(deps: EngagementDeps) {
       if (timers.length === 0) return;
       for (const timer of timers) clearTimeout(timer);
       timers.length = 0;
-      record({ name: "session_end", at: Date.now(), code: "quit" });
+      const now = Date.now();
+      const ms = state.session === null ? undefined : now - state.session.startedAt;
+      const end = retentionEvent("session_end", now, "quit", ms);
+      if (end !== null) record(end);
+      if (state.session !== null) state.session = { ...state.session, beatAt: now, ended: true };
       // Written synchronously: the app exits before a request could finish, and the next launch
       // sends what is on disk.
       save();
     },
+    flush,
     report,
     signedIn(method: string): void {
-      record(signedIn(method, Date.now()));
-      save();
+      whenLoaded(() => {
+        record(signedIn(method, Date.now()));
+        save();
+      });
     },
     rendererEvent(name: unknown): void {
       if (typeof name !== "string" || !RENDERER_EVENTS.has(name)) return;
-      recordCapped(name as RetentionEventName, Date.now());
-      save();
+      whenLoaded(() => {
+        recordCapped(name, Date.now());
+        save();
+      });
+    },
+    /** A moment the main process saw itself. Saved at once, so a crash right after keeps it. */
+    retention(name: RetentionEventName, code?: string, ms?: number): void {
+      const at = Date.now();
+      whenLoaded(() => {
+        recordCapped(name, at, code, ms);
+        save();
+      });
+    },
+    /** How one request through the model gateway ended; flushed with everything else. */
+    modelOutcome(item: ModelOutcomeItem | null): void {
+      if (item === null || !loaded || !state.helpImprove) return;
+      state.outcomes.push(item);
+      if (state.outcomes.length > MAX_QUEUED_OUTCOMES)
+        state.outcomes.splice(0, state.outcomes.length - MAX_QUEUED_OUTCOMES);
     },
     current: () => ({ notices, announcement }),
     dismissNotice(noticeId: unknown): void {
@@ -365,7 +478,7 @@ export function createEngagement(deps: EngagementDeps) {
       if (typeof noticeId !== "string" || typeof button !== "number") return false;
       const url = noticeLinks.get(noticeId)?.[button];
       if (url === undefined) return false;
-      await shell.openExternal(url);
+      await deps.openExternal(url);
       return true;
     },
     dismissAnnouncement(version: unknown): void {
@@ -378,10 +491,13 @@ export function createEngagement(deps: EngagementDeps) {
     settings: (): AdcodeInsightSettings => ({ helpImprove: state.helpImprove }),
     configure(patch: unknown): AdcodeInsightSettings {
       const value = (patch as { helpImprove?: unknown } | null)?.helpImprove;
-      if (typeof value === "boolean") {
+      if (typeof value === "boolean" && loaded) {
         state.helpImprove = value;
         // Off means nothing more leaves, including what was waiting.
-        if (!value) state.events = [];
+        if (!value) {
+          state.events = [];
+          state.outcomes = [];
+        }
         save();
       }
       return { helpImprove: state.helpImprove };

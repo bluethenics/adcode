@@ -6,7 +6,7 @@
  */
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
-import { app, BrowserWindow, shell } from "electron";
+import { app, BrowserWindow, powerMonitor, shell } from "electron";
 import {
   adcodeSiteUrl,
   buildSponsorsView,
@@ -51,6 +51,7 @@ import {
   type ThemeKind,
   type TokenProvider,
 } from "@adcode/ads";
+import type { RetentionEventName } from "@adcode/ads/engagement";
 
 import {
   inviteLink,
@@ -103,11 +104,17 @@ export interface AdcodeRuntime {
   stop(): void;
   handle(method: string, args: readonly unknown[]): Promise<unknown>;
   windowFocus(focused: boolean): void;
+  /** A retention moment the desktop shell saw; dropped while Help improve ADCode is off. */
+  retention(name: RetentionEventName, code?: string): void;
 }
 
 export function createAdcodeRuntime(
   emit: (event: AdcodeEvent) => void,
-  host: { readonly platform: string; readonly agentActionsDir: string },
+  host: {
+    readonly platform: string;
+    readonly agentActionsDir: string;
+    readonly serverEventsDir: string;
+  },
 ): AdcodeRuntime {
   const clock = new SystemClock();
   const dir = NodePath.join(app.getPath("userData"), "adcode");
@@ -126,6 +133,8 @@ export function createAdcodeRuntime(
   const gateway = createGateway({
     tokens,
     store: new DiskFileStore(NodePath.join(dir, "gateway")),
+    onOutcome: (item) => engagement.modelOutcome(item),
+    onSignal: (name, code) => engagement.retention(name, code),
   });
   const auth = (): FirebaseAuth | null => backendAccount({ http, clock, store });
   const engagement = createEngagement({
@@ -145,7 +154,10 @@ export function createAdcodeRuntime(
     appVersion: app.getVersion(),
     platform: host.platform,
     focused: () => windowFocused && focusedWindow() !== null,
+    idleSeconds: () => powerMonitor.getSystemIdleTime(),
+    openExternal: (url) => shell.openExternal(url),
     agentActionsDir: host.agentActionsDir,
+    serverEventsDir: host.serverEventsDir,
   });
 
   let settings: AdcodeAdSettings = { enabled: true, frequency: "standard" };
@@ -872,6 +884,12 @@ export function createAdcodeRuntime(
       case "account.link": {
         const outcome = await link(args[0]);
         if (outcome.ok) engagement.signedIn(text(args[0]));
+        // Being offered to sign in as the existing account instead is not a failure.
+        else if (!("decide" in outcome))
+          engagement.retention(
+            "sign_in_failed",
+            auth() === null ? "not_configured" : text(args[0]) || "not_configured",
+          );
         return outcome;
       }
       case "account.linkEmail": {
@@ -879,8 +897,21 @@ export function createAdcodeRuntime(
         if (outcome.ok) engagement.signedIn("password");
         return outcome;
       }
-      case "account.signInInstead":
-        return signInInstead();
+      case "account.signInInstead": {
+        const held = pending?.held;
+        const outcome = await signInInstead();
+        if (held !== undefined) {
+          const method =
+            held.kind === "password"
+              ? "password"
+              : held.provider === "google.com"
+                ? "google"
+                : "github";
+          if (outcome.ok) engagement.signedIn(method);
+          else engagement.retention("sign_in_failed", method);
+        }
+        return outcome;
+      }
       case "account.signOut":
         return signOut();
       case "account.cancelLink":
@@ -1026,6 +1057,7 @@ export function createAdcodeRuntime(
 
   return {
     handle,
+    retention: (name, code) => engagement.retention(name, code),
     windowFocus(focused: boolean): void {
       const wasFocused = windowFocused;
       windowFocused = focused;
