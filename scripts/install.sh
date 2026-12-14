@@ -17,7 +17,7 @@
 # instead of fetching the release again.
 set -eu
 
-repo="pingdotgg/t3code"
+repo="bluethenics/adcode"
 base_url="${ADCODE_RELEASE_BASE_URL:-https://github.com/${repo}/releases/download}"
 t3_home="${ADCODE_HOME:-$HOME/.t3}"
 case "$t3_home" in

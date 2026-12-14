@@ -16,7 +16,7 @@
 $ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$repo = "pingdotgg/t3code"
+$repo = "bluethenics/adcode"
 $baseUrl = if ($env:ADCODE_RELEASE_BASE_URL) { $env:ADCODE_RELEASE_BASE_URL.TrimEnd("/") } else { "https://github.com/$repo/releases/download" }
 $t3Home = if ($env:ADCODE_HOME) { $env:ADCODE_HOME } else { Join-Path $HOME ".t3" }
 $binDir = if ($env:ADCODE_INSTALL_BIN_DIR) { $env:ADCODE_INSTALL_BIN_DIR } else { Join-Path $HOME ".local\bin" }

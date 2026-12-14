@@ -1,0 +1,238 @@
+# Builds the macOS and Linux desktop apps on GitHub-hosted runners and attaches them, with their
+# updater feeds (latest-mac.yml, latest-linux.yml), to the GitHub release for the tag. Windows is
+# built and uploaded by hand; this workflow never writes latest.yml or any Windows file.
+#
+# Needs no secrets beyond GITHUB_TOKEN, so the macOS build is unsigned and not notarized.
+# A release that does not exist yet is created as a draft; an existing one, draft or published,
+# gets these files added (re-uploads replace files of the same name).
+name: Release desktop (macOS + Linux)
+
+on:
+  push:
+    tags:
+      - "v3.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the builds to, for example v3.1.0. It must match apps/server/package.json.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-desktop-adcode-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    name: Build ${{ matrix.label }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The packaged app is checked against a glibc 2.39 ceiling (scripts/linux-glibc.ts), so
+          # stay on 24.04 rather than ubuntu-latest.
+          - label: Linux x64
+            runner: ubuntu-24.04
+            platform: linux
+            target: AppImage
+            arch: x64
+            rust_target: x86_64-unknown-linux-gnu
+          # The Apple Speech helper targets the macOS 26 SDK. Both arches build on arm64.
+          - label: macOS arm64
+            runner: macos-26
+            platform: mac
+            target: dmg
+            arch: arm64
+            rust_target: aarch64-apple-darwin
+          - label: macOS x64
+            runner: macos-26
+            platform: mac
+            target: dmg
+            arch: x64
+            rust_target: x86_64-apple-darwin
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          # .repos holds vendored reference sources that the build never reads.
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v3\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Expected a stable release tag such as v3.1.0, got '$RELEASE_TAG'."
+            exit 1
+          fi
+          version="${RELEASE_TAG#v}"
+          manifest_version="$(jq -r .version apps/server/package.json)"
+          if [[ "$version" != "$manifest_version" ]]; then
+            echo "::error::$RELEASE_TAG does not match apps/server/package.json ($manifest_version)."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          # The two macOS jobs install the same thing; one store upload is enough.
+          save-pnpm-store: ${{ matrix.platform != 'mac' || matrix.arch == 'arm64' }}
+
+      - name: Ensure Rosetta for the macOS x64 build
+        if: matrix.platform == 'mac' && matrix.arch == 'x64'
+        shell: bash
+        run: |
+          if [[ "$(uname -m)" == "arm64" ]] && ! /usr/bin/arch -x86_64 /usr/bin/true; then
+            sudo /usr/sbin/softwareupdate --install-rosetta --agree-to-license
+          fi
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+          targets: ${{ matrix.rust_target }}
+
+      - name: Build resource monitor
+        shell: bash
+        run: cargo build --locked --release --manifest-path native/resource-monitor/Cargo.toml --target "${{ matrix.rust_target }}"
+
+      - name: Install Linux desktop build libraries
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsecret-1-dev pkg-config libgtk-3-0t64 libnss3 libasound2t64 libgbm1 imagemagick
+
+      - name: Build desktop artifact
+        shell: bash
+        env:
+          ADCODE_TELEMETRY_CHANNEL: stable
+          ADCODE_DESKTOP_UPDATE_REPOSITORY: bluethenics/adcode
+          ADCODE_DESKTOP_REUSE_RESOURCE_MONITOR: "true"
+          # Public build config the web client bakes in. Unset repository variables are ignored.
+          ADCODE_CLERK_PUBLISHABLE_KEY: ${{ vars.ADCODE_CLERK_PUBLISHABLE_KEY }}
+          ADCODE_CLERK_JWT_TEMPLATE: ${{ vars.ADCODE_CLERK_JWT_TEMPLATE }}
+          ADCODE_CLERK_CLI_OAUTH_CLIENT_ID: ${{ vars.ADCODE_CLERK_CLI_OAUTH_CLIENT_ID }}
+          ADCODE_RELAY_URL: ${{ vars.ADCODE_RELAY_URL }}
+          # Hosted macOS runners have 7 GB; the default heap ran out bundling the renderer.
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          vp run dist:desktop:artifact \
+            --platform "${{ matrix.platform }}" \
+            --target "${{ matrix.target }}" \
+            --arch "${{ matrix.arch }}" \
+            --build-version "${{ steps.version.outputs.version }}" \
+            --verbose
+
+      - name: Collect release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          mkdir -p release-publish
+          for file in release/*.dmg release/*.zip release/*.AppImage release/*.deb release/*.blockmap; do
+            cp "$file" release-publish/
+          done
+
+          # builder-debug.yml is electron-builder's config dump, not a feed.
+          if [[ "${{ matrix.platform }}" == "linux" ]]; then
+            feed=latest-linux.yml
+          else
+            feed=latest-mac.yml
+          fi
+          if [[ ! -f "release/$feed" ]]; then
+            echo "::error::release/$feed is missing; installs of this build could never update."
+            exit 1
+          fi
+          # Both macOS jobs write latest-mac.yml; the publish job merges the x64 copy into it.
+          if [[ "${{ matrix.platform }}" == "mac" && "${{ matrix.arch }}" == "x64" ]]; then
+            cp "release/$feed" release-publish/latest-mac-x64.yml
+          else
+            cp "release/$feed" "release-publish/$feed"
+          fi
+          ls -la release-publish
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.platform }}-${{ matrix.arch }}
+          path: release-publish/*
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: Attach to GitHub release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/scripts...
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-*
+          path: release-assets
+          merge-multiple: true
+
+      # electron-updater reads one latest-mac.yml and picks the zip whose name carries the
+      # running arch, so the arm64 and x64 entries must live in the same file.
+      - name: Merge macOS updater manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/merge-update-manifests.ts --platform mac \
+            release-assets/latest-mac.yml release-assets/latest-mac-x64.yml release-assets/latest-mac.yml
+          rm release-assets/latest-mac-x64.yml
+          for arch in arm64 x64; do
+            if ! grep -q "ADCode-${arch}" release-assets/latest-mac.yml; then
+              echo "::error::Merged latest-mac.yml has no $arch entry."
+              exit 1
+            fi
+          done
+          cat release-assets/latest-mac.yml
+          ls -la release-assets
+
+      - name: Attach to release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" \
+              --draft \
+              --target "$GITHUB_SHA" \
+              --title "ADCode ${RELEASE_TAG#v}" \
+              --notes "Draft created by the desktop release workflow. Add the Windows installer, its blockmap and latest.yml, then write the notes before publishing."
+          fi
+          gh release upload "$RELEASE_TAG" release-assets/* --clobber
