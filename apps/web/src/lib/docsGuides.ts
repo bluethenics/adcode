@@ -224,6 +224,14 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "Works at the same time or across time zones: the status lives in the repository, not on someone's laptop.",
     ],
     betterThan: "Most AI coding tools are single-player: each person's agent works blind on its own laptop, and two agents on one repository overwrite each other until someone untangles the merge. Live-share tools fix that only while everyone is online together, and need their own accounts and servers. ADCode's Team uses the repository you already have: each person keeps their own AI and their own copy, every AI knows what the others are changing before it edits, finished work is pushed and pulled for you, and when your teammate works at night you see - and your AI knows - exactly what they did in the morning.",
+    sections: [
+      {
+        title: "In ADCode 3",
+        items: [
+          "ADCode 3 has Team on GitHub as a Labs feature, with the same adcode-team branch. See [Team on GitHub in ADCode 3](/docs/adcode-3-team-on-github).",
+        ],
+      },
+    ],
   },
   "ai-sort-conversations": {
     steps: [
@@ -309,6 +317,14 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "Work in several projects at once: every folder's chats are on one list, and each new chat starts in the folder you pick and stays there, whatever the computer opens next.",
     ],
     betterThan: "Remote desktop apps stream a whole screen built for a mouse onto a phone, need a port or a separate account, and keep working only while both ends are perfect. Phone link sends the conversation, the computer's state and what each chat changed, so it is readable on a small screen and light on data, and it uses the account you already have. When you do need the screen or a terminal, Full control from my phone adds them - and only you, at the computer, can turn that on. The trade-off is honest: your computer is the host, so if it sleeps or loses power there is nothing to talk to, and Phone link cannot wake it.",
+    sections: [
+      {
+        title: "In ADCode 3",
+        items: [
+          "In ADCode 3, Phone link is replaced by phone remote control: scan a QR code and your phone opens a web app for this computer's threads, on the same Wi-Fi or from anywhere. See [Control ADCode from your phone](/docs/adcode-3-phone-remote).",
+        ],
+      },
+    ],
   },
   "phone-full-control": {
     steps: [
@@ -361,6 +377,14 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       "Open files are saved first, so a shutdown cannot be blocked or lose work.",
     ],
     betterThan: "A scheduled shutdown has to guess how long the job takes: too early and it cuts the work off, too late and the computer sits on for hours. ADCode knows the moment the last chat is finished, and still gives you a countdown to change your mind.",
+    sections: [
+      {
+        title: "In ADCode 3",
+        items: [
+          "In ADCode 3 these controls are in Settings, then Labs, then Power & background: sleep or shut down 60 seconds after agents finish, with a countdown you can cancel. See [Power and background in ADCode 3](/docs/adcode-3-power-and-background).",
+        ],
+      },
+    ],
   },
   "ads-networks": {
     steps: [
@@ -386,6 +410,14 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
     ],
     betterThan:
       "Most ad setups hard-wire one network, or send every slot to every network at once and keep whichever answers, which multiplies requests and lowers each network's fill rate. Here each slot asks one partner first, by the share you set, and falls back only when it has to, so each network sees its fair part of real traffic, and you can see the split working in the same panel.",
+    sections: [
+      {
+        title: "In ADCode 3",
+        items: [
+          "ADCode 3 shows cards from ADCode's own advertisers only, so the partner settings on this page do not reach ADCode 3 apps.",
+        ],
+      },
+    ],
   },
   "ads-advertise": {
     steps: [
@@ -1186,6 +1218,14 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
     ],
     betterThan:
       "Editors that show ad-network ads usually let the network fill any moment they choose, with whatever the editor tells it. ADCode asks a partner only about an exchange you wrote, once, and asks nothing at all for a notification.",
+    sections: [
+      {
+        title: "In ADCode 3",
+        items: [
+          "ADCode 3 shows sponsored cards from ADCode's own advertisers only. No ad partner fills them. Choose how often in Settings, then ADCode account, then Sponsored cards: Off, Light, Standard or Max.",
+        ],
+      },
+    ],
   },
 
   "ads-chat-sponsored": {
@@ -1208,6 +1248,14 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
     ],
     betterThan:
       "Ads in AI chat products usually arrive on by default, with every message shared and re-sent as often as the product likes. Here one switch turns them off, each finished reply is offered to one partner once, the privacy page names exactly what is sent and to whom, and the ad code runs outside the editor, so a card never trades away access to your files.",
+    sections: [
+      {
+        title: "In ADCode 3",
+        items: [
+          "ADCode 3 shows sponsored cards from ADCode's own advertisers only. No ad partner fills them. Choose how often in Settings, then ADCode account, then Sponsored cards: Off, Light, Standard or Max.",
+        ],
+      },
+    ],
   },
 
   "ai-mcp-sign-in": {
@@ -3221,6 +3269,14 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
     ],
     betterThan:
       "Provider dashboards show one provider at a time, a day late, and cannot tell one chat or project from another. ADCode counts every request as it happens, across every provider and coding CLI you use, splits it by project, model, day and chat, shows what caching saved and what another model would have cost, and says plainly what it does not know.",
+    sections: [
+      {
+        title: "In ADCode 3",
+        items: [
+          "ADCode 3 has its own Usage page and Limits view. See [Usage and limits in ADCode 3](/docs/adcode-3-usage-limits).",
+        ],
+      },
+    ],
   },
 
   "ai-chat-usage": {
@@ -3533,6 +3589,15 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
     ],
     betterThan:
       "ADCode announces a new version with an action you can use immediately, keeps download progress in the status bar, and offers a separate ready notice if you chose Later. The Microsoft Store and Linux package managers retain control of their installations; portable copies link to the official download page.",
+    sections: [
+      {
+        title: "In ADCode 3",
+        items: [
+          "ADCode 3 checks for updates by itself every hour and shows an Update button at the bottom of the sidebar. See [Updates in ADCode 3](/docs/adcode-3-updates).",
+          "ADCode 3.0 had no update feed, so it cannot find 3.1 by itself. Download 3.1 once from the [download page](/versions); later versions arrive automatically.",
+        ],
+      },
+    ],
   },
 
   "updates-whats-new": {
@@ -3549,6 +3614,14 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
     ],
     betterThan:
       "The default industry behaviour is a modal on every upgrade. Four rules - once per version, idle-only, worth-reading-only, never-first-launch - keep this as the rare, useful kind of announcement.",
+    sections: [
+      {
+        title: "In ADCode 3",
+        items: [
+          "ADCode 3 shows a What's new card for releases the team announces, with a link to the release notes. See [Notices, What's new and reports](/docs/adcode-3-notices-and-reports).",
+        ],
+      },
+    ],
   },
 
   /* ── Understanding a project ─────────────────────────────────────────── */
@@ -3667,6 +3740,14 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
     ],
     betterThan:
       "Many editors send detailed telemetry by default, including error text that can contain file paths, and bury the switch. ADCode sends only words from a fixed list, documents every one of them here and in the privacy policy, and puts one switch that stops everything in its own Privacy section.",
+    sections: [
+      {
+        title: "In ADCode 3",
+        items: [
+          "In ADCode 3 the switch is in Settings, then ADCode account, then Help improve ADCode. See [Notices, What's new and reports](/docs/adcode-3-notices-and-reports) and the [privacy policy](/privacy#usage-statistics).",
+        ],
+      },
+    ],
   },
 
   "community-addons": {

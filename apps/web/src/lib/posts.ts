@@ -71,7 +71,7 @@ ADCode is free and needs no account to start. This page is the whole of installi
 
 On the [download page](/versions), click **Download for Windows**. Your browser downloads \`ADCode-Setup-x64.exe\`. Open it: it installs for your account, with no administrator rights needed. If you have an older ADCode, it replaces it.
 
-Setup is not code-signed yet, so Windows SmartScreen may say it protected your PC. Choose **More info**, then **Run anyway**.
+Windows SmartScreen may say it protected your PC. Choose **More info**, then **Run anyway**.
 
 Prefer the **Microsoft Store**? Install ADCode from its [Store page](https://apps.microsoft.com/detail/9MSW2N027GJX). The Store signs the package, so there is no SmartScreen warning, and the Store keeps it updated.
 
@@ -80,7 +80,7 @@ Prefer the **Microsoft Store**? Install ADCode from its [Store page](https://app
 There are two disk images on the [download page](/versions): one for Macs with **Apple silicon** (M1 and later) and one for **Intel** Macs. Not sure which you have? Open the Apple menu, then About This Mac, and look at Chip or Processor.
 
 1. Open the disk image and drag ADCode into Applications.
-2. Open ADCode. Apple has not signed or notarised this build yet, so the first time macOS stops it.
+2. Open ADCode. This build is not yet signed by Apple, so the first time macOS stops it.
 3. Open System Settings, then Privacy & Security, scroll down to the message about ADCode, and choose **Open Anyway**. On older macOS you can instead right-click ADCode in Applications and choose **Open**.
 
 You only do this once. ADCode opens normally after that.

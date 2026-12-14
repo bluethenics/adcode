@@ -7,7 +7,7 @@ const SRC_DIR = join(ROOT, "docs", "features", "web");
 const OUT = join(ROOT, "apps", "web", "src", "lib", "webDocs.ts");
 
 const DOC_SECTIONS = [
-  "Start here", "How ADCode works", "Earning and advertising", "Comparisons",
+  "Start here", "ADCode 3", "How ADCode works", "Earning and advertising", "Comparisons",
   "Editing", "Finding your way", "Formatting", "Understanding a project",
   "Languages", "The assistant", "Git", "Your session", "The workbench",
   "Appearance", "Account", "Files and gestures", "Ads and earnings", "Updates",

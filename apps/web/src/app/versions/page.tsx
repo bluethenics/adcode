@@ -78,7 +78,7 @@ const INSTALL_FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "Why does my Mac say it cannot open ADCode?",
-    a: "Apple has not signed or notarised the Mac build yet, so macOS stops it the first time. Open System Settings, then Privacy & Security, and choose Open Anyway next to the message about ADCode. On older macOS you can instead right-click ADCode in Applications and choose Open. You only do this once.",
+    a: "The Mac build is not yet signed by Apple, so macOS stops it the first time. Open System Settings, then Privacy & Security, and choose Open Anyway next to the message about ADCode. On older macOS you can instead right-click ADCode in Applications and choose Open. You only do this once.",
   },
 ];
 

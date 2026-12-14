@@ -159,7 +159,7 @@ describe("public documentation navigation", () => {
   it("gives users availability guidance without operator rationale", async () => {
     const installation = await getDoc("installing-adcode");
 
-    expect(installation?.body).toContain("macOS installs are not available yet.");
+    expect(installation?.body).toContain("choose **Open Anyway**");
     expect(installation?.body).not.toMatch(
       /paid Apple Developer|notaris|notariz|code-sign|Mark of the Web|zone tag/i,
     );
@@ -181,10 +181,10 @@ describe("public documentation navigation", () => {
     expect(recent.every((page) => page.authored)).toBe(true);
     // Pages published the same day are ordered by title.
     expect(recent.map((page) => page.slug)).toEqual([
-      "build-with-your-team-in-adcode",
-      "turn-ad-earnings-into-ai-credits",
-      "adcode-2-6-3-reliable-agents-and-project-windows",
-      "real-model-coding-agent-benchmark",
+      "whats-new-3-1",
+      "adcode-3-opencode-models",
+      "adcode-3-computer-use",
+      "adcode-3-phone-remote",
     ]);
   });
 
@@ -192,12 +192,12 @@ describe("public documentation navigation", () => {
     const markup = await renderDocsIndex();
 
     expect(markup).toContain("New in the docs");
-    expect(markup).toContain("Nov 18, 2026");
+    expect(markup).toContain("Dec 15, 2026");
     // The sidebar links older pages earlier in the document, so compare positions
     // inside the shelf itself rather than across the whole page.
     const shelf = markup.slice(markup.indexOf("New in the docs"));
-    const first = shelf.indexOf("/docs/adcode-2-6-2-teams-and-agents");
-    const second = shelf.indexOf("/docs/adcode-2-6-1-fewer-tokens");
+    const first = shelf.indexOf("/docs/whats-new-3-1");
+    const second = shelf.indexOf("/docs/adcode-3-opencode-models");
     expect(first).toBeGreaterThan(-1);
     expect(second).toBeGreaterThan(-1);
     expect(first).toBeLessThan(second);

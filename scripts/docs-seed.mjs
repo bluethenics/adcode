@@ -287,7 +287,7 @@ function render(entries, metadataById, booleanSettings) {
    * writing, so the writing goes first. These titles carry no seeded pages of their own;
    * they are the homes the posts in `posts.ts` are filed under.
    */
-  const authored = ["Start here", "How ADCode works", "Earning and advertising", "Comparisons"]
+  const authored = ["Start here", "ADCode 3", "How ADCode works", "Earning and advertising", "Comparisons"]
     .map((title) => `  ${quote(title)},`)
     .join("\n");
 

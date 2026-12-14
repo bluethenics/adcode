@@ -29,6 +29,7 @@ export interface DocSeed {
 /** The sidebar order. The authored writing first, then the generated reference. */
 export const DOC_SECTIONS: readonly string[] = [
   "Start here",
+  "ADCode 3",
   "How ADCode works",
   "Earning and advertising",
   "Comparisons",
