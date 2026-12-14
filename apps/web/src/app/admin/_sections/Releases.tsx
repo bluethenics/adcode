@@ -101,6 +101,10 @@ export function ReleasesBody() {
       setError("A release note needs a version and a headline.");
       return;
     }
+    if (!/^\d{1,4}\.\d{1,4}\.\d{1,6}$/.test(draft.version.trim())) {
+      setError("Write the version as three numbers, such as 3.1.0. The app skips notes for versions like 3.0.");
+      return;
+    }
 
     setBusy(true);
     setError(null);
@@ -187,14 +191,15 @@ export function ReleasesBody() {
         <div className="field">
           <label htmlFor="r-version">Version</label>
           <span className="field-hint">
-            The version this note is about. Saving the same version twice edits that note
-            rather than adding a second one.
+            The version this note is about, as three numbers such as 3.1.0. Saving the same
+            version twice edits that note rather than adding a second one. ADCode 3 shows
+            its What&apos;s new card only in apps already on this version or newer.
           </span>
           <input
             id="r-version"
             className="input"
             maxLength={32}
-            placeholder="3.0.1"
+            placeholder="3.1.0"
             value={draft.version}
             onChange={(e) => setDraft({ ...draft, version: e.target.value })}
           />

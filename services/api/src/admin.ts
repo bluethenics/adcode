@@ -548,9 +548,9 @@ export function parseRelease(raw: unknown): ReleaseInput | null {
   const title = body["title"];
   const text = body["body"];
 
-  // Semver-ish and short: this becomes a document id, and a key in the desktop client's
-  // dismissed-versions file.
-  if (typeof version !== "string" || !/^[0-9A-Za-z.\-+]{1,32}$/.test(version)) return null;
+  // Plain x.y.z: it becomes a document id and a key in the desktop client's dismissed-versions
+  // file, and both 2.x and 3.x clients skip a note whose version is not x.y.z (such as "3.0").
+  if (typeof version !== "string" || !/^\d{1,4}\.\d{1,4}\.\d{1,6}$/.test(version)) return null;
   if (typeof title !== "string" || title.length === 0 || title.length > 140) return null;
   if (typeof text !== "string" || text.length > 20000) return null;
 

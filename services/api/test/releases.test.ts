@@ -52,6 +52,10 @@ describe("parseRelease", () => {
     expect(parseRelease(input({ version: "../../etc/passwd" }))).toBeNull();
     expect(parseRelease(input({ version: "" }))).toBeNull();
     expect(parseRelease(input({ version: "x".repeat(64) }))).toBeNull();
+    // Clients skip anything that is not x.y.z, so a note saved as "3.0" would never show.
+    expect(parseRelease(input({ version: "3.0" }))).toBeNull();
+    expect(parseRelease(input({ version: "v3.1.0" }))).toBeNull();
+    expect(parseRelease(input({ version: "3.1.0" }))?.version).toBe("3.1.0");
   });
 
   it("refuses a missing title", () => {
