@@ -50,8 +50,8 @@ function LegacyImportCard({ legacy }: { legacy: AdcodeLegacyImport }) {
             <>
               <p className="text-sm text-muted-foreground">
                 <T>
-                  Earnings stay on the account that earned them. Sign in with the account you used
-                  in ADCode 2.9 to see them here.
+                  Earnings stay on the account that earned them. If you signed in to ADCode 2.9,
+                  sign in with that account here to see them.
                 </T>
               </p>
               <div className="mt-1.5">

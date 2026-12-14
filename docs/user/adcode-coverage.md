@@ -94,8 +94,8 @@ Studio starts on a computer that still has that folder, it brings over, once:
 
 - **Your account and earnings.** Studio uses the sign-in 2.9 had, linked or anonymous, so
   earnings stay where they were. If Studio already has an account that is signed in or has
-  earned something, that account stays, and a card asks you to sign in with the account you
-  used in 2.9 to see its earnings.
+  earned something, that account stays. If you signed in to 2.9, sign in with that account
+  here to see its earnings; what an install earned without signing in stays with that install.
 - **Sponsored card views that had not synced yet.** They go out with the next sync.
 - **Sponsored messages on or off, and their frequency**, unless Studio already has its own.
 - **Help improve ADCode, if you had it off.** It starts off here too, and so does **Share
