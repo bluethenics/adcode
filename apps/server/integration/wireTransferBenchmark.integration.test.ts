@@ -99,6 +99,7 @@ import * as PairingGrantStore from "../src/auth/PairingGrantStore.ts";
 import * as ServerSecretStore from "../src/auth/ServerSecretStore.ts";
 import * as SessionStore from "../src/auth/SessionStore.ts";
 import * as BackgroundPolicy from "../src/background/BackgroundPolicy.ts";
+import * as HostPowerControl from "../src/background/HostPowerControl.ts";
 import * as HostPowerMonitor from "../src/background/HostPowerMonitor.ts";
 import * as CheckpointDiffQuery from "../src/checkpointing/CheckpointDiffQuery.ts";
 import * as NpmRelease from "../src/cloud/npmRelease.ts";
@@ -315,6 +316,7 @@ const CLIENT_SERVER_CONFIG_OPT_INS = {
   modelCapabilityProfiles: true,
   discoveryDeltas: true,
   checkStampDeltas: true,
+  hostPower: false,
 } satisfies Required<typeof WsSubscribeServerConfigRpc.payloadSchema.Type>;
 
 const query = (optIns: Readonly<Record<string, string>>) => new URLSearchParams(optIns).toString();
@@ -1309,6 +1311,10 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
       const layerUnusedServices = Layer.mergeAll(
         Layer.mock(BuiltInDrivers.SourceControlDrivers)({ kinds: [], loaded: () => [] }),
         Layer.mock(DocumentText.DocumentText)({}),
+        Layer.mock(HostPowerControl.HostPowerControl)({
+          state: Effect.succeed({ pending: null }),
+          streamChanges: Stream.empty,
+        }),
         Layer.mock(ServerSecretStore.ServerSecretStore)({}),
         Layer.mock(SecretCheck.SecretCheck)({}),
         Layer.mock(WorkspacePaths.WorkspacePaths)({}),

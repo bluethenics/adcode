@@ -262,8 +262,8 @@ export const layer = Layer.effectDiscard(
     // remember if that fails before acquiring the lock so retries fall back to --what=sleep.
     const linuxLidInhibitRejected = yield* Ref.make(false);
 
-    const holdOnce = (mode: "agents" | "background") =>
-      Effect.gen(function* () {
+    const holdOnce = Effect.fn("KeepAwake.holdOnce")(
+      function* (mode: "agents" | "background") {
         const includeLid = !(yield* Ref.get(linuxLidInhibitRejected));
         const command = inhibitorCommand(platform, process.pid, isWsl, env, mode, {
           linuxIncludeLidSwitch: includeLid,
@@ -310,7 +310,9 @@ export const layer = Layer.effectDiscard(
           exitCode: Number(exitCode),
           stderr: (yield* Fiber.join(stderr)).trim(),
         });
-      }).pipe(Effect.scoped);
+      },
+      Effect.scoped,
+    );
 
     const holdFor = (mode: "agents" | "background") =>
       holdOnce(mode).pipe(retryWithBackoff("keep-awake sleep inhibitor stopped"), Effect.ignore);

@@ -34,7 +34,7 @@ function makeHarness(options?: {
       ChildProcessSpawner.make((command) =>
         Effect.sync(() => {
           if (command._tag === "StandardCommand") {
-            spawned.push({ command: command.command, args: command.args });
+            spawned.push({ command: command.command, args: command.args.map(String) });
           }
           return {
             pid: ChildProcessSpawner.ProcessId(42),
@@ -62,7 +62,7 @@ function makeHarness(options?: {
       streamApplicationEvents: () => Stream.fromQueue(runEvents) as never,
     });
 
-    const layerFs = Layer.mock(FileSystem.FileSystem)({
+    const layerFs = FileSystem.layerNoop({
       readFileString: () => Effect.succeed("6.8.0-generic"),
     });
 

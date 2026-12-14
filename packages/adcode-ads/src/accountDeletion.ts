@@ -1,3 +1,4 @@
+// @effect-diagnostics globalDate:off -- Plain TypeScript package with no Effect runtime; formats a UTC calendar day for display.
 /**
  * Deleting an ADCode account: what the desktop app, the web version and the website show, and
  * the small state machine the three screens share.

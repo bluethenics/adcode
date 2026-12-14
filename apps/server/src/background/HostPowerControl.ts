@@ -10,6 +10,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import { windowsPowerShellPath } from "@t3tools/shared/windowsSystem";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -225,8 +226,8 @@ const make = Effect.gen(function* () {
     const pending: HostPowerPendingAction = {
       action: input.action,
       reason: input.reason,
-      scheduledAt: new Date(nowMs).toISOString(),
-      executeAt: new Date(nowMs + delayMs).toISOString(),
+      scheduledAt: DateTime.formatIso(DateTime.makeUnsafe(nowMs)),
+      executeAt: DateTime.formatIso(DateTime.makeUnsafe(nowMs + delayMs)),
     };
     const nextState: HostPowerState = { pending };
 

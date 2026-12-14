@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
+import * as Schema from "effect/Schema";
 import * as Electron from "electron";
 import { msg } from "gt-i18n";
 
@@ -13,6 +14,15 @@ import * as ElectronApp from "../electron/ElectronApp.ts";
 import { m } from "../i18n/messages.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
+
+class DesktopTrayCreateError extends Schema.TaggedError<DesktopTrayCreateError>()(
+  "DesktopTrayCreateError",
+  { cause: Schema.Defect() },
+) {
+  override get message(): string {
+    return "Could not create the system tray icon.";
+  }
+}
 
 export class DesktopTray extends Context.Service<
   DesktopTray,
@@ -101,7 +111,7 @@ const make = Effect.gen(function* () {
         });
         return Option.some(tray);
       },
-      catch: (cause) => cause,
+      catch: (cause) => new DesktopTrayCreateError({ cause }),
     }).pipe(
       Effect.catch((cause) =>
         logTrayWarning("failed to create system tray icon", { cause }).pipe(Effect.as(Option.none())),
