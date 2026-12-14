@@ -11,7 +11,7 @@ import * as Layer from "effect/Layer";
 import * as Electron from "electron";
 
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
-import { createLegacyImport } from "./legacyImport.ts";
+import { createLegacyImport, resolveLegacyDir } from "./legacyImport.ts";
 import { createAdcodeRuntime, focusedWindow, type AdcodeRuntime } from "./runtime.ts";
 
 /** A card goes only to the live focused window so it can actually paint and earn a view. */
@@ -31,7 +31,7 @@ const start = Effect.gen(function* () {
   // Before the runtime loads its store and before the server reads its settings file.
   const legacyImport = createLegacyImport(
     {
-      legacyDir: environment.path.join(environment.appDataDirectory, "ADCode"),
+      legacyDir: resolveLegacyDir(environment.appDataDirectory),
       adcodeDir: environment.path.join(Electron.app.getPath("userData"), "adcode"),
       serverSettingsPath: environment.serverSettingsPath,
     },

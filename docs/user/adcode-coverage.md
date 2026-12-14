@@ -88,9 +88,10 @@ features are added one at a time on top of language servers.
 
 ## Coming from ADCode 2.9
 
-ADCode 2.9 kept its data in its own folder: `%APPDATA%\ADCode` on Windows,
-`~/Library/Application Support/ADCode` on macOS and `~/.config/ADCode` on Linux. The first time
-Studio starts on a computer that still has that folder, it brings over, once:
+ADCode 2.9 kept its data in its own folder: `%APPDATA%\@adcode\desktop` on Windows,
+`~/Library/Application Support/@adcode/desktop` on macOS and `~/.config/@adcode/desktop` on Linux
+(a folder named `ADCode` in the same place is also read). The first time Studio starts on a
+computer that still has that folder, it brings over, once:
 
 - **Your account and earnings.** Studio uses the sign-in 2.9 had, linked or anonymous, so
   earnings stay where they were. If Studio already has an account that is signed in or has

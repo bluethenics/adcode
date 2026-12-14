@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import {
   createLegacyImport,
+  resolveLegacyDir,
   shouldAdoptLegacyAccount,
   type LegacyImportPaths,
 } from "./legacyImport.ts";
@@ -250,5 +251,17 @@ describe("ADCode 2.9 import", () => {
     run();
 
     expect(NodeFS.existsSync(paths.adcodeDir)).toBe(false);
+  });
+});
+
+describe("finding the 2.9 folder", () => {
+  it("prefers the installed default, @adcode/desktop, and falls back to ADCode", () => {
+    expect(resolveLegacyDir(root)).toBe(file("@adcode", "desktop"));
+
+    write(file("ADCode", "ads", "ads", "identity.json"), { uid: "u", refreshToken: "r" });
+    expect(resolveLegacyDir(root)).toBe(file("ADCode"));
+
+    write(file("@adcode", "desktop", "settings.json"), { version: 3, values: {} });
+    expect(resolveLegacyDir(root)).toBe(file("@adcode", "desktop"));
   });
 });

@@ -45,6 +45,20 @@ const MAX_ATTEMPTS = 5;
 const FREQUENCIES: readonly AdcodeFrequency[] = ["off", "light", "standard", "max"];
 /** 2.9's `SETTINGS_VERSION`; a newer file is ignored, as 2.9 itself does. */
 const LEGACY_SETTINGS_VERSION = 3;
+// Installed 2.9 kept Electron's default folder for its package name, `@adcode/desktop`: its
+// `app.setName("ADCode")` ran after Electron had already chosen userData.
+const LEGACY_DIR_NAMES = [["@adcode", "desktop"], ["ADCode"]] as const;
+
+/** The 2.9 folder under `appData` that holds an account or settings, else the installed default. */
+export function resolveLegacyDir(appDataDir: string): string {
+  const candidates = LEGACY_DIR_NAMES.map((parts) => NodePath.join(appDataDir, ...parts));
+  const withData = candidates.find(
+    (dir) =>
+      NodeFS.existsSync(NodePath.join(dir, ...IDENTITY)) ||
+      NodeFS.existsSync(NodePath.join(dir, "settings.json")),
+  );
+  return withData ?? NodePath.join(appDataDir, "@adcode", "desktop");
+}
 
 function readJson(file: string): unknown {
   try {
