@@ -21,7 +21,7 @@ const OUTCOMES: readonly Receipt["outcome"][] = ["impression", "click", "dismiss
  * Anything read back off disk is untrusted - it may have been hand-edited, truncated by
  * a crash, or written by an older build.
  */
-function isReceipt(value: unknown): value is Receipt {
+export function isReceipt(value: unknown): value is Receipt {
   if (typeof value !== "object" || value === null) return false;
   const r = value as Record<string, unknown>;
   return (

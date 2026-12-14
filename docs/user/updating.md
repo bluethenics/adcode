@@ -24,6 +24,7 @@ In the desktop app, change **Settings → About → Update track** to switch con
 - Threads waiting for your approval/answer/secret—or archived, snoozed, or settled—are not auto-resumed.
 - After 3 consecutive crash recoveries of an unfinished turn, the thread waits for your next message.
 - Updating from V1? Read [Threads from older ADCode Studio versions](./thread-migration.md).
+- Updating from ADCode 2.9? Read [what comes over from 2.9](./adcode-coverage.md#coming-from-adcode-29).
 
 ## Update a connected server manually
 

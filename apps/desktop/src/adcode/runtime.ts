@@ -66,6 +66,11 @@ import {
 import { apiBaseUrl, apiOrigin, backendAccount, createBackendTokens } from "./backend.ts";
 import { createEngagement } from "./engagement.ts";
 import { createGateway } from "./gateway.ts";
+import {
+  shouldAdoptLegacyAccount,
+  type LegacyIdentity,
+  type LegacyImport,
+} from "./legacyImport.ts";
 import { linkWithGitHub, linkWithGoogle, cancelSignIn, openGitHubCompletionPage } from "./oauth.ts";
 import { DiskFileStore, FetchHttpTransport, SystemClock, toDataUrl } from "./ports.ts";
 
@@ -107,7 +112,11 @@ export interface AdcodeRuntime {
 
 export function createAdcodeRuntime(
   emit: (event: AdcodeEvent) => void,
-  host: { readonly platform: string; readonly agentActionsDir: string },
+  host: {
+    readonly platform: string;
+    readonly agentActionsDir: string;
+    readonly legacyImport: LegacyImport;
+  },
 ): AdcodeRuntime {
   const clock = new SystemClock();
   const dir = NodePath.join(app.getPath("userData"), "adcode");
@@ -555,6 +564,35 @@ export function createAdcodeRuntime(
     emit({ type: "account", payload: state });
     void runtimeRefresh();
     return { ok: true, state };
+  }
+
+  /** The 2.9 account this machine had, when this app already made an account of its own. */
+  async function settleLegacyAccount(legacy: LegacyIdentity): Promise<void> {
+    const account = auth();
+    if (account === null) return host.legacyImport.settle(null);
+    const profile = await account.profile();
+    if (!profile.ok) return host.legacyImport.defer();
+    if (account.uid() === legacy.uid) return host.legacyImport.settle(null);
+    const balance = service.balance();
+    if (balance === null) return host.legacyImport.defer();
+    const current = {
+      linked: profile.value !== null,
+      lifetimeMicros: balance.lifetimeMicros,
+      pendingReceipts: await queue.size(),
+    };
+    if (!shouldAdoptLegacyAccount(current)) return host.legacyImport.settle("kept");
+    await account.adopt(legacy);
+    const receipts = host.legacyImport.legacyReceipts();
+    for (const receipt of receipts) await queue.enqueue(receipt);
+    host.legacyImport.settle("carried", receipts.length);
+    await succeed();
+  }
+
+  async function finishLegacyImport(): Promise<void> {
+    const legacy = host.legacyImport.pendingIdentity();
+    if (legacy === null) return;
+    await settleLegacyAccount(legacy);
+    emit({ type: "legacyImport", payload: host.legacyImport.notice() });
   }
 
   async function signInWith(account: FirebaseAuth, held: Held): Promise<AdcodeLinkOutcome> {
@@ -1013,6 +1051,11 @@ export function createAdcodeRuntime(
       case "insights.event":
         engagement.rendererEvent(args[0]);
         return null;
+      case "legacyImport.get":
+        return host.legacyImport.notice();
+      case "legacyImport.dismiss":
+        host.legacyImport.dismiss();
+        return null;
       case "web.open": {
         const url = adcodeSiteUrl(text(args[0]));
         if (url === null) return false;
@@ -1058,6 +1101,9 @@ export function createAdcodeRuntime(
         // An ad failure at startup costs an ad, never the app.
         debug("start failed", String(error));
       }
+      await finishLegacyImport().catch((error: unknown) =>
+        host.legacyImport.log(`2.9 account import skipped: ${String(error)}`),
+      );
       schedule();
     },
     stop(): void {

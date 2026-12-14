@@ -165,6 +165,8 @@ export interface FirebaseAuth extends TokenProvider {
   load(): Promise<void>;
   /** Forfeits any unclaimed balance. The settings screen must warn before calling. */
   reset(): Promise<void>;
+  /** Becomes an identity an older ADCode saved, leaving the current one behind like `reset`. */
+  adopt(saved: { readonly uid: string; readonly refreshToken: string }): Promise<void>;
 
   /**
    * Attach an email and password to the anonymous account.
@@ -722,6 +724,14 @@ export function createFirebaseAuth(deps: FirebaseAuthDeps): FirebaseAuth {
       cached = null;
       loaded = true;
       await deps.store.delete(STORE_KEY);
+    },
+
+    async adopt(saved): Promise<void> {
+      epoch += 1;
+      identity = { uid: saved.uid, refreshToken: saved.refreshToken };
+      cached = null;
+      loaded = true;
+      await persist();
     },
   };
 }

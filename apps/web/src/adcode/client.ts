@@ -9,6 +9,7 @@ import type {
   AdcodeAnnouncement,
   AdcodeEvent,
   AdcodeInsightSettings,
+  AdcodeLegacyImport,
   AdcodeNotice,
   ReportDraft,
   ReportOutcome,
@@ -91,6 +92,8 @@ export const adcode = {
   configureInsights: (patch: Partial<AdcodeInsightSettings>) =>
     call<AdcodeInsightSettings>("insights.configure", patch),
   event: (name: string) => call<null>("insights.event", name),
+  legacyImport: () => call<AdcodeLegacyImport | null>("legacyImport.get"),
+  dismissLegacyImport: () => call<null>("legacyImport.dismiss"),
   subscribe: (listener: (event: AdcodeEvent) => void): (() => void) =>
     getAdcodeBridge()?.on(listener) ?? (() => undefined),
 };
