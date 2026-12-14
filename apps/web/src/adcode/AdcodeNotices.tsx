@@ -1,5 +1,5 @@
 import type { AdcodeLegacyImport } from "@adcode/ads/bridge";
-import { useNavigate } from "@tanstack/react-router";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { ArchiveRestoreIcon, MegaphoneIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 
@@ -87,6 +87,10 @@ export function AdcodeNotices() {
   const notice = useAdcodeStore((state) => state.notices[0] ?? null);
   const announcement = useAdcodeStore((state) => state.announcement);
   const legacyImport = useAdcodeStore((state) => state.legacyImport);
+  const onWelcome = useLocation({ select: (location) => /^\/welcome\/?$/.test(location.pathname) });
+
+  // The welcome page ends with the usage-sharing disclosure, which a corner card would cover.
+  if (onWelcome) return null;
 
   if (notice !== null) {
     const warning = notice.severity === "warning";
