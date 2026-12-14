@@ -94,7 +94,8 @@ const REPORT_GAP_MS = 30_000;
 /** The server saves its counts every 30 s, so a quarter hour past midnight UTC a day is final. */
 const DAY_SETTLED_MS = 15 * 60_000;
 const DAY_FILE = /^(\d{4}-\d{2}-\d{2})\.json$/;
-const BATCH_FILE = /^[\w-]{1,80}\.json$/;
+/** The server's own batch names (RetentionEvents.ts); nothing else in the folder is read. */
+const BATCH_FILE = /^\d{13}-\d{1,6}\.json$/;
 
 const fresh = (): State => ({
   activity: {},

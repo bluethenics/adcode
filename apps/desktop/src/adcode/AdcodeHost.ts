@@ -89,14 +89,17 @@ const start = Effect.gen(function* () {
   };
   // The monitor only observes: it leaves Electron's own handling of the exception as it was.
   const onException = (): void => runtime.retention("crash", "main_exception");
+  // Quit can outrun layer finalizers, and a launch not stopped reads as unclean at the next one.
+  const onWillQuit = (): void => runtime.stop();
   Electron.app.on("browser-window-focus", onFocus);
   Electron.app.on("browser-window-blur", onBlur);
   Electron.app.on("render-process-gone", onRendererGone);
   Electron.app.on("child-process-gone", onChildGone);
   process.on("uncaughtExceptionMonitor", onException);
+  Electron.app.on("will-quit", onWillQuit);
 
   void Electron.app.whenReady().then(() => runtime.start());
-  return { runtime, onFocus, onBlur, onRendererGone, onChildGone, onException };
+  return { runtime, onFocus, onBlur, onRendererGone, onChildGone, onException, onWillQuit };
 });
 
 const watchUpdates = Effect.fn("AdcodeHost.watchUpdates")(function* (runtime: AdcodeRuntime) {
@@ -133,13 +136,14 @@ export const layer = Layer.effectDiscard(
   Effect.gen(function* () {
     const { runtime } = yield* Effect.acquireRelease(
       start,
-      ({ runtime, onFocus, onBlur, onRendererGone, onChildGone, onException }) =>
+      ({ runtime, onFocus, onBlur, onRendererGone, onChildGone, onException, onWillQuit }) =>
         Effect.sync(() => {
           Electron.app.removeListener("browser-window-focus", onFocus);
           Electron.app.removeListener("browser-window-blur", onBlur);
           Electron.app.removeListener("render-process-gone", onRendererGone);
           Electron.app.removeListener("child-process-gone", onChildGone);
           process.removeListener("uncaughtExceptionMonitor", onException);
+          Electron.app.removeListener("will-quit", onWillQuit);
           Electron.ipcMain.removeHandler(ADCODE_CALL_CHANNEL);
           runtime.stop();
         }),

@@ -1093,6 +1093,7 @@ export function createAdcodeRuntime(
       schedule();
     },
     stop(): void {
+      if (stopped) return;
       // Settle any card currently on screen before stopping so an already-earned view is
       // persisted and flushed instead of dropped on quit or reload.
       if (liveCreativeId !== null) service.dismiss();
