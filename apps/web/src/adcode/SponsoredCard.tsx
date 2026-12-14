@@ -1,12 +1,16 @@
-import { T, useGT } from "gt-react";
-import { ExternalLinkIcon, XIcon } from "lucide-react";
+import { T, Var, useGT } from "gt-react";
+import { ArrowUpRightIcon, CheckIcon, XIcon } from "lucide-react";
 import type { AdcodeToast } from "@adcode/ads/bridge";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { useTheme } from "~/hooks/useTheme";
 import { cn } from "~/lib/utils";
 import { useProjects } from "../state/entities";
 import { adcode } from "./client";
 import { useAdcodeStore } from "./store";
+
+const VERIFIED_VIEW_MS = 4_000;
+const FALLBACK_DISMISS_GRACE_MS = 1_500;
 
 /**
  * One sponsored card at a time, bottom right, above everything else.
@@ -17,12 +21,14 @@ import { useAdcodeStore } from "./store";
  */
 export function SponsoredCard() {
   const gt = useGT();
+  const { resolvedTheme } = useTheme();
   const available = useAdcodeStore((state) => state.available);
   const toast = useAdcodeStore((state) => state.toast);
   const projects = useProjects();
   // The showing that already ended, not its ad: the same ad can be served again straight after.
   const settled = useRef<AdcodeToast | null>(null);
-  const creativeId = toast?.creativeId ?? null;
+  const hoveredRef = useRef(false);
+  const [earnedFor, setEarnedFor] = useState<AdcodeToast | null>(null);
   const workspaceKey = available
     ? projects
         .map((project) => project.workspaceRoot)
@@ -32,24 +38,129 @@ export function SponsoredCard() {
         .join("\n")
     : "";
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells the main process this window has a mounted card host so serves are never fetched into an unready shell.
+  useEffect(() => {
+    if (!available) return;
+    void adcode.ready(true);
+    return () => {
+      void adcode.ready(false);
+    };
+  }, [available]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keeps the main process logo selection matched to the active light or dark theme.
+  useEffect(() => {
+    if (!available) return;
+    void adcode.theme(resolvedTheme);
+  }, [available, resolvedTheme]);
+
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells the main process which local workspaces are open so stack-targeted ads match.
   useEffect(() => {
     if (!available || workspaceKey.length === 0) return;
     void adcode.workspace(workspaceKey.split("\n"));
   }, [available, workspaceKey]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells the main process a card painted, after the browser has drawn two frames.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells the main process a card painted after two visible frames, retrying on visibilitychange if briefly occluded.
   useEffect(() => {
-    if (creativeId === null) return;
-    let frame = requestAnimationFrame(() => {
+    if (toast === null) return;
+    let reported = false;
+    let frame = 0;
+
+    const reportIfVisible = () => {
+      if (reported || document.visibilityState !== "visible") return;
+      reported = true;
+      void adcode.painted(toast.creativeId);
+    };
+
+    const schedulePaint = () => {
+      cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        if (document.visibilityState === "visible") void adcode.painted(creativeId);
+        frame = requestAnimationFrame(reportIfVisible);
       });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [creativeId]);
+    };
+
+    schedulePaint();
+    const onVisibilityChange = () => {
+      if (!reported && document.visibilityState === "visible") schedulePaint();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [toast]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tracks the 4s focused dwell milestone for visual feedback so users see when a view has earned credit.
+  useEffect(() => {
+    if (toast === null) return;
+    let focusLost = false;
+    const timer = window.setTimeout(() => {
+      if (!focusLost && document.visibilityState === "visible") {
+        setEarnedFor(toast);
+      }
+    }, VERIFIED_VIEW_MS);
+    const onBlur = () => {
+      focusLost = true;
+      window.clearTimeout(timer);
+    };
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [toast]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Fallback dismiss timer if CSS animationEnd is suppressed, while respecting hover pause.
+  useEffect(() => {
+    if (toast === null) return;
+    hoveredRef.current = false;
+    let remainingMs = toast.autoDismissMs + FALLBACK_DISMISS_GRACE_MS;
+    let startedAt = Date.now();
+    let timer: number | null = null;
+
+    const triggerDismiss = () => {
+      if (settled.current === toast) return;
+      settled.current = toast;
+      useAdcodeStore.setState((state) => (state.toast === toast ? { toast: null } : state));
+      void adcode.dismissed(toast.creativeId);
+    };
+
+    const arm = () => {
+      if (timer !== null) window.clearTimeout(timer);
+      startedAt = Date.now();
+      timer = window.setTimeout(() => {
+        timer = null;
+        if (hoveredRef.current) {
+          remainingMs = 500;
+          return;
+        }
+        triggerDismiss();
+      }, remainingMs);
+    };
+
+    const onHoverChange = (event: Event) => {
+      const hovered = (event as CustomEvent<boolean>).detail;
+      if (hovered) {
+        remainingMs = Math.max(500, remainingMs - (Date.now() - startedAt));
+        if (timer !== null) {
+          window.clearTimeout(timer);
+          timer = null;
+        }
+      } else {
+        arm();
+      }
+    };
+
+    arm();
+    window.addEventListener("adcode-card-hover", onHoverChange);
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+      window.removeEventListener("adcode-card-hover", onHoverChange);
+    };
+  }, [toast]);
 
   if (toast === null) return null;
+
+  const earned = earnedFor === toast;
 
   const finish = (kind: "dismissed" | "clicked") => {
     if (settled.current === toast) return;
@@ -65,14 +176,22 @@ export function SponsoredCard() {
       key={toast.creativeId}
       aria-live="polite"
       aria-label={gt`Sponsored`}
-      className="adcode-card pointer-events-auto fixed right-4 bottom-4 z-[60] w-[min(23.5rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border/90 bg-popover text-popover-foreground shadow-xl/25 transition-colors duration-150 hover:border-primary/40"
+      onMouseEnter={() => {
+        hoveredRef.current = true;
+        window.dispatchEvent(new CustomEvent("adcode-card-hover", { detail: true }));
+      }}
+      onMouseLeave={() => {
+        hoveredRef.current = false;
+        window.dispatchEvent(new CustomEvent("adcode-card-hover", { detail: false }));
+      }}
+      className="adcode-card pointer-events-auto fixed right-4 bottom-4 z-[60] w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border/90 bg-popover text-popover-foreground shadow-xl/25 transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-2xl/30"
     >
-      <div className="flex items-start gap-3 p-3.5">
+      <div className="flex items-start gap-2.5 p-3.5">
         <button
           type="button"
           onClick={() => finish("clicked")}
           className={cn(
-            "group -m-1.5 flex min-w-0 flex-1 items-start gap-3 rounded-lg p-1.5 text-left outline-none",
+            "group -m-1.5 flex min-w-0 flex-1 cursor-pointer items-start gap-3 rounded-lg p-1.5 text-left outline-none",
             "transition-colors duration-150 hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           )}
         >
@@ -91,12 +210,18 @@ export function SponsoredCard() {
             />
           )}
           <span className="min-w-0 flex-1">
-            <span className="mb-1 flex items-center gap-1.5 text-2xs leading-4 text-muted-foreground">
-              <span className="truncate font-medium text-foreground/80">{toast.advertiser}</span>
+            <span className="mb-1 flex flex-wrap items-center gap-1.5 text-2xs leading-4 text-muted-foreground">
+              <span className="truncate font-medium text-foreground/85">{toast.advertiser}</span>
               <span aria-hidden>·</span>
               <span className="rounded bg-muted px-1.5 py-0.5 text-3xs leading-none font-medium text-muted-foreground">
                 <T>Sponsored</T>
               </span>
+              {earned ? (
+                <span className="inline-flex items-center gap-0.5 rounded bg-success/15 px-1.5 py-0.5 text-3xs leading-none font-medium text-success-foreground">
+                  <CheckIcon className="size-2.5" aria-hidden />
+                  <T>Earned</T>
+                </span>
+              ) : null}
             </span>
             <span className="block text-sm leading-snug font-semibold text-foreground">
               {toast.headline}
@@ -106,9 +231,14 @@ export function SponsoredCard() {
                 {toast.body}
               </span>
             )}
-            <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-md bg-primary/12 px-2.5 py-1 text-xs font-medium text-primary transition-colors duration-150 group-hover:bg-primary group-hover:text-primary-foreground">
-              <T>Open in browser</T>
-              <ExternalLinkIcon className="size-3" aria-hidden />
+            <span className="mt-2.5 inline-flex items-center gap-1.5 rounded-md bg-primary/14 px-2.5 py-1 text-xs font-medium text-primary transition-colors duration-150 group-hover:bg-primary group-hover:text-primary-foreground">
+              <T>
+                Visit <Var>{toast.advertiser}</Var>
+              </T>
+              <ArrowUpRightIcon
+                className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                aria-hidden
+              />
             </span>
           </span>
         </button>
@@ -116,7 +246,7 @@ export function SponsoredCard() {
           type="button"
           aria-label={gt`Dismiss`}
           onClick={() => finish("dismissed")}
-          className="-mt-1 -mr-1 grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-[background-color,color,scale] duration-150 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:scale-95"
+          className="-mt-1 -mr-1 grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground outline-none transition-[background-color,color,scale] duration-150 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:scale-95"
         >
           <XIcon className="size-4" aria-hidden />
         </button>

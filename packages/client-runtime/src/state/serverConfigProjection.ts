@@ -27,7 +27,8 @@ export function withoutEnvironmentThemes(config: ServerConfig): ServerConfig {
   if (
     config.environmentThemes === undefined &&
     config.usageLimitSources === undefined &&
-    config.hostPressure === undefined
+    config.hostPressure === undefined &&
+    config.hostPower === undefined
   ) {
     return config;
   }
@@ -35,6 +36,7 @@ export function withoutEnvironmentThemes(config: ServerConfig): ServerConfig {
     environmentThemes: _themes,
     usageLimitSources: _sources,
     hostPressure: _pressure,
+    hostPower: _power,
     ...rest
   } = config;
   return rest;
@@ -191,6 +193,11 @@ export function applyServerConfigProjection(
         heldPressure !== undefined && event.config.environment.capabilities.hostPressure === true
           ? heldPressure
           : undefined;
+      const heldPower = Option.isSome(current) ? current.value.config.hostPower : undefined;
+      const carriedPower =
+        heldPower !== undefined && event.config.environment.capabilities.hostPowerControl === true
+          ? heldPower
+          : undefined;
       const config: ServerConfig = {
         ...event.config,
         providers: withHeldProviderCatalogs(
@@ -200,6 +207,7 @@ export function applyServerConfigProjection(
         ...(carriedThemes === undefined ? {} : { environmentThemes: carriedThemes }),
         ...(carriedSources === undefined ? {} : { usageLimitSources: carriedSources }),
         ...(carriedPressure === undefined ? {} : { hostPressure: carriedPressure }),
+        ...(carriedPower === undefined ? {} : { hostPower: carriedPower }),
       };
       return Option.some({
         // Every reconnect re-sends the whole config, usually unchanged apart from timestamps.
@@ -270,6 +278,22 @@ export function applyServerConfigProjection(
             : {
                 ...config,
                 hostPressure: reuseUnchanged(projection.config.hostPressure, event.payload),
+              },
+          latestEvent: event,
+          source: "live",
+        });
+      });
+    case "hostPowerUpdated":
+      return Option.flatMap(current, (projection) => {
+        const idle = event.payload.pending === null;
+        if (idle && projection.config.hostPower === undefined) return current;
+        const { hostPower: _previous, ...config } = projection.config;
+        return Option.some({
+          config: idle
+            ? config
+            : {
+                ...config,
+                hostPower: reuseUnchanged(projection.config.hostPower, event.payload),
               },
           latestEvent: event,
           source: "live",

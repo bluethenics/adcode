@@ -52,6 +52,7 @@ import {
 } from "./hooks/useSettings";
 import { syncBrowserChromeTheme } from "./hooks/useTheme";
 import { startThreadVisitedMigration } from "./hooks/useThreadVisitedMigration";
+import { startAdcodeTurnEvents } from "./adcode/turnEvents";
 import { installDesktopPasteAsText } from "./lib/desktopPasteAsText";
 import { syncDocumentPinchZoomAttribute } from "./lib/pinchZoom";
 import {
@@ -329,6 +330,7 @@ export function startAppServices(): AppRouter {
   startWorkspaceFocus(router);
   startBackgroundThreadAnnouncements(appAtomRegistry, router);
   startThreadVisitedMigration(appAtomRegistry);
+  startAdcodeTurnEvents(appAtomRegistry);
   startSshPasswordPromptQueue();
 
   startKeybindingsUpdateToasts();

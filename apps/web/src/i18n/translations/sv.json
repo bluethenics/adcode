@@ -1836,6 +1836,26 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Använde datorn ", ["count"], " gång"],
+        "other": ["Använde datorn ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte använda datorn ", ["count"], " gång"],
+        "other": ["Försökte använda datorn ", ["count"], " gånger"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -5016,6 +5036,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Läste ett appfönster",
+        "declined": "Avböjde att läsa ett appfönster",
+        "failed": "Kunde inte läsa ett appfönster",
+        "inProgress": "Läser ett appfönster",
+        "other": "Läser ett appfönster",
+        "stopped": "Slutade läsa ett appfönster"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Tog en skärmbild av datorn",
+        "declined": "Avböjde att ta en skärmbild av datorn",
+        "failed": "Kunde inte ta en skärmbild av datorn",
+        "inProgress": "Tar en skärmbild av datorn",
+        "other": "Tar en skärmbild av datorn",
+        "stopped": "Slutade ta en skärmbild av datorn"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Använde en app",
+        "declined": "Avböjde att använda en app",
+        "failed": "Kunde inte använda en app",
+        "inProgress": "Använder en app",
+        "other": "Använder en app",
+        "stopped": "Slutade använda en app"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Klickade i en app",
+        "declined": "Avböjde att klicka i en app",
+        "failed": "Kunde inte klicka i en app",
+        "inProgress": "Klickar i en app",
+        "other": "Klickar i en app",
+        "stopped": "Slutade klicka i en app"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Hovrade i en app",
+        "declined": "Avböjde att hovra i en app",
+        "failed": "Kunde inte hovra i en app",
+        "inProgress": "Hovrar i en app",
+        "other": "Hovrar i en app",
+        "stopped": "Slutade hovra i en app"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Drog i en app",
+        "declined": "Avböjde att dra i en app",
+        "failed": "Kunde inte dra i en app",
+        "inProgress": "Drar i en app",
+        "other": "Drar i en app",
+        "stopped": "Slutade dra i en app"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Scrollade i en app",
+        "declined": "Avböjde att scrolla i en app",
+        "failed": "Kunde inte scrolla i en app",
+        "inProgress": "Scrollar i en app",
+        "other": "Scrollar i en app",
+        "stopped": "Slutade scrolla i en app"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Skrev i en app",
+        "declined": "Avböjde att skriva i en app",
+        "failed": "Kunde inte skriva i en app",
+        "inProgress": "Skriver i en app",
+        "other": "Skriver i en app",
+        "stopped": "Slutade skriva i en app"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Tryckte på en tangent i en app",
+        "declined": "Avböjde att trycka på en tangent i en app",
+        "failed": "Kunde inte trycka på en tangent i en app",
+        "inProgress": "Trycker på en tangent i en app",
+        "other": "Trycker på en tangent i en app",
+        "stopped": "Slutade trycka på en tangent i en app"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Valde ett alternativ i en app",
+        "declined": "Avböjde att välja ett alternativ i en app",
+        "failed": "Kunde inte välja ett alternativ i en app",
+        "inProgress": "Väljer ett alternativ i en app",
+        "other": "Väljer ett alternativ i en app",
+        "stopped": "Slutade välja ett alternativ i en app"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Väntade på en app",
+        "declined": "Avböjde att vänta på en app",
+        "failed": "Kunde inte vänta på en app",
+        "inProgress": "Väntar på en app",
+        "other": "Väntar på en app",
+        "stopped": "Slutade vänta på en app"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Hanterade appar",
+        "declined": "Avböjde att hantera appar",
+        "failed": "Kunde inte hantera appar",
+        "inProgress": "Hanterar appar",
+        "other": "Hanterar appar",
+        "stopped": "Slutade hantera appar"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Listade öppna fönster",
+        "declined": "Avböjde att lista öppna fönster",
+        "failed": "Kunde inte lista öppna fönster",
+        "inProgress": "Listar öppna fönster",
+        "other": "Listar öppna fönster",
+        "stopped": "Slutade lista öppna fönster"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Hittade installerade appar",
+        "declined": "Avböjde att söka efter installerade appar",
+        "failed": "Kunde inte hitta installerade appar",
+        "inProgress": "Söker efter installerade appar",
+        "other": "Söker efter installerade appar",
+        "stopped": "Slutade söka efter installerade appar"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Öppnade en app",
+        "declined": "Avböjde att öppna en app",
+        "failed": "Kunde inte öppna en app",
+        "inProgress": "Öppnar en app",
+        "other": "Öppnar en app",
+        "stopped": "Slutade öppna en app"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Växlade till ett appfönster",
+        "declined": "Avböjde att växla till ett appfönster",
+        "failed": "Kunde inte växla till ett appfönster",
+        "inProgress": "Växlar till ett appfönster",
+        "other": "Växlar till ett appfönster",
+        "stopped": "Slutade växla till ett appfönster"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Stängde ett appfönster",
+        "declined": "Avböjde att stänga ett appfönster",
+        "failed": "Kunde inte stänga ett appfönster",
+        "inProgress": "Stänger ett appfönster",
+        "other": "Stänger ett appfönster",
+        "stopped": "Slutade stänga ett appfönster"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -5893,6 +6151,23 @@
   "e302d19ce54a659b": "Öppna en enhet i enhetspanelen",
   "23556f5bd5185c9e": "Ta en skärmbild av enheten",
   "0cc9f1ce3cd262ed": "Stäng en enhet",
+  "cbcb3d013ba962aa": "Läs ett appfönster",
+  "9bdc82c20097106c": "Ta en skärmbild av datorn",
+  "b8537828f6e7865c": "Använd en app",
+  "29f64ab0ad52573a": "Klicka i en app",
+  "38711db2f3fdf4c5": "Hovra i en app",
+  "3479da39a36bf5c5": "Dra i en app",
+  "c7bb4dbed9c05b67": "Scrolla i en app",
+  "1adcb96469e8da41": "Skriv i en app",
+  "bc488ef55858d1a3": "Tryck på en tangent i en app",
+  "1f2c11f8cc46c4ae": "Välj ett alternativ i en app",
+  "b6b0e3aa17f6e52b": "Vänta på en app",
+  "64bbefb21de3ee07": "Hantera appar",
+  "25a5b3bf260b0acc": "Lista öppna fönster",
+  "57ceb953e3b462cd": "Hitta installerade appar",
+  "a65e64f35283dce3": "Öppna en app",
+  "6d1f33eb69e24dbe": "Växla till ett appfönster",
+  "9abd8ad69f86ee85": "Stäng ett appfönster",
   "db33e42cde6e999b": "Kör en schemalagd uppgift",
   "98523561eba124b7": "Hantera köade meddelanden",
   "d2979ed0d123c217": "Hantera väntande frågor",
@@ -6279,6 +6554,10 @@
   "a7bcc4ed3e4e3383": "VS Code-temat har ingen ”editor.background”-färg, så det finns inget att bygga en palett från.",
   "d8c6ecae71665200": "Det här projektet förbereder worktrees med ett eget kommando, som ingen har godkänt som det är skrivet nu. Den här anslutningen kan inte godkänna det: godkänn det från en klient som får använda terminalen.",
   "10daa080e8af2b4c": "Det gick inte att godkänna layoutkommandot för worktrees.",
+  "df80cc6001e70245": "Meddelande från ADCode-teamet",
+  "10da7d087cc8511f": "Stäng",
+  "f1103c17d27f5531": "Nytt i ADCode",
+  "7a2765a7c73aa24c": "Läs versionsinformationen",
   "2b6784c6aae37e04": "ADCode kan inte nås just nu.",
   "094c5baeccb92ac8": "Det fungerade inte.",
   "2c5ad3233c3687d6": "Inloggad",
@@ -6291,10 +6570,12 @@
   "c6c8edc594becd2c": "Sponsrade kort",
   "f06da0e37eb37300": "Hur ofta",
   "bb38a668522cb4af": [["_gt_1"], " i timmen"],
+  "83ccbbaaedc37de8": "Hjälp till att förbättra ADCode",
   "fc4d22d805be5987": "Konto",
   "7be6e60d756f51c4": "Intäkter och krediter",
   "05e7ef86ebe596dd": "Bjud in och tjäna",
   "78bd5519b785758a": "OpenCode-modeller",
+  "edfabf739d1c6d20": "Hjälp och feedback",
   "daf8daec701f0863": "Konto",
   "5dd6db0a60328235": "Inloggning finns bara i ADCode-skrivbordsappen.",
   "78a1a02732fc74e8": "Logga ut",
@@ -6318,6 +6599,12 @@
   "30438f8adeaea751": "Ett litet kort då och då. Varje kort du ser betalar dig. Stäng av dem när du vill.",
   "c507c7dfff91c13a": "Hur ofta",
   "2d5cda7f901ac076": "Väntar på nästa tillfälle:",
+  "46bd6e161f7d74d2": "Rapportera ett problem eller skicka feedback",
+  "cd0566faf2747da3": "Går direkt till ADCode-teamets inkorg, med din appversion och ditt system.",
+  "d58fed8fe8cf6084": "Öppnar ett ärende på ADCodes GitHub.",
+  "8ad9ef4d652d9a71": "Skriv till oss",
+  "f39adceb6b3db659": "Hjälp till att förbättra ADCode",
+  "e06f6c6bf721e958": "Skickar vilka steg du når och när appen startar och stängs, så att teamet ser var folk fastnar. Aldrig dina promptar, filer eller kod.",
   "744985ab3a0d1e4e": "Avbryt",
   "82898acc50bd04df": "Konvertera intäkter till AI-krediter",
   "67e56fe9b27adb3c": "Använd det sponsrade kort har tjänat på valfri betalmodell. Växlingen sker direkt och kan inte ångras.",
@@ -6390,6 +6677,13 @@
   "f9f200462df68c23": "Under Agentåtkomst väljer du om agenter får använda webbläsaren.",
   "368e3fe34d651cf8": "Be en agent öppna din utvecklingsserver och kontrollera en ändring. Den kan navigera, ta ögonblicksbilder, klicka, skriva och spela in.",
   "14fd1ba7f54c9b94": "Öppna appen i webbläsaren, klicka igenom den nya skärmen och berätta vad som gick sönder.",
+  "7b4edf1caa0e1df5": "Agenter som använder dina datorappar",
+  "2870c30c33f6c4ec": "På Windows kan agenter se och använda vilken app som helst på din dator: läsa ett fönster, klicka, skriva, skrolla och öppna eller byta appar.",
+  "7689ae9d3427ffb6": "Agenten kan kontrollera arbete som finns utanför en webbläsare, till exempel en datorapp du bygger eller ett installationsprogram. Flytta musen eller skriv så har du kontrollen igen.",
+  "fc2e4d0211a7d093": "Öppna Inställningar och sedan Webbläsare, och slå på Agenters datoråtkomst under Agentåtkomst.",
+  "3d382297d0d89cf0": "Starta en ny tråd. Ställ in tråden på Full åtkomst så att agenten kan klicka och skriva.",
+  "677c3138de28791d": "Be agenten använda en app. En banderoll visas medan den använder datorn.",
+  "27be52e03adec620": "Öppna Anteckningar, skriv en packlista på tre rader och berätta vad du ser.",
   "95ee1b6bda757b43": "Ett minne för varje agent",
   "31d6b9539e9cd2da": "Agenter skriver ned beslut och konventioner, och alla andra agenter i projektet läser dem.",
   "2a95caf04813e006": "Att byta från Claude Code till Codex eller OpenCode nollställer inte längre vad projektet vet. Anteckningarna är vanlig markdown i projektmappen, så du kan läsa, redigera och checka in dem.",
@@ -6418,15 +6712,15 @@
   "eb4ddee475c29e22": "Tryck på Shift+Alt+F för att formatera filen som dess språkserver föredrar.",
   "bb1c5bee24f78350": "Tryck på Ctrl+Shift+O (Cmd+Shift+O på Mac) för filens disposition och välj sedan en symbol för att hoppa till den.",
   "c917094235c03d51": "Tryck på Shift+F12 för att lista varje användning av symbolen, och Shift+Alt+O för att sortera och städa filens importer.",
-  "706301b6f593d3bd": "Team på GitHub",
-  "102503651c23080f": "Se vem mer som arbetar i samma repo och vad de gör, och lämna anteckningar till dem, utan något att ställa in utöver själva repot.",
-  "21d664c7547f983e": "Teamet är den som kan pusha till repot, så det finns inget andra konto, ingen inbjudan och ingen tjänst att driva. Statusen bor på en egen gren, adcode-team, en fil per person, så två personer som sparar samtidigt hamnar aldrig i konflikt och din utcheckning rörs aldrig.",
-  "b697fede5115e153": "Öppna Inställningar och välj Team, välj sedan ett projekt som ligger på GitHub.",
-  "7e57452c27f8e118": "Tryck på Starta team (eller Gå med i team om en lagkamrat redan gjort det). Git måste känna till ditt namn och din e-post.",
-  "09859912e50774a2": "Lämna en anteckning till alla eller till en person. Tryck på uppdateringsknappen för att läsa vad lagkamraterna har publicerat sedan dess.",
+  "1be84e31073b43fa": "Team on GitHub (Labs)",
+  "8a5b12978bd6e13a": "Several people, and their agents, build one GitHub repository together: everyone sees who is here, what each person's agent is working on and which files it is changing, and what they finished.",
+  "59929efa3ac5b6b6": "The team is whoever can push to the repository, so there is no second account, invite or service to run. Status lives on its own adcode-team branch, one file per person, so two people saving at once never conflict and your checkout is never touched. Agents read it before every message and steer clear of files a teammate is changing.",
+  "bc46db87085e49c7": "Open Settings › Labs and turn on Team on GitHub, then press Open Team.",
+  "9d3639eda917c79f": "Pick a project that is on GitHub and press Start team (or Join team if a teammate already did). Git must know your name and email.",
+  "9bb88f45a24287b7": "Invite people as collaborators on the repository on GitHub. Each of them turns on the same Labs switch and presses Join team.",
+  "8f5c2a120bd9a5e9": "Work as usual. When your agent starts a message your teammates see what it is working on; when it finishes they see what it did. The team chip at the bottom of the sidebar shows who is working right now.",
   "d5676fb4c30a7038": "Tryck på Synkronisera för att dela kod: den checkar in dina ändringar (filer som ser ut som hemligheter tas aldrig med), hämtar det lagkamraterna pushat och pushar din gren. Om du och en lagkamrat ändrat samma rader stannar den, förlorar inget och nämner filerna.",
-  "62d846284db29a9e": "Tryck på Lämna team för att ta bort din fil. Andras rörs inte.",
-  "daa4cbb771fe0dac": "Din agent kan också använda teamet: be den kontrollera vem mer som arbetar här innan den börjar, eller lämna en anteckning när den är klar.",
+  "ce93200dcf8f745f": "Leave notes for everyone or one person, or ask your agent to. Press Leave to remove your file; turning the Labs switch off stops sharing without leaving.",
   "a59abd8ae2e827ff": "Kontrollera vem mer som arbetar i det här repot och berätta sedan vad jag bör undvika.",
   "bd87b76f7e0627ea": "Filhistorik och vem som ändrade den här raden",
   "e51c935aae40b2d4": "En tangent visar de commits som ändrat den öppna filen och nämner commit och person bakom raden där din markör står.",
@@ -6516,12 +6810,56 @@
   "acfb92bda189015c": "Ingen daglig gräns i din plan.",
   "5f874dbc21668af6": "OpenCode-modeller",
   "27dbd8a6033a6951": "Anslut till en arbetsyta för att lägga till dessa i OpenCode.",
+  "cdca9bb05447f235": "Något är trasigt",
+  "7693d6be30e685bc": "Idé eller önskemål",
+  "4438374af6000cec": "Jag behöver hjälp",
+  "0d7ae9a3bbba925b": "Kunde inte nå ADCode. Försök igen om en stund.",
+  "5946f575a8225ad2": "Tack, det är skickat",
+  "20abd7eccdec12ae": "Rapportera ett problem eller skicka feedback",
+  "c3597c75b2acc2d0": "Kort sammanfattning",
+  "41ab56f2a1affb5f": "Vad gjorde du, vad förväntade du dig och vad hände i stället?",
+  "25373e4699e0f268": "ADCode-teamet läser varje rapport. Behöver vi mer information mejlar vi adressen på ditt konto.",
+  "d09c22040278b92c": "Går direkt till ADCode-teamet med din appversion och ditt operativsystem. Inga filer, sökvägar eller chattar bifogas.",
+  "3ac8ed47fe50bd34": "Rubrik",
+  "b90e87f4b7125237": "Detaljer",
+  "cd9fd82719b8cc7e": [
+    "Föredrar du GitHub? Öppna ett ärende på",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/bluethenics/adcode"
+    },
+    " ",
+    "eller mejla ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "653405e4ed498d9f": "Skicka",
   "15eeb17d51ae2992": "Intäkter och krediter",
   "7aa704f4cc3cf456": "intjänat",
   "4176426c22257040": "Sponsrat",
   "a9c009ddc444e832": "Stäng",
   "b871dfe79ff4b940": "Sponsrat",
-  "ac2b8c939e6cb51b": "Öppna i webbläsaren",
+  "0dd6e7c001560d5d": "Earned",
+  "fad25c6091bf0dff": [
+    "Visit ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "97945bcae7a22d03": ["Working on “", ["_gt_1"], "”"],
+  "2b574ae041893090": ["Working, started ", ["_gt_1"]],
+  "02d3223779a5b766": ["Working on “", ["_gt_1"], "”, started ", ["_gt_2"]],
+  "e79105c25edc1b4e": ["Stopped answering mid-task, ", ["_gt_1"]],
+  "774120466c8c49ac": "Här",
+  "8f6b5c0e6ff422e3": ["Here · last finished “", ["_gt_1"], "”"],
+  "35ee044866b4cb08": ["Away · seen ", ["_gt_1"]],
+  "7845f55b709d8aca": ["Away · seen ", ["_gt_1"], " · last finished “", ["_gt_2"], "”"],
   "d60af9798921b856": "Det gick inte att nå teamet.",
   "8e4277cf7192b12d": "Något gick fel.",
   "7fdcc7a619dfd1ed": "Gick med i teamet",
@@ -6537,36 +6875,93 @@
   "a4b74d845cfff063": "Redan i synk.",
   "8de304f715d9b4c9": ["Hämtade ", ["_gt_1"], ", skickade ", ["_gt_2"], "."],
   "9a1312146117f196": ["Utelämnade eftersom de ser ut som hemligheter: ", ["_gt_1"], "."],
-  "774120466c8c49ac": "Här",
-  "d465cb03cccf23d9": "Borta",
+  "d9ecae6c7bb6531b": [["_gt_1"], " working"],
+  "e9c0ea353c9e3c13": [["_gt_1"], " here"],
+  "00f331ea519acdc8": [["_gt_1"], " away"],
   "7d1a13f7f1893580": "Uppdatera teamet",
-  "a801350e4ab5b076": "Vad arbetar du med, eller vad bör lagkamraterna veta?",
+  "c047c4f5b87b4f7f": "Tell the team what you are taking on, or what they should know",
   "8612496cd961f639": "Anteckning till teamet",
   "cff4c174360447ca": "Vem anteckningen är till",
   "371a14acd78a83ee": "Alla personer",
   "d3c7d3d7c457c952": "dig",
+  "706301b6f593d3bd": "Team på GitHub",
+  "b2c4b33857c76510": "you",
   "aeb3e97bdc42aa73": "Team",
+  "2e4f1a245f35a5f0": "Team on GitHub is off on this computer",
+  "ebebe02582c8f706": "It is a Labs feature. Turn it on in Labs, then come back.",
+  "96a93da2b0cbb58c": "Öppna Labs",
   "d4fa6fb3f2956115": "Git behöver ditt namn",
   "495a96793a5ea85f": "Teamet är inte redo",
+  "edf4d7923d6dee05": [
+    "Set it once with ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "git config --global user.name"
+    },
+    " and",
+    " ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "git config --global user.email"
+    },
+    "."
+  ],
   "9ec433045537acfc": "Kontrollera igen",
   "da570c42038ee569": "Ingen har startat ett team i det här repot än.",
-  "8599ae79db9a6505": "Du är med i det här teamet. Lagkamraterna ser ditt namn och de anteckningar du lämnar.",
   "8d3edcc737ee0171": "Det här repot har ett team. Gå med så att lagkamraterna kan se dig.",
-  "d8b6799ce34cf5cb": "Lämna team",
+  "1eaa90d750a4d70d": "Leave",
   "7e93db46be187236": "Gå med i team",
   "756a214b6f495e06": "Starta team",
+  "e855b3d3e6d544ae": "Invite your teammates",
+  "cf31e18fd2a21f20": "Anyone who can push to the repository can join. Add them as collaborators on GitHub; they open this project in ADCode, turn on Labs › Team on GitHub and press Join team.",
+  "ae6858ead438edc1": "Invite on GitHub",
   "7a0613ed0289afb8": "Synkronisera kod",
   "4de49e624a413cd0": "Checkar in dina ändringar (filer som ser ut som hemligheter utelämnas), hämtar det lagkamraterna pushat och pushar din gren. Tvingar aldrig något.",
   "24ff6e2760fd26d8": "Synkronisera",
-  "7ff648c937ca70ce": " (du)",
-  "0f902d8ad70ddb88": "Lämna en anteckning",
   "4edb542f7a9a946d": "Alla personer",
   "85a819c776e89936": "Publicera anteckning",
+  "051acc34eaf9d1df": "Activity",
   "4b8a19b9bcc099d1": "till",
+  "3329436be966a5ec": [
+    "Recent problems (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "0e980eb714521612": "Copy details",
   "ed335f7516c49b61": "Bygg ett projekt tillsammans",
-  "bad65aa25d8cf063": "Teamet är den som kan pusha till repot. Statusen bor på en gren adcode-team i själva repot, så inget annat behövs. Din utcheckning rörs aldrig.",
+  "569c8d4bfcf2f394": "See who is here and what each person's agent is working on, right now. Everything lives on an adcode-team branch of the GitHub repository; your checkout is never touched.",
   "6392f9e0f61ae70c": "Inga projekt än",
   "f883a1b71cb4adf1": "Lägg till ett projekt som ligger på GitHub och kom sedan tillbaka.",
+  "bf1eaad21319e24e": "Team",
+  "89451e66130a58e2": [["_gt_1"], " is working"],
+  "3ce0ee389c26646f": [["_gt_1"], " is working on “", ["_gt_2"], "”"],
+  "874fde7243fa745e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " is working"
+  ],
+  "96e533d1e8319bf6": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " working"
+  ],
+  "829be58107a6edc2": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " here"
+  ],
+  "f08c38912b0b3b16": "Team is away",
   "97b85134b9d73306": "Responsiv",
   "03728d59d210ff9e": "Enhetsverktygsfält för webbläsaren",
   "1d68e640c7feba0c": "Enhetsförval för webbläsaren",
@@ -6743,7 +7138,6 @@
   "77494a56d6315a2e": "Klona via",
   "1c7a3992dd8e38af": "Kopiera ignorerade filer",
   "7d4bb884e519b298": "Filerna kopieras när kloningen är klar. Mappar som git ignorerar helt, som node_modules, utelämnas.",
-  "10da7d087cc8511f": "Stäng",
   "68c3fc91482c027e": "Stäng (Esc)",
   "9cf217639b7829ef": "Växla huvudsidofält",
   "5a5871ff4f304d82": ["Växla huvudsidofält (", ["shortcut"], ")"],
@@ -7003,6 +7397,7 @@
   "abd95723403df0ca": ["Ny tråd i ", ["project"]],
   "7ad1ff3a368cfe88": "Ny tråd i...",
   "571ffaa4bc0b1432": "Ny tråd utan projekt",
+  "364b42f20ed9f044": "Skriv till ADCode-teamet; det hamnar i deras inkorg",
   "9a9813c9ac981d18": "Triagera ett ärende",
   "035d2157121e540a": "En agent undersöker ett ADCode-problem och hjälper till att skapa ett ärende",
   "cfbdf75fdb0c8102": "Anpassat gränssnitt",
@@ -7027,6 +7422,8 @@
   "7141481edd9ab425": "Använd ADCode Studio i en annan app (MCP)",
   "c4a57796810f295b": "Öppna arbetsflöden",
   "cb786d50180baabf": "Öppna användning",
+  "a1690a360ccb4fb3": "Open Remote Control PWA",
+  "6b082e49505676c5": "Pair phone for Remote Control PWA",
   "43bf8f748f083289": "Fokusera nästa område i arbetsytan",
   "b67bb846c01caafa": "Fokusera föregående område i arbetsytan",
   "534ca1f3a56c84db": "Öppna inställningar",
@@ -7793,6 +8190,13 @@
   "c65de112b48a66ed": "Lägg till parkopplingslänk",
   "bc8ab792af1d656f": "Kör på din dator:",
   "0ba14e4e920cfa00": "Eller ladda ned skrivbordsappen",
+  "42cbfd9426404e27": ["Cancelled shut down on ", ["environment"]],
+  "583568f59f1c429a": ["Cancelled sleep on ", ["environment"]],
+  "aaa17d3788c3efe9": "Could not cancel scheduled power action",
+  "188f7cbd87aab6df": [["environment"], " will shut down in ", ["seconds"], "s"],
+  "55131301d12c8112": [["environment"], " will sleep in ", ["seconds"], "s"],
+  "a29cc1b61ceaaca4": "Scheduled automatically after active agents finished.",
+  "85205103c57c71e6": "Triggered from PC power controls.",
   "0e79b7a6508a6286": "Sedan",
   "363b9991fa23d36b": [
     "Hoppa över installationen om du redan har ",
@@ -9207,6 +9611,13 @@
   "5c08b15651d839e7": [["shortcut"], " för att ångra"],
   "c9d86f68f5e2e61f": "Ångra",
   "5516c7d05e9e9565": [["summary"], ", ", ["label"]],
+  "7fb67bd2033ffe8f": "Scheduled task",
+  "261dc1d79b08bab9": ["Kunde inte vidarebefordra port ", ["port"]],
+  "b59db11faa0ed7ac": "Det gick inte att öppna förhandsvisningen",
+  "db2ab9179ba7afa9": "Kunde inte stoppa servern",
+  "9ae9cc830cbbbc30": "Could not interrupt process",
+  "ad937cfa41fec76e": "Could not stop terminal",
+  "00dc6c25d399e444": "Could not stop agent",
   "1cb8a5dbdef2d085": ["Urklipps-API:t är inte tillgängligt vid kopiering av ", ["target"], "."],
   "7ee89f8b69b18700": ["Det gick inte att kopiera ", ["target"], " till urklipp."],
   "d1904a749c9a71c2": "Urklipps-API:t är inte tillgängligt vid kopiering av text.",
@@ -9875,7 +10286,6 @@
   "014fa4b777e09303": "Väntar",
   "d3287679a6193a80": "Körs",
   "2188eee8f81b0f51": "Öppna subagent",
-  "b90e87f4b7125237": "Detaljer",
   "16dc67f5429d8bae": "Bakgrundsarbete",
   "cd4d7b3556bc9fdf": "Den inklistrade bilden har inte kopierats klart. Klistra in igen om en stund.",
   "3a630343c380cc91": "Terminalutdata kan inte läggas till i ett svar på en fråga.",
@@ -10361,7 +10771,6 @@
   "bf19826f81484328": "Ta med konversationen",
   "ddb7e6f8ce99e657": "Bara den som kan köra agenter på den här datorn kan skicka eller avböja rapporten.",
   "03c1eb603c112f47": "Skicka inte",
-  "653405e4ed498d9f": "Skicka",
   "f983c86e40757526": ["Rad ", ["lineStart"]],
   "a2d36524ccd2b5fb": ["Rader ", ["lineStart"], "–", ["lineEnd"]],
   "f63fb71a692af97e": "Filinnehåll",
@@ -11074,6 +11483,74 @@
       "v": "v"
     }
   ],
+  "7e061a21f32d4640": "Agent",
+  "96dbbbeda9fe9308": "Terminal",
+  "d5f6df6f99850883": "Starting",
+  "a535358642cc7e58": "Running",
+  "34d9af8d554b6ad6": "Stopping",
+  "86ab7fb1674228df": "Needs approval",
+  "67b7a4e4a39dc3ad": "Queued",
+  "d0e2b764dda897d1": "Working",
+  "762efad2a58134a8": [["count"], " subagents"],
+  "f7d68ce58afb6846": [["count"], " bg tasks"],
+  "d5f27bf4f9a466c2": "Current",
+  "5ec8b953dab52eb1": "Running automation",
+  "9899ef94046a25c1": "Background processes",
+  "b961ddf6d70bc4f4": "Process scope",
+  "3c0383b7782ffc33": "Stop all running processes",
+  "9673e8ae6103296a": ["Stop all (", ["count"], ")"],
+  "ea74dab6d6c8060b": "Expand processes",
+  "551cc01659005d58": "Collapse processes",
+  "9c63556256581b21": ["Open in browser panel (", ["shortcut"], " for browser)"],
+  "b0fa7077d63b1b71": "Open terminal",
+  "d3e91cd471ff1a88": "Running scheduled task",
+  "31170d2305471771": ["Send Ctrl+C to ", ["name"]],
+  "ff150d606b340910": "Interrupt (Ctrl+C)",
+  "da26d922c7e1895b": ["Force stop ", ["name"]],
+  "32906eedaf3f26c6": ["Stoppa ", ["name"]],
+  "d4be8015dcebd2e9": "Force stop agent",
+  "1b2146f6e61d72ec": "Close terminal",
+  "4d21dc71173caedf": "Stop server",
+  "3731005840e1f431": "Stop agent",
+  "88b3be1e1f49db31": "Pair phone or open Remote Control PWA (/remote)",
+  "965c943eed7e2529": "Processes",
+  "f0550f8532f28da5": "Thread",
+  "7e54bfb93cd1279a": [
+    "All (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "d24772f534c3681d": "All",
+  "48d4c80cdb3ef3ac": "None in this thread",
+  "e2727d03c6c28057": "No background processes running",
+  "472dded78d0487ee": [
+    "Show all (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "7036975eb4ce7f5c": "Connect device",
+  "2edf047c0ee49158": [
+    "Anywhere · ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " online"
+  ],
+  "261db92895bec4cb": "Anywhere live",
+  "3759d3801e216c24": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " online"
+  ],
   "6cfcdea92cfd773f": "Versionshantering",
   "913eaa8bec3d6292": "Tryck på blanksteg eller Retur för att plocka upp ett block. Flytta det med piltangenterna, släpp det med blanksteg eller Retur och avbryt med Escape.",
   "aef65e1ba59f67a4": [["item"], " har plockats upp."],
@@ -11461,13 +11938,8 @@
   "320889a026aa8c2a": ["Lägger till en worktree av ", ["name"], "..."],
   "e89974d6fdbe5552": "Ta bort från den här tråden",
   "562eeedc0de805fe": "Inga andra repon",
-  "261dc1d79b08bab9": ["Kunde inte vidarebefordra port ", ["port"]],
-  "b59db11faa0ed7ac": "Det gick inte att öppna förhandsvisningen",
-  "db2ab9179ba7afa9": "Kunde inte stoppa servern",
   "09592a930d28bb13": "Servrar",
   "df16ec348abc57fe": ["Vidarebefordrad till :", ["port"]],
-  "7e061a21f32d4640": "Agent",
-  "96dbbbeda9fe9308": "Terminal",
   "934e34d29c3f289b": ["Sluta vidarebefordra localhost:", ["port"]],
   "91c91cc1064bd723": ["Vidarebefordra localhost:", ["port"], " till den här datorn"],
   "09756246b4f00416": ["Stoppa localhost:", ["port"]],
@@ -11846,6 +12318,7 @@
   "7622fc5f36567f48": "Ställ en sidofråga i en ny sidochatt",
   "fc03ea4f0b8998b7": "Samma som /side",
   "cdba0f49a3696806": "Starta en ny session; tidigare meddelanden förblir synliga",
+  "74c8bc0ab67ae44f": "Connect a phone or open Remote Control PWA",
   "5b64e8bec77304dd": "Kör leverantörskommando",
   "e9be2b28ba668425": [["scope"], "-färdighet"],
   "574819fc38a37ad1": "Kör leverantörsfärdighet",
@@ -12573,7 +13046,6 @@
   "7a4354c674940f5d": "Fysisk",
   "a61dc7b731090016": "Körs",
   "dea79f0b74adaf77": "Stoppad",
-  "32906eedaf3f26c6": ["Stoppa ", ["name"]],
   "933754876d6ccd32": "Stoppa",
   "b7fc3c8b11777d62": ["Öppna ", ["name"]],
   "c85769280573010d": ["Starta ", ["name"]],
@@ -14023,6 +14495,7 @@
     },
     " laddades ned i stället."
   ],
+  "ac2b8c939e6cb51b": "Öppna i webbläsaren",
   "193d5c0bdab38589": "Ladda ned",
   "b1343b62b1b140cc": "Den här webbplatsen kan inte nås",
   "931f5dd977eb31b5": [
@@ -16091,6 +16564,198 @@
     ]
   ],
   "095a31bac63ac346": "Det gick inte att uppdatera trådens pull request",
+  "fa4b1bbe43adbce2": "Start a thread in this project first to run scripts remotely",
+  "cdd56140c593c3f4": "Could not launch script",
+  "f768879a8e292bfc": ["Started ", ["name"]],
+  "876c953d6d08143d": "ADCode Remote",
+  "30d772dd111ed331": "Pair phone or share QR code",
+  "b192edb28fef9c4d": "Open desktop workspace",
+  "8a164c98e72de5c3": "Remote control navigation",
+  "16c8ae36fb79d740": "Control",
+  "5aaf480417b0d0a1": "Processer",
+  "d7fd5405856262ab": "Inbox",
+  "7a94b9df115fc804": "Host",
+  "1aca617d7bf65114": "Remote",
+  "6031374593ec2fde": "ADCode Remote (HTTPS)",
+  "6a043acbd1682994": "Anywhere HTTPS tunnel",
+  "6f955b7cae731e8a": "Localhost",
+  "e2c5e188f7397ee1": "HTTPS remote",
+  "67c4f92f76837ed3": "Local Wi-Fi",
+  "6295e7436ba7a39f": "Turn off the Anywhere HTTPS tunnel on this computer? If you are connected through it right now, this phone will disconnect until you turn it back on at your desk.",
+  "3650c33f689bd3d7": "Anywhere HTTPS tunnel turned off",
+  "2beb23c0edeb2014": "Could not stop tunnel",
+  "4f99898b62f929c9": "Scheduled automation",
+  "453842cf59cf78d7": "Live status summary",
+  "8e757bef52493ad8": "Filter threads…",
+  "ba2773577c0b84a6": "Processor",
+  "9a7160012020a576": "Minne",
+  "2a6bc8a2f4e05c87": "Disk",
+  "b848773fd942cc02": "Install",
+  "1405e6cdc32a041a": "Reconnecting to your computer…",
+  "52f37d200a004b31": "Disconnected from host. Make sure your computer is awake.",
+  "ffa2cf08108d5105": "No host connected",
+  "6858bf27be0bf4c7": "Connect an ADCode environment to monitor agents and background processes.",
+  "31d488aa6cda4edf": "Manage connections",
+  "ff1728d6a7065373": "Working",
+  "3159c4f6f80940f4": "Inbox",
+  "ee028b4f46a2c336": "Processor",
+  "859be68e17bebe5a": [
+    "Active (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "fe36778a8f4690cd": [
+    "All (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "82d19e72f239570e": "No matching threads",
+  "80f1ef676b5309da": "No active threads right now",
+  "7ff491b6fce82b3e": "Tap any thread to read live output, approve commands, or steer the agent.",
+  "703b05c595a6ff1e": "Waiting for your approval",
+  "aba7e8025f1ab49b": "Stopping…",
+  "6e84d19a249e9b44": "Agent running",
+  "e39a57514be028e9": "Granska",
+  "0be6b2546df12f66": "Stoppa",
+  "2b79dfd6bf5e3dbd": "Running background processes",
+  "2814ae559dd27e71": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " servers ·",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " terminals ·",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " agents"
+  ],
+  "22846f707d082550": "Stop all",
+  "45a7bc1edd93721e": "Dev servers, running project scripts, and active agents appear here live.",
+  "115c69de3202f664": "Öppna",
+  "7f41545dc72a20ff": "Logs",
+  "4fcc7241ab90d2cd": "Interrupt",
+  "45c2babf10c2a63e": "Quick launch project scripts",
+  "10d803caf7a59871": "Needs your attention",
+  "05084c9f920718cc": "Pending approvals, proposed plans, and failed turns across this host.",
+  "a46e8c8722669f88": "All clear",
+  "b35005299edf1f01": "No agents are blocked waiting for approval or input right now.",
+  "3554fbab5a8480ce": "Approval needed",
+  "172f6960c389f2a7": "Turn error",
+  "d22008ad9dc7d7be": "Plan ready for review",
+  "ce7a45402d49bc29": "Machine telemetry",
+  "3318599283cdd048": "Waiting for host telemetry sample…",
+  "082e11270dc63d3b": "Remote connection",
+  "fb2b2848d760b56e": "Your computer is reachable over mobile data (4G/5G) and any Wi-Fi while awake.",
+  "01a9a5122dfd3660": "Keep your computer awake while you are away so your phone stays connected.",
+  "01d70175ec23f62b": "Manage phone access",
+  "1c0024b87ac55036": "Turn off Anywhere tunnel",
+  "32978411d1e2352d": "Installable Remote App (PWA)",
+  "5c174688fdb31c00": "Installed",
+  "9bdc35d6a3642d60": "Running as an installed standalone app on this device.",
+  "ac2d909d1ede2172": "Tap Share in Safari, then choose \"Add to Home Screen\" for a full-screen remote control app.",
+  "ea788edf4d7ca2b1": "Install ADCode Remote on your phone or tablet for instant Home Screen access and offline recovery.",
+  "0a5f5832edb2f148": "Install app now",
+  "aa8eda0cdeb662d2": "Share → Add to Home Screen",
+  "c1ba998b75caea81": "Pair another phone (QR)",
+  "04ba999136ab29de": "Full workspace",
+  "7eefcf3b749b10fe": "Environments",
+  "2543655df54b5176": "Active",
+  "9c2c4ae5d2cf35ff": "Could not copy link",
+  "4128511599476218": "ADCode Remote (Anywhere)",
+  "d6e13f6258056a4d": "This device (localhost)",
+  "d71436738b920778": "Current host",
+  "aff03f7de27ebb4c": "Downloading secure tunnel client…",
+  "6e4b115980af53a2": "Verifying tunnel client checksum…",
+  "b2e84b6c85ad05af": "Setting up tunnel client…",
+  "a9dc3ff4a5248f87": "Preparing tunnel client…",
+  "40313d1a2ba33dae": "One-time phone pairing QR ready",
+  "c87e2458104819d8": "Could not generate pairing link",
+  "c1ffff597aa08973": "Anywhere HTTPS access is live",
+  "b320fe4149ad31b5": "Scan the QR code from your phone on cellular or any Wi-Fi.",
+  "ae87d03446feebad": "Could not start Anywhere HTTPS tunnel",
+  "46bbd37e92ec05f1": "Anywhere HTTPS access turned off",
+  "d11abbc47e27c3a8": "Local Wi-Fi access enabled",
+  "577862401cbeda17": "Could not enable local Wi-Fi access",
+  "2e20b12fd8c1a950": "Works anywhere (4G/5G & Wi-Fi)",
+  "221c14a04d66fdfe": "Works anywhere over Tailscale",
+  "ed6c99f8611a0dbf": "Same Wi-Fi network",
+  "cd55e72f186c3a86": "Localhost only",
+  "df96df3a2b0f8a69": "Enable anywhere HTTPS access",
+  "c05805c30128a726": "ADCode Remote PWA QR code",
+  "bea7df1706712ca1": "Phone Remote Control",
+  "dc9a147d73800961": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " connected"
+  ],
+  "ca49d94b3c310e08": [
+    "Control agents, approve prompts, and stop background processes on",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " from your phone while you are away."
+  ],
+  "0ac34bedd95980da": "Anywhere access (away from device)",
+  "9a06fd459ce858b9": "Live",
+  "c5e19e2d69c5207f": "Connecting",
+  "41bac9b4fe5435e9": "Opening encrypted HTTPS tunnel…",
+  "931ab3bc489f6098": "Encrypted HTTPS tunnel is active. Works on mobile data (4G/5G) and any Wi-Fi.",
+  "b2b122e44e303c3c": "Turn on to reach this computer from cellular data or any Wi-Fi without router setup or accounts.",
+  "0491f76df6d06662": "Ready to connect your phone",
+  "8f997d08447b4383": "Turn on Anywhere access above to generate a secure HTTPS QR code that works over 4G/5G and away from home.",
+  "2d86150325b395dd": "Enable Anywhere Access",
+  "0896f0fa5a7a2e5c": "Same Wi-Fi only",
+  "0ff9479d96deddd1": "One-time pairing included",
+  "ef1260e7e0d69c34": "Direct Remote PWA URL",
+  "e4c701d3b44cc433": "1. Scan with your phone camera · 2. Auto-pairs & opens Remote Control · 3. Tap Install or Add to Home Screen.",
+  "2f419b91837f55a1": "New pairing QR",
+  "01ce4dcdb33a8438": "Include one-time phone pairing",
+  "adf907b9d8f13435": "Copy phone link",
+  "5c5916bb29ea3daa": "Sharing & Access",
+  "b0354a9493a761f0": "Open Remote PWA",
+  "9236419ead1ff217": ["Live terminal output · PID ", ["pid"]],
+  "7f20d2e50efd7573": "Live terminal output",
+  "af22271b1550d04d": "Connecting to terminal output…",
+  "a869b88ecddd38dc": "No output captured yet.",
+  "ffd3cdd328e21c9d": "Kopiera",
+  "68e0659cf15860dd": "Could not send message",
+  "1aa1db3a8760e16f": "Could not submit approval",
+  "d40f59715b3d3c11": "Back to threads",
+  "08b464f31214d2ec": "Open in full desktop workspace",
+  "27164853a02e45f0": "Approval required",
+  "23cc5aaa9124554a": "Kommando",
+  "392f47004f072c81": "Queue a follow-up or steer the agent…",
+  "5470943b002b4d98": "Message this thread…",
+  "8baf8bea22ea7642": "Approval required",
+  "d887914980d493ee": "Send a prompt below to steer or start work on this thread.",
+  "2ea0522c3bad3277": "Stopping current turn…",
+  "0a14c54512b72566": "Agent is working…",
+  "4771fe674e0e4829": [
+    "This session has read-only access on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "8ea93270a64cab1d": "Sök i projektets innehåll…",
   "3a69e037cacc240b": ["Sök i filinnehåll i ", ["project"]],
   "add8167a1410648f": "Matcha versaler/gemener",
@@ -17040,6 +17705,7 @@
   "318e47cb88f2b022": "Klienter på den här datorn",
   "4e8cd5d0917d4178": "den här enheten",
   "3285a72e3c54dfb1": "Okänd enhet",
+  "2e5b137c1a776202": "Could not stop Anywhere HTTPS tunnel",
   "b09a0f4fc8e2dfd5": "Det gick inte att uppdatera nätverksexponeringen.",
   "423906ca882e2e7a": "Kunde inte uppdatera nätverksåtkomsten",
   "b676c03278242d7b": "Det gick inte att konfigurera Tailscale HTTPS.",
@@ -17109,6 +17775,14 @@
   "72dea87608e4858d": ["Uppdatera till ", ["version"]],
   "8989a7161d9ee018": "Låter andra enheter öppna den här datorns lokala servrar: webbläsarflikar som läses in på enheten, Öppna på den här enheten och portvidarebefordran. Av: webbläsarflikar strömmas från den här datorn.",
   "5eb790ca0f90e09a": "Tillåt förhandsgranskningstunneln",
+  "7b8aa90eee650dc0": "Remote Control PWA",
+  "5b1da96f587c549b": "Installable mobile web remote for monitoring agents, approving prompts, and stopping background processes from your phone while away.",
+  "aa87a072e3ab3c00": "Anywhere HTTPS access",
+  "34fd834930ad5d11": ["Reachable from 4G/5G and any Wi-Fi at ", ["url"]],
+  "8088b6079c5f332e": "Installing secure tunnel client…",
+  "cb820e9a9d19e45c": "Opening encrypted HTTPS tunnel…",
+  "2985abbbc8f2d1ca": "Expose this machine through an encrypted temporary ADCode HTTPS link so your phone can control ADCode while you are away.",
+  "923fb20e72eb6feb": "Scan a QR code to pair and open the mobile Remote Control PWA on any phone or tablet.",
   "a353886ba6693ab7": "Auktoriserade klienter",
   "320abbac2c297ca3": "Aktivera nätverksåtkomst?",
   "e3f8e8aa11137a18": "Inaktivera nätverksåtkomst?",
@@ -17154,6 +17828,7 @@
   "2b382086196fdd96": "Standarddistribution",
   "dd2ebe5b11195240": "Ändringar av nätverksexponering startar om backenden och måste styras där serverprocessen startas.",
   "a7f525695195f5b3": "Byt namn…",
+  "4db4ed4f17558e81": "Pair phone (QR)",
   "5efa21c55ba2ac54": "Den här anslutningen kan skapa åtkomstlänkar men kan inte visa auktoriserade klienter.",
   "40335d08877bc746": "Tillämpar…",
   "84fc63fcbcce915e": "Inaktivera Tailscale HTTPS?",
@@ -17377,9 +18052,7 @@
   "3eb589386105b027": "Aktiva processer",
   "0f76b72a688bd2b0": "Uppdatera processdiagnostik",
   "f12e33ac6932d443": "Underordnade processer",
-  "ba2773577c0b84a6": "Processor",
   "943e8f73326031c1": "Total CPU för aktiva underordnade processer till den aktuella serverprocessen. Skrivbordsskalet och andra överordnade processer ingår inte.",
-  "9a7160012020a576": "Minne",
   "63bef48529d7bdb4": "Totalt residentminne för aktiva underordnade processer till den aktuella serverprocessen. Skrivbordsskalet och andra överordnade processer ingår inte.",
   "7497c00d5a23b600": "Serverns PID",
   "a62a2e067932d7f9": "Läser in aktiva processer...",
@@ -17391,7 +18064,6 @@
   "c3b9d0afcb711282": "Processampel som servern håller i minnet. Servern samplar bara medan diagnostiken är öppen, och detta nollställs när servern startar om.",
   "6fc1033f8bf7f4ed": "Intervall",
   "c0df6a735304b6ce": "Vid behov",
-  "5aaf480417b0d0a1": "Processer",
   "402b33ad4cdd5fbf": "Samlar in resurssampel för processer...",
   "5fedd626d16bd99f": "Inga resurssampel för processer hittades för det här fönstret.",
   "9906104070d69f39": "Spårningsdiagnostik",
@@ -17431,7 +18103,6 @@
   "80a98fbe1ba4772d": "Genomsnitt",
   "a1a3b45ced645479": "Max",
   "1ee723c0197d6afc": "Läser in spannamn...",
-  "ee028b4f46a2c336": "Processor",
   "09cc0b4b5cb9b64b": "Minne",
   "eb630eef24d5c30a": "PID",
   "6d1395f41c06e0c9": "Typ",
@@ -17883,6 +18554,10 @@
   "b8769de4131b9f99": "Låt agenter använda den delade webbläsaren. Projekt kan åsidosätta det.",
   "02115dc63dd76d95": "Återställ standardåtkomst för webbläsaren till standard",
   "cc274ca68179cb42": "Agenters webbläsaråtkomst",
+  "0a48c5dde0dc16f3": "Datoranvändning kräver att ADCode körs på Windows.",
+  "acc92c42353125c3": "Låt agenter se apparna på datorn som kör ADCode och använda dem i trådar med full åtkomst. Flytta musen eller skriv för att ta tillbaka kontrollen. Gäller nya agentsessioner.",
+  "c352c78ef8bd5ffd": "Återställ agenters datoråtkomst till standard",
+  "c2887cc619de2abe": "Agenters datoråtkomst",
   "3d0196e1070ccbe0": "Visa den flytande förhandsvisningen när en agent öppnar en webbläsare eller enhet, om inte agenten säger något annat, och när du stänger den högra panelen.",
   "764b9b9c1633148c": "Återställ automatisk visning av flytande förhandsvisning till standard",
   "895464babf5c9670": "Visa flytande förhandsvisning automatiskt",
@@ -18082,7 +18757,6 @@
   "d5c70a1cfaa5abc5": "Ta bort tilldelning",
   "86f7e91122095bfc": "Ta bort",
   "89da12a8eaf7b246": ["Redigera när-villkor för ", ["command"]],
-  "23cc5aaa9124554a": "Kommando",
   "a0fc44bac27fef26": "Sök",
   "81675c35f60dde97": "Tangentkombination för nytt kortkommando",
   "4db91e06263028d3": "Redigera when-villkor för nytt kortkommando",
@@ -18111,6 +18785,8 @@
   "227544d98b074442": "Agenter skickar ingen återkoppling till ADCode-teamet.",
   "47558c88e78d3012": "När du ber om det visar agenter en kort rapport om ADCode och skickar den till ADCode-teamet om du godkänner.",
   "facf829fe8405789": "Agenter rapporterar också ADCode-problem de stöter på själva, till exempel ett ADCode-verktyg som misslyckades.",
+  "1e39f2a99ad30afb": "Sleep PC",
+  "2c2d19c8058d729a": "Shut down PC",
   "9d32746c0e493ffb": "Beta",
   "305873990baf4738": "Gruppera trådar i sidofältet i projektmappar. Fästa trådar ligger överst, och Snoozade och Klara ligger under mapparna.",
   "ccc1e5c173b087a2": "Enkelt sidofält (gruppera per projekt)",
@@ -18131,11 +18807,36 @@
   "bfe8496c33b2169d": "Komprimering i bakgrunden",
   "f2a1851626a3bf4e": "Agenter når HTTP MCP-servrar via ADCode Studio, som loggar in på dem och håller inloggningen borta från agentens konfiguration. Servrar som är inloggade någon annanstans loggar in här igen. Öppna trådar byter när deras agent startar om.",
   "889c35cc22f62748": "MCP-gateway",
+  "c53f26024313a893": "Build one GitHub project with other people. Everyone sees who is here, what each person's agent is working on and what they finished, and agents steer clear of files a teammate is changing. In a team you joined, the first line of each request, a line about what it finished and the changed file names go to the project's adcode-team branch on GitHub. Turning it off stops sharing; your teams stay on GitHub.",
   "a9a30551ce8c448f": "Simlock-enhetsvärdar",
   "ec7593ef4789ed96": "På en Mac klonas nya worktrees från en utcheckning som cachas i ADCode-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
   "eaa192350a5a77de": "Snabb utcheckning av worktree",
   "c883c4e2a030429c": "De valda datorerna använder olika lägen för återkoppling från agenter.",
   "81db114dcfa23e26": "Återkoppling från agenter",
+  "de5c7feea1b2569b": "Power & background",
+  "68ed0ee1becf76c5": "Could not update background mode",
+  "138c9237f4c391b7": "Hide ADCode to the system tray when you close the window so agents and remote connections keep running. Quit from the tray menu to stop completely.",
+  "7bd347be53163621": "Run in background (system tray)",
+  "38480b2bd72969a6": "Keep this computer awake continuously while ADCode is running, even with the screen off or locked, and override lock and battery background pauses. OS sleep freezes all apps, so this prevents sleep instead (lid-close sleep is inhibited where the OS permits; on Windows or a Mac on battery, closing the lid may still follow OS power settings).",
+  "69f1222436bed15c": "Keep working in the background",
+  "828a1cebd0b7ccfb": "Allow putting this computer to sleep or shutting it down from ADCode, or automatically after active agents finish working. Every action runs a cancelable countdown.",
+  "eeb5cb62f3080cb4": "PC sleep & shutdown controls",
+  "1f5219dbfcecad79": "Automatically put this computer to sleep or shut it down 60 seconds after all active agents finish. Resets to Off after running.",
+  "b1d755c211e00799": "After agents finish",
+  "b1107f92d078a2ab": "Select a single environment above to run manual sleep or shut down actions.",
+  "73d45d86ec791845": ["Could not schedule shut down on ", ["environment"]],
+  "ea32ce7a4f3a8985": ["Could not schedule sleep on ", ["environment"]],
+  "673c4c946d3ea4a5": ["Shut down is scheduled on ", ["environment"], "."],
+  "00a165f5be67b3bc": ["Sleep is scheduled on ", ["environment"], "."],
+  "0ea3d5ae2b731696": [
+    "Put ",
+    ["environment"],
+    " to sleep or shut it down after a 10-second cancelable countdown."
+  ],
+  "f915eda1f83ecf6c": ["Shut down ", ["environment"], "?"],
+  "dbcd10d5787d342f": ["Put ", ["environment"], " to sleep?"],
+  "b0f3b9f30d8bc39e": "This starts a 10-second countdown before shutting down the computer. Running agents and unsaved work on that machine will stop. You can cancel during the countdown.",
+  "3164b6bc371d498d": "This starts a 10-second countdown before putting the computer to sleep. You can cancel during the countdown.",
   "ec2dab887c022643": [
     "Dela en tråd med en gäst som följer den live i en webbläsare och skickar meddelanden som du godkänner. Kräver ADCode Connect; länka den här maskinen i ",
     {
@@ -18145,6 +18846,7 @@
     },
     ". Att stänga av stoppar alla gästlänkar."
   ],
+  "19fc56de87e90357": "Open Team",
   "3596b5e7037193bd": [
     "Låt enhetspanelen hyra simulatorer och emulatorer från din egen",
     " ",
@@ -18163,6 +18865,12 @@
     },
     ". En alfaversion som kan ändras eller sluta fungera. ADCode Studio installerar aldrig Simlock."
   ],
+  "d2ee6bcb4d66c2e1": "Manual power actions",
+  "0d7686b22a5ae70d": "Cancel scheduled",
+  "606af4358f34ad08": "Sleep PC",
+  "d2a8f12af9ed68e1": "Shut down PC",
+  "9c281190ba845695": "Shut down in 10s",
+  "b1d575cacee7fff0": "Sleep in 10s",
   "3836976622328d61": "Vad agenter här får göra där",
   "b20c269e7ad96f42": "En agent får aldrig mer åtkomst där än sitt eget läge här. Utan full åtkomst kan den bara ändra trådar som den här länken startade, inte den datorns egna trådar, projekt eller inställningar.",
   "6ae265d3fb660da8": "Kunde inte läsa in länkade miljöer",
@@ -18379,7 +19087,6 @@
   "4da9ab93c5161448": "Pausa inspelningen",
   "69ec1271f1d3fabd": "Spela upp inspelningen",
   "ff2669e4562b9ec4": "Uppspelningsposition för inspelningen",
-  "0be6b2546df12f66": "Stoppa",
   "7dbd7e8943e8931f": "Öppnar mikrofonen…",
   "efa31f38b611e912": "Kunde inte spela upp inspelningen. Försök spela in igen.",
   "4d8e39af5dac3ee2": "Alla språk",
@@ -19430,7 +20137,6 @@
   "65bd4de1da736b95": "Klicka på ”Lägg till miljö” för att parkoppla en annan miljö.",
   "579a261154e2db62": "Kopiera MCP-URL",
   "4a1e6124e121d54f": "Kopiera spårnings-ID",
-  "ffd3cdd328e21c9d": "Kopiera",
   "8693499e957364d1": "Skaffa fler tunnlar",
   "903d91cbbe864b52": "Inga sparade fjärrmiljöer",
   "34eb59d0956c8bd9": "Vid webhook",
@@ -20089,7 +20795,6 @@
   "94c58b156673e99b": "Dela anonym användningsstatistik",
   "d20a21f5e4616352": "Hur vi hanterar dina data, inklusive vad användningsstatistiken innehåller.",
   "faece1dd1c979b99": "Meddelanden för beroenden, resurser och valfria verktyg som ADCode Studio använder.",
-  "e39a57514be028e9": "Granska",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Senaste",
@@ -20296,7 +21001,6 @@
   "a8c2b705bbb43a80": "Inga träffar hittades.",
   "495c8a0be091173a": "ADCode-konto",
   "cf4e0117b23a65a1": "Funktionsguide",
-  "bf1eaad21319e24e": "Team",
   "236a3358c0e50ed0": "Allmänt",
   "009cca2f3dd7fb4d": "Chatt",
   "057b5e3a90013be0": "Diffar och pull requests",
@@ -20385,9 +21089,14 @@
   "ad9c3407cab83d7a": "arbetsflöde historik lagring ta bort gamla överhoppade körningar webhook workflow history retention skipped runs",
   "ab8f35e31aabf233": "beta komprimera komprimering kontext kontextfönster sammanfatta paus codex claude pi opencode",
   "68cb5aca87d53d1d": "beta mcp server gateway logga in oauth token claude codex anslutning proxy",
+  "f8aaa60b25ed56de": "beta team github collaborate teammates multiplayer together presence working online",
   "6c09c8eca7fa5da8": "Simlock-enhetsvärdar (alfa)",
   "f64cfb78d6194173": "beta alpha simlock callstack simulator emulator ios android pool lån gateway",
   "53893f6abff70b43": "beta snabb worktree utcheckning klon apfs copy-on-write cache macos hastighet",
+  "9346fea87da827ed": "labs tray minimize close window background keep running",
+  "9241f5189c80b23a": "labs sleep laptop lid awake background caffeinate screen off locked",
+  "5b656661ee4b02df": "labs power sleep shutdown turn off pc computer remote after agents finish",
+  "9723c903dfe7b17a": "labs auto sleep shutdown turn off pc when done finish countdown",
   "4bd49aa9ad3673e4": "Transkribera med",
   "7980d0b2268783f3": "skicka mikrofonljud diktering mål tal röst stt transkribering miljö dator samtycke integritet moln OpenAI Grok OpenRouter",
   "e7099a2abf7a2773": "tts text till tal uppläsning läs upp röst uppspelning Grok OpenRouter ElevenLabs",
@@ -20474,7 +21183,7 @@
   "ae8232a856c7a755": "OpenTelemetry-export",
   "4a235d1b7925d25e": "OTel OTLP telemetri export slutpunkter loggar spår mätvärden Grafana",
   "ed563ada609c0b4a": "loggar spår processer resurshistorik fel spans cpu minne",
-  "6d39b0ef101b8992": "rapport bugg problem t3 team skicka återkoppling agenter verktyg automatiskt när jag ber om det",
+  "b4e4dffe2f6fd767": "agent verktyg problem anteckningar automatiskt när jag ber om det",
   "5201b8c26ff58c79": "kortkommandon snabbtangenter kommandon tangentbindningar json",
   "fd99201d73f2bd1d": "fönster fånga skärmbild",
   "e3a45cb8f4591ace": "Ta med apptext",
@@ -20494,6 +21203,7 @@
   "d0a704131bf21945": "verktyg tools mcp server lägg till redigera ta bort logga in logga ut oauth gateway koppling token återkalla",
   "152ac21fae301582": "importera mcp servrar claude codex grok cursor kiro antigravity konfiguration",
   "9218dce2812c9f0d": "tillåt inaktivera aktivera öppna styr förhandsvisning verktyg sessioner projekt åsidosätt",
+  "10d2951cb8f515a6": "datoranvändning skrivbord appar fönster skärm skärmbild mus tangentbord styr tillåt agenter",
   "81aca3de1b2118ca": "enhetsvärdar ssh fjärr mac mini identitet nyckel anslutning eas expo moln simlock pool gateway lokala simulatorer",
   "13af20be1cca2a7e": "Agenter kan använda enheter",
   "6acc981c55b72099": "tillåt simulator emulator ios android styr verktyg sessioner",
@@ -20563,6 +21273,8 @@
   "f1d6eafab620f7a8": "nytt 1password valv op cli konto",
   "0474d718e334f41c": "logga in inloggning google github e-post länka konto intäkter enhet",
   "fe03918fe10e8f51": "annonser reklam tjäna pengar frekvens av lätt standard max",
+  "d5822c7b232e1139": "rapportera bugg problem krasch support hjälp feedback idé önskemål kontakt team report",
+  "ca9d08bbf328adab": "integritet användning statistik analys telemetri avstå privacy",
   "bd29322bad32eac7": "konvertera krediter saldo ta ut utbetalning betalmodeller intäkter",
   "9dfd62bfd2e22479": "opencode modeller gratis tagflow gateway leverantör nyckel krediter",
   "73b6a889d73e2eb7": "vad adcode lägger till hjälp guide minne anteckningar beslut agenter delat tjäna krediter modeller konton",
@@ -21836,7 +22548,6 @@
   "27e7ad8e58037a82": "MCP-gatewayen är avstängd, så du kan inte logga in här.",
   "19eb5d33bba23381": "MCP-gatewayen är avstängd, så agenter använder inte de här inloggningarna.",
   "412211be51fc42c1": "MCP-gatewayen är avstängd. Slå på den i Labs för att använda inloggningar här.",
-  "96a93da2b0cbb58c": "Öppna Labs",
   "1513719fec2eab1c": "Inloggad",
   "09699211838572a5": "Kräver inloggning",
   "4cfc9c05b5b568d7": "Andra servrar",
@@ -22710,6 +23421,51 @@
   "4e3651869ea68676": "Konfigurationsförlopp",
   "e7bc1ae8c3cc7ad1": [["step"], ", steg ", ["number"], ", ", ["summary"]],
   "714f828e9d55616b": [["step"], ", steg ", ["number"]],
+  "d8bbe1026b9363a9": [["threads"], " threads · ", ["runs"], " runs"],
+  "b471ca267d1e4412": "CLI / Provider",
+  "6e4bff144817c8c5": [["count"], " uses"],
+  "336250c4e708c514": "Product tracker category",
+  "f978766b0491ff47": "Remote PWA",
+  "c367eebfba5f8a58": "Git",
+  "a375dcd0b23c850d": "Preview",
+  "58a186efad099c7a": "Keep · Core",
+  "52cafdfbff0413d3": "Active",
+  "7b5c822657b06c5e": "Low use",
+  "18a45d79aec2d405": "Product tracker · Models, CLIs & features",
+  "ac128c1235ce3e32": "Ranked adoption signals combining threads, provider turns, and live feature trackers to decide what to keep or trim.",
+  "4f95f862bf8e175d": [
+    "Models (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "0b1c53d5837f7a09": [
+    "CLIs (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "478e75e0387b0f7f": [
+    "Features (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "579e3cbcfb8bd03c": "Copied JSON",
+  "e529e77699016850": "Export JSON",
+  "1c193ae0eff32da1": "No feature interactions recorded yet. Use slash commands, processes, sidebar actions, or the Remote PWA to populate this tracker.",
+  "106f2eff7ae6ee83": "No model or CLI usage recorded yet.",
+  "8257030da7a4ad4e": "Modell",
+  "1ea57ad688054e73": "CLI / Provider",
+  "638db343bc894523": "Feature",
+  "fc41173bcd7495a4": "Andel",
+  "600b18189e5ab76b": "Signal",
   "8d802467f2a7f93b": "Visa agenternas användning?",
   "a20cb137f1c32731": "ADCode Studio läser det här från varje agent, i hela systemet. Välj vilka agenter du tillåter.",
   "d0eb90f0a42166b7": "Tillåt inte",
@@ -22779,6 +23535,56 @@
   "59e6cdf357f52c19": "Linjen visar var jämn förbrukning skulle ligga.",
   "82f94ffdb2c10992": "Använda en återställningskredit?",
   "2ddc8e12899a5f25": "Använd kredit",
+  "c8f8f367803a6b46": "Begränsad",
+  "4271d44847a47995": "Delvis begränsad",
+  "481333c49eaa0860": "Börjar ta slut",
+  "c16d5a5682e32ec7": "Tillgänglig",
+  "ea54380a121fd48a": "Slut",
+  "0c64bd1184839c51": ["Slut · tillbaka om ", ["duration"]],
+  "04ff891b9a9b6547": ["I den här takten är första kontot slut om ~", ["duration"]],
+  "bf2391a26bd06ef3": ["I den här takten slut om ~", ["duration"]],
+  "e5e8ba5c8b18773d": ["Återställs om ", ["duration"]],
+  "81377758e49e5a8a": "Ingen återställningstid rapporterad",
+  "458b13668f37dbd3": ["Visa gränser för ", ["provider"]],
+  "6855d5961da63f71": [["count"], " h"],
+  "3cc92afe5c31fe6e": [["count"], " d"],
+  "45fa865450c7a401": "Kommande återställningar",
+  "342122b77da32faa": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["count"],
+          " sparad återställning · nästa går ut ",
+          ["time"],
+          " (om ",
+          ["duration"],
+          ")"
+        ],
+        "other": [
+          ["count"],
+          " sparade återställningar · nästa går ut ",
+          ["time"],
+          " (om ",
+          ["duration"],
+          ")"
+        ]
+      }
+    ]
+  ],
+  "bd7e8c63bf1b34cd": [["label"], " fylls på ", ["time"], " (om ", ["duration"], ")"],
+  "515da79521879d2a": [["label"], " återställs ", ["time"], " (om ", ["duration"], ")"],
+  "cdfab19cf7b8b799": "Kommande återställningar",
+  "4a298db7d13e8ce4": "Fönstret återställs",
+  "87d742728d5ac7aa": "Förbrukat fönster fylls på",
+  "e500b4cd280eb733": "Sparad återställning går ut",
+  "96f93aac9d3f9dda": "Nu",
+  "232426c7d27d46d1": "Leverantörsordning",
+  "073690c8f88e4cd7": "Minst kvar först",
+  "28b7fe2b4853af7b": "Närmast återställning först",
+  "512415ee03890a8b": "Kompakt",
+  "472c33e7991c87db": "Detaljerad",
   "41f3328940bf1211": ["Konto ", ["initials"]],
   "21fbd82ecb2862c7": "Abonnemang",
   "542b6cc324265cb6": "Via",
@@ -22788,6 +23594,7 @@
   "e686e0ac1986b577": "Jämn takt",
   "4817dcff4ca87b3a": [["elapsed"], " % använt vid det här laget"],
   "9915572f1f5d2fac": [["timeLeft"], " % kvar vid det här laget"],
+  "2fe3bfb0ce60962d": "Prognos",
   "1c882890d60a10ff": "Återställer",
   "978ddc74c8ebe025": ["+", ["percent"], " % av poolen"],
   "1d276746d73a51bd": "Använder återställningskredit…",
@@ -22795,7 +23602,24 @@
   "06ec0d8964fa64d8": [["name"], ": ", ["remaining"], " % kvar"],
   "a8a79aa2f38c0d46": "Segment",
   "6bbf019322d4310a": "Tak på 0 $",
+  "52dc57bd1e0bf14a": ["~", ["percent"], " % kvar vid återställning"],
+  "663dbe2caf971d67": ["Tillbaka om ", ["duration"]],
+  "a96af1cf57d23133": ["Tillbaka ", ["time"], " (om ", ["duration"], ")"],
+  "e5fffb7c04b94807": ["Återställs ", ["time"], " (om ", ["duration"], ")"],
+  "311a53ad4ae030b3": [["used"], " % använt · ", ["elapsed"], " % av fönstret har gått"],
   "809a44f7d19a7a67": "Hantera användning",
+  "f3a3b5fbc771f783": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " konto sammanslaget"],
+        "other": [["count"], " konton sammanslagna"]
+      }
+    ]
+  ],
+  "a4b02abd8283221e": "Vy för gränser",
+  "bb7ad45acd62ccd4": "Sortera leverantörer",
   "8df7cab528d61531": "använt",
   "a00e74aaa421c524": "kvar",
   "79dc57b3b1a40f91": [
@@ -22819,6 +23643,8 @@
     }
   ],
   "f421cec118583f02": "ADCode kan inte visa gränser för ChatGPT-anslutningar. Visa din användning i ChatGPT eller använd en prenumerationsinloggning i Codex CLI för att se gränserna här.",
+  "6a6090ab9126ebe6": "Sparade återställningar",
+  "dd62f576c94fb897": "Inga sparade återställningar rapporterade",
   "8bd6f07136317c8f": "Ingen leverantör i de valda miljöerna rapporterar abonnemangsgränser.",
   "d57eef71f53204b9": "Kostnad",
   "794c799ae95f95cd": "Utan pris",
@@ -22920,9 +23746,7 @@
   "6753deea17e91bf5": "Delad användning i ChatGPT",
   "b3481abb98960bd9": "Totalt",
   "8a86175b5560c0b4": "Fördelning",
-  "8257030da7a4ad4e": "Modell",
   "f144193ca84271f5": "Kostnad",
-  "fc41173bcd7495a4": "Andel",
   "b4ae29a86f8a6ade": "Token",
   "49c4cd88ca4d260a": "Ingen aktivitet i det här fönstret.",
   "0a492183a4c7bb3d": "Utan pris",
@@ -23227,7 +24051,6 @@
   "e5f0a740f34abf81": "öppna körning",
   "b64bad46b0393fcc": "läs körningen",
   "8779da9f65deb1b4": "filtrera",
-  "115c69de3202f664": "Öppna",
   "a7cada74ffde72c4": [
     [
       "count",

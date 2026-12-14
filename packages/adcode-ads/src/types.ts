@@ -93,8 +93,8 @@ export const SETTLE_MS = 15_000;
 export const AUTO_DISMISS_MS = 14_000;
 /** §1: an impression requires at least 4 seconds on screen. */
 export const MIN_DWELL_MS = 4_000;
-/** §9: 3s fetch timeout - a display never waits on the network. */
-export const FETCH_TIMEOUT_MS = 3_000;
+/** 6s fetch timeout - off the UI path, avoids aborting slow cold starts into duplicate serves. */
+export const FETCH_TIMEOUT_MS = 6_000;
 /** Cache only the next slot's winner; later cards expire before standard cadence. */
 export const PREFETCH_TARGET = 1;
 /** §9: queue to disk, capped at 500, oldest dropped. */

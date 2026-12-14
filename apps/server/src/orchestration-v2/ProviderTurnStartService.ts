@@ -3036,6 +3036,11 @@ export const layer: Layer.Layer<
             providerMessage.scheduledTaskId !== undefined
               ? ""
               : yield* Effect.gen(function* () {
+                  const teamOn = yield* serverSettings.getSettings.pipe(
+                    Effect.map((current) => current.teamEnabled),
+                    Effect.orElseSucceed(() => false),
+                  );
+                  if (!teamOn) return "";
                   const teamCwd =
                     projection.thread.worktreePath ??
                     (yield* projects

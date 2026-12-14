@@ -31,6 +31,8 @@ export type ConversionBlock =
 /** `GET /v1/earnings/convert`, as the main process hands it over. Micros stay decimal strings. */
 export interface CreditConversionQuote {
   readonly availableMicros: string;
+  /** Earnings currently on hold (for example, under partner review) and not convertible yet. */
+  readonly heldMicros?: string;
   readonly creditBalanceMicros: string;
   readonly convertedTodayMicros: string;
   readonly minMicros: string;
@@ -69,6 +71,8 @@ export type CreditConversionResult =
       readonly error: string;
       /** Whether trying again with the same request id is safe and might work. */
       readonly retryable: boolean;
+      /** Spendable balance returned with `insufficient-funds`, when the server includes it. */
+      readonly availableMicros?: string;
     };
 
 const isDigits = (value: unknown): value is string =>
@@ -111,8 +115,10 @@ export function parseConversionQuote(raw: unknown): CreditConversionQuote | null
     return null;
   const blocked = body["blocked"];
   if (blocked !== null && !BLOCKS.includes(blocked as ConversionBlock)) return null;
+  const held = body["heldMicros"];
   return {
     availableMicros: body["availableMicros"] as string,
+    ...(isDigits(held) ? { heldMicros: held } : {}),
     creditBalanceMicros: credit,
     convertedTodayMicros: body["convertedTodayMicros"] as string,
     minMicros: body["minMicros"] as string,
@@ -259,10 +265,60 @@ export function blockedMessage(block: ConversionBlock, quote?: CreditConversionQ
   }
 }
 
+/**
+ * Updates a quote in place after an `insufficient-funds` answer carrying the server's spendable
+ * balance, so the dialog reflects what can actually convert even if the quote endpoint lagged.
+ */
+export function reconcileQuoteAfterInsufficientFunds(
+  quote: CreditConversionQuote,
+  availableMicros: string,
+): CreditConversionQuote {
+  if (!isDigits(availableMicros)) return quote;
+  const available = BigInt(availableMicros);
+  const min = BigInt(quote.minMicros);
+  const maxPerConversion = BigInt(quote.maxMicros);
+  const dailyRemaining = BigInt(quote.dailyCapMicros) - BigInt(quote.convertedTodayMicros);
+  const step = BigInt(quote.stepMicros);
+  const floorStep = (value: bigint): bigint => (value <= 0n ? 0n : value - (value % step));
+  const cap = [floorStep(available), maxPerConversion, floorStep(dailyRemaining)].reduce(
+    (low, next) => (next < low ? next : low),
+  );
+  const convertibleMax = cap < min ? 0n : cap;
+  const blocked: ConversionBlock | null =
+    quote.blocked ??
+    (convertibleMax > 0n
+      ? null
+      : dailyRemaining < min
+        ? "daily-cap"
+        : quote.heldMicros !== undefined && BigInt(quote.heldMicros) > 0n
+          ? "review"
+          : "below-minimum");
+  return {
+    ...quote,
+    availableMicros,
+    convertibleMaxMicros: convertibleMax.toString(),
+    blocked,
+  };
+}
+
+/** Explains any portion of earnings currently held for review, or null when nothing is held. */
+export function heldEarningsMessage(quote: CreditConversionQuote): string | null {
+  if (quote.heldMicros === undefined || !isDigits(quote.heldMicros)) return null;
+  const held = BigInt(quote.heldMicros);
+  if (held <= 0n) return null;
+  return `${formatUsd(held)} is currently held for review and can't be converted yet.`;
+}
+
 /** A failed conversion, in words. Nothing moved in any of these cases. */
-export function conversionErrorMessage(error: string): string {
+export function conversionErrorMessage(error: string, availableMicros?: string): string {
   switch (error) {
     case "insufficient-funds":
+      if (availableMicros !== undefined && isDigits(availableMicros)) {
+        const value = BigInt(availableMicros);
+        return value === 0n
+          ? "None of your earnings are available to convert right now. They may be held for review or already used. Nothing was converted."
+          : `Only ${formatUsd(value)} is available to convert right now. The rest may be held for review or already used. Nothing was converted.`;
+      }
       return "Your available earnings changed and no longer cover that amount. Nothing was converted.";
     case "daily-cap":
       return "That would go over today's conversion limit. Nothing was converted.";

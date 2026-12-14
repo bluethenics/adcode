@@ -665,6 +665,7 @@ export interface ServerConfigSubscriptionOptions {
   readonly environmentThemes?: boolean | ((target: ConnectionTarget) => boolean);
   readonly usageLimitSources?: boolean;
   readonly hostPressure?: boolean;
+  readonly hostPower?: boolean;
   readonly usageLimitsCommand?: boolean;
   readonly providerCatalogsOnDemand?: boolean;
   readonly providerCatalogDigests?: boolean;
@@ -796,6 +797,7 @@ export const makeEnvironmentServerConfigState = Effect.fn("EnvironmentServerConf
         usageLimitSources: _sources,
         lastEventLoopStall: _stall,
         hostPressure: _pressure,
+        hostPower: _power,
         serverTime: _serverTime,
         ...cacheable
       } = config;
@@ -883,6 +885,7 @@ export const makeEnvironmentServerConfigState = Effect.fn("EnvironmentServerConf
       ...(environmentThemes ? { environmentThemes: true } : {}),
       ...(subscription.usageLimitSources === true ? { usageLimitSources: true } : {}),
       ...(subscription.hostPressure === true ? { hostPressure: true } : {}),
+      ...(subscription.hostPower === true ? { hostPower: true } : {}),
       ...(subscription.usageLimitsCommand === true ? { usageLimitsCommand: true } : {}),
       ...(subscription.providerCatalogsOnDemand === true ? { providerCatalogsOnDemand: true } : {}),
       ...(subscription.providerCatalogDigests === true ? { providerCatalogDigests: true } : {}),
@@ -1290,6 +1293,7 @@ export function createServerEnvironmentAtoms<R, E>(
     readonly environmentThemes?: ServerConfigSubscriptionOptions["environmentThemes"];
     readonly usageLimitSources?: boolean;
     readonly hostPressure?: boolean;
+    readonly hostPower?: boolean;
     readonly usageLimitsCommand?: boolean;
     readonly providerCatalogsOnDemand?: boolean;
     readonly providerCatalogDigests?: boolean;
@@ -1328,6 +1332,7 @@ export function createServerEnvironmentAtoms<R, E>(
               : {}),
             ...(options.usageLimitSources === true ? { usageLimitSources: true } : {}),
             ...(options.hostPressure === true ? { hostPressure: true } : {}),
+            ...(options.hostPower === true ? { hostPower: true } : {}),
             ...(options.usageLimitsCommand === true ? { usageLimitsCommand: true } : {}),
             ...(options.providerCatalogsOnDemand === true
               ? { providerCatalogsOnDemand: true }
@@ -1997,6 +2002,16 @@ export function createServerEnvironmentAtoms<R, E>(
     reclaimDatabaseSpace: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:reclaim-database-space",
       tag: WS_METHODS.serverReclaimDatabaseSpace,
+      concurrency: { mode: "singleFlight", key: ({ environmentId }) => environmentId },
+    }),
+    hostPowerAction: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:host-power-action",
+      tag: WS_METHODS.serverHostPowerAction,
+      concurrency: { mode: "singleFlight", key: ({ environmentId }) => environmentId },
+    }),
+    cancelHostPowerAction: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:cancel-host-power-action",
+      tag: WS_METHODS.serverCancelHostPowerAction,
       concurrency: { mode: "singleFlight", key: ({ environmentId }) => environmentId },
     }),
     storageCleanupReport: createEnvironmentRpcSubscriptionAtomFamily(runtime, {

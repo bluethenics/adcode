@@ -30,6 +30,8 @@ interface LiveToast {
   painted: boolean;
   /** Set false the moment focus is lost, and never set back. The duration must be unbroken. */
   focusHeld: boolean;
+  /** Unbroken painted+focused dwell already >= MIN_DWELL_MS before a later blur. */
+  earnedDwellMs: number | null;
   reported: boolean;
 }
 
@@ -76,12 +78,19 @@ export function createAdRenderer(deps: AdRendererDeps): AdRenderer {
   function report(outcome: Receipt["outcome"]): void {
     if (live === null || live.reported) return;
 
-    const dwellMs = deps.clock.now() - live.shownAt;
+    const elapsedMs = deps.clock.now() - live.shownAt;
+    const dwellMs =
+      outcome === "impression" && !live.focusHeld && live.earnedDwellMs !== null
+        ? live.earnedDwellMs
+        : elapsedMs;
 
     // A click is a stronger signal of attention than any dwell threshold, so it is
-    // reported regardless. An impression must earn all three conditions.
+    // reported regardless. An impression must earn all three conditions (either still
+    // holding unbroken focus for >= MIN_DWELL_MS, or having already held it before blur).
     const earned =
-      outcome === "click" || (live.painted && live.focusHeld && dwellMs >= MIN_DWELL_MS);
+      outcome === "click" ||
+      (live.painted &&
+        ((live.focusHeld && elapsedMs >= MIN_DWELL_MS) || live.earnedDwellMs !== null));
 
     if (!earned) return;
 
@@ -110,6 +119,7 @@ export function createAdRenderer(deps: AdRendererDeps): AdRenderer {
         shownAt: deps.clock.now(),
         painted: false,
         focusHeld: true,
+        earnedDwellMs: null,
         reported: false,
       };
     },
@@ -125,9 +135,16 @@ export function createAdRenderer(deps: AdRendererDeps): AdRenderer {
     },
 
     onFocusChange(focused: boolean): void {
+      if (live === null || focused || !live.focusHeld) return;
+      // Preserve an already-earned unbroken view before marking focus lost so a blur at
+      // second 5..14 does not throw away a view that already met the 4s rule.
+      const focusedMs = deps.clock.now() - live.shownAt;
+      if (live.painted && focusedMs >= MIN_DWELL_MS) {
+        live.earnedDwellMs = focusedMs;
+      }
       // Once broken, the run is broken: regaining focus does not restore the claim
       // that the window was focused for the full duration.
-      if (live !== null && !focused) live.focusHeld = false;
+      live.focusHeld = false;
     },
 
     click(): string | null {

@@ -34,7 +34,7 @@ const GITHUB_URL = "https://github.com/ada/engine.git";
 const sh = (cwd: string, ...args: string[]): string =>
   NodeChildProcess.execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
 
-const harness = (workspaceRoot: string) => {
+const harness = (workspaceRoot: string, team = true) => {
   const shell = {
     id: threadId,
     projectId,
@@ -51,6 +51,7 @@ const harness = (workspaceRoot: string) => {
     Layer.succeed(McpInvocationContext.McpInvocationContext, {
       environmentId: EnvironmentId.make("environment"),
       requestNamespace: "team:session",
+      team,
       thread: {
         threadId,
         providerSessionId: "provider-session",
@@ -151,6 +152,15 @@ it.effect("a note from someone who has not joined is refused, not dropped", () =
       const result = yield* callTool(harness(ana), "adcode_team_note", { text: "hello" });
       expect(result).toMatchObject({ code: "invalid_request" });
       expect(JSON.stringify(result)).toContain("Join the team");
+    }),
+  ),
+);
+
+it.effect("the team tools refuse while Labs > Team on GitHub is off", () =>
+  withTeamRepos(({ ana }) =>
+    Effect.gen(function* () {
+      const result = yield* callTool(harness(ana, false), "adcode_team_status", {});
+      expect(JSON.stringify(result)).toContain("Settings > Labs");
     }),
   ),
 );

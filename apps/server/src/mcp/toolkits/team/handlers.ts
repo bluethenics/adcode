@@ -3,6 +3,7 @@ import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import { teamBrief } from "@adcode/team";
 import * as Effect from "effect/Effect";
 
+import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { unavailable } from "../../threadAccess.ts";
 import { workspaceOfCaller } from "../memory/handlers.ts";
@@ -12,12 +13,24 @@ import { TeamToolkit } from "./tools.ts";
 const invalid = (message: string) =>
   new OrchestratorMcpFailure({ code: "invalid_request", message });
 
+/** Hidden while the Labs switch is off; a client that still calls is refused here. */
+const teamOn = McpInvocationContext.McpInvocationContext.pipe(
+  Effect.flatMap((scope) =>
+    scope.team === true
+      ? Effect.void
+      : Effect.fail(
+          invalid("Team on GitHub is off. The person can turn it on in Settings > Labs."),
+        ),
+  ),
+);
+
 const handlers = {
   adcode_team_status: McpToolAccess.readsAsCaller(() =>
-    workspaceOfCaller.pipe(
+    teamOn.pipe(
+      Effect.andThen(workspaceOfCaller),
       Effect.flatMap(({ root }) =>
         Effect.tryPromise({
-          try: () => teamAction({ cwd: root, action: "status" }),
+          try: () => teamAction({ cwd: root, action: "status" }, "agent-status"),
           catch: () => unavailable(),
         }),
       ),
@@ -49,16 +62,20 @@ const handlers = {
     ),
   ),
   adcode_team_note: McpToolAccess.actsAsCaller((input) =>
-    workspaceOfCaller.pipe(
+    teamOn.pipe(
+      Effect.andThen(workspaceOfCaller),
       Effect.flatMap(({ root }) =>
         Effect.tryPromise({
           try: () =>
-            teamAction({
-              cwd: root,
-              action: "note",
-              text: input.text,
-              ...(input.to === undefined ? {} : { to: input.to }),
-            }),
+            teamAction(
+              {
+                cwd: root,
+                action: "note",
+                text: input.text,
+                ...(input.to === undefined ? {} : { to: input.to }),
+              },
+              "agent-note",
+            ),
           catch: () => unavailable(),
         }),
       ),

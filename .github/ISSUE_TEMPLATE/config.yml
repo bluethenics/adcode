@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Feature request
-    url: https://github.com/pingdotgg/t3code/discussions/categories/ideas
-    about: Suggest an improvement or new capability in Discussions.
+  - name: Help with your account, earnings or payouts
+    url: https://adcode.bluethenics.com/support
+    about: Account, billing and payout questions go to ADCode support, not GitHub.

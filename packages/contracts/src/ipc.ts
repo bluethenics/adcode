@@ -1168,6 +1168,9 @@ export interface DesktopBridge {
   getLocalEnvironmentBootstraps: () => readonly DesktopEnvironmentBootstrap[];
   getLocalEnvironmentEnabled: () => boolean;
   setLocalEnvironmentEnabled: (enabled: boolean) => Promise<void>;
+  /** Desktop-only Labs setting: hide to the system tray when closing the window instead of quitting. */
+  getRunInBackgroundEnabled?: () => boolean;
+  setRunInBackgroundEnabled?: (enabled: boolean) => Promise<void>;
   /** The environment ID recorded in this app's ADCode home, such as its own machine's background service. */
   getHostEnvironmentId?: () => Promise<string | null>;
   getLocalEnvironmentBearerToken: () => Promise<string>;

@@ -6,7 +6,10 @@ import * as NodePath from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "@effect/vitest";
 
-import { teamAction } from "./TeamHost.ts";
+import { teamAction, updateMyTeamFile } from "./TeamHost.ts";
+import { TeamPublisher } from "./TeamPublisher.ts";
+import { recordTeam } from "./TeamTelemetry.ts";
+import { myChangedFiles } from "./TeamTurnBrief.ts";
 
 let base = "";
 const sh = (cwd: string, ...args: string[]): string =>
@@ -35,6 +38,8 @@ function computer(name: string, email: string): string {
 
 let ana = "";
 let bo = "";
+/** A fixed time ahead of any clock, so the status always reads as fresh. */
+const SOON = Date.UTC(2100, 0, 1);
 
 beforeAll(() => {
   base = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "adcode-teamhost-"));
@@ -91,6 +96,46 @@ describe("teamAction", () => {
     expect(anaId).toBeDefined();
   });
 
+  it("shows teammates what someone's agent is working on, then what it finished", async () => {
+    const publisher = new TeamPublisher({
+      update: updateMyTeamFile,
+      changedFiles: myChangedFiles,
+      record: recordTeam,
+      now: () => SOON,
+    });
+    NodeFS.writeFileSync(NodePath.join(ana, "login.ts"), lines("export const login = 1;"));
+    publisher.started(ana, "run-1", "Add the login page\nwith a remember-me box");
+    await publisher.idle();
+
+    const during = await teamAction({ cwd: bo, action: "status" });
+    expect(during.people.find((person) => person.name === "ana")).toMatchObject({
+      presence: "working",
+      doing: "Add the login page",
+      files: ["login.ts"],
+    });
+    expect(during.people.find((person) => person.name === "ana")?.since).toBeTypeOf("number");
+
+    publisher.ended(ana, "run-1", true, "Added the login form with validation. Then more.");
+    await publisher.idle();
+    const after = await teamAction({ cwd: bo, action: "status" });
+    expect(after.people.find((person) => person.name === "ana")).toMatchObject({
+      presence: "here",
+      last: "Added the login form with validation.",
+    });
+    expect(after.feed[0]).toMatchObject({ kind: "done", who: "ana", files: ["login.ts"] });
+    NodeFS.rmSync(NodePath.join(ana, "login.ts"));
+  });
+
+  it("publishes nothing for someone who is not on the team", async () => {
+    const stranger = computer("dee", "dee@example.com");
+    const outcome = await updateMyTeamFile(
+      stranger,
+      (mine) => mine,
+      () => "x",
+    );
+    expect(outcome).toBe("skipped");
+  });
+
   it("refuses an empty note and a note from someone who has not joined", async () => {
     const empty = await teamAction({ cwd: ana, action: "note", text: "   " });
     expect(empty.status).toBe("failed");
@@ -98,6 +143,7 @@ describe("teamAction", () => {
     const outsider = await teamAction({ cwd: stranger, action: "note", text: "hi" });
     expect(outsider.status).toBe("failed");
     expect(outsider.message).toContain("Join the team");
+    expect(outsider.problems?.[0]).toMatchObject({ action: "note", code: "not-joined" });
   });
 
   it("removes only the person who leaves", async () => {

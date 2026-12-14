@@ -291,6 +291,7 @@ function layerTest(input: {
     setWslOnly: () => Effect.die("unexpected WSL-only toggle"),
     setCustomFrontend: () => Effect.die("unexpected custom frontend change"),
     setLocalEnvironmentEnabled: () => Effect.die("unexpected local environment toggle"),
+    setRunInBackground: () => Effect.die("unexpected run in background toggle"),
     applyWslWindowsFallback: Effect.die("unexpected WSL Windows fallback"),
     applyWslWindowsFallbackInMemory: Effect.die("unexpected WSL Windows fallback"),
   } satisfies DesktopAppSettings.DesktopAppSettings["Service"]);

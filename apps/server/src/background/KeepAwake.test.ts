@@ -35,6 +35,35 @@ describe("KeepAwake.holdWhileWanted", () => {
       expect(yield* Queue.size(transitions)).toBe(0);
     }),
   );
+
+  it("resolves background keep-awake mode and immediate release during pending power actions", () => {
+    expect(
+      KeepAwake.desiredKeepAwakeMode({
+        keepAwakeInBackground: true,
+        keepAwakeWhileAgentsWork: false,
+        hasActiveRun: false,
+      }),
+    ).toBe("background");
+    expect(
+      KeepAwake.desiredKeepAwakeMode({
+        keepAwakeInBackground: true,
+        keepAwakeWhileAgentsWork: true,
+        hasActiveRun: true,
+        powerActionPending: true,
+      }),
+    ).toBe("off-now");
+    expect(
+      KeepAwake.inhibitorCommand("darwin", 123, false, {}, "background")?.args.join(" "),
+    ).toContain("caffeinate -i -s");
+    expect(KeepAwake.inhibitorCommand("linux", 123, false, {}, "background")?.args).toContain(
+      "--what=sleep:handle-lid-switch",
+    );
+    expect(
+      KeepAwake.inhibitorCommand("linux", 123, false, {}, "background", {
+        linuxIncludeLidSwitch: false,
+      })?.args,
+    ).toContain("--what=sleep");
+  });
 });
 
 it.effect(

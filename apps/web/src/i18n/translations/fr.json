@@ -1854,6 +1854,26 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Ordinateur utilisé ", ["count"], " fois"],
+        "other": ["Ordinateur utilisé ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative d’utiliser l’ordinateur ", ["count"], " fois"],
+        "other": ["Tentative d’utiliser l’ordinateur ", ["count"], " fois"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -5078,6 +5098,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Fenêtre d’app lue",
+        "declined": "Refus de lire une fenêtre d’app",
+        "failed": "Impossible de lire une fenêtre d’app",
+        "inProgress": "Lecture d’une fenêtre d’app",
+        "other": "Lecture d’une fenêtre d’app",
+        "stopped": "Arrêt de la lecture d’une fenêtre d’app"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Capture d’écran de l’ordinateur prise",
+        "declined": "Refus de prendre une capture d’écran de l’ordinateur",
+        "failed": "Impossible de prendre une capture d’écran de l’ordinateur",
+        "inProgress": "Capture d’écran de l’ordinateur",
+        "other": "Capture d’écran de l’ordinateur",
+        "stopped": "Arrêt de la capture d’écran de l’ordinateur"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "App utilisée",
+        "declined": "Refus d’utiliser une app",
+        "failed": "Impossible d’utiliser une app",
+        "inProgress": "Utilisation d’une app",
+        "other": "Utilisation d’une app",
+        "stopped": "Arrêt de l’utilisation d’une app"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Clic effectué dans une app",
+        "declined": "Refus de cliquer dans une app",
+        "failed": "Impossible de cliquer dans une app",
+        "inProgress": "Clic dans une app",
+        "other": "Clic dans une app",
+        "stopped": "Arrêt du clic dans une app"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Survol effectué dans une app",
+        "declined": "Refus de survoler dans une app",
+        "failed": "Impossible de survoler dans une app",
+        "inProgress": "Survol dans une app",
+        "other": "Survol dans une app",
+        "stopped": "Arrêt du survol dans une app"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Glissement effectué dans une app",
+        "declined": "Refus de faire glisser dans une app",
+        "failed": "Impossible de faire glisser dans une app",
+        "inProgress": "Glissement dans une app",
+        "other": "Glissement dans une app",
+        "stopped": "Arrêt du glissement dans une app"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Défilement effectué dans une app",
+        "declined": "Refus de faire défiler dans une app",
+        "failed": "Impossible de faire défiler dans une app",
+        "inProgress": "Défilement dans une app",
+        "other": "Défilement dans une app",
+        "stopped": "Arrêt du défilement dans une app"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Texte saisi dans une app",
+        "declined": "Refus de saisir dans une app",
+        "failed": "Impossible de saisir dans une app",
+        "inProgress": "Saisie dans une app",
+        "other": "Saisie dans une app",
+        "stopped": "Arrêt de la saisie dans une app"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Touche appuyée dans une app",
+        "declined": "Refus d’appuyer sur une touche dans une app",
+        "failed": "Impossible d’appuyer sur une touche dans une app",
+        "inProgress": "Appui sur une touche dans une app",
+        "other": "Appui sur une touche dans une app",
+        "stopped": "Arrêt de l’appui sur une touche dans une app"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Option choisie dans une app",
+        "declined": "Refus de choisir une option dans une app",
+        "failed": "Impossible de choisir une option dans une app",
+        "inProgress": "Choix d’une option dans une app",
+        "other": "Choix d’une option dans une app",
+        "stopped": "Arrêt du choix d’une option dans une app"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Attente d’une app terminée",
+        "declined": "Refus d’attendre une app",
+        "failed": "Impossible d’attendre une app",
+        "inProgress": "Attente d’une app",
+        "other": "Attente d’une app",
+        "stopped": "Arrêt de l’attente d’une app"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Apps gérées",
+        "declined": "Refus de gérer les apps",
+        "failed": "Impossible de gérer les apps",
+        "inProgress": "Gestion des apps",
+        "other": "Gestion des apps",
+        "stopped": "Arrêt de la gestion des apps"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Fenêtres ouvertes listées",
+        "declined": "Refus de lister les fenêtres ouvertes",
+        "failed": "Impossible de lister les fenêtres ouvertes",
+        "inProgress": "Listage des fenêtres ouvertes",
+        "other": "Listage des fenêtres ouvertes",
+        "stopped": "Arrêt du listage des fenêtres ouvertes"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Apps installées trouvées",
+        "declined": "Refus de rechercher les apps installées",
+        "failed": "Impossible de trouver les apps installées",
+        "inProgress": "Recherche des apps installées",
+        "other": "Recherche des apps installées",
+        "stopped": "Arrêt de la recherche des apps installées"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "App ouverte",
+        "declined": "Refus d’ouvrir une app",
+        "failed": "Impossible d’ouvrir une app",
+        "inProgress": "Ouverture d’une app",
+        "other": "Ouverture d’une app",
+        "stopped": "Arrêt de l’ouverture d’une app"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Passage à une fenêtre d’app effectué",
+        "declined": "Refus de passer à une fenêtre d’app",
+        "failed": "Impossible de passer à une fenêtre d’app",
+        "inProgress": "Passage à une fenêtre d’app",
+        "other": "Passage à une fenêtre d’app",
+        "stopped": "Arrêt du passage à une fenêtre d’app"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Fenêtre d’app fermée",
+        "declined": "Refus de fermer une fenêtre d’app",
+        "failed": "Impossible de fermer une fenêtre d’app",
+        "inProgress": "Fermeture d’une fenêtre d’app",
+        "other": "Fermeture d’une fenêtre d’app",
+        "stopped": "Arrêt de la fermeture d’une fenêtre d’app"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -5955,6 +6213,23 @@
   "e302d19ce54a659b": "Ouvrir un appareil dans le panneau Appareil",
   "23556f5bd5185c9e": "Prendre une capture d’écran de l’appareil",
   "0cc9f1ce3cd262ed": "Fermer un appareil",
+  "cbcb3d013ba962aa": "Lire une fenêtre d’app",
+  "9bdc82c20097106c": "Prendre une capture d’écran de l’ordinateur",
+  "b8537828f6e7865c": "Utiliser une app",
+  "29f64ab0ad52573a": "Cliquer dans une app",
+  "38711db2f3fdf4c5": "Survoler dans une app",
+  "3479da39a36bf5c5": "Faire glisser dans une app",
+  "c7bb4dbed9c05b67": "Faire défiler dans une app",
+  "1adcb96469e8da41": "Saisir dans une app",
+  "bc488ef55858d1a3": "Appuyer sur une touche dans une app",
+  "1f2c11f8cc46c4ae": "Choisir une option dans une app",
+  "b6b0e3aa17f6e52b": "Attendre une app",
+  "64bbefb21de3ee07": "Gérer les apps",
+  "25a5b3bf260b0acc": "Lister les fenêtres ouvertes",
+  "57ceb953e3b462cd": "Trouver les apps installées",
+  "a65e64f35283dce3": "Ouvrir une app",
+  "6d1f33eb69e24dbe": "Passer à une fenêtre d’app",
+  "9abd8ad69f86ee85": "Fermer une fenêtre d’app",
   "db33e42cde6e999b": "Exécuter une tâche planifiée",
   "98523561eba124b7": "Gérer les messages en file d’attente",
   "d2979ed0d123c217": "Traiter les questions en attente",
@@ -6365,6 +6640,10 @@
   "a7bcc4ed3e4e3383": "Ce thème VS Code n’a pas de couleur « editor.background » ; impossible d’en dériver une palette.",
   "d8c6ecae71665200": "Ce projet prépare ses worktrees avec sa propre commande, que personne n’a approuvée telle qu’elle est écrite actuellement. Cette connexion ne peut pas l’approuver : approuvez-la depuis un client qui peut utiliser le terminal.",
   "10daa080e8af2b4c": "Impossible d’approuver la commande de disposition des worktrees.",
+  "df80cc6001e70245": "Message de l'équipe ADCode",
+  "10da7d087cc8511f": "Fermer",
+  "f1103c17d27f5531": "Nouveautés d'ADCode",
+  "7a2765a7c73aa24c": "Lire les notes de version",
   "2b6784c6aae37e04": "ADCode est injoignable pour le moment.",
   "094c5baeccb92ac8": "Cela n'a pas fonctionné.",
   "2c5ad3233c3687d6": "Connecté",
@@ -6377,10 +6656,12 @@
   "c6c8edc594becd2c": "Cartes sponsorisées",
   "f06da0e37eb37300": "Fréquence",
   "bb38a668522cb4af": [["_gt_1"], " par heure"],
+  "83ccbbaaedc37de8": "Aider à améliorer ADCode",
   "fc4d22d805be5987": "Compte",
   "7be6e60d756f51c4": "Gains et crédits",
   "05e7ef86ebe596dd": "Invitez et gagnez",
   "78bd5519b785758a": "Modèles OpenCode",
+  "edfabf739d1c6d20": "Aide et commentaires",
   "daf8daec701f0863": "Compte",
   "5dd6db0a60328235": "La connexion n'est disponible que dans l'application de bureau ADCode.",
   "78a1a02732fc74e8": "Se déconnecter",
@@ -6404,6 +6685,12 @@
   "30438f8adeaea751": "Une petite carte de temps en temps. Chacune que vous voyez vous rapporte. Désactivez-les quand vous voulez.",
   "c507c7dfff91c13a": "Fréquence",
   "2d5cda7f901ac076": "En attente du prochain moment :",
+  "46bd6e161f7d74d2": "Signaler un problème ou envoyer un commentaire",
+  "cd0566faf2747da3": "Arrive directement dans la boîte de réception de l'équipe ADCode, avec votre version de l'app et votre système.",
+  "d58fed8fe8cf6084": "Ouvre un ticket sur le GitHub d'ADCode.",
+  "8ad9ef4d652d9a71": "Nous écrire",
+  "f39adceb6b3db659": "Aider à améliorer ADCode",
+  "e06f6c6bf721e958": "Envoie les étapes que vous atteignez et quand l'app démarre et s'arrête, pour que l'équipe voie où les gens bloquent. Jamais vos prompts, fichiers ni votre code.",
   "744985ab3a0d1e4e": "Annuler",
   "82898acc50bd04df": "Convertir les gains en crédits IA",
   "67e56fe9b27adb3c": "Dépensez ce que les cartes sponsorisées ont rapporté sur n'importe quel modèle payant. La conversion est immédiate et irréversible.",
@@ -6476,6 +6763,13 @@
   "f9f200462df68c23": "Sous Accès de l'agent, choisissez si les agents peuvent utiliser le navigateur.",
   "368e3fe34d651cf8": "Demandez à un agent d'ouvrir votre serveur de développement et de vérifier une modification. Il peut naviguer, prendre des instantanés, cliquer, saisir et enregistrer.",
   "14fd1ba7f54c9b94": "Ouvre l'application dans le navigateur, parcours le nouvel écran et dis-moi ce qui est cassé.",
+  "7b4edf1caa0e1df5": "Des agents qui utilisent vos applications de bureau",
+  "2870c30c33f6c4ec": "Sous Windows, les agents peuvent voir et utiliser n'importe quelle application de votre ordinateur : lire une fenêtre, cliquer, taper, faire défiler, et ouvrir ou changer d'application.",
+  "7689ae9d3427ffb6": "L'agent peut vérifier un travail qui se passe hors du navigateur, comme une application de bureau que vous développez ou un programme d'installation. Bougez la souris ou tapez au clavier et vous reprenez la main.",
+  "fc2e4d0211a7d093": "Ouvrez Paramètres, puis Navigateur, et activez Accès des agents à l’ordinateur sous Accès des agents.",
+  "3d382297d0d89cf0": "Démarrez un nouveau fil. Pour que l'agent puisse cliquer et taper, passez le fil en Accès complet.",
+  "677c3138de28791d": "Demandez à l'agent d'utiliser une application. Une bannière s'affiche tant qu'il utilise l'ordinateur.",
+  "27be52e03adec620": "Ouvre le Bloc-notes, écris une liste de bagages de trois lignes et dis-moi ce que tu vois.",
   "95ee1b6bda757b43": "Une mémoire pour tous les agents",
   "31d6b9539e9cd2da": "Les agents notent décisions et conventions, et tous les autres agents du projet les lisent.",
   "2a95caf04813e006": "Passer de Claude Code à Codex ou OpenCode ne réinitialise plus ce que le projet sait. Les notes sont du Markdown simple dans le dossier du projet : vous pouvez les lire, les modifier et les valider.",
@@ -6504,15 +6798,15 @@
   "eb4ddee475c29e22": "Appuyez sur Maj+Alt+F pour formater le fichier comme le préfère son serveur de langage.",
   "bb1c5bee24f78350": "Appuyez sur Ctrl+Maj+O (Cmd+Maj+O sur Mac) pour le plan du fichier, puis choisissez un symbole pour y aller.",
   "c917094235c03d51": "Appuyez sur Maj+F12 pour lister chaque usage du symbole, et sur Maj+Alt+O pour trier et ranger les imports du fichier.",
-  "706301b6f593d3bd": "Équipe sur GitHub",
-  "102503651c23080f": "Voyez qui d'autre travaille sur le même dépôt, ce qu'il fait, et laissez-lui des notes, sans rien configurer au-delà du dépôt.",
-  "21d664c7547f983e": "L'équipe, ce sont ceux qui peuvent pousser vers le dépôt : pas de second compte, d'invitation ni de service à faire tourner. Le statut vit sur sa propre branche adcode-team, un fichier par personne, si bien que deux personnes enregistrant en même temps n'entrent jamais en conflit et que votre copie de travail n'est jamais touchée.",
-  "b697fede5115e153": "Ouvrez Paramètres et choisissez Équipe, puis un projet qui est sur GitHub.",
-  "7e57452c27f8e118": "Appuyez sur Démarrer l'équipe (ou Rejoindre l'équipe si un coéquipier l'a déjà fait). Git doit connaître votre nom et votre e-mail.",
-  "09859912e50774a2": "Laissez une note pour tous ou pour une personne. Appuyez sur le bouton d'actualisation pour lire ce que les coéquipiers ont publié depuis.",
+  "1be84e31073b43fa": "Team on GitHub (Labs)",
+  "8a5b12978bd6e13a": "Several people, and their agents, build one GitHub repository together: everyone sees who is here, what each person's agent is working on and which files it is changing, and what they finished.",
+  "59929efa3ac5b6b6": "The team is whoever can push to the repository, so there is no second account, invite or service to run. Status lives on its own adcode-team branch, one file per person, so two people saving at once never conflict and your checkout is never touched. Agents read it before every message and steer clear of files a teammate is changing.",
+  "bc46db87085e49c7": "Open Settings › Labs and turn on Team on GitHub, then press Open Team.",
+  "9d3639eda917c79f": "Pick a project that is on GitHub and press Start team (or Join team if a teammate already did). Git must know your name and email.",
+  "9bb88f45a24287b7": "Invite people as collaborators on the repository on GitHub. Each of them turns on the same Labs switch and presses Join team.",
+  "8f5c2a120bd9a5e9": "Work as usual. When your agent starts a message your teammates see what it is working on; when it finishes they see what it did. The team chip at the bottom of the sidebar shows who is working right now.",
   "d5676fb4c30a7038": "Appuyez sur Synchroniser pour partager le code : il valide vos modifications (les fichiers qui ressemblent à des secrets ne sont jamais inclus), récupère ce que vos coéquipiers ont poussé et pousse votre branche. Si vous et un coéquipier avez modifié les mêmes lignes, il s'arrête, ne perd rien et nomme les fichiers.",
-  "62d846284db29a9e": "Appuyez sur Quitter l'équipe pour supprimer votre fichier. Ceux des autres ne sont pas touchés.",
-  "daa4cbb771fe0dac": "Votre agent peut aussi utiliser l'équipe : demandez-lui qui d'autre travaille ici avant de commencer, ou de laisser une note à la fin.",
+  "ce93200dcf8f745f": "Leave notes for everyone or one person, or ask your agent to. Press Leave to remove your file; turning the Labs switch off stops sharing without leaving.",
   "a59abd8ae2e827ff": "Vérifie qui d'autre travaille dans ce dépôt, puis dis-moi ce que je dois éviter.",
   "bd87b76f7e0627ea": "Historique du fichier et qui a modifié cette ligne",
   "e51c935aae40b2d4": "Une touche affiche les commits qui ont modifié le fichier ouvert, et nomme le commit et la personne derrière la ligne où se trouve votre curseur.",
@@ -6607,12 +6901,56 @@
   "acfb92bda189015c": "Pas de limite quotidienne avec votre formule.",
   "5f874dbc21668af6": "Modèles OpenCode",
   "27dbd8a6033a6951": "Connectez-vous à un espace de travail pour les ajouter à OpenCode.",
+  "cdca9bb05447f235": "Quelque chose ne marche pas",
+  "7693d6be30e685bc": "Idée ou demande",
+  "4438374af6000cec": "J'ai besoin d'aide",
+  "0d7ae9a3bbba925b": "Impossible de joindre ADCode. Réessayez dans un instant.",
+  "5946f575a8225ad2": "Merci, c'est envoyé",
+  "20abd7eccdec12ae": "Signaler un problème ou envoyer un commentaire",
+  "c3597c75b2acc2d0": "Résumé court",
+  "41ab56f2a1affb5f": "Qu'avez-vous fait, qu'attendiez-vous et que s'est-il passé à la place ?",
+  "25373e4699e0f268": "L'équipe ADCode lit chaque signalement. S'il nous faut plus de détails, nous écrirons à l'adresse de votre compte.",
+  "d09c22040278b92c": "Arrive directement à l'équipe ADCode avec votre version de l'app et votre système d'exploitation. Aucun fichier, chemin ni chat n'est joint.",
+  "3ac8ed47fe50bd34": "Titre",
+  "b90e87f4b7125237": "Détails",
+  "cd9fd82719b8cc7e": [
+    "Vous préférez GitHub ? Ouvrez un ticket sur",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/bluethenics/adcode"
+    },
+    " ",
+    "ou écrivez à ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "653405e4ed498d9f": "Envoyer",
   "15eeb17d51ae2992": "Gains et crédits",
   "7aa704f4cc3cf456": "gagnés",
   "4176426c22257040": "Sponsorisé",
   "a9c009ddc444e832": "Ignorer",
   "b871dfe79ff4b940": "Sponsorisé",
-  "ac2b8c939e6cb51b": "Ouvrir dans le navigateur",
+  "0dd6e7c001560d5d": "Earned",
+  "fad25c6091bf0dff": [
+    "Visit ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "97945bcae7a22d03": ["Working on “", ["_gt_1"], "”"],
+  "2b574ae041893090": ["Working, started ", ["_gt_1"]],
+  "02d3223779a5b766": ["Working on “", ["_gt_1"], "”, started ", ["_gt_2"]],
+  "e79105c25edc1b4e": ["Stopped answering mid-task, ", ["_gt_1"]],
+  "774120466c8c49ac": "Présent",
+  "8f6b5c0e6ff422e3": ["Here · last finished “", ["_gt_1"], "”"],
+  "35ee044866b4cb08": ["Away · seen ", ["_gt_1"]],
+  "7845f55b709d8aca": ["Away · seen ", ["_gt_1"], " · last finished “", ["_gt_2"], "”"],
   "d60af9798921b856": "L'équipe est injoignable.",
   "8e4277cf7192b12d": "Une erreur s’est produite.",
   "7fdcc7a619dfd1ed": "A rejoint l'équipe",
@@ -6628,36 +6966,93 @@
   "a4b74d845cfff063": "Déjà à jour.",
   "8de304f715d9b4c9": [["_gt_1"], " récupérés, ", ["_gt_2"], " envoyés."],
   "9a1312146117f196": ["Écartés car ils ressemblent à des secrets : ", ["_gt_1"], "."],
-  "774120466c8c49ac": "Présent",
-  "d465cb03cccf23d9": "Absent",
+  "d9ecae6c7bb6531b": [["_gt_1"], " working"],
+  "e9c0ea353c9e3c13": [["_gt_1"], " here"],
+  "00f331ea519acdc8": [["_gt_1"], " away"],
   "7d1a13f7f1893580": "Actualiser l'équipe",
-  "a801350e4ab5b076": "Sur quoi travaillez-vous, ou que devraient savoir les coéquipiers ?",
+  "c047c4f5b87b4f7f": "Tell the team what you are taking on, or what they should know",
   "8612496cd961f639": "Note pour l'équipe",
   "cff4c174360447ca": "Destinataire de la note",
   "371a14acd78a83ee": "Tout le monde",
   "d3c7d3d7c457c952": "vous",
+  "706301b6f593d3bd": "Équipe sur GitHub",
+  "b2c4b33857c76510": "you",
   "aeb3e97bdc42aa73": "Équipe",
+  "2e4f1a245f35a5f0": "Team on GitHub is off on this computer",
+  "ebebe02582c8f706": "It is a Labs feature. Turn it on in Labs, then come back.",
+  "96a93da2b0cbb58c": "Ouvrir Labs",
   "d4fa6fb3f2956115": "Git a besoin de votre nom",
   "495a96793a5ea85f": "L'équipe n'est pas prête",
+  "edf4d7923d6dee05": [
+    "Set it once with ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "git config --global user.name"
+    },
+    " and",
+    " ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "git config --global user.email"
+    },
+    "."
+  ],
   "9ec433045537acfc": "Vérifier à nouveau",
   "da570c42038ee569": "Personne n'a encore démarré d'équipe sur ce dépôt.",
-  "8599ae79db9a6505": "Vous êtes dans cette équipe. Les coéquipiers voient votre nom et les notes que vous laissez.",
   "8d3edcc737ee0171": "Ce dépôt a une équipe. Rejoignez-la pour que vos coéquipiers vous voient.",
-  "d8b6799ce34cf5cb": "Quitter l'équipe",
+  "1eaa90d750a4d70d": "Leave",
   "7e93db46be187236": "Rejoindre l'équipe",
   "756a214b6f495e06": "Démarrer l'équipe",
+  "e855b3d3e6d544ae": "Invite your teammates",
+  "cf31e18fd2a21f20": "Anyone who can push to the repository can join. Add them as collaborators on GitHub; they open this project in ADCode, turn on Labs › Team on GitHub and press Join team.",
+  "ae6858ead438edc1": "Invite on GitHub",
   "7a0613ed0289afb8": "Synchroniser le code",
   "4de49e624a413cd0": "Valide vos modifications (les fichiers qui ressemblent à des secrets sont écartés), récupère ce que vos coéquipiers ont poussé et pousse votre branche. Ne force jamais rien.",
   "24ff6e2760fd26d8": "Synchroniser",
-  "7ff648c937ca70ce": " (vous)",
-  "0f902d8ad70ddb88": "Laisser une note",
   "4edb542f7a9a946d": "Tout le monde",
   "85a819c776e89936": "Publier la note",
+  "051acc34eaf9d1df": "Activity",
   "4b8a19b9bcc099d1": "à",
+  "3329436be966a5ec": [
+    "Recent problems (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "0e980eb714521612": "Copy details",
   "ed335f7516c49b61": "Construire un projet ensemble",
-  "bad65aa25d8cf063": "L'équipe, ce sont ceux qui peuvent pousser vers le dépôt. Le statut vit sur une branche adcode-team du dépôt lui-même, donc rien d'autre n'est nécessaire. Votre copie de travail n'est jamais touchée.",
+  "569c8d4bfcf2f394": "See who is here and what each person's agent is working on, right now. Everything lives on an adcode-team branch of the GitHub repository; your checkout is never touched.",
   "6392f9e0f61ae70c": "Pas encore de projet",
   "f883a1b71cb4adf1": "Ajoutez un projet qui est sur GitHub, puis revenez.",
+  "bf1eaad21319e24e": "Équipe",
+  "89451e66130a58e2": [["_gt_1"], " is working"],
+  "3ce0ee389c26646f": [["_gt_1"], " is working on “", ["_gt_2"], "”"],
+  "874fde7243fa745e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " is working"
+  ],
+  "96e533d1e8319bf6": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " working"
+  ],
+  "829be58107a6edc2": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " here"
+  ],
+  "f08c38912b0b3b16": "Team is away",
   "97b85134b9d73306": "Adaptatif",
   "03728d59d210ff9e": "Barre d’outils des appareils du navigateur",
   "1d68e640c7feba0c": "Préréglage d’appareil du navigateur",
@@ -6850,7 +7245,6 @@
   "77494a56d6315a2e": "Cloner via",
   "1c7a3992dd8e38af": "Copier les fichiers ignorés",
   "7d4bb884e519b298": "Les fichiers sont copiés une fois le clonage terminé. Les dossiers entièrement ignorés par git, comme node_modules, sont exclus.",
-  "10da7d087cc8511f": "Fermer",
   "68c3fc91482c027e": "Fermer (Esc)",
   "9cf217639b7829ef": "Afficher/masquer la barre latérale principale",
   "5a5871ff4f304d82": ["Afficher/masquer la barre latérale principale (", ["shortcut"], ")"],
@@ -7116,6 +7510,7 @@
   "abd95723403df0ca": ["Nouveau fil dans ", ["project"]],
   "7ad1ff3a368cfe88": "Nouveau fil dans...",
   "571ffaa4bc0b1432": "Nouveau fil sans projet",
+  "364b42f20ed9f044": "Écrire à l'équipe ADCode ; le message arrive dans sa boîte de réception",
   "9a9813c9ac981d18": "Trier un ticket",
   "035d2157121e540a": "Un agent enquête sur un problème d'ADCode et aide à créer un ticket",
   "cfbdf75fdb0c8102": "Frontend personnalisé",
@@ -7140,6 +7535,8 @@
   "7141481edd9ab425": "Utiliser ADCode Studio dans une autre app (MCP)",
   "c4a57796810f295b": "Ouvrir les workflows",
   "cb786d50180baabf": "Ouvrir l’utilisation",
+  "a1690a360ccb4fb3": "Open Remote Control PWA",
+  "6b082e49505676c5": "Pair phone for Remote Control PWA",
   "43bf8f748f083289": "Activer la zone de travail suivante",
   "b67bb846c01caafa": "Activer la zone de travail précédente",
   "534ca1f3a56c84db": "Ouvrir les paramètres",
@@ -7902,6 +8299,13 @@
   "c65de112b48a66ed": "Ajouter un lien d’appairage",
   "bc8ab792af1d656f": "Exécutez sur votre ordinateur :",
   "0ba14e4e920cfa00": "Ou téléchargez l’app desktop",
+  "42cbfd9426404e27": ["Cancelled shut down on ", ["environment"]],
+  "583568f59f1c429a": ["Cancelled sleep on ", ["environment"]],
+  "aaa17d3788c3efe9": "Could not cancel scheduled power action",
+  "188f7cbd87aab6df": [["environment"], " will shut down in ", ["seconds"], "s"],
+  "55131301d12c8112": [["environment"], " will sleep in ", ["seconds"], "s"],
+  "a29cc1b61ceaaca4": "Scheduled automatically after active agents finished.",
+  "85205103c57c71e6": "Triggered from PC power controls.",
   "0e79b7a6508a6286": "Puis",
   "363b9991fa23d36b": [
     "Ignorez l’installation si vous avez déjà ",
@@ -9312,6 +9716,13 @@
   "5c08b15651d839e7": [["shortcut"], " pour annuler"],
   "c9d86f68f5e2e61f": "Annuler",
   "5516c7d05e9e9565": [["summary"], ", ", ["label"]],
+  "7fb67bd2033ffe8f": "Scheduled task",
+  "261dc1d79b08bab9": ["Impossible de rediriger le port ", ["port"]],
+  "b59db11faa0ed7ac": "Impossible d’ouvrir l’aperçu",
+  "db2ab9179ba7afa9": "Impossible d’arrêter le serveur",
+  "9ae9cc830cbbbc30": "Could not interrupt process",
+  "ad937cfa41fec76e": "Could not stop terminal",
+  "00dc6c25d399e444": "Could not stop agent",
   "1cb8a5dbdef2d085": ["L’API Presse-papiers n’est pas disponible pour copier ", ["target"], "."],
   "7ee89f8b69b18700": ["Échec de la copie de ", ["target"], " dans le presse-papiers."],
   "d1904a749c9a71c2": "L’API Presse-papiers n’est pas disponible pour copier le texte.",
@@ -9990,7 +10401,6 @@
   "014fa4b777e09303": "En attente",
   "d3287679a6193a80": "En cours",
   "2188eee8f81b0f51": "Ouvrir le sous-agent",
-  "b90e87f4b7125237": "Détails",
   "16dc67f5429d8bae": "Travail en arrière-plan",
   "cd4d7b3556bc9fdf": "L’image collée n’a pas fini d’être copiée. Collez-la à nouveau dans un instant.",
   "3a630343c380cc91": "La sortie du terminal ne peut pas être ajoutée à la réponse à une question.",
@@ -10484,7 +10894,6 @@
   "bf19826f81484328": "Inclure la conversation",
   "ddb7e6f8ce99e657": "Seule une personne autorisée à exécuter des agents sur cette machine peut l'envoyer ou le refuser.",
   "03c1eb603c112f47": "Ne pas envoyer",
-  "653405e4ed498d9f": "Envoyer",
   "f983c86e40757526": ["Ligne ", ["lineStart"]],
   "a2d36524ccd2b5fb": ["Lignes ", ["lineStart"], "–", ["lineEnd"]],
   "f63fb71a692af97e": "Contenu du fichier",
@@ -11195,6 +11604,74 @@
       "v": "v"
     }
   ],
+  "7e061a21f32d4640": "Agent",
+  "96dbbbeda9fe9308": "Terminal",
+  "d5f6df6f99850883": "Starting",
+  "a535358642cc7e58": "Running",
+  "34d9af8d554b6ad6": "Stopping",
+  "86ab7fb1674228df": "Needs approval",
+  "67b7a4e4a39dc3ad": "Queued",
+  "d0e2b764dda897d1": "Working",
+  "762efad2a58134a8": [["count"], " subagents"],
+  "f7d68ce58afb6846": [["count"], " bg tasks"],
+  "d5f27bf4f9a466c2": "Current",
+  "5ec8b953dab52eb1": "Running automation",
+  "9899ef94046a25c1": "Background processes",
+  "b961ddf6d70bc4f4": "Process scope",
+  "3c0383b7782ffc33": "Stop all running processes",
+  "9673e8ae6103296a": ["Stop all (", ["count"], ")"],
+  "ea74dab6d6c8060b": "Expand processes",
+  "551cc01659005d58": "Collapse processes",
+  "9c63556256581b21": ["Open in browser panel (", ["shortcut"], " for browser)"],
+  "b0fa7077d63b1b71": "Open terminal",
+  "d3e91cd471ff1a88": "Running scheduled task",
+  "31170d2305471771": ["Send Ctrl+C to ", ["name"]],
+  "ff150d606b340910": "Interrupt (Ctrl+C)",
+  "da26d922c7e1895b": ["Force stop ", ["name"]],
+  "32906eedaf3f26c6": ["Arrêter ", ["name"]],
+  "d4be8015dcebd2e9": "Force stop agent",
+  "1b2146f6e61d72ec": "Close terminal",
+  "4d21dc71173caedf": "Stop server",
+  "3731005840e1f431": "Stop agent",
+  "88b3be1e1f49db31": "Pair phone or open Remote Control PWA (/remote)",
+  "965c943eed7e2529": "Processes",
+  "f0550f8532f28da5": "Thread",
+  "7e54bfb93cd1279a": [
+    "All (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "d24772f534c3681d": "All",
+  "48d4c80cdb3ef3ac": "None in this thread",
+  "e2727d03c6c28057": "No background processes running",
+  "472dded78d0487ee": [
+    "Show all (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "7036975eb4ce7f5c": "Connect device",
+  "2edf047c0ee49158": [
+    "Anywhere · ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " online"
+  ],
+  "261db92895bec4cb": "Anywhere live",
+  "3759d3801e216c24": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " online"
+  ],
   "6cfcdea92cfd773f": "Gestion de versions",
   "913eaa8bec3d6292": "Pour saisir un bloc, appuie sur Espace ou Entrée. Déplace-le avec les flèches, dépose-le avec Espace ou Entrée, et annule avec Échap.",
   "aef65e1ba59f67a4": [["item"], " saisi."],
@@ -11582,13 +12059,8 @@
   "320889a026aa8c2a": ["Ajout d’un worktree de ", ["name"], "..."],
   "e89974d6fdbe5552": "Retirer de ce fil",
   "562eeedc0de805fe": "Aucun autre dépôt",
-  "261dc1d79b08bab9": ["Impossible de rediriger le port ", ["port"]],
-  "b59db11faa0ed7ac": "Impossible d’ouvrir l’aperçu",
-  "db2ab9179ba7afa9": "Impossible d’arrêter le serveur",
   "09592a930d28bb13": "Serveurs",
   "df16ec348abc57fe": ["Redirigé vers :", ["port"]],
-  "7e061a21f32d4640": "Agent",
-  "96dbbbeda9fe9308": "Terminal",
   "934e34d29c3f289b": ["Arrêter de rediriger localhost:", ["port"]],
   "91c91cc1064bd723": ["Rediriger localhost:", ["port"], " vers cette machine"],
   "09756246b4f00416": ["Arrêter localhost:", ["port"]],
@@ -11971,6 +12443,7 @@
   "7622fc5f36567f48": "Poser une question annexe dans une nouvelle discussion annexe",
   "fc03ea4f0b8998b7": "Identique à /side",
   "cdba0f49a3696806": "Démarrer une nouvelle session ; les messages précédents restent visibles",
+  "74c8bc0ab67ae44f": "Connect a phone or open Remote Control PWA",
   "5b64e8bec77304dd": "Exécuter une commande du fournisseur",
   "e9be2b28ba668425": ["Skill ", ["scope"]],
   "574819fc38a37ad1": "Exécuter un skill du fournisseur",
@@ -12710,7 +13183,6 @@
   "7a4354c674940f5d": "Physique",
   "a61dc7b731090016": "En cours",
   "dea79f0b74adaf77": "Arrêté",
-  "32906eedaf3f26c6": ["Arrêter ", ["name"]],
   "933754876d6ccd32": "Arrêter",
   "b7fc3c8b11777d62": ["Ouvrir ", ["name"]],
   "c85769280573010d": ["Démarrer ", ["name"]],
@@ -14168,6 +14640,7 @@
     },
     " a été téléchargé à la place."
   ],
+  "ac2b8c939e6cb51b": "Ouvrir dans le navigateur",
   "193d5c0bdab38589": "Télécharger",
   "b1343b62b1b140cc": "Ce site est inaccessible",
   "931f5dd977eb31b5": [
@@ -16237,6 +16710,198 @@
     ]
   ],
   "095a31bac63ac346": "Impossible de mettre à jour la pull request du fil",
+  "fa4b1bbe43adbce2": "Start a thread in this project first to run scripts remotely",
+  "cdd56140c593c3f4": "Could not launch script",
+  "f768879a8e292bfc": ["Started ", ["name"]],
+  "876c953d6d08143d": "ADCode Remote",
+  "30d772dd111ed331": "Pair phone or share QR code",
+  "b192edb28fef9c4d": "Open desktop workspace",
+  "8a164c98e72de5c3": "Remote control navigation",
+  "16c8ae36fb79d740": "Control",
+  "5aaf480417b0d0a1": "Processus",
+  "d7fd5405856262ab": "Inbox",
+  "7a94b9df115fc804": "Host",
+  "1aca617d7bf65114": "Remote",
+  "6031374593ec2fde": "ADCode Remote (HTTPS)",
+  "6a043acbd1682994": "Anywhere HTTPS tunnel",
+  "6f955b7cae731e8a": "Localhost",
+  "e2c5e188f7397ee1": "HTTPS remote",
+  "67c4f92f76837ed3": "Local Wi-Fi",
+  "6295e7436ba7a39f": "Turn off the Anywhere HTTPS tunnel on this computer? If you are connected through it right now, this phone will disconnect until you turn it back on at your desk.",
+  "3650c33f689bd3d7": "Anywhere HTTPS tunnel turned off",
+  "2beb23c0edeb2014": "Could not stop tunnel",
+  "4f99898b62f929c9": "Scheduled automation",
+  "453842cf59cf78d7": "Live status summary",
+  "8e757bef52493ad8": "Filter threads…",
+  "ba2773577c0b84a6": "Processeur",
+  "9a7160012020a576": "Mémoire",
+  "2a6bc8a2f4e05c87": "Disk",
+  "b848773fd942cc02": "Install",
+  "1405e6cdc32a041a": "Reconnecting to your computer…",
+  "52f37d200a004b31": "Disconnected from host. Make sure your computer is awake.",
+  "ffa2cf08108d5105": "No host connected",
+  "6858bf27be0bf4c7": "Connect an ADCode environment to monitor agents and background processes.",
+  "31d488aa6cda4edf": "Manage connections",
+  "ff1728d6a7065373": "Working",
+  "3159c4f6f80940f4": "Inbox",
+  "ee028b4f46a2c336": "Processeur",
+  "859be68e17bebe5a": [
+    "Active (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "fe36778a8f4690cd": [
+    "All (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "82d19e72f239570e": "No matching threads",
+  "80f1ef676b5309da": "No active threads right now",
+  "7ff491b6fce82b3e": "Tap any thread to read live output, approve commands, or steer the agent.",
+  "703b05c595a6ff1e": "Waiting for your approval",
+  "aba7e8025f1ab49b": "Stopping…",
+  "6e84d19a249e9b44": "Agent running",
+  "e39a57514be028e9": "Consulter",
+  "0be6b2546df12f66": "Arrêter",
+  "2b79dfd6bf5e3dbd": "Running background processes",
+  "2814ae559dd27e71": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " servers ·",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " terminals ·",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " agents"
+  ],
+  "22846f707d082550": "Stop all",
+  "45a7bc1edd93721e": "Dev servers, running project scripts, and active agents appear here live.",
+  "115c69de3202f664": "Ouvrir",
+  "7f41545dc72a20ff": "Logs",
+  "4fcc7241ab90d2cd": "Interrupt",
+  "45c2babf10c2a63e": "Quick launch project scripts",
+  "10d803caf7a59871": "Needs your attention",
+  "05084c9f920718cc": "Pending approvals, proposed plans, and failed turns across this host.",
+  "a46e8c8722669f88": "All clear",
+  "b35005299edf1f01": "No agents are blocked waiting for approval or input right now.",
+  "3554fbab5a8480ce": "Approval needed",
+  "172f6960c389f2a7": "Turn error",
+  "d22008ad9dc7d7be": "Plan ready for review",
+  "ce7a45402d49bc29": "Machine telemetry",
+  "3318599283cdd048": "Waiting for host telemetry sample…",
+  "082e11270dc63d3b": "Remote connection",
+  "fb2b2848d760b56e": "Your computer is reachable over mobile data (4G/5G) and any Wi-Fi while awake.",
+  "01a9a5122dfd3660": "Keep your computer awake while you are away so your phone stays connected.",
+  "01d70175ec23f62b": "Manage phone access",
+  "1c0024b87ac55036": "Turn off Anywhere tunnel",
+  "32978411d1e2352d": "Installable Remote App (PWA)",
+  "5c174688fdb31c00": "Installed",
+  "9bdc35d6a3642d60": "Running as an installed standalone app on this device.",
+  "ac2d909d1ede2172": "Tap Share in Safari, then choose \"Add to Home Screen\" for a full-screen remote control app.",
+  "ea788edf4d7ca2b1": "Install ADCode Remote on your phone or tablet for instant Home Screen access and offline recovery.",
+  "0a5f5832edb2f148": "Install app now",
+  "aa8eda0cdeb662d2": "Share → Add to Home Screen",
+  "c1ba998b75caea81": "Pair another phone (QR)",
+  "04ba999136ab29de": "Full workspace",
+  "7eefcf3b749b10fe": "Environments",
+  "2543655df54b5176": "Active",
+  "9c2c4ae5d2cf35ff": "Could not copy link",
+  "4128511599476218": "ADCode Remote (Anywhere)",
+  "d6e13f6258056a4d": "This device (localhost)",
+  "d71436738b920778": "Current host",
+  "aff03f7de27ebb4c": "Downloading secure tunnel client…",
+  "6e4b115980af53a2": "Verifying tunnel client checksum…",
+  "b2e84b6c85ad05af": "Setting up tunnel client…",
+  "a9dc3ff4a5248f87": "Preparing tunnel client…",
+  "40313d1a2ba33dae": "One-time phone pairing QR ready",
+  "c87e2458104819d8": "Could not generate pairing link",
+  "c1ffff597aa08973": "Anywhere HTTPS access is live",
+  "b320fe4149ad31b5": "Scan the QR code from your phone on cellular or any Wi-Fi.",
+  "ae87d03446feebad": "Could not start Anywhere HTTPS tunnel",
+  "46bbd37e92ec05f1": "Anywhere HTTPS access turned off",
+  "d11abbc47e27c3a8": "Local Wi-Fi access enabled",
+  "577862401cbeda17": "Could not enable local Wi-Fi access",
+  "2e20b12fd8c1a950": "Works anywhere (4G/5G & Wi-Fi)",
+  "221c14a04d66fdfe": "Works anywhere over Tailscale",
+  "ed6c99f8611a0dbf": "Same Wi-Fi network",
+  "cd55e72f186c3a86": "Localhost only",
+  "df96df3a2b0f8a69": "Enable anywhere HTTPS access",
+  "c05805c30128a726": "ADCode Remote PWA QR code",
+  "bea7df1706712ca1": "Phone Remote Control",
+  "dc9a147d73800961": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " connected"
+  ],
+  "ca49d94b3c310e08": [
+    "Control agents, approve prompts, and stop background processes on",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " from your phone while you are away."
+  ],
+  "0ac34bedd95980da": "Anywhere access (away from device)",
+  "9a06fd459ce858b9": "Live",
+  "c5e19e2d69c5207f": "Connecting",
+  "41bac9b4fe5435e9": "Opening encrypted HTTPS tunnel…",
+  "931ab3bc489f6098": "Encrypted HTTPS tunnel is active. Works on mobile data (4G/5G) and any Wi-Fi.",
+  "b2b122e44e303c3c": "Turn on to reach this computer from cellular data or any Wi-Fi without router setup or accounts.",
+  "0491f76df6d06662": "Ready to connect your phone",
+  "8f997d08447b4383": "Turn on Anywhere access above to generate a secure HTTPS QR code that works over 4G/5G and away from home.",
+  "2d86150325b395dd": "Enable Anywhere Access",
+  "0896f0fa5a7a2e5c": "Same Wi-Fi only",
+  "0ff9479d96deddd1": "One-time pairing included",
+  "ef1260e7e0d69c34": "Direct Remote PWA URL",
+  "e4c701d3b44cc433": "1. Scan with your phone camera · 2. Auto-pairs & opens Remote Control · 3. Tap Install or Add to Home Screen.",
+  "2f419b91837f55a1": "New pairing QR",
+  "01ce4dcdb33a8438": "Include one-time phone pairing",
+  "adf907b9d8f13435": "Copy phone link",
+  "5c5916bb29ea3daa": "Sharing & Access",
+  "b0354a9493a761f0": "Open Remote PWA",
+  "9236419ead1ff217": ["Live terminal output · PID ", ["pid"]],
+  "7f20d2e50efd7573": "Live terminal output",
+  "af22271b1550d04d": "Connecting to terminal output…",
+  "a869b88ecddd38dc": "No output captured yet.",
+  "ffd3cdd328e21c9d": "Copier",
+  "68e0659cf15860dd": "Could not send message",
+  "1aa1db3a8760e16f": "Could not submit approval",
+  "d40f59715b3d3c11": "Back to threads",
+  "08b464f31214d2ec": "Open in full desktop workspace",
+  "27164853a02e45f0": "Approval required",
+  "23cc5aaa9124554a": "Commande",
+  "392f47004f072c81": "Queue a follow-up or steer the agent…",
+  "5470943b002b4d98": "Message this thread…",
+  "8baf8bea22ea7642": "Approval required",
+  "d887914980d493ee": "Send a prompt below to steer or start work on this thread.",
+  "2ea0522c3bad3277": "Stopping current turn…",
+  "0a14c54512b72566": "Agent is working…",
+  "4771fe674e0e4829": [
+    "This session has read-only access on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "8ea93270a64cab1d": "Rechercher dans le contenu du projet…",
   "3a69e037cacc240b": ["Rechercher dans le contenu des fichiers de ", ["project"]],
   "add8167a1410648f": "Respecter la casse",
@@ -17205,6 +17870,7 @@
   "318e47cb88f2b022": "Clients sur cette machine",
   "4e8cd5d0917d4178": "cet appareil",
   "3285a72e3c54dfb1": "Appareil inconnu",
+  "2e5b137c1a776202": "Could not stop Anywhere HTTPS tunnel",
   "b09a0f4fc8e2dfd5": "Échec de la mise à jour de l’exposition réseau.",
   "423906ca882e2e7a": "Impossible de mettre à jour l’accès réseau",
   "b676c03278242d7b": "Échec de la configuration de Tailscale HTTPS.",
@@ -17278,6 +17944,14 @@
   "72dea87608e4858d": ["Mettre à jour vers ", ["version"]],
   "8989a7161d9ee018": "Permet à d’autres appareils d’ouvrir les serveurs locaux de cette machine : onglets de navigateur chargés sur l’appareil, Ouvrir sur cet appareil et redirection de ports. Désactivé : les onglets du navigateur sont diffusés depuis cette machine.",
   "5eb790ca0f90e09a": "Autoriser le tunnel d’aperçu",
+  "7b8aa90eee650dc0": "Remote Control PWA",
+  "5b1da96f587c549b": "Installable mobile web remote for monitoring agents, approving prompts, and stopping background processes from your phone while away.",
+  "aa87a072e3ab3c00": "Anywhere HTTPS access",
+  "34fd834930ad5d11": ["Reachable from 4G/5G and any Wi-Fi at ", ["url"]],
+  "8088b6079c5f332e": "Installing secure tunnel client…",
+  "cb820e9a9d19e45c": "Opening encrypted HTTPS tunnel…",
+  "2985abbbc8f2d1ca": "Expose this machine through an encrypted temporary ADCode HTTPS link so your phone can control ADCode while you are away.",
+  "923fb20e72eb6feb": "Scan a QR code to pair and open the mobile Remote Control PWA on any phone or tablet.",
   "a353886ba6693ab7": "Clients autorisés",
   "320abbac2c297ca3": "Activer l’accès réseau ?",
   "e3f8e8aa11137a18": "Désactiver l’accès réseau ?",
@@ -17323,6 +17997,7 @@
   "2b382086196fdd96": "Distribution par défaut",
   "dd2ebe5b11195240": "Les changements d’exposition réseau redémarrent le backend et doivent être gérés là où le processus serveur est lancé.",
   "a7f525695195f5b3": "Renommer…",
+  "4db4ed4f17558e81": "Pair phone (QR)",
   "5efa21c55ba2ac54": "Cette connexion peut créer des liens d’accès, mais ne peut pas voir les clients autorisés.",
   "40335d08877bc746": "Application…",
   "84fc63fcbcce915e": "Désactiver Tailscale HTTPS ?",
@@ -17542,9 +18217,7 @@
   "3eb589386105b027": "Processus actifs",
   "0f76b72a688bd2b0": "Actualiser les diagnostics des processus",
   "f12e33ac6932d443": "Processus enfants",
-  "ba2773577c0b84a6": "Processeur",
   "943e8f73326031c1": "CPU total des processus enfants actifs du processus serveur actuel. Le shell de bureau et les autres processus parents ne sont pas inclus.",
-  "9a7160012020a576": "Mémoire",
   "63bef48529d7bdb4": "Mémoire résidente totale des processus enfants actifs du processus serveur actuel. Le shell de bureau et les autres processus parents ne sont pas inclus.",
   "7497c00d5a23b600": "PID du serveur",
   "a62a2e067932d7f9": "Chargement des processus actifs...",
@@ -17556,7 +18229,6 @@
   "c3b9d0afcb711282": "Échantillons de processus conservés en mémoire par le serveur. Le serveur échantillonne seulement quand les diagnostics sont ouverts, et ils sont réinitialisés au redémarrage du serveur.",
   "6fc1033f8bf7f4ed": "Intervalle",
   "c0df6a735304b6ce": "À la demande",
-  "5aaf480417b0d0a1": "Processus",
   "402b33ad4cdd5fbf": "Collecte des échantillons de ressources des processus...",
   "5fedd626d16bd99f": "Aucun échantillon de ressources trouvé pour cette fenêtre.",
   "9906104070d69f39": "Diagnostics des traces",
@@ -17596,7 +18268,6 @@
   "80a98fbe1ba4772d": "Moyenne",
   "a1a3b45ced645479": "Max",
   "1ee723c0197d6afc": "Chargement des noms de spans...",
-  "ee028b4f46a2c336": "Processeur",
   "09cc0b4b5cb9b64b": "Mémoire",
   "eb630eef24d5c30a": "PID",
   "6d1395f41c06e0c9": "Type",
@@ -18057,6 +18728,10 @@
   "b8769de4131b9f99": "Autorise les agents à utiliser le navigateur partagé. Les projets peuvent remplacer ce paramètre.",
   "02115dc63dd76d95": "Réinitialiser l’accès par défaut au navigateur à la valeur par défaut",
   "cc274ca68179cb42": "Accès des agents au navigateur",
+  "0a48c5dde0dc16f3": "Le contrôle de l’ordinateur nécessite qu’ADCode tourne sous Windows.",
+  "acc92c42353125c3": "Autorise les agents à voir les apps de l’ordinateur qui exécute ADCode, et à les utiliser dans les fils en accès complet. Bouger la souris ou taper au clavier vous rend la main. S’applique aux nouvelles sessions d’agent.",
+  "c352c78ef8bd5ffd": "Réinitialiser l’accès des agents à l’ordinateur à la valeur par défaut",
+  "c2887cc619de2abe": "Accès des agents à l’ordinateur",
   "3d0196e1070ccbe0": "Affiche l’aperçu flottant quand un agent ouvre un navigateur ou un appareil, sauf si l’agent indique le contraire, et quand vous fermez le panneau de droite.",
   "764b9b9c1633148c": "Réinitialiser l’affichage automatique de l’aperçu flottant à la valeur par défaut",
   "895464babf5c9670": "Afficher automatiquement l’aperçu flottant",
@@ -18256,7 +18931,6 @@
   "d5c70a1cfaa5abc5": "Retirer l’attribution",
   "86f7e91122095bfc": "Supprimer",
   "89da12a8eaf7b246": ["Modifier la clause when de ", ["command"]],
-  "23cc5aaa9124554a": "Commande",
   "a0fc44bac27fef26": "Rechercher",
   "81675c35f60dde97": "Raccourci du nouveau raccourci clavier",
   "4db91e06263028d3": "Modifier la clause when du nouveau raccourci clavier",
@@ -18285,6 +18959,8 @@
   "227544d98b074442": "Les agents n'envoient aucun retour à l'équipe ADCode.",
   "47558c88e78d3012": "Sur demande, les agents vous montrent un court rapport sur ADCode et l'envoient à l'équipe ADCode si vous l'approuvez.",
   "facf829fe8405789": "Les agents signalent aussi d'eux-mêmes les problèmes d'ADCode qu'ils rencontrent, comme un outil ADCode en échec.",
+  "1e39f2a99ad30afb": "Sleep PC",
+  "2c2d19c8058d729a": "Shut down PC",
   "9d32746c0e493ffb": "Bêta",
   "305873990baf4738": "Regroupe les fils de la barre latérale dans des dossiers de projet. Les fils épinglés restent en haut, les fils reportés et clos restent sous les dossiers.",
   "ccc1e5c173b087a2": "Barre latérale classique (regrouper par projet)",
@@ -18305,11 +18981,36 @@
   "bfe8496c33b2169d": "Compactage en arrière-plan",
   "f2a1851626a3bf4e": "Les agents accèdent aux serveurs MCP HTTP via ADCode Studio, qui s'y connecte et garde la connexion hors de la configuration de l'agent. Les serveurs connectés ailleurs se reconnectent ici. Les fils ouverts basculent au redémarrage de leur agent.",
   "889c35cc22f62748": "Passerelle MCP",
+  "c53f26024313a893": "Build one GitHub project with other people. Everyone sees who is here, what each person's agent is working on and what they finished, and agents steer clear of files a teammate is changing. In a team you joined, the first line of each request, a line about what it finished and the changed file names go to the project's adcode-team branch on GitHub. Turning it off stops sharing; your teams stay on GitHub.",
   "a9a30551ce8c448f": "Hôtes d’appareils Simlock",
   "ec7593ef4789ed96": "Sur Mac, clone les nouveaux worktrees depuis une copie en cache dans le dossier ADCode home au lieu d’écrire chaque fichier. Utilise le checkout Git normal quand ce n’est pas possible. La désactivation supprime le cache.",
   "eaa192350a5a77de": "Checkout rapide des worktrees",
   "c883c4e2a030429c": "Les machines sélectionnées utilisent des modes de retour des agents différents.",
   "81db114dcfa23e26": "Retours des agents",
+  "de5c7feea1b2569b": "Power & background",
+  "68ed0ee1becf76c5": "Could not update background mode",
+  "138c9237f4c391b7": "Hide ADCode to the system tray when you close the window so agents and remote connections keep running. Quit from the tray menu to stop completely.",
+  "7bd347be53163621": "Run in background (system tray)",
+  "38480b2bd72969a6": "Keep this computer awake continuously while ADCode is running, even with the screen off or locked, and override lock and battery background pauses. OS sleep freezes all apps, so this prevents sleep instead (lid-close sleep is inhibited where the OS permits; on Windows or a Mac on battery, closing the lid may still follow OS power settings).",
+  "69f1222436bed15c": "Keep working in the background",
+  "828a1cebd0b7ccfb": "Allow putting this computer to sleep or shutting it down from ADCode, or automatically after active agents finish working. Every action runs a cancelable countdown.",
+  "eeb5cb62f3080cb4": "PC sleep & shutdown controls",
+  "1f5219dbfcecad79": "Automatically put this computer to sleep or shut it down 60 seconds after all active agents finish. Resets to Off after running.",
+  "b1d755c211e00799": "After agents finish",
+  "b1107f92d078a2ab": "Select a single environment above to run manual sleep or shut down actions.",
+  "73d45d86ec791845": ["Could not schedule shut down on ", ["environment"]],
+  "ea32ce7a4f3a8985": ["Could not schedule sleep on ", ["environment"]],
+  "673c4c946d3ea4a5": ["Shut down is scheduled on ", ["environment"], "."],
+  "00a165f5be67b3bc": ["Sleep is scheduled on ", ["environment"], "."],
+  "0ea3d5ae2b731696": [
+    "Put ",
+    ["environment"],
+    " to sleep or shut it down after a 10-second cancelable countdown."
+  ],
+  "f915eda1f83ecf6c": ["Shut down ", ["environment"], "?"],
+  "dbcd10d5787d342f": ["Put ", ["environment"], " to sleep?"],
+  "b0f3b9f30d8bc39e": "This starts a 10-second countdown before shutting down the computer. Running agents and unsaved work on that machine will stop. You can cancel during the countdown.",
+  "3164b6bc371d498d": "This starts a 10-second countdown before putting the computer to sleep. You can cancel during the countdown.",
   "ec2dab887c022643": [
     "Partagez un fil avec un invité qui le suit en direct dans un navigateur et envoie des messages que vous approuvez. Nécessite ADCode Connect ; liez cette machine dans ",
     {
@@ -18319,6 +19020,7 @@
     },
     ". Le désactiver arrête tous les liens d'invité."
   ],
+  "19fc56de87e90357": "Open Team",
   "3596b5e7037193bd": [
     "Permet au panneau Appareils de louer des simulateurs et des émulateurs depuis votre propre pool",
     " ",
@@ -18338,6 +19040,12 @@
     },
     ". Une version alpha susceptible de changer ou de casser. ADCode Studio n’installe jamais Simlock."
   ],
+  "d2ee6bcb4d66c2e1": "Manual power actions",
+  "0d7686b22a5ae70d": "Cancel scheduled",
+  "606af4358f34ad08": "Sleep PC",
+  "d2a8f12af9ed68e1": "Shut down PC",
+  "9c281190ba845695": "Shut down in 10s",
+  "b1d575cacee7fff0": "Sleep in 10s",
   "3836976622328d61": "Ce que les agents d’ici peuvent faire là-bas",
   "b20c269e7ad96f42": "Un agent n’a jamais plus d’accès là-bas que son propre mode ici. Sans accès complet, il ne peut modifier que les fils lancés par cette association, pas les fils, projets ou paramètres propres à cette machine.",
   "6ae265d3fb660da8": "Impossible de charger les environnements associés",
@@ -18563,7 +19271,6 @@
   "4da9ab93c5161448": "Mettre l’enregistrement en pause",
   "69ec1271f1d3fabd": "Lire l’enregistrement",
   "ff2669e4562b9ec4": "Position de lecture de l’enregistrement",
-  "0be6b2546df12f66": "Arrêter",
   "7dbd7e8943e8931f": "Ouverture du microphone…",
   "efa31f38b611e912": "Impossible de lire cet enregistrement. Essayez de réenregistrer.",
   "4d8e39af5dac3ee2": "Toutes les langues",
@@ -19637,7 +20344,6 @@
   "65bd4de1da736b95": "Cliquez sur « Ajouter un environnement » pour appairer un autre environnement.",
   "579a261154e2db62": "Copier l’URL MCP",
   "4a1e6124e121d54f": "Copier l’ID de trace",
-  "ffd3cdd328e21c9d": "Copier",
   "8693499e957364d1": "Obtenir plus de tunnels",
   "903d91cbbe864b52": "Aucun environnement distant enregistré",
   "34eb59d0956c8bd9": "Sur webhook",
@@ -20300,7 +21006,6 @@
   "94c58b156673e99b": "Partager des statistiques d'utilisation anonymes",
   "d20a21f5e4616352": "Comment nous traitons vos données, y compris le contenu des statistiques d'utilisation.",
   "faece1dd1c979b99": "Mentions relatives aux dépendances, ressources et outils facultatifs utilisés par ADCode Studio.",
-  "e39a57514be028e9": "Consulter",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "Dernière",
@@ -20507,7 +21212,6 @@
   "a8c2b705bbb43a80": "Aucun résultat trouvé.",
   "495c8a0be091173a": "Compte ADCode",
   "cf4e0117b23a65a1": "Guide des fonctionnalités",
-  "bf1eaad21319e24e": "Équipe",
   "236a3358c0e50ed0": "Général",
   "009cca2f3dd7fb4d": "Discussion",
   "057b5e3a90013be0": "Diffs et pull requests",
@@ -20596,9 +21300,14 @@
   "ad9c3407cab83d7a": "workflow historique rétention supprimer anciennes exécutions ignorées webhook history retention skipped runs",
   "ab8f35e31aabf233": "bêta compacter compactage contexte fenêtre de contexte résumer pause codex claude pi opencode",
   "68cb5aca87d53d1d": "bêta mcp serveur passerelle gateway connexion oauth jeton claude codex connecteur proxy",
+  "f8aaa60b25ed56de": "beta team github collaborate teammates multiplayer together presence working online",
   "6c09c8eca7fa5da8": "Hôtes d’appareils Simlock (alpha)",
   "f64cfb78d6194173": "bêta alpha simlock callstack simulateur émulateur ios android pool bail passerelle",
   "53893f6abff70b43": "bêta rapide worktree extraction clone apfs copie sur écriture cache macos vitesse",
+  "9346fea87da827ed": "labs tray minimize close window background keep running",
+  "9241f5189c80b23a": "labs sleep laptop lid awake background caffeinate screen off locked",
+  "5b656661ee4b02df": "labs power sleep shutdown turn off pc computer remote after agents finish",
+  "9723c903dfe7b17a": "labs auto sleep shutdown turn off pc when done finish countdown",
   "4bd49aa9ad3673e4": "Transcrire avec",
   "7980d0b2268783f3": "envoyer microphone audio dictée destination parole voix stt transcription environnement machine consentement confidentialité cloud OpenAI Grok OpenRouter",
   "e7099a2abf7a2773": "tts synthèse vocale parler lecture à voix haute voix lecture Grok OpenRouter ElevenLabs",
@@ -20685,7 +21394,7 @@
   "ae8232a856c7a755": "Export OpenTelemetry",
   "4a235d1b7925d25e": "OTel OTLP télémétrie export points de terminaison journaux traces métriques Grafana",
   "ed563ada609c0b4a": "journaux traces processus historique des ressources échecs spans cpu mémoire",
-  "6d39b0ef101b8992": "rapport bug problème t3 équipe envoyer retour agents outils automatique à ma demande",
+  "b4e4dffe2f6fd767": "agent outil problèmes notes automatique à ma demande",
   "5201b8c26ff58c79": "raccourcis clavier touches commandes associations json",
   "fd99201d73f2bd1d": "fenêtre capture capture d’écran",
   "e3a45cb8f4591ace": "Inclure le texte de l’app",
@@ -20705,6 +21414,7 @@
   "d0a704131bf21945": "outils tools mcp serveur ajouter modifier retirer connexion déconnexion oauth passerelle connecteur jeton révoquer",
   "152ac21fae301582": "importer mcp serveurs claude codex grok cursor kiro antigravity configuration",
   "9218dce2812c9f0d": "autoriser désactiver activer ouvrir piloter aperçu outils sessions remplacement par projet",
+  "10d2951cb8f515a6": "contrôle de l’ordinateur bureau apps fenêtres écran capture d’écran souris clavier piloter autoriser agents",
   "81aca3de1b2118ca": "appareil hôtes ssh distant mac mini identité clé connexion eas expo cloud simlock pool passerelle simulateurs locaux",
   "13af20be1cca2a7e": "Les agents peuvent utiliser les appareils",
   "6acc981c55b72099": "autoriser simulateur émulateur ios android piloter outils sessions",
@@ -20774,6 +21484,8 @@
   "f1d6eafab620f7a8": "nouveau coffre 1password op cli compte",
   "0474d718e334f41c": "connexion login google github e-mail lier compte gains appareil",
   "fe03918fe10e8f51": "publicités pub gagner argent fréquence désactivé léger standard max",
+  "d5822c7b232e1139": "signaler bug problème plantage support aide commentaire idée demande contact équipe report",
+  "ca9d08bbf328adab": "confidentialité utilisation statistiques analyse télémétrie désactiver privacy",
   "bd29322bad32eac7": "convertir crédits solde retirer paiement modèles payants gains",
   "9dfd62bfd2e22479": "opencode modèles gratuits tagflow passerelle fournisseur clé crédits",
   "73b6a889d73e2eb7": "ce qu'adcode ajoute aide guide mémoire notes décisions agents partagé gagner crédits modèles comptes",
@@ -22050,7 +22762,6 @@
   "27e7ad8e58037a82": "La passerelle MCP est désactivée, vous ne pouvez donc pas vous connecter ici.",
   "19eb5d33bba23381": "La passerelle MCP est désactivée, les agents n'utilisent donc pas ces connexions.",
   "412211be51fc42c1": "La passerelle MCP est désactivée. Activez-la dans Labs pour utiliser les connexions ici.",
-  "96a93da2b0cbb58c": "Ouvrir Labs",
   "1513719fec2eab1c": "Connecté",
   "09699211838572a5": "Connexion requise",
   "4cfc9c05b5b568d7": "Autres serveurs",
@@ -22938,6 +23649,51 @@
   "4e3651869ea68676": "Progression de la configuration",
   "e7bc1ae8c3cc7ad1": [["step"], ", étape ", ["number"], ", ", ["summary"]],
   "714f828e9d55616b": [["step"], ", étape ", ["number"]],
+  "d8bbe1026b9363a9": [["threads"], " threads · ", ["runs"], " runs"],
+  "b471ca267d1e4412": "CLI / Provider",
+  "6e4bff144817c8c5": [["count"], " uses"],
+  "336250c4e708c514": "Product tracker category",
+  "f978766b0491ff47": "Remote PWA",
+  "c367eebfba5f8a58": "Git",
+  "a375dcd0b23c850d": "Preview",
+  "58a186efad099c7a": "Keep · Core",
+  "52cafdfbff0413d3": "Active",
+  "7b5c822657b06c5e": "Low use",
+  "18a45d79aec2d405": "Product tracker · Models, CLIs & features",
+  "ac128c1235ce3e32": "Ranked adoption signals combining threads, provider turns, and live feature trackers to decide what to keep or trim.",
+  "4f95f862bf8e175d": [
+    "Models (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "0b1c53d5837f7a09": [
+    "CLIs (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "478e75e0387b0f7f": [
+    "Features (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "579e3cbcfb8bd03c": "Copied JSON",
+  "e529e77699016850": "Export JSON",
+  "1c193ae0eff32da1": "No feature interactions recorded yet. Use slash commands, processes, sidebar actions, or the Remote PWA to populate this tracker.",
+  "106f2eff7ae6ee83": "No model or CLI usage recorded yet.",
+  "8257030da7a4ad4e": "Modèle",
+  "1ea57ad688054e73": "CLI / Provider",
+  "638db343bc894523": "Feature",
+  "fc41173bcd7495a4": "Part",
+  "600b18189e5ab76b": "Signal",
   "8d802467f2a7f93b": "Afficher l’utilisation des agents ?",
   "a20cb137f1c32731": "ADCode Studio lit ces données pour chaque agent, sur tout le système. Choisissez les agents à autoriser.",
   "d0eb90f0a42166b7": "Ne pas autoriser",
@@ -23007,6 +23763,56 @@
   "59e6cdf357f52c19": "La ligne indique où en serait une consommation régulière.",
   "82f94ffdb2c10992": "Utiliser un crédit de réinitialisation ?",
   "2ddc8e12899a5f25": "Utiliser le crédit",
+  "c8f8f367803a6b46": "Limité",
+  "4271d44847a47995": "Partiellement limité",
+  "481333c49eaa0860": "Bientôt épuisé",
+  "c16d5a5682e32ec7": "Disponible",
+  "ea54380a121fd48a": "Épuisé",
+  "0c64bd1184839c51": ["Épuisé · de retour dans ", ["duration"]],
+  "04ff891b9a9b6547": ["À ce rythme, le premier compte est épuisé dans ~", ["duration"]],
+  "bf2391a26bd06ef3": ["À ce rythme, épuisé dans ~", ["duration"]],
+  "e5e8ba5c8b18773d": ["Réinitialisé dans ", ["duration"]],
+  "81377758e49e5a8a": "Aucune heure de réinitialisation indiquée",
+  "458b13668f37dbd3": ["Voir les limites de ", ["provider"]],
+  "6855d5961da63f71": [["count"], " h"],
+  "3cc92afe5c31fe6e": [["count"], " j"],
+  "45fa865450c7a401": "Prochaines réinitialisations",
+  "342122b77da32faa": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["count"],
+          " réinitialisation en réserve · la prochaine expire ",
+          ["time"],
+          " (dans ",
+          ["duration"],
+          ")"
+        ],
+        "other": [
+          ["count"],
+          " réinitialisations en réserve · la prochaine expire ",
+          ["time"],
+          " (dans ",
+          ["duration"],
+          ")"
+        ]
+      }
+    ]
+  ],
+  "bd7e8c63bf1b34cd": [["label"], " se recharge ", ["time"], " (dans ", ["duration"], ")"],
+  "515da79521879d2a": [["label"], " est réinitialisé ", ["time"], " (dans ", ["duration"], ")"],
+  "cdfab19cf7b8b799": "Prochaines réinitialisations",
+  "4a298db7d13e8ce4": "La fenêtre se réinitialise",
+  "87d742728d5ac7aa": "Une fenêtre épuisée se recharge",
+  "e500b4cd280eb733": "Une réinitialisation en réserve expire",
+  "96f93aac9d3f9dda": "Maintenant",
+  "232426c7d27d46d1": "Ordre des fournisseurs",
+  "073690c8f88e4cd7": "Le moins restant d'abord",
+  "28b7fe2b4853af7b": "Réinitialisation la plus proche d'abord",
+  "512415ee03890a8b": "Compacte",
+  "472c33e7991c87db": "Détaillée",
   "41f3328940bf1211": ["Compte ", ["initials"]],
   "21fbd82ecb2862c7": "Forfait",
   "542b6cc324265cb6": "Via",
@@ -23016,6 +23822,7 @@
   "e686e0ac1986b577": "Rythme régulier",
   "4817dcff4ca87b3a": [["elapsed"], " % utilisé à ce stade"],
   "9915572f1f5d2fac": [["timeLeft"], " % restant à ce stade"],
+  "2fe3bfb0ce60962d": "Prévision",
   "1c882890d60a10ff": "Restaure",
   "978ddc74c8ebe025": ["+", ["percent"], " % du quota"],
   "1d276746d73a51bd": "Utilisation du crédit de réinitialisation…",
@@ -23023,7 +23830,24 @@
   "06ec0d8964fa64d8": [["name"], " : ", ["remaining"], " % restant"],
   "a8a79aa2f38c0d46": "Segment",
   "6bbf019322d4310a": "Plafond de 0 $",
+  "52dc57bd1e0bf14a": ["~", ["percent"], " % restant à la réinitialisation"],
+  "663dbe2caf971d67": ["De retour dans ", ["duration"]],
+  "a96af1cf57d23133": ["De retour ", ["time"], " (dans ", ["duration"], ")"],
+  "e5fffb7c04b94807": ["Réinitialisé ", ["time"], " (dans ", ["duration"], ")"],
+  "311a53ad4ae030b3": [["used"], " % utilisé · ", ["elapsed"], " % de la fenêtre écoulé"],
   "809a44f7d19a7a67": "Gérer l’utilisation",
+  "f3a3b5fbc771f783": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " compte regroupé"],
+        "other": [["count"], " comptes regroupés"]
+      }
+    ]
+  ],
+  "a4b02abd8283221e": "Vue des limites",
+  "bb7ad45acd62ccd4": "Trier les fournisseurs",
   "8df7cab528d61531": "utilisés",
   "a00e74aaa421c524": "restant",
   "79dc57b3b1a40f91": [
@@ -23047,6 +23871,8 @@
     }
   ],
   "f421cec118583f02": "ADCode ne peut pas afficher les limites des connexions ChatGPT. Consultez votre utilisation dans ChatGPT ou utilisez une connexion par abonnement Codex CLI pour voir les limites ici.",
+  "6a6090ab9126ebe6": "Réinitialisations en réserve",
+  "dd62f576c94fb897": "Aucune réinitialisation en réserve signalée",
   "8bd6f07136317c8f": "Aucun fournisseur des environnements sélectionnés ne signale de limites d’abonnement.",
   "d57eef71f53204b9": "Coût",
   "794c799ae95f95cd": "Sans prix",
@@ -23173,9 +23999,7 @@
   "6753deea17e91bf5": "Utilisation partagée ChatGPT",
   "b3481abb98960bd9": "Totaux",
   "8a86175b5560c0b4": "Répartition",
-  "8257030da7a4ad4e": "Modèle",
   "f144193ca84271f5": "Coût",
-  "fc41173bcd7495a4": "Part",
   "b4ae29a86f8a6ade": "Tokens",
   "49c4cd88ca4d260a": "Aucune activité dans cette fenêtre.",
   "0a492183a4c7bb3d": "Sans prix",
@@ -23486,7 +24310,6 @@
   "e5f0a740f34abf81": "ouvrir l'exécution",
   "b64bad46b0393fcc": "lire l'exécution",
   "8779da9f65deb1b4": "filtrer",
-  "115c69de3202f664": "Ouvrir",
   "a7cada74ffde72c4": [
     [
       "count",

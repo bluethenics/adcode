@@ -15,6 +15,7 @@ import type { OrchestrationV2DomainEvent } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 
+import * as HostPowerControl from "./HostPowerControl.ts";
 import * as OrchestrationEventStore from "../persistence/OrchestrationEventStore.ts";
 import { windowsPowerShellPath } from "@t3tools/shared/windowsSystem";
 import { forkParked } from "../serverActivation.ts";
@@ -40,15 +41,31 @@ const workEvents: ReadonlySet<OrchestrationV2DomainEvent["type"]> = new Set([
 // ES_CONTINUOUS | ES_SYSTEM_REQUIRED, held by the calling thread until the script ends.
 const WINDOWS_HOLD_SCRIPT = `$t = Add-Type -Name Power -Namespace T3 -PassThru -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'; [void]$t::SetThreadExecutionState([uint32]2147483649); [Console]::Out.WriteLine()`;
 
+type KeepAwakeMode = "off" | "off-now" | "agents" | "background";
+
+export function desiredKeepAwakeMode(input: {
+  readonly keepAwakeInBackground: boolean;
+  readonly keepAwakeWhileAgentsWork: boolean;
+  readonly hasActiveRun: boolean;
+  readonly powerActionPending?: boolean;
+}): KeepAwakeMode {
+  if (input.powerActionPending === true) return "off-now";
+  if (input.keepAwakeInBackground) return "background";
+  if (input.keepAwakeWhileAgentsWork && input.hasActiveRun) return "agents";
+  return "off";
+}
+
 /**
  * Each command writes a line to stdout once it holds its inhibitor, holds it until it exits, and
  * exits on its own if the server dies.
  */
-function inhibitorCommand(
+export function inhibitorCommand(
   platform: NodeJS.Platform,
   serverPid: number,
   isWsl: boolean,
   env: NodeJS.ProcessEnv,
+  mode: "agents" | "background" = "agents",
+  options?: { readonly linuxIncludeLidSwitch?: boolean },
 ):
   | {
       readonly command: string;
@@ -74,16 +91,23 @@ function inhibitorCommand(
     case "darwin":
       return {
         command: "sh",
-        args: ["-c", 'echo && exec caffeinate -i -w "$0"', String(serverPid)],
+        args: [
+          "-c",
+          mode === "background"
+            ? 'echo && exec caffeinate -i -s -w "$0"'
+            : 'echo && exec caffeinate -i -w "$0"',
+          String(serverPid),
+        ],
         stdin: "ignore",
       };
-    case "linux":
+    case "linux": {
+      const includeLid = mode === "background" && options?.linuxIncludeLidSwitch !== false;
       return {
         command: "systemd-inhibit",
         args: [
-          "--what=sleep",
+          `--what=${includeLid ? "sleep:handle-lid-switch" : "sleep"}`,
           "--who=ADCode",
-          "--why=Agents are working",
+          `--why=${mode === "background" ? "Background mode is enabled" : "Agents are working"}`,
           "--mode=block",
           // systemd-inhibit starts this only after logind grants the lock.
           // Not `tail --pid -f /dev/null`: uutils tail (Ubuntu 25.10+) inotify-watches /dev/null
@@ -95,6 +119,7 @@ function inhibitorCommand(
         ],
         stdin: "ignore",
       };
+    }
     case "win32":
       return {
         command: windowsPowerShellPath(env),
@@ -120,13 +145,32 @@ export const holdWhileWanted = <E, R>(
   hold: Effect.Effect<void>,
   grace: Duration.Input = RELEASE_GRACE,
 ) =>
-  wanted.pipe(
+  holdByMode(
+    Stream.map(wanted, (on): KeepAwakeMode => (on ? "agents" : "off")),
+    () => hold,
+    grace,
+  );
+
+/**
+ * Runs `holdFor(mode)` while mode is non-"off", keeping an `"agents"` hold across gaps shorter
+ * than `grace` and switching cleanly between `"agents"` and `"background"`.
+ */
+const holdByMode = <E, R>(
+  modes: Stream.Stream<KeepAwakeMode, E, R>,
+  holdFor: (mode: "agents" | "background") => Effect.Effect<void>,
+  grace: Duration.Input = RELEASE_GRACE,
+) =>
+  modes.pipe(
     Stream.changes,
-    Stream.switchMap((on) =>
-      on ? Stream.succeed(true) : Stream.fromEffect(Effect.as(Effect.sleep(grace), false)),
+    Stream.switchMap((mode) =>
+      mode === "off-now"
+        ? Stream.succeed("off" as const)
+        : mode === "off"
+          ? Stream.fromEffect(Effect.as(Effect.sleep(grace), "off" as const))
+          : Stream.succeed(mode),
     ),
     Stream.changes,
-    Stream.switchMap((on) => (on ? Stream.fromEffect(hold) : Stream.empty)),
+    Stream.switchMap((mode) => (mode === "off" ? Stream.empty : Stream.fromEffect(holdFor(mode)))),
     Stream.runDrain,
   );
 
@@ -200,9 +244,10 @@ export const layer = Layer.effectDiscard(
         Effect.map((release) => release.toLowerCase().includes("microsoft")),
         Effect.orElseSucceed(() => false),
       ));
-    const command = inhibitorCommand(platform, process.pid, isWsl, yield* HostProcess.Environment);
-    if (command === undefined) return;
+    const env = yield* HostProcess.Environment;
+    if (inhibitorCommand(platform, process.pid, isWsl, env, "agents") === undefined) return;
     const settings = yield* Settings.ServerSettingsService;
+    const hostPowerControl = yield* HostPowerControl.HostPowerControl;
     const events = yield* OrchestrationEventStore.OrchestrationEventStore;
     const sql = yield* SqlClient.SqlClient;
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -232,21 +277,39 @@ export const layer = Layer.effectDiscard(
       Stream.tapCause((cause) => Effect.logWarning("keep-awake event stream failed", { cause })),
       Stream.retry(backoff),
     );
-    const enabled = Stream.unwrap(
+    const keepAwakeSettings = Stream.unwrap(
       Effect.gen(function* () {
         const changes = yield* settings.subscribeChanges;
         const current = yield* settings.getSettings.pipe(
-          Effect.map((value) => value.keepAwakeWhileAgentsWork),
-          Effect.orElseSucceed(() => true),
+          Effect.map((value) => ({
+            keepAwakeWhileAgentsWork: value.keepAwakeWhileAgentsWork,
+            keepAwakeInBackground: value.keepAwakeInBackground,
+          })),
+          Effect.orElseSucceed(() => ({
+            keepAwakeWhileAgentsWork: true,
+            keepAwakeInBackground: false,
+          })),
         );
         return Stream.concat(
           Stream.succeed(current),
-          Stream.map(changes, (value) => value.keepAwakeWhileAgentsWork),
+          Stream.map(changes, (value) => ({
+            keepAwakeWhileAgentsWork: value.keepAwakeWhileAgentsWork,
+            keepAwakeInBackground: value.keepAwakeInBackground,
+          })),
         );
       }),
     );
 
-    const holdOnce = Effect.gen(function* () {
+    // Some Linux polkit rules deny handle-lid-switch inhibition for unprivileged users;
+    // remember if that fails before acquiring the lock so retries fall back to --what=sleep.
+    const linuxLidInhibitRejected = yield* Ref.make(false);
+
+    const holdOnce = Effect.fn("KeepAwake.holdOnce")(function* (mode: "agents" | "background") {
+      const includeLid = !(yield* Ref.get(linuxLidInhibitRejected));
+      const command = inhibitorCommand(platform, process.pid, isWsl, env, mode, {
+        linuxIncludeLidSwitch: includeLid,
+      });
+      if (command === undefined) return;
       const child = yield* spawner.spawn(
         ChildProcess.make(command.command, command.args, {
           detached: false,
@@ -270,27 +333,45 @@ export const layer = Layer.effectDiscard(
         Stream.runForEach(() =>
           Ref.set(held, true).pipe(
             Effect.andThen(
-              Effect.logInfo("keep-awake holding sleep inhibitor", { pid: Number(child.pid) }),
+              Effect.logInfo("keep-awake holding sleep inhibitor", {
+                pid: Number(child.pid),
+                mode,
+              }),
             ),
           ),
         ),
         Effect.forkScoped,
       );
       const exitCode = yield* child.exitCode;
+      const wasHeld = yield* Ref.get(held);
+      if (platform === "linux" && !isWsl && mode === "background" && includeLid && !wasHeld) {
+        yield* Ref.set(linuxLidInhibitRejected, true);
+      }
       return yield* new KeepAwakeInhibitorExited({
         exitCode: Number(exitCode),
         stderr: (yield* Fiber.join(stderr)).trim(),
       });
-    }).pipe(Effect.scoped);
-    const hold = holdOnce.pipe(
-      retryWithBackoff("keep-awake sleep inhibitor stopped"),
-      Effect.ignore,
+    }, Effect.scoped);
+
+    const holdFor = (mode: "agents" | "background") =>
+      holdOnce(mode).pipe(retryWithBackoff("keep-awake sleep inhibitor stopped"), Effect.ignore);
+
+    const powerActionPending = hostPowerControl.streamChanges.pipe(
+      Stream.map((state) => state.pending !== null),
+      Stream.changes,
     );
 
     yield* forkParked(
-      holdWhileWanted(
-        Stream.zipLatestWith(enabled, active, (on, busy) => on && busy),
-        hold,
+      holdByMode(
+        Stream.zipLatestWith(
+          Stream.zipLatestWith(keepAwakeSettings, active, (s, hasActiveRun) => ({
+            ...s,
+            hasActiveRun,
+          })),
+          powerActionPending,
+          (input, pending) => desiredKeepAwakeMode({ ...input, powerActionPending: pending }),
+        ),
+        holdFor,
       ).pipe(Effect.catchCause((cause) => Effect.logWarning("keep-awake stopped", { cause }))),
     );
   }),

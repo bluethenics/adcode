@@ -1,5 +1,12 @@
-import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ChartNoAxesColumnIcon,
+  SettingsIcon,
+  SmartphoneIcon,
+} from "lucide-react";
 import { SidebarAdcodeChip } from "../../adcode/SidebarAdcodeChip";
+import { TeamPresenceChip } from "../../adcode/TeamPresenceChip";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -45,6 +52,9 @@ import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
+import { isElectron } from "~/env";
+import { trackFeatureUsage } from "~/lib/usageTracker";
+import { openRemotePwaLauncher } from "../remote/RemotePwaLauncherHost";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
@@ -80,7 +90,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
         />
       </div>
       <div className="pointer-events-none relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5">
-        <div className="pointer-events-auto flex shrink-0 items-center gap-1">
+        <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
           <SidebarBrand onBackdrop={backdropVariant !== null} />
           {isElectron ? (
             <div className="hidden items-center md:flex">
@@ -120,7 +130,7 @@ export function SidebarBrandWidthProbe({
       className="pointer-events-none invisible fixed top-0 left-0 flex w-max border-r border-transparent pr-3"
       ref={observeWidth}
     >
-      <div className="ml-[var(--workspace-titlebar-content-left)] flex gap-1">
+      <div className="ml-[var(--workspace-titlebar-content-left)] flex items-center gap-1.5">
         <SidebarBrandMark onBackdrop={false} />
         {isElectron ? <div className="w-[calc(2*var(--workspace-titlebar-control-size))]" /> : null}
       </div>
@@ -195,11 +205,10 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
       <span
         className={cn(
           "truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1",
-          onBackdrop ? "text-white/70" : "text-muted-foreground",
+          onBackdrop ? "text-white/90" : "text-foreground",
         )}
       >
-        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}
-        {"Code"}
+        {"ADCode"}
       </span>
     </span>
   );
@@ -246,6 +255,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     }
   };
   const handlePullRequestsClick = () => {
+    trackFeatureUsage("sidebar.pull_requests", "navigation");
     closeMobileSidebar();
     void navigate({
       to: "/pull-requests",
@@ -253,19 +263,32 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     });
   };
   const handleIssuesClick = () => {
+    trackFeatureUsage("sidebar.issues", "navigation");
     closeMobileSidebar();
     void navigate({ to: "/issues", search: readIssueListPreferences() });
   };
   const handleSettingsClick = () => {
+    trackFeatureUsage("sidebar.settings", "navigation");
     closeMobileSidebar();
     void navigate({ to: "/settings" });
   };
 
   const handleUsageClick = () => {
+    trackFeatureUsage("sidebar.usage", "navigation");
     if (isMobile) {
       setOpenMobile(false);
     }
     void navigate({ to: "/usage" });
+  };
+
+  const handleRemoteControlClick = () => {
+    trackFeatureUsage("sidebar.remote_pwa", "remote");
+    closeMobileSidebar();
+    if (isMobile && !isElectron) {
+      void navigate({ to: "/remote" });
+      return;
+    }
+    openRemotePwaLauncher();
   };
 
   const handleBackClick = () => {
@@ -322,6 +345,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               onClick={handleUsageClick}
             />
           ) : null}
+          <SidebarUtilityItem
+            icon={<SmartphoneIcon />}
+            label={gt`Remote Control PWA`}
+            onClick={handleRemoteControlClick}
+          />
         </>
       )}
       <SidebarThreadUndoNotice />
@@ -339,6 +367,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter() {
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
       </div>
+      <TeamPresenceChip />
       <SidebarAdcodeChip />
       <SidebarUtilityMenu />
     </SidebarFooter>

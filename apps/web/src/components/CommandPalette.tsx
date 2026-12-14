@@ -84,12 +84,16 @@ import {
   PinIcon,
   PinOffIcon,
   PlugIcon,
+  QrCodeIcon,
+  SmartphoneIcon,
   SquarePenIcon,
   TextSearchIcon,
   UserPlusIcon,
   WorkflowIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
+import { openRemotePwaLauncher } from "./remote/RemotePwaLauncherHost";
+import { trackFeatureUsage } from "~/lib/usageTracker";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
@@ -139,6 +143,7 @@ import { useAtomQueryRunner } from "../state/use-atom-query-runner";
 import { useScratchProject } from "../hooks/useScratchProject";
 import { useWorkflowEnvironmentIds } from "./workflows/useWorkflowEnvironmentIds";
 import { useStartTriage } from "../hooks/useStartTriage";
+import { openReportDialog } from "../adcode/store";
 import { pickTriageEnvironment } from "../lib/triageTarget";
 import { useNewProject } from "../hooks/useNewProject";
 import { useSetEnvironmentPinned } from "../hooks/useEnvironmentPin";
@@ -1606,6 +1611,16 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
+  actionItems.push({
+    kind: "action",
+    value: "action:report-problem",
+    searchTerms: ["report", "bug", "feedback", "problem", "support", "help", "idea", "request"],
+    title: gt`Report a problem or send feedback`,
+    description: gt`Write to the ADCode team; it lands in their inbox`,
+    icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,
+    run: async () => openReportDialog(),
+  });
+
   if (triageEnvironmentId !== null && canTriage) {
     actionItems.push({
       kind: "action",
@@ -2041,6 +2056,30 @@ function OpenCommandPaletteDialog(props: {
     shortcutCommand: "usage.open",
     run: async () => {
       await navigate({ to: "/usage" });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:remote-pwa",
+    searchTerms: ["remote", "pwa", "mobile", "phone", "control", "companion"],
+    title: gt`Open Remote Control PWA`,
+    icon: <SmartphoneIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      trackFeatureUsage("palette.remote_pwa", "remote");
+      await navigate({ to: "/remote" });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
+    value: "action:remote-pwa-qr",
+    searchTerms: ["remote", "pwa", "phone", "qr", "pair", "mobile", "connect"],
+    title: gt`Pair phone for Remote Control PWA`,
+    icon: <QrCodeIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      trackFeatureUsage("palette.remote_qr", "remote");
+      openRemotePwaLauncher();
     },
   });
 

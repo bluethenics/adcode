@@ -13,6 +13,7 @@ import {
   AuthEnvironmentMaintainScope,
   AuthRelayReadScope,
   AuthRelayWriteScope,
+  EMPTY_REMOTE_TUNNEL_SNAPSHOT,
   allowsPreviewTunnel,
   isManagedSettingPath,
   type AuthClientSession,
@@ -45,6 +46,7 @@ import {
 import { settingsScopeEnvironmentLabel } from "./settingsScopeAxis";
 import { useAccessEnvironment } from "./useAccessEnvironment";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
+import { openRemotePwaLauncher } from "../remote/RemotePwaLauncherHost";
 import { ManagedByOrganization } from "../ManagedPolicy";
 import { LocalEnvironmentSetting } from "./LocalEnvironmentSetting";
 import { useSearchableSetting } from "./settingsSearch";
@@ -456,6 +458,60 @@ function ConnectionsSettingsContent({
       : null,
     m,
   );
+  const [isTogglingRemoteTunnel, setIsTogglingRemoteTunnel] = useState(false);
+  const remoteTunnelQuery = useEnvironmentQuery(
+    showsAccess && canReadAccess && accessEnvironmentId !== null
+      ? authEnvironment.remoteTunnel({
+          environmentId: accessEnvironmentId,
+          input: null,
+        })
+      : null,
+    m,
+  );
+  const remoteTunnel = remoteTunnelQuery.data ?? EMPTY_REMOTE_TUNNEL_SNAPSHOT;
+  const startRemoteTunnel = useAtomCommand(authEnvironment.startRemoteTunnel, {
+    reportFailure: false,
+  });
+  const stopRemoteTunnel = useAtomCommand(authEnvironment.stopRemoteTunnel, {
+    reportFailure: false,
+  });
+  const isRemoteTunnelBusy =
+    isTogglingRemoteTunnel ||
+    remoteTunnel.status === "installing" ||
+    remoteTunnel.status === "starting";
+  const isRemoteTunnelRunning =
+    remoteTunnel.status === "running" && remoteTunnel.publicUrl !== null;
+
+  const handleToggleRemoteTunnel = async (enabled: boolean) => {
+    if (accessEnvironmentId === null || !canWriteAccess || isRemoteTunnelBusy) return;
+    setIsTogglingRemoteTunnel(true);
+    const result = enabled
+      ? await startRemoteTunnel({ environmentId: accessEnvironmentId, input: {} })
+      : await stopRemoteTunnel({ environmentId: accessEnvironmentId, input: {} });
+    setIsTogglingRemoteTunnel(false);
+    if (result._tag === "Success") {
+      toastManager.add(
+        stackedThreadToast({
+          type: enabled ? "success" : "info",
+          title: enabled ? gt`Anywhere HTTPS access is live` : gt`Anywhere HTTPS access turned off`,
+        }),
+      );
+      return;
+    }
+    if (!isAtomCommandInterrupted(result)) {
+      const error = squashAtomCommandFailure(result);
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: enabled
+            ? gt`Could not start Anywhere HTTPS tunnel`
+            : gt`Could not stop Anywhere HTTPS tunnel`,
+          description: thrownErrorMessage(error, resolveMessage) ?? String(error),
+        }),
+      );
+    }
+  };
+
   const revokePairingLink = useAtomCommand(authEnvironment.revokePairingLink, {
     reportFailure: false,
   });
@@ -1483,6 +1539,55 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 />
               </details>
             ) : null}
+          </SettingsSection>
+
+          <SettingsSection
+            id="remote-control-pwa"
+            title={gt`Remote Control PWA`}
+            description={gt`Installable mobile web remote for monitoring agents, approving prompts, and stopping background processes from your phone while away.`}
+          >
+            {canReadAccess ? (
+              <SettingsRow
+                title={gt`Anywhere HTTPS access`}
+                description={
+                  isRemoteTunnelRunning && remoteTunnel.publicUrl
+                    ? gt`Reachable from 4G/5G and any Wi-Fi at ${{ url: remoteTunnel.publicUrl }}`
+                    : remoteTunnel.status === "installing"
+                      ? gt`Installing secure tunnel client…`
+                      : remoteTunnel.status === "starting"
+                        ? gt`Opening encrypted HTTPS tunnel…`
+                        : gt`Expose this machine through an encrypted temporary ADCode HTTPS link so your phone can control ADCode while you are away.`
+                }
+                status={
+                  remoteTunnel.error ? (
+                    <span className="block text-destructive">{remoteTunnel.error}</span>
+                  ) : null
+                }
+                control={
+                  <Switch
+                    checked={isRemoteTunnelRunning || isRemoteTunnelBusy}
+                    disabled={!canWriteAccess || isRemoteTunnelBusy}
+                    onCheckedChange={(checked) => void handleToggleRemoteTunnel(checked)}
+                    aria-label={gt`Enable anywhere HTTPS access`}
+                  />
+                }
+              />
+            ) : null}
+            <SettingsRow
+              title={gt`ADCode Remote`}
+              description={gt`Scan a QR code to pair and open the mobile Remote Control PWA on any phone or tablet.`}
+              control={
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    onClick={() => openRemotePwaLauncher(accessEnvironmentId)}
+                  >
+                    <T>Pair phone (QR)</T>
+                  </Button>
+                </div>
+              }
+            />
           </SettingsSection>
 
           {canReadAccess || canWriteAccess ? (

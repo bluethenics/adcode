@@ -1135,6 +1135,8 @@
   "3ef2f40a87c9dfca": "Fils archivés",
   "2ea232f9a98b7594": "Afficher/masquer l’inspecteur",
   "674a06a6b0479a5a": "Afficher/masquer la barre latérale",
+  "20abd7eccdec12ae": "Signaler un problème ou envoyer un commentaire",
+  "dcbef3c964825894": "Ouvre un ticket sur le GitHub d'ADCode",
   "9a9813c9ac981d18": "Trier un ticket",
   "6c4164f24180e0ec": ["Sur ", ["environment"]],
   "c994fd04f92ed6ed": "Sur cette machine",
@@ -2670,6 +2672,8 @@
   "20fb17df3ae85930": "Touchez + pour en ajouter une.",
   "fc230b458d2e6847": ["Aucune version ", ["channel"], " trouvée."],
   "30744965b7824336": "Désactivé",
+  "1e39f2a99ad30afb": "Sleep PC",
+  "2c2d19c8058d729a": "Shut down PC",
   "227544d98b074442": "Les agents n'envoient aucun retour à l'équipe ADCode.",
   "67b629d0f2dcabdb": "À ma demande",
   "0c642bfe7530bfda": "À votre demande, un court rapport vous est présenté et vous l'envoyez si vous l'approuvez.",
@@ -2684,8 +2688,20 @@
   "eaa192350a5a77de": "Checkout rapide des worktrees",
   "ec7593ef4789ed96": "Sur Mac, clone les nouveaux worktrees depuis une copie en cache dans le dossier ADCode home au lieu d’écrire chaque fichier. Utilise le checkout Git normal quand ce n’est pas possible. La désactivation supprime le cache.",
   "bfe8496c33b2169d": "Compactage en arrière-plan",
+  "69f1222436bed15c": "Keep working in the background",
+  "39543872190685a8": "Keep each machine awake continuously while ADCode is running, even with the screen off or locked, and override lock and battery background pauses. OS sleep freezes all apps, so this prevents sleep instead.",
   "6a24cc4584edfa72": "Les rapports sont envoyés à l'équipe ADCode. Un rapport demandé vous est d'abord présenté dans une carte, avec un résumé des derniers tours. Activez « Inclure la conversation » dans cette carte pour ajouter les messages des tours concernés par le rapport.",
   "e16a9dad2a2b646f": "Connectez un environnement pour essayer ses bêtas.",
+  "d8a25211a6843f4d": "Beta: PC sleep & shutdown controls",
+  "552e9c3cbd6ea284": ["Beta: PC sleep & shutdown · ", ["label"]],
+  "1f3b2edba9a6f479": "Allow putting this machine to sleep or shutting it down remotely, or automatically 60 seconds after active agents finish. Every action runs a cancelable countdown.",
+  "f057b5892c9c0c2a": "Enable PC power controls",
+  "0194f90947dac04c": ["After agents finish: ", ["action"]],
+  "17967c96d5722609": "Cancel scheduled shut down",
+  "2d648b214a03970b": "Cancel scheduled sleep",
+  "db834733b9cf10a3": "Tap again to cancel",
+  "44404e9aef83957c": "Tap again to sleep in 10s",
+  "d73ab6a3202d2475": "Tap again to shut down in 10s",
   "115808deb6cce3ae": "Bêta : Retours des agents",
   "0679c5c182b11ff5": ["Bêta : Retours des agents · ", ["label"]],
   "eef2e73fa6620cea": "fixé par le fork Markdown",
@@ -3216,6 +3232,9 @@
   "080216bcb7953282": "Navigateur d’aperçu",
   "cc274ca68179cb42": "Accès des agents au navigateur",
   "f10b70ce3d236ea6": "Autorise les agents à utiliser le navigateur d’aperçu intégré.",
+  "2a69e5a7c987613a": "Contrôle de l’ordinateur",
+  "c2887cc619de2abe": "Accès des agents à l’ordinateur",
+  "acc92c42353125c3": "Autorise les agents à voir les apps de l’ordinateur qui exécute ADCode, et à les utiliser dans les fils en accès complet. Bouger la souris ou taper au clavier vous rend la main. S’applique aux nouvelles sessions d’agent.",
   "053874d81eaeaa89": "Limites d’utilisation",
   "0b9bf3c26e587da8": "Reprendre après les limites d’utilisation",
   "537b13fd9a0e132a": "Reprend automatiquement les fils quand leurs limites d’utilisation sont réinitialisées. Vous pouvez annuler la reprise automatique dans chaque fil.",
@@ -6656,6 +6675,26 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Ordinateur utilisé ", ["count"], " fois"],
+        "other": ["Ordinateur utilisé ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative d’utiliser l’ordinateur ", ["count"], " fois"],
+        "other": ["Tentative d’utiliser l’ordinateur ", ["count"], " fois"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -9831,6 +9870,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Fenêtre d’app lue",
+        "declined": "Refus de lire une fenêtre d’app",
+        "failed": "Impossible de lire une fenêtre d’app",
+        "inProgress": "Lecture d’une fenêtre d’app",
+        "other": "Lecture d’une fenêtre d’app",
+        "stopped": "Arrêt de la lecture d’une fenêtre d’app"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Capture d’écran de l’ordinateur prise",
+        "declined": "Refus de prendre une capture d’écran de l’ordinateur",
+        "failed": "Impossible de prendre une capture d’écran de l’ordinateur",
+        "inProgress": "Capture d’écran de l’ordinateur",
+        "other": "Capture d’écran de l’ordinateur",
+        "stopped": "Arrêt de la capture d’écran de l’ordinateur"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "App utilisée",
+        "declined": "Refus d’utiliser une app",
+        "failed": "Impossible d’utiliser une app",
+        "inProgress": "Utilisation d’une app",
+        "other": "Utilisation d’une app",
+        "stopped": "Arrêt de l’utilisation d’une app"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Clic effectué dans une app",
+        "declined": "Refus de cliquer dans une app",
+        "failed": "Impossible de cliquer dans une app",
+        "inProgress": "Clic dans une app",
+        "other": "Clic dans une app",
+        "stopped": "Arrêt du clic dans une app"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Survol effectué dans une app",
+        "declined": "Refus de survoler dans une app",
+        "failed": "Impossible de survoler dans une app",
+        "inProgress": "Survol dans une app",
+        "other": "Survol dans une app",
+        "stopped": "Arrêt du survol dans une app"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Glissement effectué dans une app",
+        "declined": "Refus de faire glisser dans une app",
+        "failed": "Impossible de faire glisser dans une app",
+        "inProgress": "Glissement dans une app",
+        "other": "Glissement dans une app",
+        "stopped": "Arrêt du glissement dans une app"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Défilement effectué dans une app",
+        "declined": "Refus de faire défiler dans une app",
+        "failed": "Impossible de faire défiler dans une app",
+        "inProgress": "Défilement dans une app",
+        "other": "Défilement dans une app",
+        "stopped": "Arrêt du défilement dans une app"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Texte saisi dans une app",
+        "declined": "Refus de saisir dans une app",
+        "failed": "Impossible de saisir dans une app",
+        "inProgress": "Saisie dans une app",
+        "other": "Saisie dans une app",
+        "stopped": "Arrêt de la saisie dans une app"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Touche appuyée dans une app",
+        "declined": "Refus d’appuyer sur une touche dans une app",
+        "failed": "Impossible d’appuyer sur une touche dans une app",
+        "inProgress": "Appui sur une touche dans une app",
+        "other": "Appui sur une touche dans une app",
+        "stopped": "Arrêt de l’appui sur une touche dans une app"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Option choisie dans une app",
+        "declined": "Refus de choisir une option dans une app",
+        "failed": "Impossible de choisir une option dans une app",
+        "inProgress": "Choix d’une option dans une app",
+        "other": "Choix d’une option dans une app",
+        "stopped": "Arrêt du choix d’une option dans une app"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Attente d’une app terminée",
+        "declined": "Refus d’attendre une app",
+        "failed": "Impossible d’attendre une app",
+        "inProgress": "Attente d’une app",
+        "other": "Attente d’une app",
+        "stopped": "Arrêt de l’attente d’une app"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Apps gérées",
+        "declined": "Refus de gérer les apps",
+        "failed": "Impossible de gérer les apps",
+        "inProgress": "Gestion des apps",
+        "other": "Gestion des apps",
+        "stopped": "Arrêt de la gestion des apps"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Fenêtres ouvertes listées",
+        "declined": "Refus de lister les fenêtres ouvertes",
+        "failed": "Impossible de lister les fenêtres ouvertes",
+        "inProgress": "Listage des fenêtres ouvertes",
+        "other": "Listage des fenêtres ouvertes",
+        "stopped": "Arrêt du listage des fenêtres ouvertes"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Apps installées trouvées",
+        "declined": "Refus de rechercher les apps installées",
+        "failed": "Impossible de trouver les apps installées",
+        "inProgress": "Recherche des apps installées",
+        "other": "Recherche des apps installées",
+        "stopped": "Arrêt de la recherche des apps installées"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "App ouverte",
+        "declined": "Refus d’ouvrir une app",
+        "failed": "Impossible d’ouvrir une app",
+        "inProgress": "Ouverture d’une app",
+        "other": "Ouverture d’une app",
+        "stopped": "Arrêt de l’ouverture d’une app"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Passage à une fenêtre d’app effectué",
+        "declined": "Refus de passer à une fenêtre d’app",
+        "failed": "Impossible de passer à une fenêtre d’app",
+        "inProgress": "Passage à une fenêtre d’app",
+        "other": "Passage à une fenêtre d’app",
+        "stopped": "Arrêt du passage à une fenêtre d’app"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Fenêtre d’app fermée",
+        "declined": "Refus de fermer une fenêtre d’app",
+        "failed": "Impossible de fermer une fenêtre d’app",
+        "inProgress": "Fermeture d’une fenêtre d’app",
+        "other": "Fermeture d’une fenêtre d’app",
+        "stopped": "Arrêt de la fermeture d’une fenêtre d’app"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -10688,6 +10965,23 @@
   "e302d19ce54a659b": "Ouvrir un appareil dans le panneau Appareil",
   "23556f5bd5185c9e": "Prendre une capture d’écran de l’appareil",
   "0cc9f1ce3cd262ed": "Fermer un appareil",
+  "cbcb3d013ba962aa": "Lire une fenêtre d’app",
+  "9bdc82c20097106c": "Prendre une capture d’écran de l’ordinateur",
+  "b8537828f6e7865c": "Utiliser une app",
+  "29f64ab0ad52573a": "Cliquer dans une app",
+  "38711db2f3fdf4c5": "Survoler dans une app",
+  "3479da39a36bf5c5": "Faire glisser dans une app",
+  "c7bb4dbed9c05b67": "Faire défiler dans une app",
+  "1adcb96469e8da41": "Saisir dans une app",
+  "bc488ef55858d1a3": "Appuyer sur une touche dans une app",
+  "1f2c11f8cc46c4ae": "Choisir une option dans une app",
+  "b6b0e3aa17f6e52b": "Attendre une app",
+  "64bbefb21de3ee07": "Gérer les apps",
+  "25a5b3bf260b0acc": "Lister les fenêtres ouvertes",
+  "57ceb953e3b462cd": "Trouver les apps installées",
+  "a65e64f35283dce3": "Ouvrir une app",
+  "6d1f33eb69e24dbe": "Passer à une fenêtre d’app",
+  "9abd8ad69f86ee85": "Fermer une fenêtre d’app",
   "db33e42cde6e999b": "Exécuter une tâche planifiée",
   "98523561eba124b7": "Gérer les messages en file d’attente",
   "d2979ed0d123c217": "Traiter les questions en attente",
@@ -10751,7 +11045,6 @@
   "b45f9c97ff41e89b": "Web",
   "754ba940c1d26125": "Fil plus disponible",
   "fa3ff3772d3cb1ba": "Fil sur une autre machine",
-  "2a69e5a7c987613a": "Contrôle de l’ordinateur",
   "cade4b3919fbf44c": "Exécuter du JavaScript",
   "406c5498b85143cb": ["Skill : ", ["name"]],
   "0a8819ea096ec814": ["Recherche de ", ["query"], " dans ", ["target"]],
@@ -12832,6 +13125,13 @@
   "7a9aecbb0df4bf6b": ["Déplacer ", ["item"], " vers ", ["line"]],
   "2c1b72057929c0eb": ["Retirer ", ["item"]],
   "4ae50f4e814f3569": "Garde ensemble dans la liste des fils les fils liés d'une machine, avec des fils d'autres projets et machines. Ses agents peuvent lire et modifier les groupes. Activez-le pour chaque machine. Appuyez longuement sur un fil pour l'ajouter à un groupe, ou sur l'en-tête d'un groupe pour le renommer ou le dégrouper.",
+  "f915eda1f83ecf6c": ["Shut down ", ["environment"], "?"],
+  "dbcd10d5787d342f": ["Put ", ["environment"], " to sleep?"],
+  "7cc9808aee44fb36": "This starts a 10-second countdown before shutting down the computer. Running agents and unsaved work will stop.",
+  "b8faa56559f8b9f8": "This starts a 10-second countdown before putting the computer to sleep.",
+  "79023f398482376d": "Shut down in 10s",
+  "4342baae760ba7c6": "Sleep in 10s",
+  "b85a720fc535a061": "Allow putting each machine to sleep or shutting it down remotely, or automatically 60 seconds after active agents finish. Every action runs a cancelable countdown.",
   "c8c52fccfab3ed12": "Jours d’inactivité",
   "bd1801b4c1402c9f": "Les valeurs par défaut de clôture automatique diffèrent",
   "a39859173ceced06": "Regroupe les fils en cours et en surveillance dans une section En cours. Ils reviennent en haut de la liste quand ils ont besoin de vous. Tant que l’option est activée, les fils actifs sont triés par date et ne peuvent pas être déplacés.",

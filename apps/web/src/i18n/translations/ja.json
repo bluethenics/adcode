@@ -1698,6 +1698,24 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["コンピューターを ", ["count"], " 回使用しました"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["コンピューターを ", ["count"], " 回使用しようとしました"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -4737,6 +4755,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリのウィンドウを読み取りました",
+        "declined": "アプリのウィンドウの読み取りは拒否されました",
+        "failed": "アプリのウィンドウを読み取れませんでした",
+        "inProgress": "アプリのウィンドウを読み取っています",
+        "other": "アプリのウィンドウを読み取っています",
+        "stopped": "アプリのウィンドウの読み取りを中止しました"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "コンピューターのスクリーンショットを撮りました",
+        "declined": "コンピューターのスクリーンショットは拒否されました",
+        "failed": "コンピューターのスクリーンショットを撮れませんでした",
+        "inProgress": "コンピューターのスクリーンショットを撮っています",
+        "other": "コンピューターのスクリーンショットを撮っています",
+        "stopped": "コンピューターのスクリーンショットを中止しました"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリを使用しました",
+        "declined": "アプリの使用は拒否されました",
+        "failed": "アプリを使用できませんでした",
+        "inProgress": "アプリを使用しています",
+        "other": "アプリを使用しています",
+        "stopped": "アプリの使用を中止しました"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリでクリックしました",
+        "declined": "アプリでのクリックは拒否されました",
+        "failed": "アプリでクリックできませんでした",
+        "inProgress": "アプリでクリックしています",
+        "other": "アプリでクリックしています",
+        "stopped": "アプリでのクリックを中止しました"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリでホバーしました",
+        "declined": "アプリでのホバーは拒否されました",
+        "failed": "アプリでホバーできませんでした",
+        "inProgress": "アプリでホバーしています",
+        "other": "アプリでホバーしています",
+        "stopped": "アプリでのホバーを中止しました"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリでドラッグしました",
+        "declined": "アプリでのドラッグは拒否されました",
+        "failed": "アプリでドラッグできませんでした",
+        "inProgress": "アプリでドラッグしています",
+        "other": "アプリでドラッグしています",
+        "stopped": "アプリでのドラッグを中止しました"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリでスクロールしました",
+        "declined": "アプリでのスクロールは拒否されました",
+        "failed": "アプリでスクロールできませんでした",
+        "inProgress": "アプリでスクロールしています",
+        "other": "アプリでスクロールしています",
+        "stopped": "アプリでのスクロールを中止しました"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリで入力しました",
+        "declined": "アプリでの入力は拒否されました",
+        "failed": "アプリで入力できませんでした",
+        "inProgress": "アプリで入力しています",
+        "other": "アプリで入力しています",
+        "stopped": "アプリでの入力を中止しました"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリでキーを押しました",
+        "declined": "アプリでのキー入力は拒否されました",
+        "failed": "アプリでキーを押せませんでした",
+        "inProgress": "アプリでキーを押しています",
+        "other": "アプリでキーを押しています",
+        "stopped": "アプリでのキー入力を中止しました"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリでオプションを選びました",
+        "declined": "アプリでのオプション選択は拒否されました",
+        "failed": "アプリでオプションを選べませんでした",
+        "inProgress": "アプリでオプションを選んでいます",
+        "other": "アプリでオプションを選んでいます",
+        "stopped": "アプリでのオプション選択を中止しました"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリを待機しました",
+        "declined": "アプリの待機は拒否されました",
+        "failed": "アプリを待機できませんでした",
+        "inProgress": "アプリを待機しています",
+        "other": "アプリを待機しています",
+        "stopped": "アプリの待機を中止しました"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリを管理しました",
+        "declined": "アプリの管理は拒否されました",
+        "failed": "アプリを管理できませんでした",
+        "inProgress": "アプリを管理しています",
+        "other": "アプリを管理しています",
+        "stopped": "アプリの管理を中止しました"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "開いているウィンドウを一覧表示しました",
+        "declined": "開いているウィンドウの一覧表示は拒否されました",
+        "failed": "開いているウィンドウを一覧表示できませんでした",
+        "inProgress": "開いているウィンドウを一覧表示しています",
+        "other": "開いているウィンドウを一覧表示しています",
+        "stopped": "開いているウィンドウの一覧表示を中止しました"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "インストール済みのアプリを見つけました",
+        "declined": "インストール済みのアプリの検索は拒否されました",
+        "failed": "インストール済みのアプリを見つけられませんでした",
+        "inProgress": "インストール済みのアプリを探しています",
+        "other": "インストール済みのアプリを探しています",
+        "stopped": "インストール済みのアプリの検索を中止しました"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリを開きました",
+        "declined": "アプリを開く操作は拒否されました",
+        "failed": "アプリを開けませんでした",
+        "inProgress": "アプリを開いています",
+        "other": "アプリを開いています",
+        "stopped": "アプリを開く操作を中止しました"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリのウィンドウに切り替えました",
+        "declined": "アプリのウィンドウへの切り替えは拒否されました",
+        "failed": "アプリのウィンドウに切り替えられませんでした",
+        "inProgress": "アプリのウィンドウに切り替えています",
+        "other": "アプリのウィンドウに切り替えています",
+        "stopped": "アプリのウィンドウへの切り替えを中止しました"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリのウィンドウを閉じました",
+        "declined": "アプリのウィンドウを閉じる操作は拒否されました",
+        "failed": "アプリのウィンドウを閉じられませんでした",
+        "inProgress": "アプリのウィンドウを閉じています",
+        "other": "アプリのウィンドウを閉じています",
+        "stopped": "アプリのウィンドウを閉じる操作を中止しました"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -5613,6 +5869,23 @@
   "e302d19ce54a659b": "デバイスパネルでデバイスを開く",
   "23556f5bd5185c9e": "デバイスのスクリーンショットを撮る",
   "0cc9f1ce3cd262ed": "デバイスを閉じる",
+  "cbcb3d013ba962aa": "アプリのウィンドウを読み取る",
+  "9bdc82c20097106c": "コンピューターのスクリーンショットを撮る",
+  "b8537828f6e7865c": "アプリを使用",
+  "29f64ab0ad52573a": "アプリでクリック",
+  "38711db2f3fdf4c5": "アプリでホバー",
+  "3479da39a36bf5c5": "アプリでドラッグ",
+  "c7bb4dbed9c05b67": "アプリでスクロール",
+  "1adcb96469e8da41": "アプリで入力",
+  "bc488ef55858d1a3": "アプリでキーを押す",
+  "1f2c11f8cc46c4ae": "アプリでオプションを選ぶ",
+  "b6b0e3aa17f6e52b": "アプリを待機",
+  "64bbefb21de3ee07": "アプリを管理",
+  "25a5b3bf260b0acc": "開いているウィンドウを一覧表示",
+  "57ceb953e3b462cd": "インストール済みのアプリを探す",
+  "a65e64f35283dce3": "アプリを開く",
+  "6d1f33eb69e24dbe": "アプリのウィンドウに切り替える",
+  "9abd8ad69f86ee85": "アプリのウィンドウを閉じる",
   "db33e42cde6e999b": "スケジュールタスクを実行",
   "98523561eba124b7": "キュー内のメッセージを管理",
   "d2979ed0d123c217": "保留中の質問を処理",
@@ -5999,6 +6272,10 @@
   "a7bcc4ed3e4e3383": "その VS Code テーマには \"editor.background\" の色がないため、パレットを作成できません。",
   "d8c6ecae71665200": "このプロジェクトは独自のコマンドでワークツリーを準備しますが、現在の内容はまだ誰も承認していません。この接続では承認できません。ターミナルを使用できるクライアントから承認してください。",
   "10daa080e8af2b4c": "ワークツリーレイアウトコマンドを承認できませんでした。",
+  "df80cc6001e70245": "ADCode チームからのお知らせ",
+  "10da7d087cc8511f": "閉じる",
+  "f1103c17d27f5531": "ADCode の新機能",
+  "7a2765a7c73aa24c": "リリースノートを読む",
   "2b6784c6aae37e04": "現在 ADCode に接続できません。",
   "094c5baeccb92ac8": "うまくいきませんでした。",
   "2c5ad3233c3687d6": "サインイン済み",
@@ -6011,10 +6288,12 @@
   "c6c8edc594becd2c": "スポンサーカード",
   "f06da0e37eb37300": "表示頻度",
   "bb38a668522cb4af": ["1 時間あたり ", ["_gt_1"]],
+  "83ccbbaaedc37de8": "ADCode の改善に協力する",
   "fc4d22d805be5987": "アカウント",
   "7be6e60d756f51c4": "収益とクレジット",
   "05e7ef86ebe596dd": "招待して稼ぐ",
   "78bd5519b785758a": "OpenCode モデル",
+  "edfabf739d1c6d20": "ヘルプとフィードバック",
   "daf8daec701f0863": "アカウント",
   "5dd6db0a60328235": "サインインは ADCode のデスクトップアプリでのみ利用できます。",
   "78a1a02732fc74e8": "サインアウト",
@@ -6038,6 +6317,12 @@
   "30438f8adeaea751": "ときどき小さなカードが表示されます。見るたびに収益になります。いつでもオフにできます。",
   "c507c7dfff91c13a": "表示頻度",
   "2d5cda7f901ac076": "次のタイミングを待っています:",
+  "46bd6e161f7d74d2": "問題を報告またはフィードバックを送信",
+  "cd0566faf2747da3": "アプリのバージョンとシステム情報とともに、ADCode チームの受信箱に直接届きます。",
+  "d58fed8fe8cf6084": "ADCode の GitHub で Issue を作成します。",
+  "8ad9ef4d652d9a71": "お問い合わせ",
+  "f39adceb6b3db659": "ADCode の改善に協力する",
+  "e06f6c6bf721e958": "どの段階まで進んだか、アプリの起動と終了のタイミングを送信し、つまずく箇所をチームが把握できるようにします。プロンプト、ファイル、コードは送信しません。",
   "744985ab3a0d1e4e": "キャンセル",
   "82898acc50bd04df": "収益を AI クレジットに交換",
   "67e56fe9b27adb3c": "スポンサーカードで得た金額を任意の有料モデルに使えます。交換は即時で、取り消せません。",
@@ -6110,6 +6395,13 @@
   "f9f200462df68c23": "「エージェントのアクセス」で、エージェントがブラウザを使えるかどうかを選びます。",
   "368e3fe34d651cf8": "エージェントに開発サーバーを開いて変更を確認するよう頼みます。移動、スナップショット、クリック、入力、記録ができます。",
   "14fd1ba7f54c9b94": "ブラウザでアプリを開き、新しい画面をひととおり操作して、壊れた箇所を教えてください。",
+  "7b4edf1caa0e1df5": "デスクトップアプリを操作するエージェント",
+  "2870c30c33f6c4ec": "Windows では、エージェントがコンピューター上のどのアプリでも表示して操作できます。ウィンドウの読み取り、クリック、入力、スクロール、アプリの起動や切り替えができます。",
+  "7689ae9d3427ffb6": "開発中のデスクトップアプリやインストーラーなど、ブラウザの外にある成果物もエージェントが確認できます。マウスを動かすか入力すれば、すぐに操作を取り戻せます。",
+  "fc2e4d0211a7d093": "設定を開いてブラウザを選び、「エージェントのアクセス」で「エージェントのコンピューターアクセス」をオンにします。",
+  "3d382297d0d89cf0": "新しいスレッドを開始します。エージェントにクリックや入力をさせるには、スレッドをフルアクセスにします。",
+  "677c3138de28791d": "エージェントにアプリの操作を頼みます。コンピューターを使っている間はバナーが表示されます。",
+  "27be52e03adec620": "メモ帳を開いて、3 行の持ち物リストを書き、見えたものを教えてください。",
   "95ee1b6bda757b43": "すべてのエージェントのための 1 つのメモリ",
   "31d6b9539e9cd2da": "エージェントが決定事項や規約を書き留め、プロジェクト内の他のすべてのエージェントがそれを読みます。",
   "2a95caf04813e006": "Claude Code から Codex や OpenCode に切り替えても、プロジェクトが知っていることはリセットされません。ノートはプロジェクトフォルダー内の単純な Markdown なので、読んだり、編集したり、コミットしたりできます。",
@@ -6138,15 +6430,15 @@
   "eb4ddee475c29e22": "Shift+Alt+F を押すと、言語サーバーが好む形式でファイルがフォーマットされます。",
   "bb1c5bee24f78350": "Ctrl+Shift+O (Mac では Cmd+Shift+O) でファイルのアウトラインを表示し、シンボルを選んでジャンプします。",
   "c917094235c03d51": "Shift+F12 でシンボルのすべての使用箇所を一覧表示し、Shift+Alt+O でファイルのインポートを並べ替えて整理します。",
-  "706301b6f593d3bd": "GitHub のチーム",
-  "102503651c23080f": "同じリポジトリで他に誰が作業しているか、何をしているかを確認し、メモを残せます。リポジトリ自体以外に設定するものはありません。",
-  "21d664c7547f983e": "チームとは、リポジトリにプッシュできる人のことなので、別のアカウントも招待も運用するサービスも要りません。ステータスは専用の adcode-team ブランチに 1 人 1 ファイルで保存されるため、2 人が同時に保存しても競合せず、あなたのチェックアウトに触れることもありません。",
-  "b697fede5115e153": "設定を開いて「チーム」を選び、GitHub 上のプロジェクトを選びます。",
-  "7e57452c27f8e118": "「チームを開始」を押します (チームメイトがすでに始めている場合は「チームに参加」)。Git があなたの名前とメールを知っている必要があります。",
-  "09859912e50774a2": "全員または 1 人にメモを残します。更新ボタンを押すと、それ以降にチームメイトが投稿した内容を読めます。",
+  "1be84e31073b43fa": "Team on GitHub (Labs)",
+  "8a5b12978bd6e13a": "Several people, and their agents, build one GitHub repository together: everyone sees who is here, what each person's agent is working on and which files it is changing, and what they finished.",
+  "59929efa3ac5b6b6": "The team is whoever can push to the repository, so there is no second account, invite or service to run. Status lives on its own adcode-team branch, one file per person, so two people saving at once never conflict and your checkout is never touched. Agents read it before every message and steer clear of files a teammate is changing.",
+  "bc46db87085e49c7": "Open Settings › Labs and turn on Team on GitHub, then press Open Team.",
+  "9d3639eda917c79f": "Pick a project that is on GitHub and press Start team (or Join team if a teammate already did). Git must know your name and email.",
+  "9bb88f45a24287b7": "Invite people as collaborators on the repository on GitHub. Each of them turns on the same Labs switch and presses Join team.",
+  "8f5c2a120bd9a5e9": "Work as usual. When your agent starts a message your teammates see what it is working on; when it finishes they see what it did. The team chip at the bottom of the sidebar shows who is working right now.",
   "d5676fb4c30a7038": "「同期」を押してコードを共有します。変更をコミットし (秘密情報に見えるファイルは含まれません)、チームメイトがプッシュした内容を取り込み、ブランチをプッシュします。あなたとチームメイトが同じ行を変更した場合は、停止し、何も失わず、ファイル名を示します。",
-  "62d846284db29a9e": "「チームを離れる」を押すと、自分のファイルが削除されます。他の人のファイルには触れません。",
-  "daa4cbb771fe0dac": "エージェントもチームを使えます。開始前に他に誰がここで作業しているかを確認するよう、または終了時にメモを残すよう頼んでください。",
+  "ce93200dcf8f745f": "Leave notes for everyone or one person, or ask your agent to. Press Leave to remove your file; turning the Labs switch off stops sharing without leaving.",
   "a59abd8ae2e827ff": "このリポジトリで他に誰が作業しているかを確認して、避けるべきことを教えてください。",
   "bd87b76f7e0627ea": "ファイルの履歴と、この行を変更した人",
   "e51c935aae40b2d4": "1 つのキーで、開いているファイルを変更したコミットが表示され、カーソルのある行の背後にあるコミットと人が分かります。",
@@ -6240,12 +6532,56 @@
   "acfb92bda189015c": "ご利用のプランには 1 日の上限がありません。",
   "5f874dbc21668af6": "OpenCode モデル",
   "27dbd8a6033a6951": "ワークスペースに接続して、これらを OpenCode に追加します。",
+  "cdca9bb05447f235": "不具合がある",
+  "7693d6be30e685bc": "アイデア・要望",
+  "4438374af6000cec": "助けが必要",
+  "0d7ae9a3bbba925b": "ADCode に接続できませんでした。しばらくしてからもう一度お試しください。",
+  "5946f575a8225ad2": "送信しました。ありがとうございます",
+  "20abd7eccdec12ae": "問題を報告またはフィードバックを送信",
+  "c3597c75b2acc2d0": "短い概要",
+  "41ab56f2a1affb5f": "何をして、何を期待し、実際には何が起きましたか？",
+  "25373e4699e0f268": "ADCode チームはすべての報告に目を通します。詳しい情報が必要な場合は、アカウントのメールアドレスにご連絡します。",
+  "d09c22040278b92c": "アプリのバージョンと OS とともに ADCode チームに直接届きます。ファイル、パス、チャットは添付されません。",
+  "3ac8ed47fe50bd34": "タイトル",
+  "b90e87f4b7125237": "詳細",
+  "cd9fd82719b8cc7e": [
+    "GitHub がよければ、",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "github.com/bluethenics/adcode"
+    },
+    " ",
+    "で Issue を作成するか、次のアドレスにメールしてください: ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "。"
+  ],
+  "653405e4ed498d9f": "送信",
   "15eeb17d51ae2992": "収益とクレジット",
   "7aa704f4cc3cf456": "獲得",
   "4176426c22257040": "スポンサー",
   "a9c009ddc444e832": "閉じる",
   "b871dfe79ff4b940": "スポンサー",
-  "ac2b8c939e6cb51b": "ブラウザーで開く",
+  "0dd6e7c001560d5d": "Earned",
+  "fad25c6091bf0dff": [
+    "Visit ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "97945bcae7a22d03": ["Working on “", ["_gt_1"], "”"],
+  "2b574ae041893090": ["Working, started ", ["_gt_1"]],
+  "02d3223779a5b766": ["Working on “", ["_gt_1"], "”, started ", ["_gt_2"]],
+  "e79105c25edc1b4e": ["Stopped answering mid-task, ", ["_gt_1"]],
+  "774120466c8c49ac": "在席",
+  "8f6b5c0e6ff422e3": ["Here · last finished “", ["_gt_1"], "”"],
+  "35ee044866b4cb08": ["Away · seen ", ["_gt_1"]],
+  "7845f55b709d8aca": ["Away · seen ", ["_gt_1"], " · last finished “", ["_gt_2"], "”"],
   "d60af9798921b856": "チームに接続できませんでした。",
   "8e4277cf7192b12d": "問題が発生しました。",
   "7fdcc7a619dfd1ed": "チームに参加しました",
@@ -6261,36 +6597,93 @@
   "a4b74d845cfff063": "すでに同期済みです。",
   "8de304f715d9b4c9": ["取り込み ", ["_gt_1"], "、送信 ", ["_gt_2"], "。"],
   "9a1312146117f196": ["秘密情報に見えるため除外: ", ["_gt_1"], "。"],
-  "774120466c8c49ac": "在席",
-  "d465cb03cccf23d9": "不在",
+  "d9ecae6c7bb6531b": [["_gt_1"], " working"],
+  "e9c0ea353c9e3c13": [["_gt_1"], " here"],
+  "00f331ea519acdc8": [["_gt_1"], " away"],
   "7d1a13f7f1893580": "チームを更新",
-  "a801350e4ab5b076": "何に取り組んでいますか。チームメイトに知らせたいことは?",
+  "c047c4f5b87b4f7f": "Tell the team what you are taking on, or what they should know",
   "8612496cd961f639": "チームへのメモ",
   "cff4c174360447ca": "メモの宛先",
   "371a14acd78a83ee": "全員",
   "d3c7d3d7c457c952": "あなた",
+  "706301b6f593d3bd": "GitHub のチーム",
+  "b2c4b33857c76510": "you",
   "aeb3e97bdc42aa73": "チーム",
+  "2e4f1a245f35a5f0": "Team on GitHub is off on this computer",
+  "ebebe02582c8f706": "It is a Labs feature. Turn it on in Labs, then come back.",
+  "96a93da2b0cbb58c": "試験的機能を開く",
   "d4fa6fb3f2956115": "Git にあなたの名前が必要です",
   "495a96793a5ea85f": "チームの準備ができていません",
+  "edf4d7923d6dee05": [
+    "Set it once with ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "git config --global user.name"
+    },
+    " and",
+    " ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "git config --global user.email"
+    },
+    "."
+  ],
   "9ec433045537acfc": "再確認",
   "da570c42038ee569": "このリポジトリではまだ誰もチームを始めていません。",
-  "8599ae79db9a6505": "あなたはこのチームにいます。チームメイトにはあなたの名前と残したメモが見えます。",
   "8d3edcc737ee0171": "このリポジトリにはチームがあります。チームメイトに見えるように参加してください。",
-  "d8b6799ce34cf5cb": "チームを離れる",
+  "1eaa90d750a4d70d": "Leave",
   "7e93db46be187236": "チームに参加",
   "756a214b6f495e06": "チームを開始",
+  "e855b3d3e6d544ae": "Invite your teammates",
+  "cf31e18fd2a21f20": "Anyone who can push to the repository can join. Add them as collaborators on GitHub; they open this project in ADCode, turn on Labs › Team on GitHub and press Join team.",
+  "ae6858ead438edc1": "Invite on GitHub",
   "7a0613ed0289afb8": "コードを同期",
   "4de49e624a413cd0": "変更をコミットし (秘密情報に見えるファイルは除外)、チームメイトがプッシュした内容を取り込み、ブランチをプッシュします。強制は一切しません。",
   "24ff6e2760fd26d8": "同期",
-  "7ff648c937ca70ce": " (あなた)",
-  "0f902d8ad70ddb88": "メモを残す",
   "4edb542f7a9a946d": "全員",
   "85a819c776e89936": "メモを投稿",
+  "051acc34eaf9d1df": "Activity",
   "4b8a19b9bcc099d1": "宛先:",
+  "3329436be966a5ec": [
+    "Recent problems (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "0e980eb714521612": "Copy details",
   "ed335f7516c49b61": "1 つのプロジェクトを一緒に作る",
-  "bad65aa25d8cf063": "チームとは、リポジトリにプッシュできる人のことです。ステータスはリポジトリ自体の adcode-team ブランチに保存されるため、他に必要なものはありません。あなたのチェックアウトに触れることはありません。",
+  "569c8d4bfcf2f394": "See who is here and what each person's agent is working on, right now. Everything lives on an adcode-team branch of the GitHub repository; your checkout is never touched.",
   "6392f9e0f61ae70c": "プロジェクトはまだありません",
   "f883a1b71cb4adf1": "GitHub 上のプロジェクトを追加してから戻ってきてください。",
+  "bf1eaad21319e24e": "チーム",
+  "89451e66130a58e2": [["_gt_1"], " is working"],
+  "3ce0ee389c26646f": [["_gt_1"], " is working on “", ["_gt_2"], "”"],
+  "874fde7243fa745e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " is working"
+  ],
+  "96e533d1e8319bf6": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " working"
+  ],
+  "829be58107a6edc2": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " here"
+  ],
+  "f08c38912b0b3b16": "Team is away",
   "97b85134b9d73306": "レスポンシブ",
   "03728d59d210ff9e": "ブラウザーのデバイスツールバー",
   "1d68e640c7feba0c": "ブラウザーのデバイスプリセット",
@@ -6463,7 +6856,6 @@
   "77494a56d6315a2e": "クローンの方式",
   "1c7a3992dd8e38af": "無視されたファイルをコピー",
   "7d4bb884e519b298": "ファイルはクローンの完了後にコピーされます。node_modules のように git がフォルダーごと無視しているものは除外されます。",
-  "10da7d087cc8511f": "閉じる",
   "68c3fc91482c027e": "閉じる (Esc)",
   "9cf217639b7829ef": "メインサイドバーの切り替え",
   "5a5871ff4f304d82": ["メインサイドバーの切り替え (", ["shortcut"], ")"],
@@ -6719,6 +7111,7 @@
   "abd95723403df0ca": [["project"], " で新しいスレッド"],
   "7ad1ff3a368cfe88": "新しいスレッドの作成先...",
   "571ffaa4bc0b1432": "プロジェクトなしで新しいスレッド",
+  "364b42f20ed9f044": "ADCode チームに連絡します。チームの受信箱に届きます",
   "9a9813c9ac981d18": "問題をトリアージ",
   "035d2157121e540a": "エージェントが ADCode の問題を調査し、issue の作成を手伝います",
   "cfbdf75fdb0c8102": "カスタムフロントエンド",
@@ -6743,6 +7136,8 @@
   "7141481edd9ab425": "他のアプリで ADCode Studio を使用 (MCP)",
   "c4a57796810f295b": "ワークフローを開く",
   "cb786d50180baabf": "使用量を開く",
+  "a1690a360ccb4fb3": "Open Remote Control PWA",
+  "6b082e49505676c5": "Pair phone for Remote Control PWA",
   "43bf8f748f083289": "次のワークスペース領域にフォーカス",
   "b67bb846c01caafa": "前のワークスペース領域にフォーカス",
   "534ca1f3a56c84db": "設定を開く",
@@ -7500,6 +7895,13 @@
   "c65de112b48a66ed": "ペアリングリンクを追加",
   "bc8ab792af1d656f": "コンピューターで実行:",
   "0ba14e4e920cfa00": "またはデスクトップアプリをダウンロード",
+  "42cbfd9426404e27": ["Cancelled shut down on ", ["environment"]],
+  "583568f59f1c429a": ["Cancelled sleep on ", ["environment"]],
+  "aaa17d3788c3efe9": "Could not cancel scheduled power action",
+  "188f7cbd87aab6df": [["environment"], " will shut down in ", ["seconds"], "s"],
+  "55131301d12c8112": [["environment"], " will sleep in ", ["seconds"], "s"],
+  "a29cc1b61ceaaca4": "Scheduled automatically after active agents finished.",
+  "85205103c57c71e6": "Triggered from PC power controls.",
   "0e79b7a6508a6286": "次に",
   "363b9991fa23d36b": [
     "すでに ",
@@ -8787,6 +9189,13 @@
   "5c08b15651d839e7": [["shortcut"], " で元に戻す"],
   "c9d86f68f5e2e61f": "元に戻す",
   "5516c7d05e9e9565": [["summary"], "、", ["label"]],
+  "7fb67bd2033ffe8f": "Scheduled task",
+  "261dc1d79b08bab9": ["ポート ", ["port"], " を転送できませんでした"],
+  "b59db11faa0ed7ac": "プレビューを開けません",
+  "db2ab9179ba7afa9": "サーバーを停止できませんでした",
+  "9ae9cc830cbbbc30": "Could not interrupt process",
+  "ad937cfa41fec76e": "Could not stop terminal",
+  "00dc6c25d399e444": "Could not stop agent",
   "1cb8a5dbdef2d085": [["target"], " のコピー中に Clipboard API を利用できませんでした。"],
   "7ee89f8b69b18700": [["target"], " をクリップボードにコピーできませんでした。"],
   "d1904a749c9a71c2": "テキストをコピーする際にクリップボード API を利用できませんでした。",
@@ -9437,7 +9846,6 @@
   "014fa4b777e09303": "待機中",
   "d3287679a6193a80": "実行中",
   "2188eee8f81b0f51": "サブエージェントを開く",
-  "b90e87f4b7125237": "詳細",
   "16dc67f5429d8bae": "バックグラウンドの作業",
   "cd4d7b3556bc9fdf": "貼り付けた画像のコピーがまだ完了していません。少し待ってからもう一度貼り付けてください。",
   "3a630343c380cc91": "質問への回答にターミナルの出力は追加できません。",
@@ -9902,7 +10310,6 @@
   "bf19826f81484328": "会話を含める",
   "ddb7e6f8ce99e657": "このマシンでエージェントを実行できる人だけが、送信または拒否できます。",
   "03c1eb603c112f47": "送信しない",
-  "653405e4ed498d9f": "送信",
   "f983c86e40757526": [["lineStart"], " 行目"],
   "a2d36524ccd2b5fb": [["lineStart"], "–", ["lineEnd"], " 行目"],
   "f63fb71a692af97e": "ファイルの内容",
@@ -10602,6 +11009,74 @@
       "v": "v"
     }
   ],
+  "7e061a21f32d4640": "エージェント",
+  "96dbbbeda9fe9308": "ターミナル",
+  "d5f6df6f99850883": "Starting",
+  "a535358642cc7e58": "Running",
+  "34d9af8d554b6ad6": "Stopping",
+  "86ab7fb1674228df": "Needs approval",
+  "67b7a4e4a39dc3ad": "Queued",
+  "d0e2b764dda897d1": "Working",
+  "762efad2a58134a8": [["count"], " subagents"],
+  "f7d68ce58afb6846": [["count"], " bg tasks"],
+  "d5f27bf4f9a466c2": "Current",
+  "5ec8b953dab52eb1": "Running automation",
+  "9899ef94046a25c1": "Background processes",
+  "b961ddf6d70bc4f4": "Process scope",
+  "3c0383b7782ffc33": "Stop all running processes",
+  "9673e8ae6103296a": ["Stop all (", ["count"], ")"],
+  "ea74dab6d6c8060b": "Expand processes",
+  "551cc01659005d58": "Collapse processes",
+  "9c63556256581b21": ["Open in browser panel (", ["shortcut"], " for browser)"],
+  "b0fa7077d63b1b71": "Open terminal",
+  "d3e91cd471ff1a88": "Running scheduled task",
+  "31170d2305471771": ["Send Ctrl+C to ", ["name"]],
+  "ff150d606b340910": "Interrupt (Ctrl+C)",
+  "da26d922c7e1895b": ["Force stop ", ["name"]],
+  "32906eedaf3f26c6": [["name"], " を停止"],
+  "d4be8015dcebd2e9": "Force stop agent",
+  "1b2146f6e61d72ec": "Close terminal",
+  "4d21dc71173caedf": "Stop server",
+  "3731005840e1f431": "Stop agent",
+  "88b3be1e1f49db31": "Pair phone or open Remote Control PWA (/remote)",
+  "965c943eed7e2529": "Processes",
+  "f0550f8532f28da5": "Thread",
+  "7e54bfb93cd1279a": [
+    "All (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "d24772f534c3681d": "All",
+  "48d4c80cdb3ef3ac": "None in this thread",
+  "e2727d03c6c28057": "No background processes running",
+  "472dded78d0487ee": [
+    "Show all (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "7036975eb4ce7f5c": "Connect device",
+  "2edf047c0ee49158": [
+    "Anywhere · ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " online"
+  ],
+  "261db92895bec4cb": "Anywhere live",
+  "3759d3801e216c24": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " online"
+  ],
   "6cfcdea92cfd773f": "バージョン管理",
   "913eaa8bec3d6292": "ブロックを持ち上げるには Space または Enter を押します。矢印キーで移動し、Space または Enter で置き、Escape でキャンセルします。",
   "aef65e1ba59f67a4": [["item"], " を持ち上げました。"],
@@ -10986,13 +11461,8 @@
   "320889a026aa8c2a": [["name"], " のワークツリーを追加しています..."],
   "e89974d6fdbe5552": "このスレッドから削除",
   "562eeedc0de805fe": "他のリポジトリはありません",
-  "261dc1d79b08bab9": ["ポート ", ["port"], " を転送できませんでした"],
-  "b59db11faa0ed7ac": "プレビューを開けません",
-  "db2ab9179ba7afa9": "サーバーを停止できませんでした",
   "09592a930d28bb13": "サーバー",
   "df16ec348abc57fe": [":", ["port"], " に転送中"],
-  "7e061a21f32d4640": "エージェント",
-  "96dbbbeda9fe9308": "ターミナル",
   "934e34d29c3f289b": ["localhost:", ["port"], " の転送を停止"],
   "91c91cc1064bd723": ["localhost:", ["port"], " をこのマシンに転送"],
   "09756246b4f00416": ["localhost:", ["port"], " を停止"],
@@ -11364,6 +11834,7 @@
   "7622fc5f36567f48": "新しいサイドチャットで別の質問をする",
   "fc03ea4f0b8998b7": "/side と同じ",
   "cdba0f49a3696806": "新しいセッションを開始します。以前のメッセージは表示されたままです",
+  "74c8bc0ab67ae44f": "Connect a phone or open Remote Control PWA",
   "5b64e8bec77304dd": "プロバイダーのコマンドを実行",
   "e9be2b28ba668425": [["scope"], " のスキル"],
   "574819fc38a37ad1": "プロバイダーのスキルを実行",
@@ -12086,7 +12557,6 @@
   "7a4354c674940f5d": "実機",
   "a61dc7b731090016": "実行中",
   "dea79f0b74adaf77": "停止",
-  "32906eedaf3f26c6": [["name"], " を停止"],
   "933754876d6ccd32": "停止",
   "b7fc3c8b11777d62": [["name"], " を開く"],
   "c85769280573010d": [["name"], " を起動"],
@@ -13516,6 +13986,7 @@
     },
     " から) は代わりにダウンロードされました。"
   ],
+  "ac2b8c939e6cb51b": "ブラウザーで開く",
   "193d5c0bdab38589": "ダウンロード",
   "b1343b62b1b140cc": "このサイトにアクセスできません",
   "931f5dd977eb31b5": [
@@ -15379,6 +15850,198 @@
     ]
   ],
   "095a31bac63ac346": "スレッドのプルリクエストを更新できません",
+  "fa4b1bbe43adbce2": "Start a thread in this project first to run scripts remotely",
+  "cdd56140c593c3f4": "Could not launch script",
+  "f768879a8e292bfc": ["Started ", ["name"]],
+  "876c953d6d08143d": "ADCode Remote",
+  "30d772dd111ed331": "Pair phone or share QR code",
+  "b192edb28fef9c4d": "Open desktop workspace",
+  "8a164c98e72de5c3": "Remote control navigation",
+  "16c8ae36fb79d740": "Control",
+  "5aaf480417b0d0a1": "プロセス",
+  "d7fd5405856262ab": "Inbox",
+  "7a94b9df115fc804": "Host",
+  "1aca617d7bf65114": "Remote",
+  "6031374593ec2fde": "ADCode Remote (HTTPS)",
+  "6a043acbd1682994": "Anywhere HTTPS tunnel",
+  "6f955b7cae731e8a": "Localhost",
+  "e2c5e188f7397ee1": "HTTPS remote",
+  "67c4f92f76837ed3": "Local Wi-Fi",
+  "6295e7436ba7a39f": "Turn off the Anywhere HTTPS tunnel on this computer? If you are connected through it right now, this phone will disconnect until you turn it back on at your desk.",
+  "3650c33f689bd3d7": "Anywhere HTTPS tunnel turned off",
+  "2beb23c0edeb2014": "Could not stop tunnel",
+  "4f99898b62f929c9": "Scheduled automation",
+  "453842cf59cf78d7": "Live status summary",
+  "8e757bef52493ad8": "Filter threads…",
+  "ba2773577c0b84a6": "CPU",
+  "9a7160012020a576": "メモリ",
+  "2a6bc8a2f4e05c87": "Disk",
+  "b848773fd942cc02": "Install",
+  "1405e6cdc32a041a": "Reconnecting to your computer…",
+  "52f37d200a004b31": "Disconnected from host. Make sure your computer is awake.",
+  "ffa2cf08108d5105": "No host connected",
+  "6858bf27be0bf4c7": "Connect an ADCode environment to monitor agents and background processes.",
+  "31d488aa6cda4edf": "Manage connections",
+  "ff1728d6a7065373": "Working",
+  "3159c4f6f80940f4": "Inbox",
+  "ee028b4f46a2c336": "CPU",
+  "859be68e17bebe5a": [
+    "Active (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "fe36778a8f4690cd": [
+    "All (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "82d19e72f239570e": "No matching threads",
+  "80f1ef676b5309da": "No active threads right now",
+  "7ff491b6fce82b3e": "Tap any thread to read live output, approve commands, or steer the agent.",
+  "703b05c595a6ff1e": "Waiting for your approval",
+  "aba7e8025f1ab49b": "Stopping…",
+  "6e84d19a249e9b44": "Agent running",
+  "e39a57514be028e9": "レビュー",
+  "0be6b2546df12f66": "停止",
+  "2b79dfd6bf5e3dbd": "Running background processes",
+  "2814ae559dd27e71": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " servers ·",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " terminals ·",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " agents"
+  ],
+  "22846f707d082550": "Stop all",
+  "45a7bc1edd93721e": "Dev servers, running project scripts, and active agents appear here live.",
+  "115c69de3202f664": "開く",
+  "7f41545dc72a20ff": "Logs",
+  "4fcc7241ab90d2cd": "Interrupt",
+  "45c2babf10c2a63e": "Quick launch project scripts",
+  "10d803caf7a59871": "Needs your attention",
+  "05084c9f920718cc": "Pending approvals, proposed plans, and failed turns across this host.",
+  "a46e8c8722669f88": "All clear",
+  "b35005299edf1f01": "No agents are blocked waiting for approval or input right now.",
+  "3554fbab5a8480ce": "Approval needed",
+  "172f6960c389f2a7": "Turn error",
+  "d22008ad9dc7d7be": "Plan ready for review",
+  "ce7a45402d49bc29": "Machine telemetry",
+  "3318599283cdd048": "Waiting for host telemetry sample…",
+  "082e11270dc63d3b": "Remote connection",
+  "fb2b2848d760b56e": "Your computer is reachable over mobile data (4G/5G) and any Wi-Fi while awake.",
+  "01a9a5122dfd3660": "Keep your computer awake while you are away so your phone stays connected.",
+  "01d70175ec23f62b": "Manage phone access",
+  "1c0024b87ac55036": "Turn off Anywhere tunnel",
+  "32978411d1e2352d": "Installable Remote App (PWA)",
+  "5c174688fdb31c00": "Installed",
+  "9bdc35d6a3642d60": "Running as an installed standalone app on this device.",
+  "ac2d909d1ede2172": "Tap Share in Safari, then choose \"Add to Home Screen\" for a full-screen remote control app.",
+  "ea788edf4d7ca2b1": "Install ADCode Remote on your phone or tablet for instant Home Screen access and offline recovery.",
+  "0a5f5832edb2f148": "Install app now",
+  "aa8eda0cdeb662d2": "Share → Add to Home Screen",
+  "c1ba998b75caea81": "Pair another phone (QR)",
+  "04ba999136ab29de": "Full workspace",
+  "7eefcf3b749b10fe": "Environments",
+  "2543655df54b5176": "Active",
+  "9c2c4ae5d2cf35ff": "Could not copy link",
+  "4128511599476218": "ADCode Remote (Anywhere)",
+  "d6e13f6258056a4d": "This device (localhost)",
+  "d71436738b920778": "Current host",
+  "aff03f7de27ebb4c": "Downloading secure tunnel client…",
+  "6e4b115980af53a2": "Verifying tunnel client checksum…",
+  "b2e84b6c85ad05af": "Setting up tunnel client…",
+  "a9dc3ff4a5248f87": "Preparing tunnel client…",
+  "40313d1a2ba33dae": "One-time phone pairing QR ready",
+  "c87e2458104819d8": "Could not generate pairing link",
+  "c1ffff597aa08973": "Anywhere HTTPS access is live",
+  "b320fe4149ad31b5": "Scan the QR code from your phone on cellular or any Wi-Fi.",
+  "ae87d03446feebad": "Could not start Anywhere HTTPS tunnel",
+  "46bbd37e92ec05f1": "Anywhere HTTPS access turned off",
+  "d11abbc47e27c3a8": "Local Wi-Fi access enabled",
+  "577862401cbeda17": "Could not enable local Wi-Fi access",
+  "2e20b12fd8c1a950": "Works anywhere (4G/5G & Wi-Fi)",
+  "221c14a04d66fdfe": "Works anywhere over Tailscale",
+  "ed6c99f8611a0dbf": "Same Wi-Fi network",
+  "cd55e72f186c3a86": "Localhost only",
+  "df96df3a2b0f8a69": "Enable anywhere HTTPS access",
+  "c05805c30128a726": "ADCode Remote PWA QR code",
+  "bea7df1706712ca1": "Phone Remote Control",
+  "dc9a147d73800961": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " connected"
+  ],
+  "ca49d94b3c310e08": [
+    "Control agents, approve prompts, and stop background processes on",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " from your phone while you are away."
+  ],
+  "0ac34bedd95980da": "Anywhere access (away from device)",
+  "9a06fd459ce858b9": "Live",
+  "c5e19e2d69c5207f": "Connecting",
+  "41bac9b4fe5435e9": "Opening encrypted HTTPS tunnel…",
+  "931ab3bc489f6098": "Encrypted HTTPS tunnel is active. Works on mobile data (4G/5G) and any Wi-Fi.",
+  "b2b122e44e303c3c": "Turn on to reach this computer from cellular data or any Wi-Fi without router setup or accounts.",
+  "0491f76df6d06662": "Ready to connect your phone",
+  "8f997d08447b4383": "Turn on Anywhere access above to generate a secure HTTPS QR code that works over 4G/5G and away from home.",
+  "2d86150325b395dd": "Enable Anywhere Access",
+  "0896f0fa5a7a2e5c": "Same Wi-Fi only",
+  "0ff9479d96deddd1": "One-time pairing included",
+  "ef1260e7e0d69c34": "Direct Remote PWA URL",
+  "e4c701d3b44cc433": "1. Scan with your phone camera · 2. Auto-pairs & opens Remote Control · 3. Tap Install or Add to Home Screen.",
+  "2f419b91837f55a1": "New pairing QR",
+  "01ce4dcdb33a8438": "Include one-time phone pairing",
+  "adf907b9d8f13435": "Copy phone link",
+  "5c5916bb29ea3daa": "Sharing & Access",
+  "b0354a9493a761f0": "Open Remote PWA",
+  "9236419ead1ff217": ["Live terminal output · PID ", ["pid"]],
+  "7f20d2e50efd7573": "Live terminal output",
+  "af22271b1550d04d": "Connecting to terminal output…",
+  "a869b88ecddd38dc": "No output captured yet.",
+  "ffd3cdd328e21c9d": "コピー",
+  "68e0659cf15860dd": "Could not send message",
+  "1aa1db3a8760e16f": "Could not submit approval",
+  "d40f59715b3d3c11": "Back to threads",
+  "08b464f31214d2ec": "Open in full desktop workspace",
+  "27164853a02e45f0": "Approval required",
+  "23cc5aaa9124554a": "コマンド",
+  "392f47004f072c81": "Queue a follow-up or steer the agent…",
+  "5470943b002b4d98": "Message this thread…",
+  "8baf8bea22ea7642": "Approval required",
+  "d887914980d493ee": "Send a prompt below to steer or start work on this thread.",
+  "2ea0522c3bad3277": "Stopping current turn…",
+  "0a14c54512b72566": "Agent is working…",
+  "4771fe674e0e4829": [
+    "This session has read-only access on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "8ea93270a64cab1d": "プロジェクトの内容を検索…",
   "3a69e037cacc240b": [["project"], " のファイルの内容を検索"],
   "add8167a1410648f": "大文字と小文字を区別する",
@@ -16287,6 +16950,7 @@
   "318e47cb88f2b022": "このマシン上のクライアント",
   "4e8cd5d0917d4178": "このデバイス",
   "3285a72e3c54dfb1": "不明なデバイス",
+  "2e5b137c1a776202": "Could not stop Anywhere HTTPS tunnel",
   "b09a0f4fc8e2dfd5": "ネットワークの公開設定を更新できませんでした。",
   "423906ca882e2e7a": "ネットワークアクセスを更新できませんでした",
   "b676c03278242d7b": "Tailscale HTTPS を構成できませんでした。",
@@ -16358,6 +17022,14 @@
   "72dea87608e4858d": [["version"], " に更新"],
   "8989a7161d9ee018": "他のデバイスがこのマシンのローカルサーバーを開けるようにします：デバイス上で読み込むブラウザタブ、「このデバイスで開く」、ポートフォワーディング。オフ：ブラウザタブはこのマシンからストリーミングされます。",
   "5eb790ca0f90e09a": "プレビュートンネルを許可",
+  "7b8aa90eee650dc0": "Remote Control PWA",
+  "5b1da96f587c549b": "Installable mobile web remote for monitoring agents, approving prompts, and stopping background processes from your phone while away.",
+  "aa87a072e3ab3c00": "Anywhere HTTPS access",
+  "34fd834930ad5d11": ["Reachable from 4G/5G and any Wi-Fi at ", ["url"]],
+  "8088b6079c5f332e": "Installing secure tunnel client…",
+  "cb820e9a9d19e45c": "Opening encrypted HTTPS tunnel…",
+  "2985abbbc8f2d1ca": "Expose this machine through an encrypted temporary ADCode HTTPS link so your phone can control ADCode while you are away.",
+  "923fb20e72eb6feb": "Scan a QR code to pair and open the mobile Remote Control PWA on any phone or tablet.",
   "a353886ba6693ab7": "承認済みクライアント",
   "320abbac2c297ca3": "ネットワークアクセスを有効にしますか？",
   "e3f8e8aa11137a18": "ネットワークアクセスを無効にしますか？",
@@ -16403,6 +17075,7 @@
   "2b382086196fdd96": "デフォルトのディストリビューション",
   "dd2ebe5b11195240": "ネットワークの公開設定を変更するとバックエンドが再起動するため、サーバープロセスを起動する場所で制御する必要があります。",
   "a7f525695195f5b3": "名前を変更…",
+  "4db4ed4f17558e81": "Pair phone (QR)",
   "5efa21c55ba2ac54": "この接続ではアクセスリンクを作成できますが、承認済みクライアントは表示できません。",
   "40335d08877bc746": "適用しています…",
   "84fc63fcbcce915e": "Tailscale HTTPS を無効にしますか？",
@@ -16620,9 +17293,7 @@
   "3eb589386105b027": "実行中のプロセス",
   "0f76b72a688bd2b0": "プロセス診断を更新",
   "f12e33ac6932d443": "子プロセス",
-  "ba2773577c0b84a6": "CPU",
   "943e8f73326031c1": "現在のサーバープロセスの実行中の子プロセス全体の CPU 合計です。デスクトップシェルやその他の親プロセスは含まれません。",
-  "9a7160012020a576": "メモリ",
   "63bef48529d7bdb4": "現在のサーバープロセスの実行中の子プロセス全体の常駐メモリ合計です。デスクトップシェルやその他の親プロセスは含まれません。",
   "7497c00d5a23b600": "サーバー PID",
   "a62a2e067932d7f9": "実行中のプロセスを読み込んでいます...",
@@ -16634,7 +17305,6 @@
   "c3b9d0afcb711282": "サーバーがメモリに保持しているプロセスのサンプルです。サーバーは診断を開いている間だけサンプリングし、サーバーの再起動時にリセットされます。",
   "6fc1033f8bf7f4ed": "間隔",
   "c0df6a735304b6ce": "オンデマンド",
-  "5aaf480417b0d0a1": "プロセス",
   "402b33ad4cdd5fbf": "プロセスのリソースサンプルを収集しています...",
   "5fedd626d16bd99f": "この期間のプロセスのリソースサンプルはありません。",
   "9906104070d69f39": "トレース診断",
@@ -16674,7 +17344,6 @@
   "80a98fbe1ba4772d": "平均",
   "a1a3b45ced645479": "最大",
   "1ee723c0197d6afc": "スパン名を読み込んでいます...",
-  "ee028b4f46a2c336": "CPU",
   "09cc0b4b5cb9b64b": "メモリ",
   "eb630eef24d5c30a": "PID",
   "6d1395f41c06e0c9": "種類",
@@ -17120,6 +17789,10 @@
   "b8769de4131b9f99": "エージェントに共有ブラウザーの使用を許可します。プロジェクトごとに上書きできます。",
   "02115dc63dd76d95": "デフォルトのブラウザーアクセスをデフォルトにリセット",
   "cc274ca68179cb42": "エージェントのブラウザーアクセス",
+  "0a48c5dde0dc16f3": "コンピューター操作には、Windows で動作している ADCode が必要です。",
+  "acc92c42353125c3": "ADCode が動作しているコンピューター上のアプリの表示をエージェントに許可し、フルアクセスのスレッドでは操作も許可します。マウスを動かすか入力すると、操作を取り戻せます。新しいエージェントセッションに適用されます。",
+  "c352c78ef8bd5ffd": "エージェントのコンピューターアクセスをデフォルトにリセット",
+  "c2887cc619de2abe": "エージェントのコンピューターアクセス",
   "3d0196e1070ccbe0": "エージェントがブラウザーやデバイスを開いたとき（エージェントが別途指定しない限り）と、右パネルを閉じたときにフローティングプレビューを表示します。",
   "764b9b9c1633148c": "「フローティングプレビューを自動表示」をデフォルトにリセット",
   "895464babf5c9670": "フローティングプレビューを自動表示",
@@ -17323,7 +17996,6 @@
   "d5c70a1cfaa5abc5": "割り当てを解除",
   "86f7e91122095bfc": "削除",
   "89da12a8eaf7b246": [["command"], " の when 句を編集"],
-  "23cc5aaa9124554a": "コマンド",
   "a0fc44bac27fef26": "検索",
   "81675c35f60dde97": "新しいキーボードショートカットのキー",
   "4db91e06263028d3": "新しいキーボードショートカットの when 句を編集",
@@ -17352,6 +18024,8 @@
   "227544d98b074442": "エージェントは ADCode チームにフィードバックを送信しません。",
   "47558c88e78d3012": "依頼すると、エージェントが ADCode に関する短いレポートを表示し、承認すれば ADCode チームに送信します。",
   "facf829fe8405789": "エージェントは、失敗した ADCode ツールなど、自分で遭遇した ADCode の問題も報告します。",
+  "1e39f2a99ad30afb": "Sleep PC",
+  "2c2d19c8058d729a": "Shut down PC",
   "9d32746c0e493ffb": "ベータ",
   "305873990baf4738": "サイドバーのスレッドをプロジェクトフォルダーにまとめます。ピン留めしたスレッドは上部に残り、スヌーズ中と対応済みはフォルダーの下に表示されます。",
   "ccc1e5c173b087a2": "シンプルなサイドバー(プロジェクトでグループ化)",
@@ -17372,11 +18046,36 @@
   "bfe8496c33b2169d": "バックグラウンド圧縮",
   "f2a1851626a3bf4e": "エージェントは ADCode Studio を経由して HTTP MCP サーバーに接続します。ADCode Studio がサインインを行い、その情報をエージェントの設定に含めません。他の場所でサインインしたサーバーは、ここで改めてサインインします。開いているスレッドは、エージェントの再起動時に切り替わります。",
   "889c35cc22f62748": "MCP ゲートウェイ",
+  "c53f26024313a893": "Build one GitHub project with other people. Everyone sees who is here, what each person's agent is working on and what they finished, and agents steer clear of files a teammate is changing. In a team you joined, the first line of each request, a line about what it finished and the changed file names go to the project's adcode-team branch on GitHub. Turning it off stops sharing; your teams stay on GitHub.",
   "a9a30551ce8c448f": "Simlock デバイスホスト",
   "ec7593ef4789ed96": "Mac では、すべてのファイルを書き込む代わりに、ADCode ホームフォルダーにキャッシュしたチェックアウトから新しいワークツリーを複製します。できない場合は Git の通常のチェックアウトを使います。オフにするとキャッシュは削除されます。",
   "eaa192350a5a77de": "高速ワークツリーチェックアウト",
   "c883c4e2a030429c": "選択したマシンでは、エージェントのフィードバックモードが異なります。",
   "81db114dcfa23e26": "エージェントのフィードバック",
+  "de5c7feea1b2569b": "Power & background",
+  "68ed0ee1becf76c5": "Could not update background mode",
+  "138c9237f4c391b7": "Hide ADCode to the system tray when you close the window so agents and remote connections keep running. Quit from the tray menu to stop completely.",
+  "7bd347be53163621": "Run in background (system tray)",
+  "38480b2bd72969a6": "Keep this computer awake continuously while ADCode is running, even with the screen off or locked, and override lock and battery background pauses. OS sleep freezes all apps, so this prevents sleep instead (lid-close sleep is inhibited where the OS permits; on Windows or a Mac on battery, closing the lid may still follow OS power settings).",
+  "69f1222436bed15c": "Keep working in the background",
+  "828a1cebd0b7ccfb": "Allow putting this computer to sleep or shutting it down from ADCode, or automatically after active agents finish working. Every action runs a cancelable countdown.",
+  "eeb5cb62f3080cb4": "PC sleep & shutdown controls",
+  "1f5219dbfcecad79": "Automatically put this computer to sleep or shut it down 60 seconds after all active agents finish. Resets to Off after running.",
+  "b1d755c211e00799": "After agents finish",
+  "b1107f92d078a2ab": "Select a single environment above to run manual sleep or shut down actions.",
+  "73d45d86ec791845": ["Could not schedule shut down on ", ["environment"]],
+  "ea32ce7a4f3a8985": ["Could not schedule sleep on ", ["environment"]],
+  "673c4c946d3ea4a5": ["Shut down is scheduled on ", ["environment"], "."],
+  "00a165f5be67b3bc": ["Sleep is scheduled on ", ["environment"], "."],
+  "0ea3d5ae2b731696": [
+    "Put ",
+    ["environment"],
+    " to sleep or shut it down after a 10-second cancelable countdown."
+  ],
+  "f915eda1f83ecf6c": ["Shut down ", ["environment"], "?"],
+  "dbcd10d5787d342f": ["Put ", ["environment"], " to sleep?"],
+  "b0f3b9f30d8bc39e": "This starts a 10-second countdown before shutting down the computer. Running agents and unsaved work on that machine will stop. You can cancel during the countdown.",
+  "3164b6bc371d498d": "This starts a 10-second countdown before putting the computer to sleep. You can cancel during the countdown.",
   "ec2dab887c022643": [
     "スレッドをゲストと共有します。ゲストはブラウザでライブ表示し、あなたが承認するメッセージを送れます。ADCode Connect が必要です。このマシンを",
     {
@@ -17386,6 +18085,7 @@
     },
     "でリンクしてください。オフにするとすべてのゲストリンクが停止します。"
   ],
+  "19fc56de87e90357": "Open Team",
   "3596b5e7037193bd": [
     "デバイスパネルが、",
     " ",
@@ -17404,6 +18104,12 @@
     " ",
     "プールからシミュレーターとエミュレーターを借りられるようにします。アルファ版のため、変更されたり動作しなくなったりする可能性があります。ADCode Studio が Simlock をインストールすることはありません。"
   ],
+  "d2ee6bcb4d66c2e1": "Manual power actions",
+  "0d7686b22a5ae70d": "Cancel scheduled",
+  "606af4358f34ad08": "Sleep PC",
+  "d2a8f12af9ed68e1": "Shut down PC",
+  "9c281190ba845695": "Shut down in 10s",
+  "b1d575cacee7fff0": "Sleep in 10s",
   "3836976622328d61": "ここのエージェントがリンク先でできること",
   "b20c269e7ad96f42": "エージェントがリンク先で得られるアクセス権は、ここでのモードを超えることはありません。フルアクセス未満の場合、このリンクが開始したスレッドだけを変更でき、そのマシン自体のスレッド、プロジェクト、設定は変更できません。",
   "6ae265d3fb660da8": "リンクされた環境を読み込めませんでした",
@@ -17617,7 +18323,6 @@
   "4da9ab93c5161448": "録音を一時停止",
   "69ec1271f1d3fabd": "録音を再生",
   "ff2669e4562b9ec4": "録音の再生位置",
-  "0be6b2546df12f66": "停止",
   "7dbd7e8943e8931f": "マイクを起動しています…",
   "efa31f38b611e912": "この録音を再生できませんでした。もう一度録音してください。",
   "4d8e39af5dac3ee2": "すべての言語",
@@ -18651,7 +19356,6 @@
   "65bd4de1da736b95": "「環境を追加」をクリックして別の環境をペアリングしてください。",
   "579a261154e2db62": "MCP URL をコピー",
   "4a1e6124e121d54f": "トレース ID をコピー",
-  "ffd3cdd328e21c9d": "コピー",
   "8693499e957364d1": "トンネルを追加で入手",
   "903d91cbbe864b52": "保存されたリモート環境はありません",
   "34eb59d0956c8bd9": "Webhook 受信時",
@@ -19301,7 +20005,6 @@
   "94c58b156673e99b": "匿名の利用統計を共有",
   "d20a21f5e4616352": "データの取り扱いと、利用統計に含まれる内容について。",
   "faece1dd1c979b99": "ADCode Studio が使用する依存関係、アセット、オプションのツールに関する通知。",
-  "e39a57514be028e9": "レビュー",
   "7c0512387c3a42ea": "安定版",
   "3476687eaa175b32": "Nightly",
   "0dde92a0e2d0258a": "最新",
@@ -19508,7 +20211,6 @@
   "a8c2b705bbb43a80": "一致するものはありません。",
   "495c8a0be091173a": "ADCode アカウント",
   "cf4e0117b23a65a1": "機能ガイド",
-  "bf1eaad21319e24e": "チーム",
   "236a3358c0e50ed0": "一般",
   "009cca2f3dd7fb4d": "チャット",
   "057b5e3a90013be0": "差分とプルリクエスト",
@@ -19597,9 +20299,14 @@
   "ad9c3407cab83d7a": "ワークフロー 履歴 保持 削除 古い スキップ 実行 webhook workflow history retention skipped runs",
   "ab8f35e31aabf233": "ベータ 圧縮 コンテキスト コンテキストウィンドウ 要約 停止 compact Codex Claude Pi OpenCode",
   "68cb5aca87d53d1d": "ベータ mcp サーバー ゲートウェイ サインイン oauth トークン claude codex コネクタ プロキシ",
+  "f8aaa60b25ed56de": "beta team github collaborate teammates multiplayer together presence working online",
   "6c09c8eca7fa5da8": "Simlock デバイスホスト (アルファ版)",
   "f64cfb78d6194173": "ベータ アルファ simlock callstack シミュレーター エミュレーター iOS Android プール リース ゲートウェイ simulator",
   "53893f6abff70b43": "ベータ 高速 ワークツリー チェックアウト クローン APFS コピーオンライト キャッシュ macOS 速度 fast worktree",
+  "9346fea87da827ed": "labs tray minimize close window background keep running",
+  "9241f5189c80b23a": "labs sleep laptop lid awake background caffeinate screen off locked",
+  "5b656661ee4b02df": "labs power sleep shutdown turn off pc computer remote after agents finish",
+  "9723c903dfe7b17a": "labs auto sleep shutdown turn off pc when done finish countdown",
   "4bd49aa9ad3673e4": "文字起こしの実行場所",
   "7980d0b2268783f3": "送信 マイク 音声 音声入力 送信先 発話 STT 文字起こし 環境 マシン 同意 プライバシー クラウド OpenAI Grok OpenRouter dictation",
   "e7099a2abf7a2773": "tts 音声合成 読み上げ 音声 再生 Grok OpenRouter ElevenLabs",
@@ -19686,7 +20393,7 @@
   "ae8232a856c7a755": "OpenTelemetry エクスポート",
   "4a235d1b7925d25e": "OTel OTLP テレメトリー エクスポート エンドポイント ログ トレース メトリクス Grafana",
   "ed563ada609c0b4a": "ログ トレース プロセス リソース履歴 失敗 スパン CPU メモリ diagnostics",
-  "6d39b0ef101b8992": "報告 不具合 問題 t3 チーム 送信 フィードバック エージェント ツール 自動 依頼したとき",
+  "b4e4dffe2f6fd767": "エージェント ツール 問題 メモ 自動 依頼したとき",
   "5201b8c26ff58c79": "キーボードショートカット ホットキー コマンド キーバインド JSON keybindings",
   "fd99201d73f2bd1d": "ウィンドウ キャプチャ スクリーンショット window capture",
   "e3a45cb8f4591ace": "アプリのテキストを含める",
@@ -19706,6 +20413,7 @@
   "d0a704131bf21945": "ツール tools mcp サーバー 追加 編集 削除 サインイン サインアウト oauth ゲートウェイ コネクタ トークン 取り消し",
   "152ac21fae301582": "インポート 取り込み mcp サーバー claude codex grok cursor kiro antigravity 設定",
   "9218dce2812c9f0d": "許可 無効 有効 開く 操作 プレビュー ツール セッション プロジェクト 上書き preview",
+  "10d2951cb8f515a6": "コンピューター操作 デスクトップ アプリ ウィンドウ 画面 スクリーンショット マウス キーボード 操作 許可 エージェント computer",
   "81aca3de1b2118ca": "デバイス ホスト SSH リモート Mac mini ID キー 接続 EAS Expo クラウド simlock プール ゲートウェイ ローカル シミュレーター device hosts",
   "13af20be1cca2a7e": "エージェントによるデバイスの使用",
   "6acc981c55b72099": "許可 シミュレーター エミュレーター iOS Android 操作 ツール セッション simulator",
@@ -19775,6 +20483,8 @@
   "f1d6eafab620f7a8": "新規 1Password 保管庫 op CLI アカウント vault",
   "0474d718e334f41c": "ログイン サインイン google github メール リンク アカウント 収益 デバイス",
   "fe03918fe10e8f51": "広告 宣伝 稼ぐ お金 頻度 オフ ライト 標準 最大",
+  "d5822c7b232e1139": "報告 バグ 問題 クラッシュ サポート ヘルプ フィードバック アイデア 要望 問い合わせ チーム report bug",
+  "ca9d08bbf328adab": "プライバシー 使用状況 統計 分析 テレメトリー オプトアウト privacy",
   "bd29322bad32eac7": "交換 クレジット 残高 出金 支払い 有料モデル 収益",
   "9dfd62bfd2e22479": "opencode モデル 無料 tagflow ゲートウェイ プロバイダー キー クレジット",
   "73b6a889d73e2eb7": "adcode が追加するもの ヘルプ ガイド メモリ ノート 決定 エージェント 共有 稼ぐ クレジット モデル アカウント",
@@ -21017,7 +21727,6 @@
   "27e7ad8e58037a82": "MCP ゲートウェイがオフのため、ここではサインインできません。",
   "19eb5d33bba23381": "MCP ゲートウェイがオフのため、エージェントはこれらのサインインを使いません。",
   "412211be51fc42c1": "MCP ゲートウェイがオフです。ここでサインインを使うには試験的機能でオンにしてください。",
-  "96a93da2b0cbb58c": "試験的機能を開く",
   "1513719fec2eab1c": "サインイン済み",
   "09699211838572a5": "サインインが必要",
   "4cfc9c05b5b568d7": "その他のサーバー",
@@ -21875,6 +22584,51 @@
   "4e3651869ea68676": "セットアップの進行状況",
   "e7bc1ae8c3cc7ad1": [["step"], "、ステップ ", ["number"], "、", ["summary"]],
   "714f828e9d55616b": [["step"], "、ステップ ", ["number"]],
+  "d8bbe1026b9363a9": [["threads"], " threads · ", ["runs"], " runs"],
+  "b471ca267d1e4412": "CLI / Provider",
+  "6e4bff144817c8c5": [["count"], " uses"],
+  "336250c4e708c514": "Product tracker category",
+  "f978766b0491ff47": "Remote PWA",
+  "c367eebfba5f8a58": "Git",
+  "a375dcd0b23c850d": "Preview",
+  "58a186efad099c7a": "Keep · Core",
+  "52cafdfbff0413d3": "Active",
+  "7b5c822657b06c5e": "Low use",
+  "18a45d79aec2d405": "Product tracker · Models, CLIs & features",
+  "ac128c1235ce3e32": "Ranked adoption signals combining threads, provider turns, and live feature trackers to decide what to keep or trim.",
+  "4f95f862bf8e175d": [
+    "Models (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "0b1c53d5837f7a09": [
+    "CLIs (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "478e75e0387b0f7f": [
+    "Features (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "579e3cbcfb8bd03c": "Copied JSON",
+  "e529e77699016850": "Export JSON",
+  "1c193ae0eff32da1": "No feature interactions recorded yet. Use slash commands, processes, sidebar actions, or the Remote PWA to populate this tracker.",
+  "106f2eff7ae6ee83": "No model or CLI usage recorded yet.",
+  "8257030da7a4ad4e": "モデル",
+  "1ea57ad688054e73": "CLI / Provider",
+  "638db343bc894523": "Feature",
+  "fc41173bcd7495a4": "割合",
+  "600b18189e5ab76b": "Signal",
   "8d802467f2a7f93b": "エージェントの使用状況を表示しますか？",
   "a20cb137f1c32731": "ADCode Studio はシステム全体から各エージェントのこれらの情報を読み取ります。許可するエージェントを選んでください。",
   "d0eb90f0a42166b7": "許可しない",
@@ -21930,6 +22684,49 @@
   "59e6cdf357f52c19": "線は均等に消費した場合の位置です。",
   "82f94ffdb2c10992": "リセットクレジットを使用しますか？",
   "2ddc8e12899a5f25": "クレジットを使用",
+  "c8f8f367803a6b46": "制限中",
+  "4271d44847a47995": "一部制限中",
+  "481333c49eaa0860": "残りわずか",
+  "c16d5a5682e32ec7": "利用可能",
+  "ea54380a121fd48a": "使い切り",
+  "0c64bd1184839c51": ["使い切り · ", ["duration"], "後に回復"],
+  "04ff891b9a9b6547": ["このペースだと最初のアカウントが約", ["duration"], "で枯渇"],
+  "bf2391a26bd06ef3": ["このペースだと約", ["duration"], "で枯渇"],
+  "e5e8ba5c8b18773d": [["duration"], "後にリセット"],
+  "81377758e49e5a8a": "リセット時刻の報告なし",
+  "458b13668f37dbd3": [["provider"], " の上限を表示"],
+  "6855d5961da63f71": [["count"], "時間"],
+  "3cc92afe5c31fe6e": [["count"], "日"],
+  "45fa865450c7a401": "今後のリセット",
+  "342122b77da32faa": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [
+          "保有リセット ",
+          ["count"],
+          " 件 · 次の期限 ",
+          ["time"],
+          "（",
+          ["duration"],
+          "後）"
+        ]
+      }
+    ]
+  ],
+  "bd7e8c63bf1b34cd": [["label"], " は ", ["time"], " に回復（", ["duration"], "後）"],
+  "515da79521879d2a": [["label"], " は ", ["time"], " にリセット（", ["duration"], "後）"],
+  "cdfab19cf7b8b799": "今後のリセット",
+  "4a298db7d13e8ce4": "期間のリセット",
+  "87d742728d5ac7aa": "使い切った期間が回復",
+  "e500b4cd280eb733": "保有リセットの期限",
+  "96f93aac9d3f9dda": "現在",
+  "232426c7d27d46d1": "プロバイダー順",
+  "073690c8f88e4cd7": "残りが少ない順",
+  "28b7fe2b4853af7b": "リセットが近い順",
+  "512415ee03890a8b": "コンパクト",
+  "472c33e7991c87db": "詳細",
   "41f3328940bf1211": ["アカウント ", ["initials"]],
   "21fbd82ecb2862c7": "プラン",
   "542b6cc324265cb6": "経由",
@@ -21939,6 +22736,7 @@
   "e686e0ac1986b577": "均等なペース",
   "4817dcff4ca87b3a": ["現時点で ", ["elapsed"], "% 使用済み"],
   "9915572f1f5d2fac": ["現時点で残り ", ["timeLeft"], "%"],
+  "2fe3bfb0ce60962d": "予測",
   "1c882890d60a10ff": "回復量",
   "978ddc74c8ebe025": ["プールの +", ["percent"], "%"],
   "1d276746d73a51bd": "リセットクレジットを使用しています…",
@@ -21946,7 +22744,23 @@
   "06ec0d8964fa64d8": [["name"], ": 残り ", ["remaining"], "%"],
   "a8a79aa2f38c0d46": "セグメント",
   "6bbf019322d4310a": "上限 $0",
+  "52dc57bd1e0bf14a": ["リセット時に約 ", ["percent"], "% 残る"],
+  "663dbe2caf971d67": [["duration"], "後に回復"],
+  "a96af1cf57d23133": [["time"], " に回復（", ["duration"], "後）"],
+  "e5fffb7c04b94807": [["time"], " にリセット（", ["duration"], "後）"],
+  "311a53ad4ae030b3": [["used"], "% 使用 · 期間の ", ["elapsed"], "% が経過"],
   "809a44f7d19a7a67": "使用量を管理",
+  "f3a3b5fbc771f783": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件のアカウントを統合"]
+      }
+    ]
+  ],
+  "a4b02abd8283221e": "上限の表示",
+  "bb7ad45acd62ccd4": "プロバイダーを並べ替え",
   "8df7cab528d61531": "使用済み",
   "a00e74aaa421c524": "残り",
   "79dc57b3b1a40f91": [
@@ -21970,6 +22784,8 @@
     "後"
   ],
   "f421cec118583f02": "ADCode では ChatGPT 接続の上限を表示できません。使用量は ChatGPT で確認するか、Codex CLI のサブスクリプションログインを使用するとここに上限が表示されます。",
+  "6a6090ab9126ebe6": "保有リセット",
+  "dd62f576c94fb897": "保有リセットの報告なし",
   "8bd6f07136317c8f": "選択した環境には、サブスクリプションの上限を報告するプロバイダーがありません。",
   "d57eef71f53204b9": "コスト",
   "794c799ae95f95cd": "価格不明",
@@ -22071,9 +22887,7 @@
   "6753deea17e91bf5": "ChatGPT の共有使用量",
   "b3481abb98960bd9": "合計",
   "8a86175b5560c0b4": "内訳",
-  "8257030da7a4ad4e": "モデル",
   "f144193ca84271f5": "コスト",
-  "fc41173bcd7495a4": "割合",
   "b4ae29a86f8a6ade": "トークン",
   "49c4cd88ca4d260a": "この期間にアクティビティはありません。",
   "0a492183a4c7bb3d": "価格不明",
@@ -22369,7 +23183,6 @@
   "e5f0a740f34abf81": "実行を開く",
   "b64bad46b0393fcc": "実行を読む",
   "8779da9f65deb1b4": "絞り込み",
-  "115c69de3202f664": "開く",
   "a7cada74ffde72c4": [
     [
       "count",

@@ -1058,6 +1058,8 @@
   "3ef2f40a87c9dfca": "已归档会话",
   "2ea232f9a98b7594": "切换检查器",
   "674a06a6b0479a5a": "切换侧边栏",
+  "20abd7eccdec12ae": "报告问题或发送反馈",
+  "dcbef3c964825894": "在 ADCode 的 GitHub 上创建 issue",
   "9a9813c9ac981d18": "排查 issue",
   "6c4164f24180e0ec": ["在 ", ["environment"], " 上"],
   "c994fd04f92ed6ed": "在此机器上",
@@ -2522,6 +2524,8 @@
   "20fb17df3ae85930": "轻点 + 添加一个。",
   "fc230b458d2e6847": ["未找到 ", ["channel"], " 版本。"],
   "30744965b7824336": "关闭",
+  "1e39f2a99ad30afb": "Sleep PC",
+  "2c2d19c8058d729a": "Shut down PC",
   "227544d98b074442": "智能体不会向 T3 团队发送反馈。",
   "67b629d0f2dcabdb": "当我要求时",
   "0c642bfe7530bfda": "当你要求时，会先看到一份简短报告，经你批准后再发送。",
@@ -2536,8 +2540,20 @@
   "eaa192350a5a77de": "快速创建工作树",
   "ec7593ef4789ed96": "在 Mac 上，从缓存在 T3 主目录中的工作副本克隆新的工作树，无需逐个写入每个文件。无法使用时改为 Git 的常规检出。关闭后会删除缓存。",
   "bfe8496c33b2169d": "后台压缩",
+  "69f1222436bed15c": "Keep working in the background",
+  "39543872190685a8": "Keep each machine awake continuously while ADCode is running, even with the screen off or locked, and override lock and battery background pauses. OS sleep freezes all apps, so this prevents sleep instead.",
   "6a24cc4584edfa72": "报告会发送给 T3 团队。你要求的报告会先以卡片形式展示给你，并附上最近几轮的概要。在卡片中打开“包含对话”即可加入报告所涉及轮次的消息正文。",
   "e16a9dad2a2b646f": "连接一个环境以试用其测试版功能。",
+  "d8a25211a6843f4d": "Beta: PC sleep & shutdown controls",
+  "552e9c3cbd6ea284": ["Beta: PC sleep & shutdown · ", ["label"]],
+  "1f3b2edba9a6f479": "Allow putting this machine to sleep or shutting it down remotely, or automatically 60 seconds after active agents finish. Every action runs a cancelable countdown.",
+  "f057b5892c9c0c2a": "Enable PC power controls",
+  "0194f90947dac04c": ["After agents finish: ", ["action"]],
+  "17967c96d5722609": "Cancel scheduled shut down",
+  "2d648b214a03970b": "Cancel scheduled sleep",
+  "db834733b9cf10a3": "Tap again to cancel",
+  "44404e9aef83957c": "Tap again to sleep in 10s",
+  "d73ab6a3202d2475": "Tap again to shut down in 10s",
   "115808deb6cce3ae": "测试版：智能体反馈",
   "0679c5c182b11ff5": ["测试版：智能体反馈 · ", ["label"]],
   "eef2e73fa6620cea": "由 markdown 分支固定",
@@ -2998,6 +3014,9 @@
   "080216bcb7953282": "预览浏览器",
   "cc274ca68179cb42": "智能体浏览器访问",
   "f10b70ce3d236ea6": "允许智能体使用应用内预览浏览器。",
+  "2a69e5a7c987613a": "计算机操控",
+  "c2887cc619de2abe": "智能体电脑访问",
+  "acc92c42353125c3": "允许智能体查看运行 ADCode 的电脑上的应用，并在完全访问会话中使用它们。移动鼠标或打字即可收回控制权。对新的智能体会话生效。",
   "053874d81eaeaa89": "用量限制",
   "0b9bf3c26e587da8": "用量限制解除后继续",
   "537b13fd9a0e132a": "用量限制重置后自动继续会话。你可以在每个会话中取消自动继续。",
@@ -6117,6 +6136,24 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["已使用电脑 ", ["count"], " 次"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["尝试使用电脑 ", ["count"], " 次"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -8955,6 +8992,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已读取应用窗口",
+        "declined": "已拒绝读取应用窗口",
+        "failed": "读取应用窗口失败",
+        "inProgress": "正在读取应用窗口",
+        "other": "正在读取应用窗口",
+        "stopped": "已停止读取应用窗口"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已为电脑截图",
+        "declined": "已拒绝为电脑截图",
+        "failed": "为电脑截图失败",
+        "inProgress": "正在为电脑截图",
+        "other": "正在为电脑截图",
+        "stopped": "已停止为电脑截图"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已使用应用",
+        "declined": "已拒绝使用应用",
+        "failed": "使用应用失败",
+        "inProgress": "正在使用应用",
+        "other": "正在使用应用",
+        "stopped": "已停止使用应用"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已在应用中点击",
+        "declined": "已拒绝在应用中点击",
+        "failed": "在应用中点击失败",
+        "inProgress": "正在在应用中点击",
+        "other": "正在在应用中点击",
+        "stopped": "已停止在应用中点击"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已在应用中悬停",
+        "declined": "已拒绝在应用中悬停",
+        "failed": "在应用中悬停失败",
+        "inProgress": "正在在应用中悬停",
+        "other": "正在在应用中悬停",
+        "stopped": "已停止在应用中悬停"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已在应用中拖动",
+        "declined": "已拒绝在应用中拖动",
+        "failed": "在应用中拖动失败",
+        "inProgress": "正在在应用中拖动",
+        "other": "正在在应用中拖动",
+        "stopped": "已停止在应用中拖动"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已在应用中滚动",
+        "declined": "已拒绝在应用中滚动",
+        "failed": "在应用中滚动失败",
+        "inProgress": "正在在应用中滚动",
+        "other": "正在在应用中滚动",
+        "stopped": "已停止在应用中滚动"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已在应用中输入",
+        "declined": "已拒绝在应用中输入",
+        "failed": "在应用中输入失败",
+        "inProgress": "正在在应用中输入",
+        "other": "正在在应用中输入",
+        "stopped": "已停止在应用中输入"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已在应用中按键",
+        "declined": "已拒绝在应用中按键",
+        "failed": "在应用中按键失败",
+        "inProgress": "正在在应用中按键",
+        "other": "正在在应用中按键",
+        "stopped": "已停止在应用中按键"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已在应用中选择选项",
+        "declined": "已拒绝在应用中选择选项",
+        "failed": "在应用中选择选项失败",
+        "inProgress": "正在在应用中选择选项",
+        "other": "正在在应用中选择选项",
+        "stopped": "已停止在应用中选择选项"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已等待应用",
+        "declined": "已拒绝等待应用",
+        "failed": "等待应用失败",
+        "inProgress": "正在等待应用",
+        "other": "正在等待应用",
+        "stopped": "已停止等待应用"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已管理应用",
+        "declined": "已拒绝管理应用",
+        "failed": "管理应用失败",
+        "inProgress": "正在管理应用",
+        "other": "正在管理应用",
+        "stopped": "已停止管理应用"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已列出打开的窗口",
+        "declined": "已拒绝列出打开的窗口",
+        "failed": "列出打开的窗口失败",
+        "inProgress": "正在列出打开的窗口",
+        "other": "正在列出打开的窗口",
+        "stopped": "已停止列出打开的窗口"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已找到已安装的应用",
+        "declined": "已拒绝查找已安装的应用",
+        "failed": "查找已安装的应用失败",
+        "inProgress": "正在查找已安装的应用",
+        "other": "正在查找已安装的应用",
+        "stopped": "已停止查找已安装的应用"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已打开应用",
+        "declined": "已拒绝打开应用",
+        "failed": "打开应用失败",
+        "inProgress": "正在打开应用",
+        "other": "正在打开应用",
+        "stopped": "已停止打开应用"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已切换到应用窗口",
+        "declined": "已拒绝切换到应用窗口",
+        "failed": "切换到应用窗口失败",
+        "inProgress": "正在切换到应用窗口",
+        "other": "正在切换到应用窗口",
+        "stopped": "已停止切换到应用窗口"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已关闭应用窗口",
+        "declined": "已拒绝关闭应用窗口",
+        "failed": "关闭应用窗口失败",
+        "inProgress": "正在关闭应用窗口",
+        "other": "正在关闭应用窗口",
+        "stopped": "已停止关闭应用窗口"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -9808,6 +10083,23 @@
   "e302d19ce54a659b": "在“设备”面板中打开设备",
   "23556f5bd5185c9e": "为设备截图",
   "0cc9f1ce3cd262ed": "关闭设备",
+  "cbcb3d013ba962aa": "读取应用窗口",
+  "9bdc82c20097106c": "为电脑截图",
+  "b8537828f6e7865c": "使用应用",
+  "29f64ab0ad52573a": "在应用中点击",
+  "38711db2f3fdf4c5": "在应用中悬停",
+  "3479da39a36bf5c5": "在应用中拖动",
+  "c7bb4dbed9c05b67": "在应用中滚动",
+  "1adcb96469e8da41": "在应用中输入",
+  "bc488ef55858d1a3": "在应用中按键",
+  "1f2c11f8cc46c4ae": "在应用中选择选项",
+  "b6b0e3aa17f6e52b": "等待应用",
+  "64bbefb21de3ee07": "管理应用",
+  "25a5b3bf260b0acc": "列出打开的窗口",
+  "57ceb953e3b462cd": "查找已安装的应用",
+  "a65e64f35283dce3": "打开应用",
+  "6d1f33eb69e24dbe": "切换到应用窗口",
+  "9abd8ad69f86ee85": "关闭应用窗口",
   "db33e42cde6e999b": "运行定时任务",
   "98523561eba124b7": "管理排队消息",
   "d2979ed0d123c217": "处理待回答的问题",
@@ -9868,7 +10160,6 @@
   "b45f9c97ff41e89b": "网页",
   "754ba940c1d26125": "会话已不存在",
   "fa3ff3772d3cb1ba": "会话在另一台机器上",
-  "2a69e5a7c987613a": "计算机操控",
   "cade4b3919fbf44c": "运行 JavaScript",
   "406c5498b85143cb": ["技能：", ["name"]],
   "0a8819ea096ec814": ["已在 ", ["target"], " 中搜索 ", ["query"]],
@@ -11715,6 +12006,13 @@
   "7a9aecbb0df4bf6b": ["将", ["item"], "移到", ["line"]],
   "2c1b72057929c0eb": ["移除", ["item"]],
   "4ae50f4e814f3569": "将一台机器上相关的会话与其他项目和机器的会话一起归拢在会话列表中。该机器上的智能体可以读取和更改分组。请为每台机器分别开启。长按会话可将其添加到分组，长按分组标题可重命名或取消分组。",
+  "f915eda1f83ecf6c": ["Shut down ", ["environment"], "?"],
+  "dbcd10d5787d342f": ["Put ", ["environment"], " to sleep?"],
+  "7cc9808aee44fb36": "This starts a 10-second countdown before shutting down the computer. Running agents and unsaved work will stop.",
+  "b8faa56559f8b9f8": "This starts a 10-second countdown before putting the computer to sleep.",
+  "79023f398482376d": "Shut down in 10s",
+  "4342baae760ba7c6": "Sleep in 10s",
+  "b85a720fc535a061": "Allow putting each machine to sleep or shutting it down remotely, or automatically 60 seconds after active agents finish. Every action runs a cancelable countdown.",
   "c8c52fccfab3ed12": "不活跃天数",
   "bd1801b4c1402c9f": "自动搞定默认值不一致",
   "a39859173ceced06": "将正在执行和监控的会话折叠到“工作中”分组。需要你处理时，它们会回到列表顶部。开启后，活跃会话按时间排序，且无法移动。",

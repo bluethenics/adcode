@@ -1082,6 +1082,8 @@
   "3ef2f40a87c9dfca": "アーカイブ済みのスレッド",
   "2ea232f9a98b7594": "インスペクタを切り替え",
   "674a06a6b0479a5a": "サイドバーを切り替え",
+  "20abd7eccdec12ae": "問題を報告またはフィードバックを送信",
+  "dcbef3c964825894": "ADCode の GitHub で Issue を作成します",
   "9a9813c9ac981d18": "問題をトリアージ",
   "6c4164f24180e0ec": [["environment"], " 上"],
   "c994fd04f92ed6ed": "このマシン上",
@@ -2536,6 +2538,8 @@
   "20fb17df3ae85930": "+ をタップして追加します。",
   "fc230b458d2e6847": [["channel"], " のリリースが見つかりませんでした。"],
   "30744965b7824336": "オフ",
+  "1e39f2a99ad30afb": "Sleep PC",
+  "2c2d19c8058d729a": "Shut down PC",
   "227544d98b074442": "エージェントは T3 チームにフィードバックを送信しません。",
   "67b629d0f2dcabdb": "依頼したとき",
   "0c642bfe7530bfda": "依頼すると短いレポートが表示され、承認した場合に送信します。",
@@ -2550,8 +2554,20 @@
   "eaa192350a5a77de": "高速ワークツリーチェックアウト",
   "ec7593ef4789ed96": "Mac では、すべてのファイルを書き込む代わりに、T3 ホームフォルダーにキャッシュしたチェックアウトから新しいワークツリーを複製します。できない場合は Git の通常のチェックアウトを使います。オフにするとキャッシュは削除されます。",
   "bfe8496c33b2169d": "バックグラウンド圧縮",
+  "69f1222436bed15c": "Keep working in the background",
+  "39543872190685a8": "Keep each machine awake continuously while ADCode is running, even with the screen off or locked, and override lock and battery background pauses. OS sleep freezes all apps, so this prevents sleep instead.",
   "6a24cc4584edfa72": "レポートは T3 チームに送信されます。依頼したレポートは、最近のターンの概要とともに、まずカードで表示されます。レポートの対象となるターンのメッセージ本文を加えるには、そこで「会話を含める」をオンにします。",
   "e16a9dad2a2b646f": "ベータ機能を試すには環境を接続してください。",
+  "d8a25211a6843f4d": "Beta: PC sleep & shutdown controls",
+  "552e9c3cbd6ea284": ["Beta: PC sleep & shutdown · ", ["label"]],
+  "1f3b2edba9a6f479": "Allow putting this machine to sleep or shutting it down remotely, or automatically 60 seconds after active agents finish. Every action runs a cancelable countdown.",
+  "f057b5892c9c0c2a": "Enable PC power controls",
+  "0194f90947dac04c": ["After agents finish: ", ["action"]],
+  "17967c96d5722609": "Cancel scheduled shut down",
+  "2d648b214a03970b": "Cancel scheduled sleep",
+  "db834733b9cf10a3": "Tap again to cancel",
+  "44404e9aef83957c": "Tap again to sleep in 10s",
+  "d73ab6a3202d2475": "Tap again to shut down in 10s",
   "115808deb6cce3ae": "ベータ: エージェントのフィードバック",
   "0679c5c182b11ff5": ["ベータ: エージェントのフィードバック · ", ["label"]],
   "eef2e73fa6620cea": "markdown フォークで固定",
@@ -3054,6 +3070,9 @@
   "080216bcb7953282": "プレビューブラウザー",
   "cc274ca68179cb42": "エージェントのブラウザーアクセス",
   "f10b70ce3d236ea6": "エージェントにアプリ内のプレビューブラウザーの使用を許可します。",
+  "2a69e5a7c987613a": "コンピューター操作",
+  "c2887cc619de2abe": "エージェントのコンピューターアクセス",
+  "acc92c42353125c3": "ADCode が動作しているコンピューター上のアプリの表示をエージェントに許可し、フルアクセスのスレッドでは操作も許可します。マウスを動かすか入力すると、操作を取り戻せます。新しいエージェントセッションに適用されます。",
   "053874d81eaeaa89": "使用量の上限",
   "0b9bf3c26e587da8": "使用量の上限後に再開",
   "537b13fd9a0e132a": "使用量の上限がリセットされたら、スレッドを自動的に再開します。自動再開は各スレッドでキャンセルできます。",
@@ -6300,6 +6319,24 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["コンピューターを ", ["count"], " 回使用しました"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["コンピューターを ", ["count"], " 回使用しようとしました"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -9286,6 +9323,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリのウィンドウを読み取りました",
+        "declined": "アプリのウィンドウの読み取りは拒否されました",
+        "failed": "アプリのウィンドウを読み取れませんでした",
+        "inProgress": "アプリのウィンドウを読み取っています",
+        "other": "アプリのウィンドウを読み取っています",
+        "stopped": "アプリのウィンドウの読み取りを中止しました"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "コンピューターのスクリーンショットを撮りました",
+        "declined": "コンピューターのスクリーンショットは拒否されました",
+        "failed": "コンピューターのスクリーンショットを撮れませんでした",
+        "inProgress": "コンピューターのスクリーンショットを撮っています",
+        "other": "コンピューターのスクリーンショットを撮っています",
+        "stopped": "コンピューターのスクリーンショットを中止しました"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリを使用しました",
+        "declined": "アプリの使用は拒否されました",
+        "failed": "アプリを使用できませんでした",
+        "inProgress": "アプリを使用しています",
+        "other": "アプリを使用しています",
+        "stopped": "アプリの使用を中止しました"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリでクリックしました",
+        "declined": "アプリでのクリックは拒否されました",
+        "failed": "アプリでクリックできませんでした",
+        "inProgress": "アプリでクリックしています",
+        "other": "アプリでクリックしています",
+        "stopped": "アプリでのクリックを中止しました"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリでホバーしました",
+        "declined": "アプリでのホバーは拒否されました",
+        "failed": "アプリでホバーできませんでした",
+        "inProgress": "アプリでホバーしています",
+        "other": "アプリでホバーしています",
+        "stopped": "アプリでのホバーを中止しました"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリでドラッグしました",
+        "declined": "アプリでのドラッグは拒否されました",
+        "failed": "アプリでドラッグできませんでした",
+        "inProgress": "アプリでドラッグしています",
+        "other": "アプリでドラッグしています",
+        "stopped": "アプリでのドラッグを中止しました"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリでスクロールしました",
+        "declined": "アプリでのスクロールは拒否されました",
+        "failed": "アプリでスクロールできませんでした",
+        "inProgress": "アプリでスクロールしています",
+        "other": "アプリでスクロールしています",
+        "stopped": "アプリでのスクロールを中止しました"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリで入力しました",
+        "declined": "アプリでの入力は拒否されました",
+        "failed": "アプリで入力できませんでした",
+        "inProgress": "アプリで入力しています",
+        "other": "アプリで入力しています",
+        "stopped": "アプリでの入力を中止しました"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリでキーを押しました",
+        "declined": "アプリでのキー入力は拒否されました",
+        "failed": "アプリでキーを押せませんでした",
+        "inProgress": "アプリでキーを押しています",
+        "other": "アプリでキーを押しています",
+        "stopped": "アプリでのキー入力を中止しました"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリでオプションを選びました",
+        "declined": "アプリでのオプション選択は拒否されました",
+        "failed": "アプリでオプションを選べませんでした",
+        "inProgress": "アプリでオプションを選んでいます",
+        "other": "アプリでオプションを選んでいます",
+        "stopped": "アプリでのオプション選択を中止しました"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリを待機しました",
+        "declined": "アプリの待機は拒否されました",
+        "failed": "アプリを待機できませんでした",
+        "inProgress": "アプリを待機しています",
+        "other": "アプリを待機しています",
+        "stopped": "アプリの待機を中止しました"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリを管理しました",
+        "declined": "アプリの管理は拒否されました",
+        "failed": "アプリを管理できませんでした",
+        "inProgress": "アプリを管理しています",
+        "other": "アプリを管理しています",
+        "stopped": "アプリの管理を中止しました"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "開いているウィンドウを一覧表示しました",
+        "declined": "開いているウィンドウの一覧表示は拒否されました",
+        "failed": "開いているウィンドウを一覧表示できませんでした",
+        "inProgress": "開いているウィンドウを一覧表示しています",
+        "other": "開いているウィンドウを一覧表示しています",
+        "stopped": "開いているウィンドウの一覧表示を中止しました"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "インストール済みのアプリを見つけました",
+        "declined": "インストール済みのアプリの検索は拒否されました",
+        "failed": "インストール済みのアプリを見つけられませんでした",
+        "inProgress": "インストール済みのアプリを探しています",
+        "other": "インストール済みのアプリを探しています",
+        "stopped": "インストール済みのアプリの検索を中止しました"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリを開きました",
+        "declined": "アプリを開く操作は拒否されました",
+        "failed": "アプリを開けませんでした",
+        "inProgress": "アプリを開いています",
+        "other": "アプリを開いています",
+        "stopped": "アプリを開く操作を中止しました"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリのウィンドウに切り替えました",
+        "declined": "アプリのウィンドウへの切り替えは拒否されました",
+        "failed": "アプリのウィンドウに切り替えられませんでした",
+        "inProgress": "アプリのウィンドウに切り替えています",
+        "other": "アプリのウィンドウに切り替えています",
+        "stopped": "アプリのウィンドウへの切り替えを中止しました"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "アプリのウィンドウを閉じました",
+        "declined": "アプリのウィンドウを閉じる操作は拒否されました",
+        "failed": "アプリのウィンドウを閉じられませんでした",
+        "inProgress": "アプリのウィンドウを閉じています",
+        "other": "アプリのウィンドウを閉じています",
+        "stopped": "アプリのウィンドウを閉じる操作を中止しました"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -10143,6 +10418,23 @@
   "e302d19ce54a659b": "デバイスパネルでデバイスを開く",
   "23556f5bd5185c9e": "デバイスのスクリーンショットを撮る",
   "0cc9f1ce3cd262ed": "デバイスを閉じる",
+  "cbcb3d013ba962aa": "アプリのウィンドウを読み取る",
+  "9bdc82c20097106c": "コンピューターのスクリーンショットを撮る",
+  "b8537828f6e7865c": "アプリを使用",
+  "29f64ab0ad52573a": "アプリでクリック",
+  "38711db2f3fdf4c5": "アプリでホバー",
+  "3479da39a36bf5c5": "アプリでドラッグ",
+  "c7bb4dbed9c05b67": "アプリでスクロール",
+  "1adcb96469e8da41": "アプリで入力",
+  "bc488ef55858d1a3": "アプリでキーを押す",
+  "1f2c11f8cc46c4ae": "アプリでオプションを選ぶ",
+  "b6b0e3aa17f6e52b": "アプリを待機",
+  "64bbefb21de3ee07": "アプリを管理",
+  "25a5b3bf260b0acc": "開いているウィンドウを一覧表示",
+  "57ceb953e3b462cd": "インストール済みのアプリを探す",
+  "a65e64f35283dce3": "アプリを開く",
+  "6d1f33eb69e24dbe": "アプリのウィンドウに切り替える",
+  "9abd8ad69f86ee85": "アプリのウィンドウを閉じる",
   "db33e42cde6e999b": "スケジュールタスクを実行",
   "98523561eba124b7": "キュー内のメッセージを管理",
   "d2979ed0d123c217": "保留中の質問を処理",
@@ -10206,7 +10498,6 @@
   "b45f9c97ff41e89b": "Web",
   "754ba940c1d26125": "スレッドは利用できなくなりました",
   "fa3ff3772d3cb1ba": "別のマシンのスレッド",
-  "2a69e5a7c987613a": "コンピューター操作",
   "cade4b3919fbf44c": "JavaScript を実行",
   "406c5498b85143cb": ["スキル: ", ["name"]],
   "0a8819ea096ec814": [["target"], " で ", ["query"], " を検索しました"],
@@ -12087,6 +12378,13 @@
   "7a9aecbb0df4bf6b": [["item"], "を", ["line"], "へ移動"],
   "2c1b72057929c0eb": [["item"], "を削除"],
   "4ae50f4e814f3569": "マシンの関連するスレッドを、ほかのプロジェクトやマシンのスレッドと一緒にスレッド一覧でまとめます。そのマシンのエージェントはグループを読み取り、変更できます。マシンごとにオンにしてください。スレッドを長押しするとグループに追加でき、グループの見出しを長押しすると名前の変更やグループの解除ができます。",
+  "f915eda1f83ecf6c": ["Shut down ", ["environment"], "?"],
+  "dbcd10d5787d342f": ["Put ", ["environment"], " to sleep?"],
+  "7cc9808aee44fb36": "This starts a 10-second countdown before shutting down the computer. Running agents and unsaved work will stop.",
+  "b8faa56559f8b9f8": "This starts a 10-second countdown before putting the computer to sleep.",
+  "79023f398482376d": "Shut down in 10s",
+  "4342baae760ba7c6": "Sleep in 10s",
+  "b85a720fc535a061": "Allow putting each machine to sleep or shutting it down remotely, or automatically 60 seconds after active agents finish. Every action runs a cancelable countdown.",
   "c8c52fccfab3ed12": "非アクティブ日数",
   "bd1801b4c1402c9f": "自動で対応済みにするデフォルトが異なります",
   "a39859173ceced06": "作業中と監視中のスレッドを「作業中」セクションにまとめます。対応が必要になると一覧の先頭に戻ります。オンの間、アクティブなスレッドは時刻順に並び、移動できません。",

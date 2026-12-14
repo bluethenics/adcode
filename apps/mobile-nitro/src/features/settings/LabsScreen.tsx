@@ -4,8 +4,10 @@ import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import {
   type AgentFeedbackMode,
+  AuthEnvironmentMaintainScope,
   AuthSettingsWriteScope,
   type EnvironmentId,
+  type HostPowerAfterAgentsAction,
   isManagedSettingPath,
   type ServerSettingsPatch,
 } from "@t3tools/contracts";
@@ -17,7 +19,7 @@ import { preferencesAtom, savePreferences } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment, useEnvironmentScope } from "../../state/server.ts";
 import { GroupedSection } from "../../ui/Grouped.tsx";
-import { ChoiceRow, Note, SettingsPage, ToggleRow } from "./controls.tsx";
+import { ChoiceRow, ConfirmRow, Note, SettingsPage, ToggleRow } from "./controls.tsx";
 
 interface LabsEnvironment {
   readonly environmentId: EnvironmentId;
@@ -28,7 +30,17 @@ interface LabsEnvironment {
 type MachineBetaSetting =
   | "fastWorktreeCheckout"
   | "threadGroupsEnabled"
-  | "backgroundCompactionEnabled";
+  | "backgroundCompactionEnabled"
+  | "keepAwakeInBackground";
+
+const HOST_POWER_AFTER_AGENTS_CHOICES: ReadonlyArray<{
+  readonly action: HostPowerAfterAgentsAction;
+  readonly title: string;
+}> = [
+  { action: "none", title: msg("Off") },
+  { action: "sleep", title: msg("Sleep PC") },
+  { action: "shutdown", title: msg("Shut down PC") },
+];
 
 const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
   readonly mode: AgentFeedbackMode;
@@ -87,6 +99,9 @@ export function LabsScreen() {
   );
   const feedback = environments.filter(
     (entry) => entry.config.environment.capabilities.agentFeedback === true,
+  );
+  const powerControl = environments.filter(
+    (entry) => entry.config.environment.capabilities.hostPowerControl === true,
   );
   return (
     <SettingsPage>
@@ -158,6 +173,32 @@ export function LabsScreen() {
           ))}
         </GroupedSection>
       )}
+      {powerControl.length === 0 ? null : (
+        <GroupedSection
+          key="keep-awake-background"
+          title={m(msg`Beta: ${{ feature: m(msg("Keep working in the background")) }}`)}
+          footer={m(
+            msg(
+              "Keep each machine awake continuously while ADCode is running, even with the screen off or locked, and override lock and battery background pauses. OS sleep freezes all apps, so this prevents sleep instead.",
+            ),
+          )}
+        >
+          {powerControl.map((entry) => (
+            <MachineBetaRow
+              key={entry.environmentId}
+              environment={entry}
+              setting="keepAwakeInBackground"
+            />
+          ))}
+        </GroupedSection>
+      )}
+      {powerControl.map((entry) => (
+        <HostPowerSection
+          key={`power:${entry.environmentId}`}
+          environment={entry}
+          single={powerControl.length === 1}
+        />
+      ))}
       {feedback.map((entry) => (
         <AgentFeedbackSection
           key={`feedback:${entry.environmentId}`}
@@ -202,6 +243,109 @@ function MachineBetaRow(props: {
       disabled={managed || !writable}
       onChange={(value) => updateSettings(environment.environmentId, { [setting]: value })}
     />
+  );
+}
+
+function HostPowerSection(props: {
+  readonly environment: LabsEnvironment;
+  readonly single: boolean;
+}) {
+  const { environment } = props;
+  const m = useMessages();
+  const writable = useEnvironmentScope(environment.environmentId, AuthSettingsWriteScope);
+  const maintainable = useEnvironmentScope(environment.environmentId, AuthEnvironmentMaintainScope);
+  const policy = environment.config.managedPolicy;
+  const managedToggle = isManagedSettingPath(policy, "hostPowerControlEnabled");
+  const managedAfter = isManagedSettingPath(policy, "hostPowerAfterAgentsFinish");
+  const enabled = environment.config.settings.hostPowerControlEnabled === true;
+  const afterFinish = environment.config.settings.hostPowerAfterAgentsFinish;
+  const pending = environment.config.hostPower?.pending ?? null;
+
+  return (
+    <GroupedSection
+      title={
+        props.single
+          ? m(msg("Beta: PC sleep & shutdown controls"))
+          : m(msg`Beta: PC sleep & shutdown · ${{ label: environment.label }}`)
+      }
+      footer={m(
+        msg(
+          "Allow putting this machine to sleep or shutting it down remotely, or automatically 60 seconds after active agents finish. Every action runs a cancelable countdown.",
+        ),
+      )}
+    >
+      <ToggleRow
+        title={m(msg("Enable PC power controls"))}
+        {...(managedToggle
+          ? { description: m(msg`Managed by ${{ organization: policy?.organization }}.`) }
+          : {})}
+        value={enabled}
+        disabled={managedToggle || !writable}
+        onChange={(value) =>
+          updateSettings(environment.environmentId, { hostPowerControlEnabled: value })
+        }
+      />
+      {enabled
+        ? HOST_POWER_AFTER_AGENTS_CHOICES.map((choice) => (
+            <ChoiceRow
+              key={choice.action}
+              title={m(msg`After agents finish: ${{ action: m(choice.title) }}`)}
+              selected={afterFinish === choice.action}
+              disabled={managedAfter || !writable}
+              onPress={() =>
+                updateSettings(environment.environmentId, {
+                  hostPowerAfterAgentsFinish: choice.action,
+                })
+              }
+            />
+          ))
+        : null}
+      {enabled && maintainable ? (
+        pending !== null ? (
+          <ConfirmRow
+            icon="xmark.circle"
+            title={
+              pending.action === "shutdown"
+                ? m(msg("Cancel scheduled shut down"))
+                : m(msg("Cancel scheduled sleep"))
+            }
+            confirmTitle={m(msg("Tap again to cancel"))}
+            onConfirm={() =>
+              void runAtomCommand(appAtomRegistry, serverEnvironment.cancelHostPowerAction, {
+                environmentId: environment.environmentId,
+                input: {},
+              })
+            }
+          />
+        ) : (
+          <>
+            <ConfirmRow
+              icon="moon"
+              title={m(msg("Sleep PC"))}
+              confirmTitle={m(msg("Tap again to sleep in 10s"))}
+              onConfirm={() =>
+                void runAtomCommand(appAtomRegistry, serverEnvironment.hostPowerAction, {
+                  environmentId: environment.environmentId,
+                  input: { action: "sleep" },
+                })
+              }
+            />
+            <ConfirmRow
+              icon="stop.fill"
+              title={m(msg("Shut down PC"))}
+              confirmTitle={m(msg("Tap again to shut down in 10s"))}
+              destructive
+              onConfirm={() =>
+                void runAtomCommand(appAtomRegistry, serverEnvironment.hostPowerAction, {
+                  environmentId: environment.environmentId,
+                  input: { action: "shutdown" },
+                })
+              }
+            />
+          </>
+        )
+      ) : null}
+    </GroupedSection>
   );
 }
 

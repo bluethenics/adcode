@@ -300,8 +300,15 @@ const listFrom = Effect.fn("AgentMcpServers.listFrom")(function* (
   icons: Option.Option<McpServerIcons.McpServerIcons["Service"]>,
 ) {
   const home = yield* HostProcess.HomeDirectory;
-  const tilde = (file: string) =>
-    file === home || file.startsWith(`${home}/`) ? `~${file.slice(home.length)}` : file;
+  // Windows paths may mix separators; either way the home shows as ~/.
+  const slashes = (value: string) => value.replaceAll("\\", "/");
+  const tilde = (file: string) => {
+    const normalized = slashes(file);
+    const root = slashes(home);
+    return normalized === root || normalized.startsWith(`${root}/`)
+      ? `~${normalized.slice(root.length)}`
+      : file;
+  };
   const merged = new Map<
     string,
     {

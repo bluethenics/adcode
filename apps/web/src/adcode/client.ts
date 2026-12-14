@@ -6,7 +6,12 @@ import type {
   AdcodeDeletionAnswer,
   AdcodeReauthOutcome,
   AdcodeEarnings,
+  AdcodeAnnouncement,
   AdcodeEvent,
+  AdcodeInsightSettings,
+  AdcodeNotice,
+  ReportDraft,
+  ReportOutcome,
   AdcodeGatewayAllowance,
   AdcodeGatewayStatus,
   AdcodeLinkOutcome,
@@ -63,6 +68,7 @@ export const adcode = {
   painted: (creativeId: string) => call<null>("ads.painted", creativeId),
   dismissed: (creativeId: string) => call<null>("ads.dismissed", creativeId),
   clicked: (creativeId: string) => call<null>("ads.clicked", creativeId),
+  ready: (ready: boolean) => call<null>("ads.ready", ready),
   theme: (kind: "dark" | "light") => call<null>("ads.theme", kind),
   workspace: (paths: readonly string[]) => call<null>("ads.workspace", paths),
   gatewayStatus: () => call<AdcodeGatewayStatus>("gateway.status"),
@@ -73,6 +79,18 @@ export const adcode = {
   claimInvite: (text: string) => call<InviteClaimResult>("referrals.claim", text),
   setShowName: (show: boolean) => call<ReferralView | null>("referrals.setShowName", show),
   shareInvite: (target: ShareTarget) => call<boolean>("referrals.share", target),
+  report: (draft: ReportDraft) => call<ReportOutcome>("support.report", draft),
+  notices: () =>
+    call<{ notices: readonly AdcodeNotice[]; announcement: AdcodeAnnouncement | null }>(
+      "notices.list",
+    ),
+  dismissNotice: (noticeId: string) => call<null>("notices.dismiss", noticeId),
+  openNotice: (noticeId: string, button: number) => call<boolean>("notices.open", noticeId, button),
+  dismissAnnouncement: (version: string) => call<null>("announcement.dismiss", version),
+  insightSettings: () => call<AdcodeInsightSettings>("insights.settings"),
+  configureInsights: (patch: Partial<AdcodeInsightSettings>) =>
+    call<AdcodeInsightSettings>("insights.configure", patch),
+  event: (name: string) => call<null>("insights.event", name),
   subscribe: (listener: (event: AdcodeEvent) => void): (() => void) =>
     getAdcodeBridge()?.on(listener) ?? (() => undefined),
 };

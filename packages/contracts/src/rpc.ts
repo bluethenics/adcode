@@ -107,7 +107,12 @@ import {
   AuthAccessStreamEvent,
   EnvironmentAuthorizationError,
 } from "./auth.ts";
-import { ClientActivityReportInput } from "./background.ts";
+import {
+  ClientActivityReportInput,
+  HostPowerError,
+  HostPowerScheduleInput,
+  HostPowerState,
+} from "./background.ts";
 import {
   FilesystemGetMetadataInput,
   FilesystemGetMetadataResult,
@@ -303,6 +308,7 @@ import {
   RelayClientInstallProgressEventSchema,
   RelayClientStatusSchema,
 } from "./relayClient.ts";
+import { RemoteTunnelOperationError, RemoteTunnelSnapshot } from "./remoteAccess.ts";
 import {
   ORCHESTRATION_V2_WS_METHODS,
   OrchestrationGetWorkflowScriptError,
@@ -657,6 +663,8 @@ export const WS_METHODS = {
   serverGetStorageCleanupReport: "server.getStorageCleanupReport",
   serverGetDatabaseStorage: "server.getDatabaseStorage",
   serverReclaimDatabaseSpace: "server.reclaimDatabaseSpace",
+  serverHostPowerAction: "server.hostPowerAction",
+  serverCancelHostPowerAction: "server.cancelHostPowerAction",
   peerLinksList: "peerLinks.list",
   peerLinksNames: "peerLinks.names",
   threadHandoffOptions: "threadHandoff.options",
@@ -725,6 +733,10 @@ export const WS_METHODS = {
 
   cloudGetRelayClientStatus: "cloud.getRelayClientStatus",
   cloudInstallRelayClient: "cloud.installRelayClient",
+  remoteTunnelGetStatus: "remoteTunnel.getStatus",
+  remoteTunnelSubscribe: "remoteTunnel.subscribe",
+  remoteTunnelStart: "remoteTunnel.start",
+  remoteTunnelStop: "remoteTunnel.stop",
 
   pullRequestsList: "pullRequests.list",
   pullRequestsListStats: "pullRequests.listStats",
@@ -1108,6 +1120,18 @@ const WsServerReclaimDatabaseSpaceRpc = Rpc.make(WS_METHODS.serverReclaimDatabas
   error: Schema.Union([DatabaseReclaimError, EnvironmentAuthorizationError]),
 });
 
+const WsServerHostPowerActionRpc = Rpc.make(WS_METHODS.serverHostPowerAction, {
+  payload: HostPowerScheduleInput,
+  success: HostPowerState,
+  error: Schema.Union([HostPowerError, EnvironmentAuthorizationError]),
+});
+
+const WsServerCancelHostPowerActionRpc = Rpc.make(WS_METHODS.serverCancelHostPowerAction, {
+  payload: Schema.Struct({}),
+  success: HostPowerState,
+  error: Schema.Union([HostPowerError, EnvironmentAuthorizationError]),
+});
+
 const WsPeerLinksListRpc = Rpc.make(WS_METHODS.peerLinksList, {
   payload: Schema.Struct({}),
   success: Schema.Struct({ links: Schema.Array(PeerLinkSummary) }),
@@ -1360,6 +1384,31 @@ const WsCloudInstallRelayClientRpc = Rpc.make(WS_METHODS.cloudInstallRelayClient
   success: RelayClientInstallProgressEventSchema,
   error: Schema.Union([RelayClientInstallFailedError, EnvironmentAuthorizationError]),
   stream: true,
+});
+
+const WsRemoteTunnelGetStatusRpc = Rpc.make(WS_METHODS.remoteTunnelGetStatus, {
+  payload: Schema.Struct({}),
+  success: RemoteTunnelSnapshot,
+  error: EnvironmentAuthorizationError,
+});
+
+const WsRemoteTunnelSubscribeRpc = Rpc.make(WS_METHODS.remoteTunnelSubscribe, {
+  payload: Schema.Struct({}),
+  success: RemoteTunnelSnapshot,
+  error: EnvironmentAuthorizationError,
+  stream: true,
+});
+
+const WsRemoteTunnelStartRpc = Rpc.make(WS_METHODS.remoteTunnelStart, {
+  payload: Schema.Struct({}),
+  success: RemoteTunnelSnapshot,
+  error: Schema.Union([RemoteTunnelOperationError, EnvironmentAuthorizationError]),
+});
+
+const WsRemoteTunnelStopRpc = Rpc.make(WS_METHODS.remoteTunnelStop, {
+  payload: Schema.Struct({}),
+  success: RemoteTunnelSnapshot,
+  error: EnvironmentAuthorizationError,
 });
 
 const WsServerReportClientActivityRpc = Rpc.make(WS_METHODS.serverReportClientActivity, {
@@ -2558,6 +2607,7 @@ export const WsSubscribeServerConfigRpc = Rpc.make(WS_METHODS.subscribeServerCon
     environmentThemes: Schema.optional(Schema.Boolean),
     usageLimitSources: Schema.optional(Schema.Boolean),
     hostPressure: Schema.optional(Schema.Boolean),
+    hostPower: Schema.optional(Schema.Boolean),
     /** Advertise client handling before the server offers /usage-limits, or older clients send it as a prompt. */
     usageLimitsCommand: Schema.optional(Schema.Boolean),
     /** Omit per-cwd provider snapshots; the client fetches its cwd through `server.refreshProviders`. */
@@ -2794,6 +2844,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerGetDatabaseStorageRpc,
   WsServerGetSettingsRpc,
   WsServerReclaimDatabaseSpaceRpc,
+  WsServerHostPowerActionRpc,
+  WsServerCancelHostPowerActionRpc,
   WsServerUpdateSettingsRpc,
   WsPeerLinksListRpc,
   WsPeerLinksNamesRpc,
@@ -2858,6 +2910,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerReportClientActivityRpc,
   WsCloudGetRelayClientStatusRpc,
   WsCloudInstallRelayClientRpc,
+  WsRemoteTunnelGetStatusRpc,
+  WsRemoteTunnelSubscribeRpc,
+  WsRemoteTunnelStartRpc,
+  WsRemoteTunnelStopRpc,
   WsPullRequestsListRpc,
   WsPullRequestsListStatsRpc,
   WsPullRequestsFilterOptionsRpc,

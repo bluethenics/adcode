@@ -1120,6 +1120,8 @@
   "3ef2f40a87c9dfca": "Archived threads",
   "2ea232f9a98b7594": "Toggle inspector",
   "674a06a6b0479a5a": "Toggle sidebar",
+  "20abd7eccdec12ae": "Report a problem or send feedback",
+  "dcbef3c964825894": "Opens an issue on ADCode's GitHub",
   "9a9813c9ac981d18": "Triage an issue",
   "6c4164f24180e0ec": ["On ", ["environment"]],
   "c994fd04f92ed6ed": "On this machine",
@@ -2632,6 +2634,8 @@
   "20fb17df3ae85930": "Tap + to add one.",
   "fc230b458d2e6847": ["No ", ["channel"], " release was found."],
   "30744965b7824336": "Off",
+  "1e39f2a99ad30afb": "Sleep PC",
+  "2c2d19c8058d729a": "Shut down PC",
   "227544d98b074442": "Agents send no feedback to the ADCode team.",
   "67b629d0f2dcabdb": "When I ask",
   "0c642bfe7530bfda": "When you ask, you see a short report and send it if you approve.",
@@ -2646,8 +2650,20 @@
   "eaa192350a5a77de": "Fast worktree checkout",
   "ec7593ef4789ed96": "On a Mac, clone new worktrees from a checkout cached in the ADCode home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "bfe8496c33b2169d": "Background compaction",
+  "69f1222436bed15c": "Keep working in the background",
+  "39543872190685a8": "Keep each machine awake continuously while ADCode is running, even with the screen off or locked, and override lock and battery background pauses. OS sleep freezes all apps, so this prevents sleep instead.",
   "6a24cc4584edfa72": "Reports go to the ADCode team. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
   "e16a9dad2a2b646f": "Connect an environment to try its betas.",
+  "d8a25211a6843f4d": "Beta: PC sleep & shutdown controls",
+  "552e9c3cbd6ea284": ["Beta: PC sleep & shutdown · ", ["label"]],
+  "1f3b2edba9a6f479": "Allow putting this machine to sleep or shutting it down remotely, or automatically 60 seconds after active agents finish. Every action runs a cancelable countdown.",
+  "f057b5892c9c0c2a": "Enable PC power controls",
+  "0194f90947dac04c": ["After agents finish: ", ["action"]],
+  "17967c96d5722609": "Cancel scheduled shut down",
+  "2d648b214a03970b": "Cancel scheduled sleep",
+  "db834733b9cf10a3": "Tap again to cancel",
+  "44404e9aef83957c": "Tap again to sleep in 10s",
+  "d73ab6a3202d2475": "Tap again to shut down in 10s",
   "115808deb6cce3ae": "Beta: Agent feedback",
   "0679c5c182b11ff5": ["Beta: Agent feedback · ", ["label"]],
   "eef2e73fa6620cea": "pinned by the markdown fork",
@@ -3154,6 +3170,9 @@
   "080216bcb7953282": "Preview browser",
   "cc274ca68179cb42": "Agent browser access",
   "f10b70ce3d236ea6": "Allow agents to use the in-app preview browser.",
+  "2a69e5a7c987613a": "Computer use",
+  "c2887cc619de2abe": "Agent computer access",
+  "acc92c42353125c3": "Let agents see the apps on the computer running ADCode, and use them in Full access threads. Moving the mouse or typing takes back control. Applies to new agent sessions.",
   "053874d81eaeaa89": "Usage limits",
   "0b9bf3c26e587da8": "Resume after usage limits",
   "537b13fd9a0e132a": "Automatically resume threads when their usage limits reset. You can cancel auto-resume in each thread.",
@@ -6528,6 +6547,26 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Used the computer ", ["count"], " time"],
+        "other": ["Used the computer ", ["count"], " times"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to use the computer ", ["count"], " time"],
+        "other": ["Tried to use the computer ", ["count"], " times"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -9624,6 +9663,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Read an app window",
+        "declined": "Declined to read an app window",
+        "failed": "Failed to read an app window",
+        "inProgress": "Reading an app window",
+        "other": "Reading an app window",
+        "stopped": "Stopped reading an app window"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Took a screenshot of the computer",
+        "declined": "Declined to take a screenshot of the computer",
+        "failed": "Failed to take a screenshot of the computer",
+        "inProgress": "Taking a screenshot of the computer",
+        "other": "Taking a screenshot of the computer",
+        "stopped": "Stopped taking a screenshot of the computer"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Used an app",
+        "declined": "Declined to use an app",
+        "failed": "Failed to use an app",
+        "inProgress": "Using an app",
+        "other": "Using an app",
+        "stopped": "Stopped using an app"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Clicked in an app",
+        "declined": "Declined to click in an app",
+        "failed": "Failed to click in an app",
+        "inProgress": "Clicking in an app",
+        "other": "Clicking in an app",
+        "stopped": "Stopped clicking in an app"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Hovered in an app",
+        "declined": "Declined to hover in an app",
+        "failed": "Failed to hover in an app",
+        "inProgress": "Hovering in an app",
+        "other": "Hovering in an app",
+        "stopped": "Stopped hovering in an app"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Dragged in an app",
+        "declined": "Declined to drag in an app",
+        "failed": "Failed to drag in an app",
+        "inProgress": "Dragging in an app",
+        "other": "Dragging in an app",
+        "stopped": "Stopped dragging in an app"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Scrolled in an app",
+        "declined": "Declined to scroll in an app",
+        "failed": "Failed to scroll in an app",
+        "inProgress": "Scrolling in an app",
+        "other": "Scrolling in an app",
+        "stopped": "Stopped scrolling in an app"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Typed in an app",
+        "declined": "Declined to type in an app",
+        "failed": "Failed to type in an app",
+        "inProgress": "Typing in an app",
+        "other": "Typing in an app",
+        "stopped": "Stopped typing in an app"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Pressed a key in an app",
+        "declined": "Declined to press a key in an app",
+        "failed": "Failed to press a key in an app",
+        "inProgress": "Pressing a key in an app",
+        "other": "Pressing a key in an app",
+        "stopped": "Stopped pressing a key in an app"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Chose an option in an app",
+        "declined": "Declined to choose an option in an app",
+        "failed": "Failed to choose an option in an app",
+        "inProgress": "Choosing an option in an app",
+        "other": "Choosing an option in an app",
+        "stopped": "Stopped choosing an option in an app"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Waited for an app",
+        "declined": "Declined to wait for an app",
+        "failed": "Failed to wait for an app",
+        "inProgress": "Waiting for an app",
+        "other": "Waiting for an app",
+        "stopped": "Stopped waiting for an app"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Managed apps",
+        "declined": "Declined to manage apps",
+        "failed": "Failed to manage apps",
+        "inProgress": "Managing apps",
+        "other": "Managing apps",
+        "stopped": "Stopped managing apps"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Listed open windows",
+        "declined": "Declined to list open windows",
+        "failed": "Failed to list open windows",
+        "inProgress": "Listing open windows",
+        "other": "Listing open windows",
+        "stopped": "Stopped listing open windows"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Found installed apps",
+        "declined": "Declined to find installed apps",
+        "failed": "Failed to find installed apps",
+        "inProgress": "Finding installed apps",
+        "other": "Finding installed apps",
+        "stopped": "Stopped finding installed apps"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Opened an app",
+        "declined": "Declined to open an app",
+        "failed": "Failed to open an app",
+        "inProgress": "Opening an app",
+        "other": "Opening an app",
+        "stopped": "Stopped opening an app"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Switched to an app window",
+        "declined": "Declined to switch to an app window",
+        "failed": "Failed to switch to an app window",
+        "inProgress": "Switching to an app window",
+        "other": "Switching to an app window",
+        "stopped": "Stopped switching to an app window"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Closed an app window",
+        "declined": "Declined to close an app window",
+        "failed": "Failed to close an app window",
+        "inProgress": "Closing an app window",
+        "other": "Closing an app window",
+        "stopped": "Stopped closing an app window"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -10481,6 +10758,23 @@
   "e302d19ce54a659b": "Open a device in the Device panel",
   "23556f5bd5185c9e": "Take a screenshot of the device",
   "0cc9f1ce3cd262ed": "Close a device",
+  "cbcb3d013ba962aa": "Read an app window",
+  "9bdc82c20097106c": "Take a screenshot of the computer",
+  "b8537828f6e7865c": "Use an app",
+  "29f64ab0ad52573a": "Click in an app",
+  "38711db2f3fdf4c5": "Hover in an app",
+  "3479da39a36bf5c5": "Drag in an app",
+  "c7bb4dbed9c05b67": "Scroll in an app",
+  "1adcb96469e8da41": "Type in an app",
+  "bc488ef55858d1a3": "Press a key in an app",
+  "1f2c11f8cc46c4ae": "Choose an option in an app",
+  "b6b0e3aa17f6e52b": "Wait for an app",
+  "64bbefb21de3ee07": "Manage apps",
+  "25a5b3bf260b0acc": "List open windows",
+  "57ceb953e3b462cd": "Find installed apps",
+  "a65e64f35283dce3": "Open an app",
+  "6d1f33eb69e24dbe": "Switch to an app window",
+  "9abd8ad69f86ee85": "Close an app window",
   "db33e42cde6e999b": "Run a scheduled task",
   "98523561eba124b7": "Manage queued messages",
   "d2979ed0d123c217": "Handle pending questions",
@@ -10541,7 +10835,6 @@
   "b45f9c97ff41e89b": "Web",
   "754ba940c1d26125": "Thread no longer available",
   "fa3ff3772d3cb1ba": "Thread on another machine",
-  "2a69e5a7c987613a": "Computer use",
   "cade4b3919fbf44c": "Run JavaScript",
   "406c5498b85143cb": ["Skill: ", ["name"]],
   "0a8819ea096ec814": ["Searched ", ["query"], " in ", ["target"]],
@@ -12590,6 +12883,13 @@
   "7a9aecbb0df4bf6b": ["Move ", ["item"], " to ", ["line"]],
   "2c1b72057929c0eb": ["Remove ", ["item"]],
   "4ae50f4e814f3569": "Keep a machine's related threads together in the thread list, with threads from other projects and machines. Its agents can read and change groups. Turn it on for each machine. Long press a thread to add it to a group, or a group's heading to rename or ungroup it.",
+  "f915eda1f83ecf6c": ["Shut down ", ["environment"], "?"],
+  "dbcd10d5787d342f": ["Put ", ["environment"], " to sleep?"],
+  "7cc9808aee44fb36": "This starts a 10-second countdown before shutting down the computer. Running agents and unsaved work will stop.",
+  "b8faa56559f8b9f8": "This starts a 10-second countdown before putting the computer to sleep.",
+  "79023f398482376d": "Shut down in 10s",
+  "4342baae760ba7c6": "Sleep in 10s",
+  "b85a720fc535a061": "Allow putting each machine to sleep or shutting it down remotely, or automatically 60 seconds after active agents finish. Every action runs a cancelable countdown.",
   "c8c52fccfab3ed12": "Inactive days",
   "bd1801b4c1402c9f": "Auto-settle defaults differ",
   "a39859173ceced06": "Fold working and monitoring threads into a Working section. They return to the top of the list when they need you. While this is on, active threads are ordered by time and cannot be moved.",

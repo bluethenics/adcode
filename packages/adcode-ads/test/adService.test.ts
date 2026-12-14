@@ -391,7 +391,7 @@ describe("receipts", () => {
 });
 
 describe("prefetch", () => {
-  it("requests only the next display slot instead of a batch that expires", async () => {
+  it("fetches just-in-time only when a slot is eligible to show", async () => {
     const counts: number[] = [];
     const service = build({
       client: stubClient({
@@ -403,12 +403,24 @@ describe("prefetch", () => {
     });
 
     await service.start();
+    expect(counts).toEqual([]);
+
+    // Still inside the settle window: no fetch wasted.
+    await service.tick();
+    expect(counts).toEqual([]);
+
+    // Settle complete: fetches once and presents.
     clock.advance(SETTLE_MS + 1);
     await service.tick();
-    await service.tick();
-
     expect(sink.shown).toHaveLength(1);
-    expect(counts).toEqual([1, 1]);
+    expect(counts).toEqual([1]);
+
+    // Still showing / inside min-interval: no premature refetch.
+    await service.tick();
+    service.dismiss();
+    await service.tick();
+    expect(sink.shown).toHaveLength(1);
+    expect(counts).toEqual([1]);
   });
 
   it("does not call serve on every tick once it holds inventory", async () => {
@@ -425,10 +437,12 @@ describe("prefetch", () => {
     clock.advance(SETTLE_MS + 1);
 
     await service.tick();
-    await service.tick();
+    service.dismiss();
+    clock.advance(PRESETS.standard.minIntervalMs + 1);
     await service.tick();
 
     expect(serveCalls).toBe(1);
+    expect(sink.shown).toHaveLength(2);
   });
 
   it("asks the server again after cached creatives expire", async () => {
@@ -437,43 +451,64 @@ describe("prefetch", () => {
     const counting = stubClient({
       serve: async () => {
         serveCalls += 1;
-        return { ok: true, value: [shortLived] };
+        return { ok: true, value: [shortLived, { ...shortLived, creativeId: "cr-2" }] };
       },
     });
     const service = build({ client: counting });
 
     await service.start();
+    clock.advance(SETTLE_MS + 1);
+    await service.tick();
     expect(serveCalls).toBe(1);
 
-    clock.advance(shortLived.ttlMs + 1);
+    service.dismiss();
+    clock.advance(PRESETS.standard.minIntervalMs + 1);
     await service.tick();
 
     expect(serveCalls).toBe(2);
   });
 
-  it("skips prefetch while the window is unfocused so serves do not expire unused", async () => {
+  it("skips serve while the window is unfocused and keeps a mid-fetch creative cached if focus drops", async () => {
     let serveCalls = 0;
-    const shortLived = { ...creative, ttlMs: 1_000 };
     const service = build({
       client: stubClient({
         serve: async () => {
           serveCalls += 1;
-          return { ok: true, value: [shortLived] };
+          // User alt-tabs away while the first serve is in flight.
+          if (serveCalls === 1) ide.focused = false;
+          return { ok: true, value: [creative] };
         },
       }),
     });
 
     await service.start();
-    expect(serveCalls).toBe(1);
-
-    clock.advance(shortLived.ttlMs + 1);
+    clock.advance(SETTLE_MS + 1);
     ide.focused = false;
     await service.tick();
-    expect(serveCalls).toBe(1);
+    expect(serveCalls).toBe(0);
 
+    // Focus returns, serve runs, focus drops before response completes -> cached, not shown.
     ide.focused = true;
     await service.tick();
-    expect(serveCalls).toBe(2);
+    expect(serveCalls).toBe(1);
+    expect(sink.shown).toHaveLength(0);
+    expect(service.lastReason()).toBe("window-unfocused");
+
+    // Focus returns again -> shows the cached creative with zero extra serve call.
+    ide.focused = true;
+    await service.tick();
+    expect(serveCalls).toBe(1);
+    expect(sink.shown).toHaveLength(1);
+  });
+
+  it("reports nextSlotAt at settle end during launch so the first card does not wait a full tick", async () => {
+    const launchedAt = clock.now();
+    const service = build();
+    await service.start();
+
+    expect(service.nextSlotAt()).toBe(launchedAt + SETTLE_MS);
+    clock.advance(SETTLE_MS + 1);
+    expect(service.nextSlotAt()).toBe(clock.now());
   });
 });
 

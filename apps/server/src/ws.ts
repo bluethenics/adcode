@@ -115,6 +115,8 @@ import {
   ProviderSetupError,
   RelayClientInstallFailedError,
   type RelayClientInstallProgressEvent,
+  EMPTY_REMOTE_TUNNEL_SNAPSHOT,
+  RemoteTunnelOperationError,
   type CompactServerConfig,
   type ResolvedKeybindingsConfig,
   SERVER_SETTINGS_DEFAULTS_DIGEST,
@@ -252,6 +254,7 @@ import * as ManagedProviders from "./policy/managedProviders.ts";
 import * as ServerSettings from "./serverSettings.ts";
 import { invalidateSettingsSecrets } from "./sourceControl/sourceControlHostSecrets.ts";
 import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
+import * as HostPowerControl from "./background/HostPowerControl.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
 import * as TerminalManager from "./terminal/Manager.ts";
 import { makePrepareTerminalLaunch } from "./workspace/restoreMissingWorktree.ts";
@@ -299,6 +302,7 @@ import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as RemoteOpenTargets from "./environment/RemoteOpenTargets.ts";
 import * as DefectReporter from "./observability/DefectReporter.ts";
 import * as EventLoopMonitor from "./observability/EventLoopMonitor.ts";
+import { increment, teamOperationsTotal } from "./observability/Metrics.ts";
 import * as BackgroundPolicy from "./background/BackgroundPolicy.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import { requiredScopeForDeviceList, rpcAuthorizationError } from "./auth/RpcAuthorization.ts";
@@ -340,6 +344,7 @@ import { isDirectRouteRequest, isTailscalePeerRequest } from "./auth/utils.ts";
 import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
 import { isNetworkPath } from "@t3tools/shared/path";
 import * as RelayClient from "@t3tools/shared/relayClient";
+import * as QuickTunnelService from "./remote/QuickTunnelService.ts";
 import {
   parseSocketAckWindow,
   SOCKET_ACK_WINDOW_QUERY_PARAM,
@@ -2169,6 +2174,7 @@ export const layerWsRpc = (
       const lifecycleEvents = yield* ServerLifecycleEvents.ServerLifecycleEvents;
       const storageCleanup = yield* StorageCleanup.StorageCleanup;
       const databaseStorage = yield* DatabaseStorage.DatabaseStorage;
+      const hostPowerControl = yield* HostPowerControl.HostPowerControl;
       const serverSettings = yield* ServerSettings.ServerSettingsService;
       const hostEnvironment = yield* HostProcess.Environment;
       const secretResolver = yield* SecretResolver.SecretResolver;
@@ -2220,6 +2226,7 @@ export const layerWsRpc = (
       const processResourceMonitor = yield* ProcessResourceMonitor.ProcessResourceMonitor;
       const resourceTelemetry = yield* ResourceTelemetry.ResourceTelemetry;
       const relayClient = yield* RelayClient.RelayClient;
+      const quickTunnelOption = yield* Effect.serviceOption(QuickTunnelService.QuickTunnelService);
       // Webhook URLs start agents; expose them only to operate-scoped sessions while keeping tasks readable.
       const withVisibleWebhookUrls = (result: ScheduledTaskListResult): ScheduledTaskListResult =>
         currentSession.scopes.includes(AuthOrchestrationOperateScope)
@@ -3633,6 +3640,8 @@ export const layerWsRpc = (
         [WS_METHODS.serverGetStorageCleanupReport]: () => storageCleanup.reports,
         [WS_METHODS.serverGetDatabaseStorage]: () => databaseStorage.status,
         [WS_METHODS.serverReclaimDatabaseSpace]: () => databaseStorage.requestReclaim,
+        [WS_METHODS.serverHostPowerAction]: (input) => hostPowerControl.scheduleAction(input),
+        [WS_METHODS.serverCancelHostPowerAction]: () => hostPowerControl.cancelPending,
         [WS_METHODS.peerLinksList]: (_input) =>
           peerLinks.list.pipe(Effect.map((links) => ({ links }))),
         [WS_METHODS.peerLinksNames]: (_input) =>
@@ -3811,6 +3820,31 @@ export const layerWsRpc = (
                 Effect.forkScoped,
               ),
           ),
+        [WS_METHODS.remoteTunnelGetStatus]: (_input) =>
+          Option.match(quickTunnelOption, {
+            onNone: () => Effect.succeed(EMPTY_REMOTE_TUNNEL_SNAPSHOT),
+            onSome: (service) => service.getStatus,
+          }),
+        [WS_METHODS.remoteTunnelSubscribe]: (_input) =>
+          Option.match(quickTunnelOption, {
+            onNone: () => Stream.succeed(EMPTY_REMOTE_TUNNEL_SNAPSHOT),
+            onSome: (service) => service.subscribe,
+          }),
+        [WS_METHODS.remoteTunnelStart]: (_input) =>
+          Option.match(quickTunnelOption, {
+            onNone: () =>
+              Effect.fail(
+                new RemoteTunnelOperationError({
+                  message: "Remote HTTPS tunnel is not available on this server.",
+                }),
+              ),
+            onSome: (service) => service.start,
+          }),
+        [WS_METHODS.remoteTunnelStop]: (_input) =>
+          Option.match(quickTunnelOption, {
+            onNone: () => Effect.succeed(EMPTY_REMOTE_TUNNEL_SNAPSHOT),
+            onSome: (service) => service.stop,
+          }),
         [WS_METHODS.pullRequestsList]: (input) => pullRequests.list(input),
         [WS_METHODS.pullRequestsListStats]: (input) => pullRequests.listStats(input),
         [WS_METHODS.pullRequestsFilterOptions]: (input) => pullRequests.filterOptions(input),
@@ -4079,8 +4113,21 @@ export const layerWsRpc = (
                 cause,
               }),
           }),
-        [WS_METHODS.projectsTeam]: (input) =>
-          Effect.tryPromise({
+        [WS_METHODS.projectsTeam]: Effect.fn("Team.action")(function* (input) {
+          yield* Effect.annotateCurrentSpan({ "team.action": input.action });
+          const current = yield* serverSettings.getSettings.pipe(Effect.option);
+          if (Option.isSome(current) && !current.value.teamEnabled) {
+            return {
+              status: "off" as const,
+              message: "Team on GitHub is off. Turn it on in Settings > Labs.",
+              exists: false,
+              joined: false,
+              people: [],
+              feed: [],
+              branch: "",
+            };
+          }
+          const result = yield* Effect.tryPromise({
             try: () => teamAction(input),
             catch: (cause) =>
               new ProjectTeamError({
@@ -4088,7 +4135,19 @@ export const layerWsRpc = (
                 message: "The team could not be read.",
                 cause,
               }),
-          }),
+          }).pipe(
+            Effect.tapError(() =>
+              increment(teamOperationsTotal, { operation: input.action, outcome: "crash" }),
+            ),
+          );
+          const outcome =
+            result.status === "team"
+              ? (result.sync?.kind ?? (result.warning === undefined ? "ok" : "offline"))
+              : result.status;
+          yield* Effect.annotateCurrentSpan({ "team.outcome": outcome });
+          yield* increment(teamOperationsTotal, { operation: input.action, outcome });
+          return result;
+        }),
         [WS_METHODS.projectsWriteFile]: (input) =>
           workspaceFileSystem.writeFile(input).pipe(
             Effect.mapError(
@@ -4636,6 +4695,16 @@ export const layerWsRpc = (
                       })),
                     )
                   : Stream.empty;
+              const hostPowerUpdates =
+                input.hostPower === true
+                  ? hostPowerControl.streamChanges.pipe(
+                      Stream.map((payload) => ({
+                        version: 1 as const,
+                        type: "hostPowerUpdated" as const,
+                        payload,
+                      })),
+                    )
+                  : Stream.empty;
               const settingsUpdates = settingsChanges.pipe(
                 Stream.map((settings) =>
                   ServerSettings.redactServerSettingsForClient(settings, settingsClient),
@@ -4655,7 +4724,10 @@ export const layerWsRpc = (
                     settingsUpdates,
                     Stream.merge(
                       environmentThemeUpdates,
-                      Stream.merge(usageLimitSourceUpdates, hostPressureUpdates),
+                      Stream.merge(
+                        usageLimitSourceUpdates,
+                        Stream.merge(hostPressureUpdates, hostPowerUpdates),
+                      ),
                     ),
                   ),
                 ),

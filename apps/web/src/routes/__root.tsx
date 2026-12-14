@@ -1,5 +1,7 @@
 import { type ServerLifecycleWelcomePayload } from "@t3tools/contracts";
 import { SponsoredCard } from "../adcode/SponsoredCard";
+import { AdcodeNotices } from "../adcode/AdcodeNotices";
+import { ReportProblemDialogHost } from "../adcode/ReportProblemDialog";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
   Outlet,
@@ -42,6 +44,7 @@ import { ProjectCloneToastCoordinator } from "../components/ProjectCloneToastCoo
 import { ConnectDeviceApprovalCoordinator } from "../components/ConnectDeviceApprovalCoordinator";
 import { ChatGptWelcomeCoordinator } from "../components/settings/ChatGptWelcomeCoordinator";
 import { ThemeEditorHost } from "../components/settings/ThemeEditorHost";
+import { RemotePwaLauncherHost } from "../components/remote/RemotePwaLauncherHost";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { Button } from "../components/ui/button";
 import { StandalonePage, StandalonePageHeader } from "../components/ui/standalone-page";
@@ -189,8 +192,19 @@ function RootRouteBranch() {
     return hostedPromptLinkLanding;
   }
 
+  const isRemote = pathname === "/remote" || pathname.startsWith("/remote/");
   if (authGateState.status !== "authenticated" && authGateState.status !== "hosted-static") {
     return <Outlet />;
+  }
+
+  if (isRemote) {
+    return (
+      <>
+        <ConfirmDialogHost />
+        <Outlet />
+        <ThemeEditorHost />
+      </>
+    );
   }
 
   // Settings can reopen /welcome mid-session, so it mounts everything the app does except the
@@ -218,6 +232,8 @@ function RootRouteBranch() {
       <ProjectCloneToastCoordinator />
       <ConnectDeviceApprovalCoordinator />
       <SponsoredCard />
+      <AdcodeNotices />
+      <ReportProblemDialogHost />
       <AddProjectToMachineDialogHost />
       <UseInAnotherAppDialogHost />
       {import.meta.env.DEV && primaryEnvironmentAuthenticated ? <DevReplayHost /> : null}
@@ -261,6 +277,7 @@ function RootRouteBranch() {
       )}
       {/* Above both shells and the router, so drafts survive navigation, including to /welcome. */}
       <ThemeEditorHost />
+      <RemotePwaLauncherHost />
     </>
   );
 }

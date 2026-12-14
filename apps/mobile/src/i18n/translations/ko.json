@@ -1074,6 +1074,8 @@
   "3ef2f40a87c9dfca": "보관된 스레드",
   "2ea232f9a98b7594": "인스펙터 전환",
   "674a06a6b0479a5a": "사이드바 전환",
+  "20abd7eccdec12ae": "문제 신고 또는 피드백 보내기",
+  "dcbef3c964825894": "ADCode GitHub에 이슈를 엽니다",
   "9a9813c9ac981d18": "이슈 분류",
   "6c4164f24180e0ec": [["environment"], "에서"],
   "c994fd04f92ed6ed": "이 머신에서",
@@ -2555,6 +2557,8 @@
   "20fb17df3ae85930": "+를 탭하여 추가하세요.",
   "fc230b458d2e6847": [["channel"], " 릴리스가 없습니다."],
   "30744965b7824336": "끔",
+  "1e39f2a99ad30afb": "Sleep PC",
+  "2c2d19c8058d729a": "Shut down PC",
   "227544d98b074442": "에이전트가 T3 팀에 피드백을 보내지 않습니다.",
   "67b629d0f2dcabdb": "내가 요청할 때",
   "0c642bfe7530bfda": "요청하면 짧은 보고서가 표시되며, 승인하면 보냅니다.",
@@ -2569,8 +2573,20 @@
   "eaa192350a5a77de": "빠른 워크트리 체크아웃",
   "ec7593ef4789ed96": "Mac에서 모든 파일을 쓰는 대신 T3 홈 폴더에 캐시된 체크아웃에서 새 워크트리를 복제합니다. 불가능하면 Git의 일반 체크아웃을 사용합니다. 끄면 캐시가 삭제됩니다.",
   "bfe8496c33b2169d": "백그라운드 압축",
+  "69f1222436bed15c": "Keep working in the background",
+  "39543872190685a8": "Keep each machine awake continuously while ADCode is running, even with the screen off or locked, and override lock and battery background pauses. OS sleep freezes all apps, so this prevents sleep instead.",
   "6a24cc4584edfa72": "보고서는 T3 팀에 전송됩니다. 요청한 보고서는 최근 턴의 개요와 함께 먼저 카드로 표시됩니다. 보고서와 관련된 턴의 메시지 본문을 추가하려면 카드에서 '대화 포함'을 켜세요.",
   "e16a9dad2a2b646f": "베타 기능을 사용해 보려면 환경을 연결하세요.",
+  "d8a25211a6843f4d": "Beta: PC sleep & shutdown controls",
+  "552e9c3cbd6ea284": ["Beta: PC sleep & shutdown · ", ["label"]],
+  "1f3b2edba9a6f479": "Allow putting this machine to sleep or shutting it down remotely, or automatically 60 seconds after active agents finish. Every action runs a cancelable countdown.",
+  "f057b5892c9c0c2a": "Enable PC power controls",
+  "0194f90947dac04c": ["After agents finish: ", ["action"]],
+  "17967c96d5722609": "Cancel scheduled shut down",
+  "2d648b214a03970b": "Cancel scheduled sleep",
+  "db834733b9cf10a3": "Tap again to cancel",
+  "44404e9aef83957c": "Tap again to sleep in 10s",
+  "d73ab6a3202d2475": "Tap again to shut down in 10s",
   "115808deb6cce3ae": "베타: 에이전트 피드백",
   "0679c5c182b11ff5": ["베타: 에이전트 피드백 · ", ["label"]],
   "eef2e73fa6620cea": "markdown 포크에서 고정",
@@ -3067,6 +3083,9 @@
   "080216bcb7953282": "미리 보기 브라우저",
   "cc274ca68179cb42": "에이전트 브라우저 액세스",
   "f10b70ce3d236ea6": "에이전트가 앱 내 미리 보기 브라우저를 사용하도록 허용합니다.",
+  "2a69e5a7c987613a": "컴퓨터 사용",
+  "c2887cc619de2abe": "에이전트 컴퓨터 액세스",
+  "acc92c42353125c3": "에이전트가 ADCode를 실행 중인 컴퓨터의 앱을 보도록 허용하고, 전체 액세스 스레드에서는 앱을 사용하도록 허용합니다. 마우스를 움직이거나 입력하면 제어권을 되찾습니다. 새 에이전트 세션에 적용됩니다.",
   "053874d81eaeaa89": "사용량 한도",
   "0b9bf3c26e587da8": "사용량 한도 후 재개",
   "537b13fd9a0e132a": "사용량 한도가 초기화되면 스레드를 자동으로 재개합니다. 각 스레드에서 자동 재개를 취소할 수 있습니다.",
@@ -6282,6 +6301,24 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["컴퓨터 ", ["count"], "번 사용함"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["컴퓨터 사용 ", ["count"], "회 시도함"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -9208,6 +9245,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱 창 읽기 완료",
+        "declined": "앱 창 읽기 거부됨",
+        "failed": "앱 창 읽기 실패",
+        "inProgress": "앱 창 읽기 중",
+        "other": "앱 창 읽기 중",
+        "stopped": "앱 창 읽기 중지됨"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "컴퓨터 스크린샷 찍기 완료",
+        "declined": "컴퓨터 스크린샷 찍기 거부됨",
+        "failed": "컴퓨터 스크린샷 찍기 실패",
+        "inProgress": "컴퓨터 스크린샷 찍기 중",
+        "other": "컴퓨터 스크린샷 찍기 중",
+        "stopped": "컴퓨터 스크린샷 찍기 중지됨"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱 사용 완료",
+        "declined": "앱 사용 거부됨",
+        "failed": "앱 사용 실패",
+        "inProgress": "앱 사용 중",
+        "other": "앱 사용 중",
+        "stopped": "앱 사용 중지됨"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱에서 클릭 완료",
+        "declined": "앱에서 클릭 거부됨",
+        "failed": "앱에서 클릭 실패",
+        "inProgress": "앱에서 클릭 중",
+        "other": "앱에서 클릭 중",
+        "stopped": "앱에서 클릭 중지됨"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱에서 마우스 올리기 완료",
+        "declined": "앱에서 마우스 올리기 거부됨",
+        "failed": "앱에서 마우스 올리기 실패",
+        "inProgress": "앱에서 마우스 올리기 중",
+        "other": "앱에서 마우스 올리기 중",
+        "stopped": "앱에서 마우스 올리기 중지됨"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱에서 끌기 완료",
+        "declined": "앱에서 끌기 거부됨",
+        "failed": "앱에서 끌기 실패",
+        "inProgress": "앱에서 끌기 중",
+        "other": "앱에서 끌기 중",
+        "stopped": "앱에서 끌기 중지됨"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱에서 스크롤 완료",
+        "declined": "앱에서 스크롤 거부됨",
+        "failed": "앱에서 스크롤 실패",
+        "inProgress": "앱에서 스크롤 중",
+        "other": "앱에서 스크롤 중",
+        "stopped": "앱에서 스크롤 중지됨"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱에 입력 완료",
+        "declined": "앱에 입력 거부됨",
+        "failed": "앱에 입력 실패",
+        "inProgress": "앱에 입력 중",
+        "other": "앱에 입력 중",
+        "stopped": "앱에 입력 중지됨"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱에서 키 누르기 완료",
+        "declined": "앱에서 키 누르기 거부됨",
+        "failed": "앱에서 키 누르기 실패",
+        "inProgress": "앱에서 키 누르기 중",
+        "other": "앱에서 키 누르기 중",
+        "stopped": "앱에서 키 누르기 중지됨"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱에서 옵션 선택 완료",
+        "declined": "앱에서 옵션 선택 거부됨",
+        "failed": "앱에서 옵션 선택 실패",
+        "inProgress": "앱에서 옵션 선택 중",
+        "other": "앱에서 옵션 선택 중",
+        "stopped": "앱에서 옵션 선택 중지됨"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱 기다리기 완료",
+        "declined": "앱 기다리기 거부됨",
+        "failed": "앱 기다리기 실패",
+        "inProgress": "앱 기다리는 중",
+        "other": "앱 기다리는 중",
+        "stopped": "앱 기다리기 중지됨"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱 관리 완료",
+        "declined": "앱 관리 거부됨",
+        "failed": "앱 관리 실패",
+        "inProgress": "앱 관리 중",
+        "other": "앱 관리 중",
+        "stopped": "앱 관리 중지됨"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "열린 창 나열 완료",
+        "declined": "열린 창 나열 거부됨",
+        "failed": "열린 창 나열 실패",
+        "inProgress": "열린 창 나열 중",
+        "other": "열린 창 나열 중",
+        "stopped": "열린 창 나열 중지됨"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "설치된 앱 찾기 완료",
+        "declined": "설치된 앱 찾기 거부됨",
+        "failed": "설치된 앱 찾기 실패",
+        "inProgress": "설치된 앱 찾는 중",
+        "other": "설치된 앱 찾는 중",
+        "stopped": "설치된 앱 찾기 중지됨"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱 열기 완료",
+        "declined": "앱 열기 거부됨",
+        "failed": "앱 열기 실패",
+        "inProgress": "앱 열기 중",
+        "other": "앱 열기 중",
+        "stopped": "앱 열기 중지됨"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱 창으로 전환 완료",
+        "declined": "앱 창으로 전환 거부됨",
+        "failed": "앱 창으로 전환 실패",
+        "inProgress": "앱 창으로 전환 중",
+        "other": "앱 창으로 전환 중",
+        "stopped": "앱 창으로 전환 중지됨"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "앱 창 닫기 완료",
+        "declined": "앱 창 닫기 거부됨",
+        "failed": "앱 창 닫기 실패",
+        "inProgress": "앱 창 닫기 중",
+        "other": "앱 창 닫기 중",
+        "stopped": "앱 창 닫기 중지됨"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -10061,6 +10336,23 @@
   "e302d19ce54a659b": "기기 패널에서 기기 열기",
   "23556f5bd5185c9e": "기기 스크린샷 찍기",
   "0cc9f1ce3cd262ed": "기기 닫기",
+  "cbcb3d013ba962aa": "앱 창 읽기",
+  "9bdc82c20097106c": "컴퓨터 스크린샷 찍기",
+  "b8537828f6e7865c": "앱 사용",
+  "29f64ab0ad52573a": "앱에서 클릭",
+  "38711db2f3fdf4c5": "앱에서 마우스 올리기",
+  "3479da39a36bf5c5": "앱에서 끌기",
+  "c7bb4dbed9c05b67": "앱에서 스크롤",
+  "1adcb96469e8da41": "앱에 입력",
+  "bc488ef55858d1a3": "앱에서 키 누르기",
+  "1f2c11f8cc46c4ae": "앱에서 옵션 선택",
+  "b6b0e3aa17f6e52b": "앱 기다리기",
+  "64bbefb21de3ee07": "앱 관리",
+  "25a5b3bf260b0acc": "열린 창 나열",
+  "57ceb953e3b462cd": "설치된 앱 찾기",
+  "a65e64f35283dce3": "앱 열기",
+  "6d1f33eb69e24dbe": "앱 창으로 전환",
+  "9abd8ad69f86ee85": "앱 창 닫기",
   "db33e42cde6e999b": "예약된 작업 실행",
   "98523561eba124b7": "대기 중인 메시지 관리",
   "d2979ed0d123c217": "대기 중인 질문 처리",
@@ -10121,7 +10413,6 @@
   "b45f9c97ff41e89b": "웹",
   "754ba940c1d26125": "더 이상 사용할 수 없는 스레드",
   "fa3ff3772d3cb1ba": "다른 머신의 스레드",
-  "2a69e5a7c987613a": "컴퓨터 사용",
   "cade4b3919fbf44c": "JavaScript 실행",
   "406c5498b85143cb": ["스킬: ", ["name"]],
   "0a8819ea096ec814": [["target"], "에서 ", ["query"], " 검색함"],
@@ -12006,6 +12297,13 @@
   "7a9aecbb0df4bf6b": [["item"], "을(를) ", ["line"], "(으)로 이동"],
   "2c1b72057929c0eb": [["item"], " 제거"],
   "4ae50f4e814f3569": "머신의 관련된 스레드를 다른 프로젝트와 머신의 스레드와 함께 스레드 목록에서 묶습니다. 해당 머신의 에이전트가 그룹을 읽고 변경할 수 있습니다. 머신마다 켜세요. 스레드를 길게 눌러 그룹에 추가하고, 그룹 제목을 길게 눌러 이름을 바꾸거나 그룹을 해제하세요.",
+  "f915eda1f83ecf6c": ["Shut down ", ["environment"], "?"],
+  "dbcd10d5787d342f": ["Put ", ["environment"], " to sleep?"],
+  "7cc9808aee44fb36": "This starts a 10-second countdown before shutting down the computer. Running agents and unsaved work will stop.",
+  "b8faa56559f8b9f8": "This starts a 10-second countdown before putting the computer to sleep.",
+  "79023f398482376d": "Shut down in 10s",
+  "4342baae760ba7c6": "Sleep in 10s",
+  "b85a720fc535a061": "Allow putting each machine to sleep or shutting it down remotely, or automatically 60 seconds after active agents finish. Every action runs a cancelable countdown.",
   "c8c52fccfab3ed12": "비활성 일수",
   "bd1801b4c1402c9f": "자동 정리 기본값이 서로 다릅니다",
   "a39859173ceced06": "작업 중이거나 모니터링 중인 스레드를 작업 중 섹션으로 접어 둡니다. 응답이 필요해지면 목록 맨 위로 다시 올라옵니다. 켜져 있는 동안 활성 스레드는 시간순으로 정렬되며 이동할 수 없습니다.",

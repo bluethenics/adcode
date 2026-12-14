@@ -1128,6 +1128,8 @@
   "3ef2f40a87c9dfca": "Hilos archivados",
   "2ea232f9a98b7594": "Mostrar u ocultar inspector",
   "674a06a6b0479a5a": "Mostrar u ocultar barra lateral",
+  "20abd7eccdec12ae": "Informar de un problema o enviar comentarios",
+  "dcbef3c964825894": "Abre una incidencia en el GitHub de ADCode",
   "9a9813c9ac981d18": "Analizar un problema",
   "6c4164f24180e0ec": ["En ", ["environment"]],
   "c994fd04f92ed6ed": "En esta máquina",
@@ -2657,6 +2659,8 @@
   "20fb17df3ae85930": "Toca + para añadir una.",
   "fc230b458d2e6847": ["No se encontró ninguna versión ", ["channel"], "."],
   "30744965b7824336": "Desactivado",
+  "1e39f2a99ad30afb": "Sleep PC",
+  "2c2d19c8058d729a": "Shut down PC",
   "227544d98b074442": "Los agentes no envían comentarios al equipo de ADCode.",
   "67b629d0f2dcabdb": "Cuando lo pida",
   "0c642bfe7530bfda": "Cuando lo pides, ves un breve informe y lo envías si lo apruebas.",
@@ -2671,8 +2675,20 @@
   "eaa192350a5a77de": "Checkout rápido de worktrees",
   "ec7593ef4789ed96": "En un Mac, clona los nuevos worktrees desde un checkout en caché en la carpeta de inicio de ADCode en lugar de escribir cada archivo. Usa el checkout normal de Git cuando no puede. Al desactivarlo se elimina la caché.",
   "bfe8496c33b2169d": "Compactación en segundo plano",
+  "69f1222436bed15c": "Keep working in the background",
+  "39543872190685a8": "Keep each machine awake continuously while ADCode is running, even with the screen off or locked, and override lock and battery background pauses. OS sleep freezes all apps, so this prevents sleep instead.",
   "6a24cc4584edfa72": "Los informes se envían al equipo de ADCode. Los que solicitas se te muestran primero en una tarjeta, con un resumen de los turnos recientes. Activa «Incluir la conversación» ahí para añadir los mensajes de los turnos de los que trata el informe.",
   "e16a9dad2a2b646f": "Conecta un entorno para probar sus betas.",
+  "d8a25211a6843f4d": "Beta: PC sleep & shutdown controls",
+  "552e9c3cbd6ea284": ["Beta: PC sleep & shutdown · ", ["label"]],
+  "1f3b2edba9a6f479": "Allow putting this machine to sleep or shutting it down remotely, or automatically 60 seconds after active agents finish. Every action runs a cancelable countdown.",
+  "f057b5892c9c0c2a": "Enable PC power controls",
+  "0194f90947dac04c": ["After agents finish: ", ["action"]],
+  "17967c96d5722609": "Cancel scheduled shut down",
+  "2d648b214a03970b": "Cancel scheduled sleep",
+  "db834733b9cf10a3": "Tap again to cancel",
+  "44404e9aef83957c": "Tap again to sleep in 10s",
+  "d73ab6a3202d2475": "Tap again to shut down in 10s",
   "115808deb6cce3ae": "Beta: Comentarios de agentes",
   "0679c5c182b11ff5": ["Beta: Comentarios de agentes · ", ["label"]],
   "eef2e73fa6620cea": "fijado por el fork de Markdown",
@@ -3199,6 +3215,9 @@
   "080216bcb7953282": "Navegador de vista previa",
   "cc274ca68179cb42": "Acceso de agentes al navegador",
   "f10b70ce3d236ea6": "Permite que los agentes usen el navegador de vista previa de la app.",
+  "2a69e5a7c987613a": "Uso del ordenador",
+  "c2887cc619de2abe": "Acceso de agentes al ordenador",
+  "acc92c42353125c3": "Permite que los agentes vean las apps del ordenador donde se ejecuta ADCode y que las usen en hilos con acceso completo. Si mueves el ratón o escribes, recuperas el control. Se aplica a las nuevas sesiones de agente.",
   "053874d81eaeaa89": "Límites de uso",
   "0b9bf3c26e587da8": "Reanudar tras los límites de uso",
   "537b13fd9a0e132a": "Reanuda automáticamente los hilos cuando se restablecen sus límites de uso. Puedes cancelar la reanudación automática en cada hilo.",
@@ -6625,6 +6644,26 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se usó el ordenador ", ["count"], " vez"],
+        "other": ["Se usó el ordenador ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó usar el ordenador ", ["count"], " vez"],
+        "other": ["Intentó usar el ordenador ", ["count"], " veces"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -9796,6 +9835,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Leyó una ventana de app",
+        "declined": "Se rechazó leer una ventana de app",
+        "failed": "No se pudo leer una ventana de app",
+        "inProgress": "Leyendo una ventana de app",
+        "other": "Leyendo una ventana de app",
+        "stopped": "Se dejó de leer una ventana de app"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Hizo una captura de pantalla del ordenador",
+        "declined": "Se rechazó hacer una captura de pantalla del ordenador",
+        "failed": "No se pudo hacer una captura de pantalla del ordenador",
+        "inProgress": "Haciendo una captura de pantalla del ordenador",
+        "other": "Haciendo una captura de pantalla del ordenador",
+        "stopped": "Se dejó de hacer una captura de pantalla del ordenador"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Usó una app",
+        "declined": "Se rechazó usar una app",
+        "failed": "No se pudo usar una app",
+        "inProgress": "Usando una app",
+        "other": "Usando una app",
+        "stopped": "Se dejó de usar una app"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Hizo clic en una app",
+        "declined": "Se rechazó hacer clic en una app",
+        "failed": "No se pudo hacer clic en una app",
+        "inProgress": "Haciendo clic en una app",
+        "other": "Haciendo clic en una app",
+        "stopped": "Se dejó de hacer clic en una app"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Pasó el cursor en una app",
+        "declined": "Se rechazó pasar el cursor en una app",
+        "failed": "No se pudo pasar el cursor en una app",
+        "inProgress": "Pasando el cursor en una app",
+        "other": "Pasando el cursor en una app",
+        "stopped": "Se dejó de pasar el cursor en una app"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Arrastró en una app",
+        "declined": "Se rechazó arrastrar en una app",
+        "failed": "No se pudo arrastrar en una app",
+        "inProgress": "Arrastrando en una app",
+        "other": "Arrastrando en una app",
+        "stopped": "Se dejó de arrastrar en una app"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Se desplazó en una app",
+        "declined": "Se rechazó desplazarse en una app",
+        "failed": "No se pudo desplazar en una app",
+        "inProgress": "Desplazándose en una app",
+        "other": "Desplazándose en una app",
+        "stopped": "Se dejó de desplazar en una app"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Escribió en una app",
+        "declined": "Se rechazó escribir en una app",
+        "failed": "No se pudo escribir en una app",
+        "inProgress": "Escribiendo en una app",
+        "other": "Escribiendo en una app",
+        "stopped": "Se dejó de escribir en una app"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Pulsó una tecla en una app",
+        "declined": "Se rechazó pulsar una tecla en una app",
+        "failed": "No se pudo pulsar una tecla en una app",
+        "inProgress": "Pulsando una tecla en una app",
+        "other": "Pulsando una tecla en una app",
+        "stopped": "Se dejó de pulsar una tecla en una app"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Eligió una opción en una app",
+        "declined": "Se rechazó elegir una opción en una app",
+        "failed": "No se pudo elegir una opción en una app",
+        "inProgress": "Eligiendo una opción en una app",
+        "other": "Eligiendo una opción en una app",
+        "stopped": "Se dejó de elegir una opción en una app"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Esperó a una app",
+        "declined": "Se rechazó esperar a una app",
+        "failed": "No se pudo esperar a una app",
+        "inProgress": "Esperando a una app",
+        "other": "Esperando a una app",
+        "stopped": "Se dejó de esperar a una app"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Gestionó apps",
+        "declined": "Se rechazó gestionar apps",
+        "failed": "No se pudieron gestionar apps",
+        "inProgress": "Gestionando apps",
+        "other": "Gestionando apps",
+        "stopped": "Se dejó de gestionar apps"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Listó las ventanas abiertas",
+        "declined": "Se rechazó listar las ventanas abiertas",
+        "failed": "No se pudieron listar las ventanas abiertas",
+        "inProgress": "Listando las ventanas abiertas",
+        "other": "Listando las ventanas abiertas",
+        "stopped": "Se dejó de listar las ventanas abiertas"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Encontró apps instaladas",
+        "declined": "Se rechazó buscar apps instaladas",
+        "failed": "No se pudieron encontrar apps instaladas",
+        "inProgress": "Buscando apps instaladas",
+        "other": "Buscando apps instaladas",
+        "stopped": "Se dejó de buscar apps instaladas"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Abrió una app",
+        "declined": "Se rechazó abrir una app",
+        "failed": "No se pudo abrir una app",
+        "inProgress": "Abriendo una app",
+        "other": "Abriendo una app",
+        "stopped": "Se dejó de abrir una app"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Cambió a una ventana de app",
+        "declined": "Se rechazó cambiar a una ventana de app",
+        "failed": "No se pudo cambiar a una ventana de app",
+        "inProgress": "Cambiando a una ventana de app",
+        "other": "Cambiando a una ventana de app",
+        "stopped": "Se dejó de cambiar a una ventana de app"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Cerró una ventana de app",
+        "declined": "Se rechazó cerrar una ventana de app",
+        "failed": "No se pudo cerrar una ventana de app",
+        "inProgress": "Cerrando una ventana de app",
+        "other": "Cerrando una ventana de app",
+        "stopped": "Se dejó de cerrar una ventana de app"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -10653,6 +10930,23 @@
   "e302d19ce54a659b": "Abrir un dispositivo en el panel Dispositivo",
   "23556f5bd5185c9e": "Hacer una captura de pantalla del dispositivo",
   "0cc9f1ce3cd262ed": "Cerrar un dispositivo",
+  "cbcb3d013ba962aa": "Leer una ventana de app",
+  "9bdc82c20097106c": "Hacer una captura de pantalla del ordenador",
+  "b8537828f6e7865c": "Usar una app",
+  "29f64ab0ad52573a": "Hacer clic en una app",
+  "38711db2f3fdf4c5": "Pasar el cursor en una app",
+  "3479da39a36bf5c5": "Arrastrar en una app",
+  "c7bb4dbed9c05b67": "Desplazarse en una app",
+  "1adcb96469e8da41": "Escribir en una app",
+  "bc488ef55858d1a3": "Pulsar una tecla en una app",
+  "1f2c11f8cc46c4ae": "Elegir una opción en una app",
+  "b6b0e3aa17f6e52b": "Esperar a una app",
+  "64bbefb21de3ee07": "Gestionar apps",
+  "25a5b3bf260b0acc": "Listar las ventanas abiertas",
+  "57ceb953e3b462cd": "Buscar apps instaladas",
+  "a65e64f35283dce3": "Abrir una app",
+  "6d1f33eb69e24dbe": "Cambiar a una ventana de app",
+  "9abd8ad69f86ee85": "Cerrar una ventana de app",
   "db33e42cde6e999b": "Ejecutar una tarea programada",
   "98523561eba124b7": "Gestionar mensajes en cola",
   "d2979ed0d123c217": "Gestionar preguntas pendientes",
@@ -10716,7 +11010,6 @@
   "b45f9c97ff41e89b": "Web",
   "754ba940c1d26125": "El hilo ya no está disponible",
   "fa3ff3772d3cb1ba": "Hilo en otra máquina",
-  "2a69e5a7c987613a": "Uso del ordenador",
   "cade4b3919fbf44c": "Ejecutar JavaScript",
   "406c5498b85143cb": ["Skill: ", ["name"]],
   "0a8819ea096ec814": ["Buscó ", ["query"], " en ", ["target"]],
@@ -12798,6 +13091,13 @@
   "7a9aecbb0df4bf6b": ["Mover ", ["item"], " a ", ["line"]],
   "2c1b72057929c0eb": ["Quitar ", ["item"]],
   "4ae50f4e814f3569": "Mantén juntos en la lista de hilos los hilos relacionados de una máquina, con hilos de otros proyectos y máquinas. Sus agentes pueden leer y cambiar los grupos. Actívalo en cada máquina. Mantén pulsado un hilo para añadirlo a un grupo, o el encabezado de un grupo para renombrarlo o desagruparlo.",
+  "f915eda1f83ecf6c": ["Shut down ", ["environment"], "?"],
+  "dbcd10d5787d342f": ["Put ", ["environment"], " to sleep?"],
+  "7cc9808aee44fb36": "This starts a 10-second countdown before shutting down the computer. Running agents and unsaved work will stop.",
+  "b8faa56559f8b9f8": "This starts a 10-second countdown before putting the computer to sleep.",
+  "79023f398482376d": "Shut down in 10s",
+  "4342baae760ba7c6": "Sleep in 10s",
+  "b85a720fc535a061": "Allow putting each machine to sleep or shutting it down remotely, or automatically 60 seconds after active agents finish. Every action runs a cancelable countdown.",
   "c8c52fccfab3ed12": "Días de inactividad",
   "bd1801b4c1402c9f": "Los valores predeterminados de resolución automática difieren",
   "a39859173ceced06": "Agrupa los hilos activos y en seguimiento en la sección En curso. Vuelven arriba de la lista cuando te necesitan. Mientras esté activado, los hilos activos se ordenan por tiempo y no se pueden mover.",

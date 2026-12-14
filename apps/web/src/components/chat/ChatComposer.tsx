@@ -1,4 +1,6 @@
 import { copySnapshot } from "./copySnapshot";
+import { openRemotePwaLauncher } from "../remote/RemotePwaLauncherHost";
+import { trackFeatureUsage } from "~/lib/usageTracker";
 import { VoiceInputSetup } from "./VoiceInputSetup";
 import { useComposerTypingGuard } from "./useComposerTypingGuard";
 import { insertAttachmentReferencesForDraft } from "./composerAttachmentReferences";
@@ -2486,6 +2488,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           focusEditorAfterReplace: false,
         });
         if (applied) {
+          trackFeatureUsage("slash.model", "composer");
           setComposerHighlightedItemId(null);
           setIsComposerModelPickerOpen(true);
         }
@@ -2496,8 +2499,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd),
         });
         if (applied) {
+          trackFeatureUsage("slash.clear", "composer");
           setComposerHighlightedItemId(null);
           props.onFreshSession?.();
+        }
+        return;
+      }
+      if (item.command === "remote") {
+        const applied = applyPromptReplacement(trigger.rangeStart, trigger.rangeEnd, "", {
+          expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd),
+          focusEditorAfterReplace: false,
+        });
+        if (applied) {
+          trackFeatureUsage("slash.remote", "remote");
+          setComposerHighlightedItemId(null);
+          openRemotePwaLauncher(props.environmentId);
         }
         return;
       }
@@ -2509,7 +2525,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           `/${item.command} `,
           { expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd) },
         );
-        if (applied) setComposerHighlightedItemId(null);
+        if (applied) {
+          trackFeatureUsage(`slash.${item.command}`, "composer");
+          setComposerHighlightedItemId(null);
+        }
         return;
       }
       return;

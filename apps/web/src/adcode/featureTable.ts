@@ -183,6 +183,24 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
     ),
   },
   {
+    id: "computer-use",
+    group: "agents",
+    title: msg("Agents that use your desktop apps"),
+    plain: msg(
+      "On Windows, agents can see and use any app on your computer: read a window, click, type, scroll, and open or switch apps.",
+    ),
+    why: msg(
+      "The agent can check work that lives outside a browser, such as a desktop app you are building or an installer. Move the mouse or type and you are in control again.",
+    ),
+    how: [
+      msg("Open Settings, then Browser, and turn on Agent computer access under Agent access."),
+      msg("Start a new thread. To let the agent click and type, set the thread to Full access."),
+      msg("Ask the agent to use an app. A banner shows while it is using the computer."),
+    ],
+    to: "/settings/browser",
+    tryIt: msg("Open Notepad, write a three-line packing list, and tell me what you see."),
+  },
+  {
     id: "memory",
     group: "agents",
     title: msg("One memory for every agent"),
@@ -267,27 +285,29 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
   {
     id: "team",
     group: "agents",
-    title: msg("Team on GitHub"),
+    title: msg("Team on GitHub (Labs)"),
     plain: msg(
-      "See who else is working on the same repository, what they are doing, and leave them notes, with nothing to set up beyond the repository itself.",
+      "Several people, and their agents, build one GitHub repository together: everyone sees who is here, what each person's agent is working on and which files it is changing, and what they finished.",
     ),
     why: msg(
-      "The team is whoever can push to the repository, so there is no second account, invite or service to run. Status lives on its own adcode-team branch, one file per person, so two people saving at once never conflict and your checkout is never touched.",
+      "The team is whoever can push to the repository, so there is no second account, invite or service to run. Status lives on its own adcode-team branch, one file per person, so two people saving at once never conflict and your checkout is never touched. Agents read it before every message and steer clear of files a teammate is changing.",
     ),
     how: [
-      msg("Open Settings and choose Team, then pick a project that is on GitHub."),
+      msg("Open Settings › Labs and turn on Team on GitHub, then press Open Team."),
       msg(
-        "Press Start team (or Join team if a teammate already did). Git must know your name and email.",
+        "Pick a project that is on GitHub and press Start team (or Join team if a teammate already did). Git must know your name and email.",
       ),
       msg(
-        "Leave a note for everyone or for one person. Press the refresh button to read what teammates have posted since.",
+        "Invite people as collaborators on the repository on GitHub. Each of them turns on the same Labs switch and presses Join team.",
+      ),
+      msg(
+        "Work as usual. When your agent starts a message your teammates see what it is working on; when it finishes they see what it did. The team chip at the bottom of the sidebar shows who is working right now.",
       ),
       msg(
         "Press Sync to share code: it commits your changes (files that look like secrets are never included), brings in what teammates pushed, and pushes your branch. If you and a teammate changed the same lines it stops, loses nothing and names the files.",
       ),
-      msg("Press Leave team to remove your file. Nobody else's is touched."),
       msg(
-        "Your agent can use the team too: ask it who else is working here before it starts, or to leave a note when it finishes.",
+        "Leave notes for everyone or one person, or ask your agent to. Press Leave to remove your file; turning the Labs switch off stops sharing without leaving.",
       ),
     ],
     to: "/settings/team",

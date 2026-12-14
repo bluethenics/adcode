@@ -1234,6 +1234,8 @@
   "3ef2f40a87c9dfca": "Zarchiwizowane wątki",
   "2ea232f9a98b7594": "Przełącz inspektor",
   "674a06a6b0479a5a": "Przełącz pasek boczny",
+  "20abd7eccdec12ae": "Zgłoś problem lub wyślij opinię",
+  "dcbef3c964825894": "Otwiera zgłoszenie na GitHubie ADCode",
   "9a9813c9ac981d18": "Triage zgłoszenia",
   "6c4164f24180e0ec": ["Na ", ["environment"]],
   "c994fd04f92ed6ed": "Na tej maszynie",
@@ -2800,6 +2802,8 @@
   "20fb17df3ae85930": "Tap + to add one.",
   "fc230b458d2e6847": ["Nie znaleziono wydania ", ["channel"], "."],
   "30744965b7824336": "Wyłączone",
+  "1e39f2a99ad30afb": "Sleep PC",
+  "2c2d19c8058d729a": "Shut down PC",
   "227544d98b074442": "Agenci nie wysyłają feedbacku zespołowi ADCode.",
   "67b629d0f2dcabdb": "Gdy zapytam",
   "0c642bfe7530bfda": "Gdy zapytasz, widzisz krótki raport i wysyłasz go po zatwierdzeniu.",
@@ -2814,8 +2818,20 @@
   "eaa192350a5a77de": "Szybki checkout worktree",
   "ec7593ef4789ed96": "Na Macu klonuj nowe worktree z checkoutu zapisanego w pamięci podręcznej w folderze domowym ADCode zamiast zapisywać każdy plik. Używa normalnego checkoutu Gita, gdy się nie da. Wyłączenie usuwa pamięć podręczną.",
   "bfe8496c33b2169d": "Kompaktowanie w tle",
+  "69f1222436bed15c": "Keep working in the background",
+  "39543872190685a8": "Keep each machine awake continuously while ADCode is running, even with the screen off or locked, and override lock and battery background pauses. OS sleep freezes all apps, so this prevents sleep instead.",
   "6a24cc4584edfa72": "Raporty trafiają do zespołu ADCode. Raport, o który poprosisz, jest najpierw pokazywany Tobie w karcie, wraz ze zarysami ostatnich tur. Włącz tam Dołącz rozmowę, aby dodać wiadomości tur, których dotyczy raport.",
   "e16a9dad2a2b646f": "Connect an environment to try its betas.",
+  "d8a25211a6843f4d": "Beta: PC sleep & shutdown controls",
+  "552e9c3cbd6ea284": ["Beta: PC sleep & shutdown · ", ["label"]],
+  "1f3b2edba9a6f479": "Allow putting this machine to sleep or shutting it down remotely, or automatically 60 seconds after active agents finish. Every action runs a cancelable countdown.",
+  "f057b5892c9c0c2a": "Enable PC power controls",
+  "0194f90947dac04c": ["After agents finish: ", ["action"]],
+  "17967c96d5722609": "Cancel scheduled shut down",
+  "2d648b214a03970b": "Cancel scheduled sleep",
+  "db834733b9cf10a3": "Tap again to cancel",
+  "44404e9aef83957c": "Tap again to sleep in 10s",
+  "d73ab6a3202d2475": "Tap again to shut down in 10s",
   "115808deb6cce3ae": "Beta: Feedback agentów",
   "0679c5c182b11ff5": ["Beta: Feedback agentów · ", ["label"]],
   "eef2e73fa6620cea": "pinned by the markdown fork",
@@ -3342,6 +3358,9 @@
   "080216bcb7953282": "Przeglądarka podglądu",
   "cc274ca68179cb42": "Dostęp agenta do przeglądarki",
   "f10b70ce3d236ea6": "Pozwalaj agentom używać przeglądarki podglądu w aplikacji.",
+  "2a69e5a7c987613a": "Korzystanie z komputera",
+  "c2887cc619de2abe": "Dostęp agentów do komputera",
+  "acc92c42353125c3": "Pozwól agentom widzieć aplikacje na komputerze, na którym działa ADCode, a w wątkach z pełnym dostępem także ich używać. Ruch myszą lub pisanie odbiera agentowi kontrolę. Stosowane w nowych sesjach agenta.",
   "053874d81eaeaa89": "Limity użycia",
   "0b9bf3c26e587da8": "Wznawiaj po limitach użycia",
   "537b13fd9a0e132a": "Automatycznie wznawiaj wątki, gdy ich limity użycia się resetują. Możesz anulować automatyczne wznawianie w każdym wątku.",
@@ -7068,6 +7087,30 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Użyto komputera ", ["count"], " razy"],
+        "many": ["Użyto komputera ", ["count"], " razy"],
+        "one": ["Użyto komputera ", ["count"], " raz"],
+        "other": ["Użyto komputera ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano użyć komputera ", ["count"], " razy"],
+        "many": ["Próbowano użyć komputera ", ["count"], " razy"],
+        "one": ["Próbowano użyć komputera ", ["count"], " raz"],
+        "other": ["Próbowano użyć komputera ", ["count"], " razy"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -10589,6 +10632,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Odczytano okno aplikacji",
+        "declined": "Odrzucono odczytywanie okna aplikacji",
+        "failed": "Nie udało się odczytać okna aplikacji",
+        "inProgress": "Odczytywanie okna aplikacji",
+        "other": "Odczytywanie okna aplikacji",
+        "stopped": "Zatrzymano odczytywanie okna aplikacji"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Wykonano zrzut ekranu komputera",
+        "declined": "Odrzucono wykonywanie zrzutu ekranu komputera",
+        "failed": "Nie udało się wykonać zrzutu ekranu komputera",
+        "inProgress": "Wykonywanie zrzutu ekranu komputera",
+        "other": "Wykonywanie zrzutu ekranu komputera",
+        "stopped": "Zatrzymano wykonywanie zrzutu ekranu komputera"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Użyto aplikacji",
+        "declined": "Odrzucono używanie aplikacji",
+        "failed": "Nie udało się użyć aplikacji",
+        "inProgress": "Używanie aplikacji",
+        "other": "Używanie aplikacji",
+        "stopped": "Zatrzymano używanie aplikacji"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Kliknięto w aplikacji",
+        "declined": "Odrzucono klikanie w aplikacji",
+        "failed": "Nie udało się kliknąć w aplikacji",
+        "inProgress": "Klikanie w aplikacji",
+        "other": "Klikanie w aplikacji",
+        "stopped": "Zatrzymano klikanie w aplikacji"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Najechano w aplikacji",
+        "declined": "Odrzucono najechanie w aplikacji",
+        "failed": "Nie udało się najechać w aplikacji",
+        "inProgress": "Najechanie w aplikacji",
+        "other": "Najechanie w aplikacji",
+        "stopped": "Zatrzymano najechanie w aplikacji"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Przeciągnięto w aplikacji",
+        "declined": "Odrzucono przeciąganie w aplikacji",
+        "failed": "Nie udało się przeciągnąć w aplikacji",
+        "inProgress": "Przeciąganie w aplikacji",
+        "other": "Przeciąganie w aplikacji",
+        "stopped": "Zatrzymano przeciąganie w aplikacji"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Przewinięto w aplikacji",
+        "declined": "Odrzucono przewijanie w aplikacji",
+        "failed": "Nie udało się przewinąć w aplikacji",
+        "inProgress": "Przewijanie w aplikacji",
+        "other": "Przewijanie w aplikacji",
+        "stopped": "Zatrzymano przewijanie w aplikacji"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Wpisano tekst w aplikacji",
+        "declined": "Odrzucono wpisywanie tekstu w aplikacji",
+        "failed": "Nie udało się wpisać tekstu w aplikacji",
+        "inProgress": "Wpisywanie tekstu w aplikacji",
+        "other": "Wpisywanie tekstu w aplikacji",
+        "stopped": "Zatrzymano wpisywanie tekstu w aplikacji"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Naciśnięto klawisz w aplikacji",
+        "declined": "Odrzucono naciskanie klawisza w aplikacji",
+        "failed": "Nie udało się nacisnąć klawisza w aplikacji",
+        "inProgress": "Naciskanie klawisza w aplikacji",
+        "other": "Naciskanie klawisza w aplikacji",
+        "stopped": "Zatrzymano naciskanie klawisza w aplikacji"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Wybrano opcję w aplikacji",
+        "declined": "Odrzucono wybieranie opcji w aplikacji",
+        "failed": "Nie udało się wybrać opcji w aplikacji",
+        "inProgress": "Wybieranie opcji w aplikacji",
+        "other": "Wybieranie opcji w aplikacji",
+        "stopped": "Zatrzymano wybieranie opcji w aplikacji"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Zaczekano na aplikację",
+        "declined": "Odrzucono oczekiwanie na aplikację",
+        "failed": "Nie udało się zaczekać na aplikację",
+        "inProgress": "Oczekiwanie na aplikację",
+        "other": "Oczekiwanie na aplikację",
+        "stopped": "Zatrzymano oczekiwanie na aplikację"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Zarządzono aplikacjami",
+        "declined": "Odrzucono zarządzanie aplikacjami",
+        "failed": "Nie udało się zarządzać aplikacjami",
+        "inProgress": "Zarządzanie aplikacjami",
+        "other": "Zarządzanie aplikacjami",
+        "stopped": "Zatrzymano zarządzanie aplikacjami"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Wyświetlono otwarte okna",
+        "declined": "Odrzucono wyświetlanie otwartych okien",
+        "failed": "Nie udało się wyświetlić otwartych okien",
+        "inProgress": "Wyświetlanie otwartych okien",
+        "other": "Wyświetlanie otwartych okien",
+        "stopped": "Zatrzymano wyświetlanie otwartych okien"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Znaleziono zainstalowane aplikacje",
+        "declined": "Odrzucono wyszukiwanie zainstalowanych aplikacji",
+        "failed": "Nie udało się znaleźć zainstalowanych aplikacji",
+        "inProgress": "Wyszukiwanie zainstalowanych aplikacji",
+        "other": "Wyszukiwanie zainstalowanych aplikacji",
+        "stopped": "Zatrzymano wyszukiwanie zainstalowanych aplikacji"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Otworzono aplikację",
+        "declined": "Odrzucono otwieranie aplikacji",
+        "failed": "Nie udało się otworzyć aplikacji",
+        "inProgress": "Otwieranie aplikacji",
+        "other": "Otwieranie aplikacji",
+        "stopped": "Zatrzymano otwieranie aplikacji"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Przełączono na okno aplikacji",
+        "declined": "Odrzucono przełączanie na okno aplikacji",
+        "failed": "Nie udało się przełączyć na okno aplikacji",
+        "inProgress": "Przełączanie na okno aplikacji",
+        "other": "Przełączanie na okno aplikacji",
+        "stopped": "Zatrzymano przełączanie na okno aplikacji"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Zamknięto okno aplikacji",
+        "declined": "Odrzucono zamykanie okna aplikacji",
+        "failed": "Nie udało się zamknąć okna aplikacji",
+        "inProgress": "Zamykanie okna aplikacji",
+        "other": "Zamykanie okna aplikacji",
+        "stopped": "Zatrzymano zamykanie okna aplikacji"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -11446,6 +11727,23 @@
   "e302d19ce54a659b": "Otwórz urządzenie w panelu Device",
   "23556f5bd5185c9e": "Wykonaj zrzut ekranu urządzenia",
   "0cc9f1ce3cd262ed": "Zamknij urządzenie",
+  "cbcb3d013ba962aa": "Odczytaj okno aplikacji",
+  "9bdc82c20097106c": "Wykonaj zrzut ekranu komputera",
+  "b8537828f6e7865c": "Użyj aplikacji",
+  "29f64ab0ad52573a": "Kliknij w aplikacji",
+  "38711db2f3fdf4c5": "Najedź w aplikacji",
+  "3479da39a36bf5c5": "Przeciągnij w aplikacji",
+  "c7bb4dbed9c05b67": "Przewiń w aplikacji",
+  "1adcb96469e8da41": "Wpisz tekst w aplikacji",
+  "bc488ef55858d1a3": "Naciśnij klawisz w aplikacji",
+  "1f2c11f8cc46c4ae": "Wybierz opcję w aplikacji",
+  "b6b0e3aa17f6e52b": "Zaczekaj na aplikację",
+  "64bbefb21de3ee07": "Zarządzaj aplikacjami",
+  "25a5b3bf260b0acc": "Wyświetl otwarte okna",
+  "57ceb953e3b462cd": "Znajdź zainstalowane aplikacje",
+  "a65e64f35283dce3": "Otwórz aplikację",
+  "6d1f33eb69e24dbe": "Przełącz na okno aplikacji",
+  "9abd8ad69f86ee85": "Zamknij okno aplikacji",
   "db33e42cde6e999b": "Uruchom zaplanowane zadanie",
   "98523561eba124b7": "Zarządzaj wiadomościami w kolejce",
   "d2979ed0d123c217": "Obsłuż oczekujące pytania",
@@ -11506,7 +11804,6 @@
   "b45f9c97ff41e89b": "Web",
   "754ba940c1d26125": "Wątek już niedostępny",
   "fa3ff3772d3cb1ba": "Wątek na innej maszynie",
-  "2a69e5a7c987613a": "Korzystanie z komputera",
   "cade4b3919fbf44c": "Wykonaj JavaScript",
   "406c5498b85143cb": ["Umiejętność: ", ["name"]],
   "0a8819ea096ec814": ["Przeszukano ", ["query"], " w ", ["target"]],
@@ -13826,6 +14123,13 @@
   "7a9aecbb0df4bf6b": ["Przenieś ", ["item"], " do: ", ["line"]],
   "2c1b72057929c0eb": ["Usuń: ", ["item"]],
   "4ae50f4e814f3569": "Trzymaj powiązane wątki komputera razem na liście wątków, z wątkami z innych projektów i komputerów. Jego agenci mogą odczytywać i zmieniać grupy. Włącz to dla każdego komputera. Przytrzymaj wątek, aby dodać go do grupy, albo nagłówek grupy, aby zmienić jej nazwę lub ją rozgrupować.",
+  "f915eda1f83ecf6c": ["Shut down ", ["environment"], "?"],
+  "dbcd10d5787d342f": ["Put ", ["environment"], " to sleep?"],
+  "7cc9808aee44fb36": "This starts a 10-second countdown before shutting down the computer. Running agents and unsaved work will stop.",
+  "b8faa56559f8b9f8": "This starts a 10-second countdown before putting the computer to sleep.",
+  "79023f398482376d": "Shut down in 10s",
+  "4342baae760ba7c6": "Sleep in 10s",
+  "b85a720fc535a061": "Allow putting each machine to sleep or shutting it down remotely, or automatically 60 seconds after active agents finish. Every action runs a cancelable countdown.",
   "c8c52fccfab3ed12": "Dni bezczynności",
   "bd1801b4c1402c9f": "Domyślne automatyczne dokańczanie różni się",
   "a39859173ceced06": "Składaj wątki robocze i monitorujące do Sekcji roboczej. Wracają na górę listy, gdy Cię potrzebują. Gdy to jest włączone, aktywne wątki są uporządkowane według czasu i nie można ich przenosić.",

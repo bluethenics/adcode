@@ -171,6 +171,10 @@ export interface McpInvocationScope {
   readonly workflows?: boolean;
   /** True while Labs → Thread groups is on here; `/mcp` reads it per request. Unset is off. */
   readonly threadGroups?: boolean;
+  /** True while Labs → Team on GitHub is on here; `/mcp` reads it per request. Unset is off. */
+  readonly team?: boolean;
+  /** True while agent computer access is on here and the host can serve it; `/mcp` reads it per request. */
+  readonly computerUse?: boolean;
   /**
    * The origin this `/mcp` request reached, e.g. an ADCode Connect tunnel. Hosted clients cannot
    * see the URL they were configured with, so links they must fetch carry it. Unset in-process.
@@ -280,6 +284,20 @@ export const hiddenUnlessWorkflowEvents = (): boolean => {
   const fiber = Fiber.getCurrent();
   const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
   return scope !== undefined && scope.thread === undefined && scope.workflows === true;
+};
+
+/** `McpSchema.EnabledWhen` for team tools: calling thread only, while Labs → Team on GitHub is on. */
+export const hiddenWhileTeamOff = (): boolean => {
+  const fiber = Fiber.getCurrent();
+  const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
+  return scope !== undefined && scope.thread !== undefined && scope.team === true;
+};
+
+/** `McpSchema.EnabledWhen` for computer use tools: calling thread only, while agent computer access is on. */
+export const hiddenWhileComputerUseOff = (): boolean => {
+  const fiber = Fiber.getCurrent();
+  const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
+  return scope !== undefined && scope.thread !== undefined && scope.computerUse === true;
 };
 
 /** `McpSchema.EnabledWhen` for tools that act on the thread's forge, hidden where it has none. */

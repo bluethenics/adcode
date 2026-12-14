@@ -392,7 +392,13 @@ const configuredAllowedHosts = (process.env.ADCODE_DEV_ALLOWED_HOSTS ?? "")
   .split(",")
   .map((entry) => entry.trim())
   .filter((entry) => entry.length > 0);
-const allowedHosts = [".ts.net", ...configuredAllowedHosts];
+const allowedHosts = [
+  ".ts.net",
+  ".trycloudflare.com",
+  "adcode.bluethenics.com",
+  ".adcode.bluethenics.com",
+  ...configuredAllowedHosts,
+];
 
 export default defineConfig(({ command, mode }) => {
   // `vp dev` and `--built` dev pair this client with a server run from source, which reports the

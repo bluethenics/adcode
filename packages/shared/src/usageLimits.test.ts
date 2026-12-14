@@ -21,6 +21,7 @@ import {
   paceOf,
   paceRemainingPercent,
   usageLimitDisplayPercent,
+  projectLimitWindow,
   resolveNewThreadModelSelection,
   unshownFailedHubAccounts,
 } from "./usageLimits.ts";
@@ -195,6 +196,39 @@ describe("pace", () => {
     expect(paceOf(window, now)).toBe("under");
     expect(paceOf({ ...window, usedPercent: 62 }, now)).toBe("on");
     expect(paceOf({ ...window, usedPercent: 80 }, now)).toBe("ahead");
+  });
+
+  it("projects the spend rate so far to the reset", () => {
+    // Three hours in, 40% used: 2/3 used by the reset.
+    expect(projectLimitWindow(window, now)).toEqual({ kind: "lasts", spareAtResetPercent: 33 });
+    // Three hours in, 90% used: 30% an hour, so the last 10% goes in 20 minutes.
+    expect(projectLimitWindow({ ...window, usedPercent: 90 }, now)).toEqual({
+      kind: "runsOut",
+      at: now + 20 * 60_000,
+    });
+  });
+
+  it("projects nothing without a clock, spending, headroom, or enough elapsed time", () => {
+    expect(projectLimitWindow({ ...window, windowDurationMins: undefined }, now)).toBeNull();
+    expect(projectLimitWindow({ ...window, usedPercent: 0 }, now)).toBeNull();
+    expect(projectLimitWindow({ ...window, usedPercent: 100 }, now)).toBeNull();
+    expect(
+      projectLimitWindow({ ...window, resetsAt: "2026-09-03T16:50:00.000Z", usedPercent: 5 }, now),
+    ).toBeNull();
+    expect(projectLimitWindow({ ...window, resetsAt: "2026-09-03T11:00:00.000Z" }, now)).toBeNull();
+    // An hour into a week is past the quarter hour but too little of the window to judge.
+    expect(
+      projectLimitWindow(
+        {
+          ...window,
+          kind: "weekly",
+          windowDurationMins: 7 * 24 * 60,
+          resetsAt: "2026-09-10T11:00:00.000Z",
+          usedPercent: 5,
+        },
+        now,
+      ),
+    ).toBeNull();
   });
 });
 
