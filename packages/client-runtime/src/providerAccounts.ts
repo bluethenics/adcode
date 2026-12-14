@@ -73,7 +73,7 @@ export function isNamedProviderAccount(
   );
 }
 
-export function isManualClaudeAccount(
+function isManualClaudeAccount(
   instanceId: ProviderInstanceId,
   instance: ProviderInstanceConfig | undefined,
 ) {
