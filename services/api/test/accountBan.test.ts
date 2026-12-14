@@ -56,6 +56,8 @@ const PUBLIC = new Set([
   "GET /v1/sponsored/networks", "POST /v1/sponsored/impression", "POST /v1/sponsored/clicks", "POST /v1/website-events",
   "POST /v1/provider-applications", "POST /v1/provider-models", "POST /v1/releases/draft", "POST /v1/ai/buck",
   "GET /v1/ai/account/verify-email", "POST /v1/ai/account/verify-email",
+  // ADCode 3.x's anonymous product analytics: sent without an account, kept only as aggregates.
+  "POST /v1/product/batch",
 ]);
 
 const isImprezia = (path: string): boolean => path.startsWith("/v1/imprezia/");
