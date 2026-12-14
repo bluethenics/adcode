@@ -1,10 +1,81 @@
+import type { AdcodeLegacyImport } from "@adcode/ads/bridge";
+import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { MegaphoneIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import { ArchiveRestoreIcon, MegaphoneIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
 import { adcode } from "./client";
 import { useAdcodeStore } from "./store";
+
+/** Once, after the update from ADCode 2.9: what came over, or where 2.9's earnings still are. */
+function LegacyImportCard({ legacy }: { legacy: AdcodeLegacyImport }) {
+  const gt = useGT();
+  const navigate = useNavigate();
+  const items = [
+    legacy.account === "carried" ? gt`Your account and earnings` : null,
+    legacy.receipts > 0 ? gt`Sponsored card views that had not synced yet` : null,
+    legacy.adSettings ? gt`Your sponsored message settings` : null,
+    legacy.usageStatsOff ? gt`Help improve ADCode stays off, as you had it` : null,
+  ].filter((item) => item !== null);
+  const dismiss = () => {
+    useAdcodeStore.setState({ legacyImport: null });
+    void adcode.dismissLegacyImport();
+  };
+
+  return (
+    <aside
+      aria-live="polite"
+      aria-label={gt`Brought over from ADCode 2.9`}
+      className="pointer-events-auto fixed bottom-4 left-4 z-[60] w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-border/90 bg-popover p-3.5 text-popover-foreground shadow-xl/25"
+    >
+      <div className="flex items-start gap-2.5">
+        <ArchiveRestoreIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+        <div className="grid min-w-0 flex-1 gap-1">
+          <p className="text-sm font-medium">
+            {items.length > 0 ? (
+              <T>Brought over from ADCode 2.9</T>
+            ) : (
+              <T>Your ADCode 2.9 earnings</T>
+            )}
+          </p>
+          {items.length === 0 ? null : (
+            <ul className="list-disc pl-4 text-sm text-muted-foreground">
+              {items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          )}
+          {legacy.account === "kept" ? (
+            <>
+              <p className="text-sm text-muted-foreground">
+                <T>
+                  Earnings stay on the account that earned them. Sign in with the account you used
+                  in ADCode 2.9 to see them here.
+                </T>
+              </p>
+              <div className="mt-1.5">
+                <Button
+                  size="compact"
+                  variant="outline"
+                  onClick={() => {
+                    dismiss();
+                    void navigate({ to: "/settings/adcode" });
+                  }}
+                >
+                  <T>Sign in</T>
+                </Button>
+              </div>
+            </>
+          ) : null}
+        </div>
+        <Button size="icon-sm" variant="ghost-muted" aria-label={gt`Close`} onClick={dismiss}>
+          <XIcon />
+        </Button>
+      </div>
+    </aside>
+  );
+}
 
 /**
  * What the team sends everyone from the admin panel: an in-app notice (Content > In-app notices)
@@ -15,6 +86,7 @@ export function AdcodeNotices() {
   const gt = useGT();
   const notice = useAdcodeStore((state) => state.notices[0] ?? null);
   const announcement = useAdcodeStore((state) => state.announcement);
+  const legacyImport = useAdcodeStore((state) => state.legacyImport);
 
   if (notice !== null) {
     const warning = notice.severity === "warning";
@@ -71,6 +143,7 @@ export function AdcodeNotices() {
     );
   }
 
+  if (legacyImport !== null) return <LegacyImportCard legacy={legacyImport} />;
   if (announcement === null) return null;
   return (
     <aside

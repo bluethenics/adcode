@@ -4,6 +4,7 @@ import type {
   AdcodeAdSettings,
   AdcodeAnnouncement,
   AdcodeInsightSettings,
+  AdcodeLegacyImport,
   AdcodeNotice,
   AdcodeDeviceCode,
   AdcodeEarnings,
@@ -26,6 +27,7 @@ interface AdcodeState {
   readonly gateway: GatewayView | null;
   readonly notices: readonly AdcodeNotice[];
   readonly announcement: AdcodeAnnouncement | null;
+  readonly legacyImport: AdcodeLegacyImport | null;
   readonly reportOpen: boolean;
   readonly insights: AdcodeInsightSettings | null;
 }
@@ -48,6 +50,7 @@ export const useAdcodeStore = create<AdcodeState>(() => ({
   gateway: null,
   notices: [],
   announcement: null,
+  legacyImport: null,
   reportOpen: false,
   insights: null,
 }));
@@ -117,6 +120,9 @@ export function startAdcodeStore(): void {
       case "announcement":
         useAdcodeStore.setState({ announcement: event.payload });
         break;
+      case "legacyImport":
+        useAdcodeStore.setState({ legacyImport: event.payload });
+        break;
       case "toastClear":
         useAdcodeStore.setState((state) =>
           state.toast?.creativeId === event.payload.creativeId ? { toast: null } : state,
@@ -135,6 +141,9 @@ export function startAdcodeStore(): void {
         current &&
         useAdcodeStore.setState({ notices: current.notices, announcement: current.announcement }),
     );
+  void adcode
+    .legacyImport()
+    .then((legacyImport) => legacyImport && useAdcodeStore.setState({ legacyImport }));
   void adcode
     .insightSettings()
     .then((insights) => insights && useAdcodeStore.setState({ insights }));
