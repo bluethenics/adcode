@@ -1828,6 +1828,26 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Usou o computador ", ["count"], " vez"],
+        "other": ["Usou o computador ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou usar o computador ", ["count"], " vez"],
+        "other": ["Tentou usar o computador ", ["count"], " vezes"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -4957,6 +4977,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Leu uma janela de app",
+        "declined": "Recusou-se a ler uma janela de app",
+        "failed": "Falha ao ler uma janela de app",
+        "inProgress": "Lendo uma janela de app",
+        "other": "Lendo uma janela de app",
+        "stopped": "Parou de ler uma janela de app"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Fez uma captura de tela do computador",
+        "declined": "Recusou-se a fazer uma captura de tela do computador",
+        "failed": "Falha ao fazer uma captura de tela do computador",
+        "inProgress": "Fazendo uma captura de tela do computador",
+        "other": "Fazendo uma captura de tela do computador",
+        "stopped": "Parou de fazer uma captura de tela do computador"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Usou um app",
+        "declined": "Recusou-se a usar um app",
+        "failed": "Falha ao usar um app",
+        "inProgress": "Usando um app",
+        "other": "Usando um app",
+        "stopped": "Parou de usar um app"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Clicou em um app",
+        "declined": "Recusou-se a clicar em um app",
+        "failed": "Falha ao clicar em um app",
+        "inProgress": "Clicando em um app",
+        "other": "Clicando em um app",
+        "stopped": "Parou de clicar em um app"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Passou o cursor em um app",
+        "declined": "Recusou-se a passar o cursor em um app",
+        "failed": "Falha ao passar o cursor em um app",
+        "inProgress": "Passando o cursor em um app",
+        "other": "Passando o cursor em um app",
+        "stopped": "Parou de passar o cursor em um app"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Arrastou em um app",
+        "declined": "Recusou-se a arrastar em um app",
+        "failed": "Falha ao arrastar em um app",
+        "inProgress": "Arrastando em um app",
+        "other": "Arrastando em um app",
+        "stopped": "Parou de arrastar em um app"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Rolou em um app",
+        "declined": "Recusou-se a rolar em um app",
+        "failed": "Falha ao rolar em um app",
+        "inProgress": "Rolando em um app",
+        "other": "Rolando em um app",
+        "stopped": "Parou de rolar em um app"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Digitou em um app",
+        "declined": "Recusou-se a digitar em um app",
+        "failed": "Falha ao digitar em um app",
+        "inProgress": "Digitando em um app",
+        "other": "Digitando em um app",
+        "stopped": "Parou de digitar em um app"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Pressionou uma tecla em um app",
+        "declined": "Recusou-se a pressionar uma tecla em um app",
+        "failed": "Falha ao pressionar uma tecla em um app",
+        "inProgress": "Pressionando uma tecla em um app",
+        "other": "Pressionando uma tecla em um app",
+        "stopped": "Parou de pressionar uma tecla em um app"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Escolheu uma opção em um app",
+        "declined": "Recusou-se a escolher uma opção em um app",
+        "failed": "Falha ao escolher uma opção em um app",
+        "inProgress": "Escolhendo uma opção em um app",
+        "other": "Escolhendo uma opção em um app",
+        "stopped": "Parou de escolher uma opção em um app"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Aguardou um app",
+        "declined": "Recusou-se a aguardar um app",
+        "failed": "Falha ao aguardar um app",
+        "inProgress": "Aguardando um app",
+        "other": "Aguardando um app",
+        "stopped": "Parou de aguardar um app"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Gerenciou apps",
+        "declined": "Recusou-se a gerenciar apps",
+        "failed": "Falha ao gerenciar apps",
+        "inProgress": "Gerenciando apps",
+        "other": "Gerenciando apps",
+        "stopped": "Parou de gerenciar apps"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Listou as janelas abertas",
+        "declined": "Recusou-se a listar as janelas abertas",
+        "failed": "Falha ao listar as janelas abertas",
+        "inProgress": "Listando as janelas abertas",
+        "other": "Listando as janelas abertas",
+        "stopped": "Parou de listar as janelas abertas"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Encontrou apps instalados",
+        "declined": "Recusou-se a procurar apps instalados",
+        "failed": "Falha ao encontrar apps instalados",
+        "inProgress": "Procurando apps instalados",
+        "other": "Procurando apps instalados",
+        "stopped": "Parou de procurar apps instalados"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Abriu um app",
+        "declined": "Recusou-se a abrir um app",
+        "failed": "Falha ao abrir um app",
+        "inProgress": "Abrindo um app",
+        "other": "Abrindo um app",
+        "stopped": "Parou de abrir um app"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Alternou para uma janela de app",
+        "declined": "Recusou-se a alternar para uma janela de app",
+        "failed": "Falha ao alternar para uma janela de app",
+        "inProgress": "Alternando para uma janela de app",
+        "other": "Alternando para uma janela de app",
+        "stopped": "Parou de alternar para uma janela de app"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Fechou uma janela de app",
+        "declined": "Recusou-se a fechar uma janela de app",
+        "failed": "Falha ao fechar uma janela de app",
+        "inProgress": "Fechando uma janela de app",
+        "other": "Fechando uma janela de app",
+        "stopped": "Parou de fechar uma janela de app"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -5831,6 +6089,23 @@
   "e302d19ce54a659b": "Abrir um dispositivo no painel Dispositivo",
   "23556f5bd5185c9e": "Fazer uma captura de tela do dispositivo",
   "0cc9f1ce3cd262ed": "Fechar um dispositivo",
+  "cbcb3d013ba962aa": "Ler uma janela de app",
+  "9bdc82c20097106c": "Fazer uma captura de tela do computador",
+  "b8537828f6e7865c": "Usar um app",
+  "29f64ab0ad52573a": "Clicar em um app",
+  "38711db2f3fdf4c5": "Passar o cursor em um app",
+  "3479da39a36bf5c5": "Arrastar em um app",
+  "c7bb4dbed9c05b67": "Rolar em um app",
+  "1adcb96469e8da41": "Digitar em um app",
+  "bc488ef55858d1a3": "Pressionar uma tecla em um app",
+  "1f2c11f8cc46c4ae": "Escolher uma opção em um app",
+  "b6b0e3aa17f6e52b": "Aguardar um app",
+  "64bbefb21de3ee07": "Gerenciar apps",
+  "25a5b3bf260b0acc": "Listar as janelas abertas",
+  "57ceb953e3b462cd": "Encontrar apps instalados",
+  "a65e64f35283dce3": "Abrir um app",
+  "6d1f33eb69e24dbe": "Alternar para uma janela de app",
+  "9abd8ad69f86ee85": "Fechar uma janela de app",
   "db33e42cde6e999b": "Executar uma tarefa agendada",
   "98523561eba124b7": "Gerenciar mensagens na fila",
   "d2979ed0d123c217": "Tratar perguntas pendentes",
@@ -6352,6 +6627,13 @@
   "f9f200462df68c23": "Em Acesso do agente, escolha se os agentes podem usar o navegador.",
   "368e3fe34d651cf8": "Peça a um agente para abrir seu servidor de desenvolvimento e conferir uma mudança. Ele pode navegar, tirar capturas, clicar, digitar e gravar.",
   "14fd1ba7f54c9b94": "Abra o app no navegador, percorra a tela nova e me diga o que quebrou.",
+  "7b4edf1caa0e1df5": "Agentes que usam seus apps de desktop",
+  "2870c30c33f6c4ec": "No Windows, os agentes podem ver e usar qualquer app do seu computador: ler uma janela, clicar, digitar, rolar e abrir ou trocar de app.",
+  "7689ae9d3427ffb6": "O agente pode conferir trabalho que fica fora do navegador, como um app de desktop que você está criando ou um instalador. Mova o mouse ou digite e o controle volta para você.",
+  "fc2e4d0211a7d093": "Abra Configurações e depois Navegador, e ative Acesso dos agentes ao computador em Acesso dos agentes.",
+  "3d382297d0d89cf0": "Comece uma nova thread. Para o agente poder clicar e digitar, coloque a thread em Acesso total.",
+  "677c3138de28791d": "Peça ao agente para usar um app. Um banner aparece enquanto ele usa o computador.",
+  "27be52e03adec620": "Abra o Bloco de Notas, escreva uma lista de bagagem de três linhas e me diga o que você vê.",
   "95ee1b6bda757b43": "Uma memória para todos os agentes",
   "31d6b9539e9cd2da": "Os agentes anotam decisões e convenções, e todos os outros agentes do projeto as leem.",
   "2a95caf04813e006": "Trocar do Claude Code para o Codex ou o OpenCode não zera mais o que o projeto sabe. As notas são Markdown simples na pasta do projeto, então você pode ler, editar e fazer commit delas.",
@@ -17972,6 +18254,10 @@
   "b8769de4131b9f99": "Permite que os agentes usem o navegador compartilhado. Os projetos podem substituir isso.",
   "02115dc63dd76d95": "Redefinir o acesso padrão ao navegador para o padrão",
   "cc274ca68179cb42": "Acesso dos agentes ao navegador",
+  "0a48c5dde0dc16f3": "O uso do computador requer o ADCode em execução no Windows.",
+  "acc92c42353125c3": "Permite que os agentes vejam os apps do computador que executa o ADCode e os usem em threads com acesso total. Mover o mouse ou digitar devolve o controle a você. Vale para novas sessões de agente.",
+  "c352c78ef8bd5ffd": "Redefinir o acesso dos agentes ao computador para o padrão",
+  "c2887cc619de2abe": "Acesso dos agentes ao computador",
   "3d0196e1070ccbe0": "Mostra a pré-visualização flutuante quando um agente abre um navegador ou dispositivo, a menos que o agente diga o contrário, e quando você fecha o painel direito.",
   "764b9b9c1633148c": "Redefinir \"Mostrar pré-visualização flutuante automaticamente\" para o padrão",
   "895464babf5c9670": "Mostrar pré-visualização flutuante automaticamente",
@@ -20553,6 +20839,7 @@
   "d0a704131bf21945": "ferramentas tools mcp servidor adicionar editar remover entrar sair oauth gateway conector token revogar",
   "152ac21fae301582": "importar mcp servidores claude codex grok cursor kiro antigravity configuração",
   "9218dce2812c9f0d": "permitir desativar ativar abrir controlar ferramentas de pré-visualização sessões substituição por projeto",
+  "10d2951cb8f515a6": "uso do computador área de trabalho apps janelas tela captura de tela mouse teclado controlar permitir agentes",
   "81aca3de1b2118ca": "dispositivo hosts ssh remoto mac mini identidade chave conexão eas expo nuvem simlock pool gateway simuladores locais",
   "13af20be1cca2a7e": "Agentes podem usar dispositivos",
   "6acc981c55b72099": "permitir simulador emulador ios android controlar ferramentas sessões",

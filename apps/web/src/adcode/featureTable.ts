@@ -183,6 +183,24 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
     ),
   },
   {
+    id: "computer-use",
+    group: "agents",
+    title: msg("Agents that use your desktop apps"),
+    plain: msg(
+      "On Windows, agents can see and use any app on your computer: read a window, click, type, scroll, and open or switch apps.",
+    ),
+    why: msg(
+      "The agent can check work that lives outside a browser, such as a desktop app you are building or an installer. Move the mouse or type and you are in control again.",
+    ),
+    how: [
+      msg("Open Settings, then Browser, and turn on Agent computer access under Agent access."),
+      msg("Start a new thread. To let the agent click and type, set the thread to Full access."),
+      msg("Ask the agent to use an app. A banner shows while it is using the computer."),
+    ],
+    to: "/settings/browser",
+    tryIt: msg("Open Notepad, write a three-line packing list, and tell me what you see."),
+  },
+  {
     id: "memory",
     group: "agents",
     title: msg("One memory for every agent"),

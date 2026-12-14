@@ -448,6 +448,7 @@ const THREAD_ONLY = new Set<unknown>([
   McpInvocationContext.hiddenWithoutBackgroundWait,
   McpInvocationContext.hiddenWhileHardwareLabOff,
   McpInvocationContext.hiddenWhileTeamOff,
+  McpInvocationContext.hiddenWhileComputerUseOff,
 ]);
 
 /**

@@ -89,6 +89,7 @@ export type T3McpToolSummaryAction =
   | "ci-logs"
   | "ci-rerun"
   | "browser"
+  | "computer"
   | "device"
   | "html-preview"
   | "html-render"
@@ -97,7 +98,7 @@ export type T3McpToolSummaryAction =
 export interface T3McpToolDefinition {
   readonly displayName: string;
   readonly labels: readonly [action: string, running: string, completed: string, detail: string];
-  readonly icon: "t3-code" | "browser" | "device" | "pull-request";
+  readonly icon: "t3-code" | "browser" | "computer" | "device" | "pull-request";
   readonly summaryAction: T3McpToolSummaryAction;
 }
 
@@ -366,6 +367,35 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
     "device",
   ),
   device_close: tool(["Close", "Closing", "Closed", "a device"], "device", "device"),
+  computer_snapshot: tool(["Read", "Reading", "Read", "an app window"], "computer", "computer"),
+  computer_screenshot: tool(
+    ["Take a screenshot of", "Taking a screenshot of", "Took a screenshot of", "the computer"],
+    "computer",
+    "computer",
+  ),
+  computer_act: tool(["Use", "Using", "Used", "an app"], "computer", "computer"),
+  computer_click: tool(["Click", "Clicking", "Clicked", "in an app"], "computer", "computer"),
+  computer_hover: tool(["Hover", "Hovering", "Hovered", "in an app"], "computer", "computer"),
+  computer_drag: tool(["Drag", "Dragging", "Dragged", "in an app"], "computer", "computer"),
+  computer_scroll: tool(["Scroll", "Scrolling", "Scrolled", "in an app"], "computer", "computer"),
+  computer_type: tool(["Type", "Typing", "Typed", "in an app"], "computer", "computer"),
+  computer_press: tool(["Press", "Pressing", "Pressed", "a key in an app"], "computer", "computer"),
+  computer_select: tool(
+    ["Choose", "Choosing", "Chose", "an option in an app"],
+    "computer",
+    "computer",
+  ),
+  computer_wait: tool(["Wait", "Waiting", "Waited", "for an app"], "computer", "computer"),
+  computer_apps: tool(["Manage", "Managing", "Managed", "apps"], "computer", "computer"),
+  computer_windows: tool(["List", "Listing", "Listed", "open windows"], "computer", "computer"),
+  computer_installed: tool(["Find", "Finding", "Found", "installed apps"], "computer", "computer"),
+  computer_open: tool(["Open", "Opening", "Opened", "an app"], "computer", "computer"),
+  computer_focus: tool(
+    ["Switch to", "Switching to", "Switched to", "an app window"],
+    "computer",
+    "computer",
+  ),
+  computer_close: tool(["Close", "Closing", "Closed", "an app window"], "computer", "computer"),
   run_scheduled_task_now: tool(
     ["Run", "Running", "Requested a run of", "a scheduled task"],
     "schedule-run",
@@ -541,9 +571,27 @@ type SummaryInput = Readonly<Record<string, unknown>>;
 const asSummaryInput = (input: unknown): SummaryInput | undefined =>
   typeof input === "object" && input !== null ? (input as SummaryInput) : undefined;
 
+const COMPUTER_ACT_TOOLS: Readonly<Record<string, string>> = {
+  click: "computer_click",
+  double_click: "computer_click",
+  triple_click: "computer_click",
+  right_click: "computer_click",
+  middle_click: "computer_click",
+  hover: "computer_hover",
+  drag: "computer_drag",
+  scroll: "computer_scroll",
+  type: "computer_type",
+  set_value: "computer_type",
+  key: "computer_press",
+  select: "computer_select",
+  wait: "computer_wait",
+};
+
 /** Action tools present each call as the single-purpose tool its action replaced. */
 const ACTION_TOOLS: Readonly<Record<string, (action: string) => string | undefined>> = {
   preview_act: (action) => `preview_${action}`,
+  computer_act: (action) => COMPUTER_ACT_TOOLS[action],
+  computer_apps: (action) => `computer_${action}`,
   t3_queue: (action) => `t3_queue_${action}`,
   t3_pending_request: (action) => `t3_pending_request_${action}`,
   t3_thread_transfer: (action) =>

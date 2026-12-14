@@ -134,6 +134,29 @@ export function signedIn(method: string, at: number): RetentionEvent {
 /** At most this many events per request, as the service allows. */
 export const RETENTION_BATCH = 100;
 
+/* ── Agent actions ─────────────────────────────────────────────────────────── */
+
+/** The service's app-usage rules (`services/api/src/appUsage.ts`). */
+const APP_USAGE_NAME = /^(?:cmd|page|event|addon):[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
+export const APP_USAGE_LIMITS = { names: 400, count: 100_000, daysBack: 3 } as const;
+
+/**
+ * One day of the ADCode server's computer and browser tool counts as the app-usage report to
+ * send, or null when the file holds nothing the service would take.
+ */
+export function appUsageReport(day: string, raw: unknown) {
+  const counts = (raw as { counts?: unknown } | null)?.counts;
+  if (typeof counts !== "object" || counts === null || Array.isArray(counts)) return null;
+  const kept = Object.entries(counts)
+    .filter(
+      (entry): entry is [string, number] =>
+        APP_USAGE_NAME.test(entry[0]) && Number.isInteger(entry[1]) && entry[1] >= 1,
+    )
+    .slice(0, APP_USAGE_LIMITS.names)
+    .map(([name, count]) => [name, Math.min(APP_USAGE_LIMITS.count, count)] as const);
+  return kept.length === 0 ? null : { day, counts: Object.fromEntries(kept) };
+}
+
 /* ── Notices ───────────────────────────────────────────────────────────────── */
 
 export interface AdcodeNotice {

@@ -6,6 +6,7 @@ import * as NodePath from "node:path";
 import { powerMonitor, shell } from "electron";
 import {
   activityBody,
+  appUsageReport,
   buildReport,
   parseNotices,
   pickAnnouncement,
@@ -13,6 +14,7 @@ import {
   sessionStart,
   signedIn,
   utcDay,
+  APP_USAGE_LIMITS,
   RENDERER_EVENTS,
   RETENTION_BATCH,
   type ActivityDay,
@@ -40,6 +42,8 @@ export interface EngagementDeps {
   readonly platform: string;
   /** Whether a window is focused and visible right now. */
   readonly focused: () => boolean;
+  /** `<stateDir>/agent-actions`, where the ADCode server counts computer and browser tool calls per day. */
+  readonly agentActionsDir?: string;
 }
 
 interface State {
@@ -65,6 +69,9 @@ const RELEASE_EVERY_MS = 6 * 60 * 60_000;
 const KEEP_DAYS = 7;
 const MAX_QUEUED_EVENTS = 500;
 const REPORT_GAP_MS = 30_000;
+/** The server saves its counts every 30 s, so a quarter hour past midnight UTC a day is final. */
+const DAY_SETTLED_MS = 15 * 60_000;
+const DAY_FILE = /^(\d{4}-\d{2}-\d{2})\.json$/;
 /** Funnel steps count once a day; failures are worth more, but not without bound. */
 const DAILY_EVENT_CAP: Partial<Record<RetentionEventName, number>> = {
   turn_failed: 20,
@@ -125,7 +132,8 @@ export function createEngagement(deps: EngagementDeps) {
   function record(event: RetentionEvent): void {
     if (!state.helpImprove) return;
     state.events.push(event);
-    if (state.events.length > MAX_QUEUED_EVENTS) state.events.splice(0, state.events.length - MAX_QUEUED_EVENTS);
+    if (state.events.length > MAX_QUEUED_EVENTS)
+      state.events.splice(0, state.events.length - MAX_QUEUED_EVENTS);
   }
 
   /** Once per day per name, or up to the name's own cap. */
@@ -169,7 +177,13 @@ export function createEngagement(deps: EngagementDeps) {
           continue;
         }
         const answer = await deps.call("POST", "/activity", activityBody(day, value));
-        if (answer === null || answer.status >= 500 || answer.status === 429 || answer.status === 401) break;
+        if (
+          answer === null ||
+          answer.status >= 500 ||
+          answer.status === 429 ||
+          answer.status === 401
+        )
+          break;
         // Delivered, or refused for good: either way this much is settled. Anything counted while
         // the request was out stays for the next flush, because the service adds rows up.
         const now = state.activity[day] ?? value;
@@ -183,12 +197,61 @@ export function createEngagement(deps: EngagementDeps) {
       while (state.events.length > 0) {
         const batch = state.events.slice(0, RETENTION_BATCH);
         const answer = await deps.call("POST", "/milestones", { events: batch });
-        if (answer === null || answer.status >= 500 || answer.status === 429 || answer.status === 401) break;
+        if (
+          answer === null ||
+          answer.status >= 500 ||
+          answer.status === 429 ||
+          answer.status === 401
+        )
+          break;
         state.events.splice(0, batch.length);
       }
+      await sendAgentActions();
     } finally {
       flushing = false;
       save();
+    }
+  }
+
+  /**
+   * Each finished day of agent tool counts goes out once, as app-usage, and its file is removed.
+   * The service adds a day up, so a day must never be sent twice.
+   */
+  async function sendAgentActions(): Promise<void> {
+    const dir = deps.agentActionsDir;
+    if (dir === undefined) return;
+    let files: string[];
+    try {
+      files = NodeFS.readdirSync(dir);
+    } catch {
+      return;
+    }
+    const now = Date.now();
+    const settled = utcDay(now - DAY_SETTLED_MS);
+    const oldest = utcDay(now - APP_USAGE_LIMITS.daysBack * 86_400_000);
+    for (const name of files.sort()) {
+      const day = DAY_FILE.exec(name)?.[1];
+      if (day === undefined || day >= settled) continue;
+      const file = NodePath.join(dir, name);
+      let report: ReturnType<typeof appUsageReport> = null;
+      if (state.helpImprove && day >= oldest) {
+        try {
+          report = appUsageReport(day, JSON.parse(NodeFS.readFileSync(file, "utf8")));
+        } catch {
+          report = null;
+        }
+      }
+      if (report !== null) {
+        const answer = await deps.call("POST", "/app-usage", report);
+        // Signed out, offline or a service problem: the day waits for the next flush.
+        if (answer === null || answer.status >= 500 || answer.status === 401) break;
+      }
+      // Delivered, refused for good, too old or not to be shared: either way the day is settled.
+      try {
+        NodeFS.rmSync(file, { force: true });
+      } catch {
+        // The next flush tries again; a day the service already has comes back as a 429.
+      }
     }
   }
 
@@ -231,7 +294,10 @@ export function createEngagement(deps: EngagementDeps) {
     const payload = buildReport(draft, deps.appVersion, deps.platform);
     if ("error" in payload) return { ok: false, message: payload.error };
     if (Date.now() - lastReportAt < REPORT_GAP_MS)
-      return { ok: false, message: "Your last report just went out. Wait a few seconds before sending another." };
+      return {
+        ok: false,
+        message: "Your last report just went out. Wait a few seconds before sending another.",
+      };
     const answer = await deps.call("POST", "/reports", payload);
     if (answer === null)
       return { ok: false, message: "Couldn't reach ADCode. Check your connection and try again." };
@@ -241,7 +307,11 @@ export function createEngagement(deps: EngagementDeps) {
       return { ok: true, reportId };
     }
     if (answer.status === 429)
-      return { ok: false, message: "That's a lot of reports today. Try again tomorrow, or email adcode.support@gmail.com." };
+      return {
+        ok: false,
+        message:
+          "That's a lot of reports today. Try again tomorrow, or email adcode.support@gmail.com.",
+      };
     return { ok: false, message: "ADCode couldn't take this report. Try again in a moment." };
   }
 
@@ -283,7 +353,10 @@ export function createEngagement(deps: EngagementDeps) {
     current: () => ({ notices, announcement }),
     dismissNotice(noticeId: unknown): void {
       if (typeof noticeId !== "string") return;
-      state.dismissedNotices = [...state.dismissedNotices.filter((id) => id !== noticeId), noticeId].slice(-200);
+      state.dismissedNotices = [
+        ...state.dismissedNotices.filter((id) => id !== noticeId),
+        noticeId,
+      ].slice(-200);
       notices = notices.filter((one) => one.noticeId !== noticeId);
       save();
       deps.emit({ type: "notices", payload: notices });

@@ -1193,6 +1193,295 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
     },
   ],
   [
+    "Read\nReading\nRead\nan app window",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Reading an app window",
+            completed: "Read an app window",
+            failed: "Failed to read an app window",
+            declined: "Declined to read an app window",
+            stopped: "Stopped reading an app window",
+            other: "Reading an app window",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Take a screenshot of\nTaking a screenshot of\nTook a screenshot of\nthe computer",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Taking a screenshot of the computer",
+            completed: "Took a screenshot of the computer",
+            failed: "Failed to take a screenshot of the computer",
+            declined: "Declined to take a screenshot of the computer",
+            stopped: "Stopped taking a screenshot of the computer",
+            other: "Taking a screenshot of the computer",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Use\nUsing\nUsed\nan app",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Using an app",
+            completed: "Used an app",
+            failed: "Failed to use an app",
+            declined: "Declined to use an app",
+            stopped: "Stopped using an app",
+            other: "Using an app",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Click\nClicking\nClicked\nin an app",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Clicking in an app",
+            completed: "Clicked in an app",
+            failed: "Failed to click in an app",
+            declined: "Declined to click in an app",
+            stopped: "Stopped clicking in an app",
+            other: "Clicking in an app",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Hover\nHovering\nHovered\nin an app",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Hovering in an app",
+            completed: "Hovered in an app",
+            failed: "Failed to hover in an app",
+            declined: "Declined to hover in an app",
+            stopped: "Stopped hovering in an app",
+            other: "Hovering in an app",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Drag\nDragging\nDragged\nin an app",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Dragging in an app",
+            completed: "Dragged in an app",
+            failed: "Failed to drag in an app",
+            declined: "Declined to drag in an app",
+            stopped: "Stopped dragging in an app",
+            other: "Dragging in an app",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Scroll\nScrolling\nScrolled\nin an app",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Scrolling in an app",
+            completed: "Scrolled in an app",
+            failed: "Failed to scroll in an app",
+            declined: "Declined to scroll in an app",
+            stopped: "Stopped scrolling in an app",
+            other: "Scrolling in an app",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Type\nTyping\nTyped\nin an app",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Typing in an app",
+            completed: "Typed in an app",
+            failed: "Failed to type in an app",
+            declined: "Declined to type in an app",
+            stopped: "Stopped typing in an app",
+            other: "Typing in an app",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Press\nPressing\nPressed\na key in an app",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Pressing a key in an app",
+            completed: "Pressed a key in an app",
+            failed: "Failed to press a key in an app",
+            declined: "Declined to press a key in an app",
+            stopped: "Stopped pressing a key in an app",
+            other: "Pressing a key in an app",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Choose\nChoosing\nChose\nan option in an app",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Choosing an option in an app",
+            completed: "Chose an option in an app",
+            failed: "Failed to choose an option in an app",
+            declined: "Declined to choose an option in an app",
+            stopped: "Stopped choosing an option in an app",
+            other: "Choosing an option in an app",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Wait\nWaiting\nWaited\nfor an app",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Waiting for an app",
+            completed: "Waited for an app",
+            failed: "Failed to wait for an app",
+            declined: "Declined to wait for an app",
+            stopped: "Stopped waiting for an app",
+            other: "Waiting for an app",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Manage\nManaging\nManaged\napps",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Managing apps",
+            completed: "Managed apps",
+            failed: "Failed to manage apps",
+            declined: "Declined to manage apps",
+            stopped: "Stopped managing apps",
+            other: "Managing apps",
+          },
+        )}`,
+    },
+  ],
+  [
+    "List\nListing\nListed\nopen windows",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Listing open windows",
+            completed: "Listed open windows",
+            failed: "Failed to list open windows",
+            declined: "Declined to list open windows",
+            stopped: "Stopped listing open windows",
+            other: "Listing open windows",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Find\nFinding\nFound\ninstalled apps",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Finding installed apps",
+            completed: "Found installed apps",
+            failed: "Failed to find installed apps",
+            declined: "Declined to find installed apps",
+            stopped: "Stopped finding installed apps",
+            other: "Finding installed apps",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Open\nOpening\nOpened\nan app",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Opening an app",
+            completed: "Opened an app",
+            failed: "Failed to open an app",
+            declined: "Declined to open an app",
+            stopped: "Stopped opening an app",
+            other: "Opening an app",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Switch to\nSwitching to\nSwitched to\nan app window",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Switching to an app window",
+            completed: "Switched to an app window",
+            failed: "Failed to switch to an app window",
+            declined: "Declined to switch to an app window",
+            stopped: "Stopped switching to an app window",
+            other: "Switching to an app window",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Close\nClosing\nClosed\nan app window",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Closing an app window",
+            completed: "Closed an app window",
+            failed: "Failed to close an app window",
+            declined: "Declined to close an app window",
+            stopped: "Stopped closing an app window",
+            other: "Closing an app window",
+          },
+        )}`,
+    },
+  ],
+  [
     "Run\nRunning\nRequested a run of\na scheduled task",
     {
       detail: ({ status }: { status: string }) =>

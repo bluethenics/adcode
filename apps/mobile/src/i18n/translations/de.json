@@ -6220,6 +6220,26 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Computer ", ["count"], "-mal verwendet"],
+        "other": ["Computer ", ["count"], "-mal verwendet"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, den Computer ", ["count"], "-mal zu verwenden"],
+        "other": ["Versucht, den Computer ", ["count"], "-mal zu verwenden"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -9341,6 +9361,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "App-Fenster gelesen",
+        "declined": "Lesen eines App-Fensters abgelehnt",
+        "failed": "App-Fenster konnte nicht gelesen werden",
+        "inProgress": "App-Fenster wird gelesen",
+        "other": "App-Fenster wird gelesen",
+        "stopped": "Lesen eines App-Fensters abgebrochen"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Bildschirmfoto des Computers erstellt",
+        "declined": "Erstellen eines Bildschirmfotos des Computers abgelehnt",
+        "failed": "Bildschirmfoto des Computers konnte nicht erstellt werden",
+        "inProgress": "Bildschirmfoto des Computers wird erstellt",
+        "other": "Bildschirmfoto des Computers wird erstellt",
+        "stopped": "Erstellen eines Bildschirmfotos des Computers abgebrochen"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "App verwendet",
+        "declined": "Verwenden einer App abgelehnt",
+        "failed": "App konnte nicht verwendet werden",
+        "inProgress": "App wird verwendet",
+        "other": "App wird verwendet",
+        "stopped": "Verwenden einer App abgebrochen"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "In einer App geklickt",
+        "declined": "Klicken in einer App abgelehnt",
+        "failed": "Klicken in einer App fehlgeschlagen",
+        "inProgress": "Klickt in einer App",
+        "other": "Klickt in einer App",
+        "stopped": "Klicken in einer App abgebrochen"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "In einer App gehovert",
+        "declined": "Hovern in einer App abgelehnt",
+        "failed": "Hovern in einer App fehlgeschlagen",
+        "inProgress": "Hovert in einer App",
+        "other": "Hovert in einer App",
+        "stopped": "Hovern in einer App abgebrochen"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "In einer App gezogen",
+        "declined": "Ziehen in einer App abgelehnt",
+        "failed": "Ziehen in einer App fehlgeschlagen",
+        "inProgress": "Zieht in einer App",
+        "other": "Zieht in einer App",
+        "stopped": "Ziehen in einer App abgebrochen"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "In einer App gescrollt",
+        "declined": "Scrollen in einer App abgelehnt",
+        "failed": "Scrollen in einer App fehlgeschlagen",
+        "inProgress": "Scrollt in einer App",
+        "other": "Scrollt in einer App",
+        "stopped": "Scrollen in einer App abgebrochen"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "In einer App getippt",
+        "declined": "Tippen in einer App abgelehnt",
+        "failed": "Tippen in einer App fehlgeschlagen",
+        "inProgress": "Tippt in einer App",
+        "other": "Tippt in einer App",
+        "stopped": "Tippen in einer App abgebrochen"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Taste in einer App gedrückt",
+        "declined": "Drücken einer Taste in einer App abgelehnt",
+        "failed": "Taste konnte nicht in einer App gedrückt werden",
+        "inProgress": "Taste wird in einer App gedrückt",
+        "other": "Taste wird in einer App gedrückt",
+        "stopped": "Drücken einer Taste in einer App abgebrochen"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Option in einer App ausgewählt",
+        "declined": "Auswählen einer Option in einer App abgelehnt",
+        "failed": "Option konnte nicht in einer App ausgewählt werden",
+        "inProgress": "Option wird in einer App ausgewählt",
+        "other": "Option wird in einer App ausgewählt",
+        "stopped": "Auswählen einer Option in einer App abgebrochen"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Auf eine App gewartet",
+        "declined": "Warten auf eine App abgelehnt",
+        "failed": "Warten auf eine App fehlgeschlagen",
+        "inProgress": "Wartet auf eine App",
+        "other": "Wartet auf eine App",
+        "stopped": "Warten auf eine App abgebrochen"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Apps verwaltet",
+        "declined": "Verwalten von Apps abgelehnt",
+        "failed": "Apps konnten nicht verwaltet werden",
+        "inProgress": "Apps werden verwaltet",
+        "other": "Apps werden verwaltet",
+        "stopped": "Verwalten von Apps abgebrochen"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Offene Fenster aufgelistet",
+        "declined": "Auflisten offener Fenster abgelehnt",
+        "failed": "Offene Fenster konnten nicht aufgelistet werden",
+        "inProgress": "Offene Fenster werden aufgelistet",
+        "other": "Offene Fenster werden aufgelistet",
+        "stopped": "Auflisten offener Fenster abgebrochen"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Installierte Apps gefunden",
+        "declined": "Suchen installierter Apps abgelehnt",
+        "failed": "Installierte Apps konnten nicht gefunden werden",
+        "inProgress": "Installierte Apps werden gesucht",
+        "other": "Installierte Apps werden gesucht",
+        "stopped": "Suchen installierter Apps abgebrochen"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "App geöffnet",
+        "declined": "Öffnen einer App abgelehnt",
+        "failed": "App konnte nicht geöffnet werden",
+        "inProgress": "App wird geöffnet",
+        "other": "App wird geöffnet",
+        "stopped": "Öffnen einer App abgebrochen"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Zu einem App-Fenster gewechselt",
+        "declined": "Wechsel zu einem App-Fenster abgelehnt",
+        "failed": "Wechsel zu einem App-Fenster fehlgeschlagen",
+        "inProgress": "Wechselt zu einem App-Fenster",
+        "other": "Wechselt zu einem App-Fenster",
+        "stopped": "Wechsel zu einem App-Fenster abgebrochen"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "App-Fenster geschlossen",
+        "declined": "Schließen eines App-Fensters abgelehnt",
+        "failed": "App-Fenster konnte nicht geschlossen werden",
+        "inProgress": "App-Fenster wird geschlossen",
+        "other": "App-Fenster wird geschlossen",
+        "stopped": "Schließen eines App-Fensters abgebrochen"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -10196,6 +10454,23 @@
   "e302d19ce54a659b": "Gerät im Gerätebereich öffnen",
   "23556f5bd5185c9e": "Bildschirmfoto des Geräts erstellen",
   "0cc9f1ce3cd262ed": "Gerät schließen",
+  "cbcb3d013ba962aa": "App-Fenster lesen",
+  "9bdc82c20097106c": "Bildschirmfoto des Computers erstellen",
+  "b8537828f6e7865c": "App verwenden",
+  "29f64ab0ad52573a": "In einer App klicken",
+  "38711db2f3fdf4c5": "In einer App hovern",
+  "3479da39a36bf5c5": "In einer App ziehen",
+  "c7bb4dbed9c05b67": "In einer App scrollen",
+  "1adcb96469e8da41": "In einer App tippen",
+  "bc488ef55858d1a3": "Taste in einer App drücken",
+  "1f2c11f8cc46c4ae": "Option in einer App auswählen",
+  "b6b0e3aa17f6e52b": "Auf eine App warten",
+  "64bbefb21de3ee07": "Apps verwalten",
+  "25a5b3bf260b0acc": "Offene Fenster auflisten",
+  "57ceb953e3b462cd": "Installierte Apps suchen",
+  "a65e64f35283dce3": "App öffnen",
+  "6d1f33eb69e24dbe": "Zu einem App-Fenster wechseln",
+  "9abd8ad69f86ee85": "App-Fenster schließen",
   "db33e42cde6e999b": "Geplante Aufgabe ausführen",
   "98523561eba124b7": "Eingereihte Nachrichten verwalten",
   "d2979ed0d123c217": "Offene Fragen bearbeiten",
@@ -10260,6 +10535,8 @@
   "754ba940c1d26125": "Thread nicht mehr verfügbar",
   "fa3ff3772d3cb1ba": "Thread auf einem anderen Rechner",
   "2a69e5a7c987613a": "Computersteuerung",
+  "c2887cc619de2abe": "Computerzugriff für Agenten",
+  "acc92c42353125c3": "Agenten die Apps auf dem Computer sehen lassen, auf dem ADCode läuft, und sie in Threads mit Vollzugriff bedienen lassen. Wenn du die Maus bewegst oder tippst, übernimmst du wieder die Kontrolle. Gilt für neue Agentensitzungen.",
   "cade4b3919fbf44c": "JavaScript ausführen",
   "406c5498b85143cb": ["Skill: ", ["name"]],
   "0a8819ea096ec814": [["query"], " in ", ["target"], " gesucht"],

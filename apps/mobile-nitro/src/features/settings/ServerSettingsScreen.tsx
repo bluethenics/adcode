@@ -715,6 +715,22 @@ export function ServerSettingsScreen() {
                 m(msg("Allow agents to use the in-app preview browser.")),
               )}
             </GroupedSection>
+            {!projectSelected &&
+            selectedTargets.some(
+              (target) => target.serverConfig.environment.capabilities.computerUse === true,
+            ) ? (
+              <GroupedSection title={m(msg("Computer use"))}>
+                {toggle(
+                  "enableAgentComputerAccess",
+                  m(msg("Agent computer access")),
+                  m(
+                    msg(
+                      "Let agents see the apps on the computer running ADCode, and use them in Full access threads. Moving the mouse or typing takes back control. Applies to new agent sessions.",
+                    ),
+                  ),
+                )}
+              </GroupedSection>
+            ) : null}
             {!projectSelected && autoSettleRef !== null ? (
               <GroupedSection title={m(msg("Usage limits"))}>
                 {toggle(

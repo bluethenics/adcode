@@ -2113,6 +2113,30 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Użyto komputera ", ["count"], " razy"],
+        "many": ["Użyto komputera ", ["count"], " razy"],
+        "one": ["Użyto komputera ", ["count"], " raz"],
+        "other": ["Użyto komputera ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano użyć komputera ", ["count"], " razy"],
+        "many": ["Próbowano użyć komputera ", ["count"], " razy"],
+        "one": ["Próbowano użyć komputera ", ["count"], " raz"],
+        "other": ["Próbowano użyć komputera ", ["count"], " razy"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -5660,6 +5684,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Odczytano okno aplikacji",
+        "declined": "Odrzucono odczytywanie okna aplikacji",
+        "failed": "Nie udało się odczytać okna aplikacji",
+        "inProgress": "Odczytywanie okna aplikacji",
+        "other": "Odczytywanie okna aplikacji",
+        "stopped": "Zatrzymano odczytywanie okna aplikacji"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Wykonano zrzut ekranu komputera",
+        "declined": "Odrzucono wykonywanie zrzutu ekranu komputera",
+        "failed": "Nie udało się wykonać zrzutu ekranu komputera",
+        "inProgress": "Wykonywanie zrzutu ekranu komputera",
+        "other": "Wykonywanie zrzutu ekranu komputera",
+        "stopped": "Zatrzymano wykonywanie zrzutu ekranu komputera"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Użyto aplikacji",
+        "declined": "Odrzucono używanie aplikacji",
+        "failed": "Nie udało się użyć aplikacji",
+        "inProgress": "Używanie aplikacji",
+        "other": "Używanie aplikacji",
+        "stopped": "Zatrzymano używanie aplikacji"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Kliknięto w aplikacji",
+        "declined": "Odrzucono klikanie w aplikacji",
+        "failed": "Nie udało się kliknąć w aplikacji",
+        "inProgress": "Klikanie w aplikacji",
+        "other": "Klikanie w aplikacji",
+        "stopped": "Zatrzymano klikanie w aplikacji"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Najechano w aplikacji",
+        "declined": "Odrzucono najechanie w aplikacji",
+        "failed": "Nie udało się najechać w aplikacji",
+        "inProgress": "Najechanie w aplikacji",
+        "other": "Najechanie w aplikacji",
+        "stopped": "Zatrzymano najechanie w aplikacji"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Przeciągnięto w aplikacji",
+        "declined": "Odrzucono przeciąganie w aplikacji",
+        "failed": "Nie udało się przeciągnąć w aplikacji",
+        "inProgress": "Przeciąganie w aplikacji",
+        "other": "Przeciąganie w aplikacji",
+        "stopped": "Zatrzymano przeciąganie w aplikacji"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Przewinięto w aplikacji",
+        "declined": "Odrzucono przewijanie w aplikacji",
+        "failed": "Nie udało się przewinąć w aplikacji",
+        "inProgress": "Przewijanie w aplikacji",
+        "other": "Przewijanie w aplikacji",
+        "stopped": "Zatrzymano przewijanie w aplikacji"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Wpisano tekst w aplikacji",
+        "declined": "Odrzucono wpisywanie tekstu w aplikacji",
+        "failed": "Nie udało się wpisać tekstu w aplikacji",
+        "inProgress": "Wpisywanie tekstu w aplikacji",
+        "other": "Wpisywanie tekstu w aplikacji",
+        "stopped": "Zatrzymano wpisywanie tekstu w aplikacji"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Naciśnięto klawisz w aplikacji",
+        "declined": "Odrzucono naciskanie klawisza w aplikacji",
+        "failed": "Nie udało się nacisnąć klawisza w aplikacji",
+        "inProgress": "Naciskanie klawisza w aplikacji",
+        "other": "Naciskanie klawisza w aplikacji",
+        "stopped": "Zatrzymano naciskanie klawisza w aplikacji"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Wybrano opcję w aplikacji",
+        "declined": "Odrzucono wybieranie opcji w aplikacji",
+        "failed": "Nie udało się wybrać opcji w aplikacji",
+        "inProgress": "Wybieranie opcji w aplikacji",
+        "other": "Wybieranie opcji w aplikacji",
+        "stopped": "Zatrzymano wybieranie opcji w aplikacji"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Zaczekano na aplikację",
+        "declined": "Odrzucono oczekiwanie na aplikację",
+        "failed": "Nie udało się zaczekać na aplikację",
+        "inProgress": "Oczekiwanie na aplikację",
+        "other": "Oczekiwanie na aplikację",
+        "stopped": "Zatrzymano oczekiwanie na aplikację"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Zarządzono aplikacjami",
+        "declined": "Odrzucono zarządzanie aplikacjami",
+        "failed": "Nie udało się zarządzać aplikacjami",
+        "inProgress": "Zarządzanie aplikacjami",
+        "other": "Zarządzanie aplikacjami",
+        "stopped": "Zatrzymano zarządzanie aplikacjami"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Wyświetlono otwarte okna",
+        "declined": "Odrzucono wyświetlanie otwartych okien",
+        "failed": "Nie udało się wyświetlić otwartych okien",
+        "inProgress": "Wyświetlanie otwartych okien",
+        "other": "Wyświetlanie otwartych okien",
+        "stopped": "Zatrzymano wyświetlanie otwartych okien"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Znaleziono zainstalowane aplikacje",
+        "declined": "Odrzucono wyszukiwanie zainstalowanych aplikacji",
+        "failed": "Nie udało się znaleźć zainstalowanych aplikacji",
+        "inProgress": "Wyszukiwanie zainstalowanych aplikacji",
+        "other": "Wyszukiwanie zainstalowanych aplikacji",
+        "stopped": "Zatrzymano wyszukiwanie zainstalowanych aplikacji"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Otworzono aplikację",
+        "declined": "Odrzucono otwieranie aplikacji",
+        "failed": "Nie udało się otworzyć aplikacji",
+        "inProgress": "Otwieranie aplikacji",
+        "other": "Otwieranie aplikacji",
+        "stopped": "Zatrzymano otwieranie aplikacji"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Przełączono na okno aplikacji",
+        "declined": "Odrzucono przełączanie na okno aplikacji",
+        "failed": "Nie udało się przełączyć na okno aplikacji",
+        "inProgress": "Przełączanie na okno aplikacji",
+        "other": "Przełączanie na okno aplikacji",
+        "stopped": "Zatrzymano przełączanie na okno aplikacji"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Zamknięto okno aplikacji",
+        "declined": "Odrzucono zamykanie okna aplikacji",
+        "failed": "Nie udało się zamknąć okna aplikacji",
+        "inProgress": "Zamykanie okna aplikacji",
+        "other": "Zamykanie okna aplikacji",
+        "stopped": "Zatrzymano zamykanie okna aplikacji"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -6536,6 +6798,23 @@
   "e302d19ce54a659b": "Otwórz urządzenie w panelu Device",
   "23556f5bd5185c9e": "Wykonaj zrzut ekranu urządzenia",
   "0cc9f1ce3cd262ed": "Zamknij urządzenie",
+  "cbcb3d013ba962aa": "Odczytaj okno aplikacji",
+  "9bdc82c20097106c": "Wykonaj zrzut ekranu komputera",
+  "b8537828f6e7865c": "Użyj aplikacji",
+  "29f64ab0ad52573a": "Kliknij w aplikacji",
+  "38711db2f3fdf4c5": "Najedź w aplikacji",
+  "3479da39a36bf5c5": "Przeciągnij w aplikacji",
+  "c7bb4dbed9c05b67": "Przewiń w aplikacji",
+  "1adcb96469e8da41": "Wpisz tekst w aplikacji",
+  "bc488ef55858d1a3": "Naciśnij klawisz w aplikacji",
+  "1f2c11f8cc46c4ae": "Wybierz opcję w aplikacji",
+  "b6b0e3aa17f6e52b": "Zaczekaj na aplikację",
+  "64bbefb21de3ee07": "Zarządzaj aplikacjami",
+  "25a5b3bf260b0acc": "Wyświetl otwarte okna",
+  "57ceb953e3b462cd": "Znajdź zainstalowane aplikacje",
+  "a65e64f35283dce3": "Otwórz aplikację",
+  "6d1f33eb69e24dbe": "Przełącz na okno aplikacji",
+  "9abd8ad69f86ee85": "Zamknij okno aplikacji",
   "db33e42cde6e999b": "Uruchom zaplanowane zadanie",
   "98523561eba124b7": "Zarządzaj wiadomościami w kolejce",
   "d2979ed0d123c217": "Obsłuż oczekujące pytania",
@@ -7072,6 +7351,13 @@
   "f9f200462df68c23": "W sekcji Dostęp agenta wybierz, czy agenci mogą używać przeglądarki.",
   "368e3fe34d651cf8": "Poproś agenta o otwarcie serwera deweloperskiego i sprawdzenie zmiany. Może nawigować, robić zrzuty, klikać, pisać i nagrywać.",
   "14fd1ba7f54c9b94": "Otwórz aplikację w przeglądarce, przeklikaj nowy ekran i powiedz mi, co się zepsuło.",
+  "7b4edf1caa0e1df5": "Agenci, którzy używają twoich aplikacji na komputerze",
+  "2870c30c33f6c4ec": "W systemie Windows agenci mogą widzieć i używać dowolnej aplikacji na twoim komputerze: odczytać okno, klikać, pisać, przewijać oraz otwierać i przełączać aplikacje.",
+  "7689ae9d3427ffb6": "Agent może sprawdzić pracę poza przeglądarką, na przykład aplikację na komputer, którą tworzysz, albo instalator. Porusz myszą lub zacznij pisać, a znowu przejmiesz kontrolę.",
+  "fc2e4d0211a7d093": "Otwórz Ustawienia, potem Przeglądarka, i w sekcji Dostęp agenta włącz Dostęp agentów do komputera.",
+  "3d382297d0d89cf0": "Rozpocznij nowy wątek. Aby agent mógł klikać i pisać, ustaw wątek na Pełny dostęp.",
+  "677c3138de28791d": "Poproś agenta o użycie aplikacji. Gdy korzysta z komputera, widać baner.",
+  "27be52e03adec620": "Otwórz Notatnik, napisz trzywierszową listę rzeczy do spakowania i powiedz mi, co widzisz.",
   "95ee1b6bda757b43": "Jedna pamięć dla każdego agenta",
   "31d6b9539e9cd2da": "Agenci zapisują decyzje i konwencje, a każdy inny agent w projekcie je czyta.",
   "2a95caf04813e006": "Przejście z Claude Code na Codex albo OpenCode nie zeruje już wiedzy projektu. Notatki to zwykły Markdown w folderze projektu, więc możesz je czytać, edytować i zatwierdzać.",
@@ -19375,6 +19661,10 @@
   "b8769de4131b9f99": "Pozwól agentom korzystać z udostępnionej przeglądarki. Projekty mogą to nadpisać.",
   "02115dc63dd76d95": "Resetuj dostęp domyślnej przeglądarki do wartości domyślnej",
   "cc274ca68179cb42": "Dostęp agentów do przeglądarki",
+  "0a48c5dde0dc16f3": "Sterowanie komputerem wymaga ADCode uruchomionego w systemie Windows.",
+  "acc92c42353125c3": "Pozwól agentom widzieć aplikacje na komputerze, na którym działa ADCode, a w wątkach z pełnym dostępem także ich używać. Ruch myszą lub pisanie odbiera agentowi kontrolę. Stosowane w nowych sesjach agenta.",
+  "c352c78ef8bd5ffd": "Przywróć domyślny dostęp agentów do komputera",
+  "c2887cc619de2abe": "Dostęp agentów do komputera",
   "3d0196e1070ccbe0": "Pokazuj pływający podgląd, gdy agent otwiera przeglądarkę lub urządzenie, chyba że agent wskaże inaczej, oraz gdy zamykasz prawy panel.",
   "764b9b9c1633148c": "Resetuj automatyczne pokazywanie pływającego podglądu do wartości domyślnej",
   "895464babf5c9670": "Automatyczne pokazywanie pływającego podglądu",
@@ -21990,6 +22280,7 @@
   "d0a704131bf21945": "narzędzia tools mcp serwer dodaj edytuj usuń zaloguj wyloguj oauth brama konektor token unieważnij",
   "152ac21fae301582": "importuj mcp serwery claude codex grok cursor kiro antigravity konfiguracja",
   "9218dce2812c9f0d": "zezwól wyłącz włącz otwórz steruj podgląd narzędzia sesje nadpisanie projektu",
+  "10d2951cb8f515a6": "sterowanie komputerem pulpit aplikacje okna ekran zrzut ekranu mysz klawiatura steruj zezwól agenci",
   "81aca3de1b2118ca": "hosty urządzeń ssh zdalny mac mini tożsamość klucz połączenie eas expo cloud simlock pula brama lokalne symulatory",
   "13af20be1cca2a7e": "Agenci mogą używać urządzeń",
   "6acc981c55b72099": "zezwól symulator emulator ios android sterowanie narzędzia sesje",

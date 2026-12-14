@@ -1841,6 +1841,26 @@
       }
     ]
   ],
+  "65d6aec2371377ce": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Ordinateur utilisé ", ["count"], " fois"],
+        "other": ["Ordinateur utilisé ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "7af77c9e2c56dfa8": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative d’utiliser l’ordinateur ", ["count"], " fois"],
+        "other": ["Tentative d’utiliser l’ordinateur ", ["count"], " fois"]
+      }
+    ]
+  ],
   "44ffe89f0d8b4186": [
     [
       "count",
@@ -4984,6 +5004,244 @@
       }
     ]
   ],
+  "c4212c379e0c6cba": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Fenêtre d’app lue",
+        "declined": "Refus de lire une fenêtre d’app",
+        "failed": "Impossible de lire une fenêtre d’app",
+        "inProgress": "Lecture d’une fenêtre d’app",
+        "other": "Lecture d’une fenêtre d’app",
+        "stopped": "Arrêt de la lecture d’une fenêtre d’app"
+      }
+    ]
+  ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Capture d’écran de l’ordinateur prise",
+        "declined": "Refus de prendre une capture d’écran de l’ordinateur",
+        "failed": "Impossible de prendre une capture d’écran de l’ordinateur",
+        "inProgress": "Capture d’écran de l’ordinateur",
+        "other": "Capture d’écran de l’ordinateur",
+        "stopped": "Arrêt de la capture d’écran de l’ordinateur"
+      }
+    ]
+  ],
+  "f65f1e4075ed431a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "App utilisée",
+        "declined": "Refus d’utiliser une app",
+        "failed": "Impossible d’utiliser une app",
+        "inProgress": "Utilisation d’une app",
+        "other": "Utilisation d’une app",
+        "stopped": "Arrêt de l’utilisation d’une app"
+      }
+    ]
+  ],
+  "c2ed05b6cffb9810": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Clic effectué dans une app",
+        "declined": "Refus de cliquer dans une app",
+        "failed": "Impossible de cliquer dans une app",
+        "inProgress": "Clic dans une app",
+        "other": "Clic dans une app",
+        "stopped": "Arrêt du clic dans une app"
+      }
+    ]
+  ],
+  "b10301c1754ffd25": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Survol effectué dans une app",
+        "declined": "Refus de survoler dans une app",
+        "failed": "Impossible de survoler dans une app",
+        "inProgress": "Survol dans une app",
+        "other": "Survol dans une app",
+        "stopped": "Arrêt du survol dans une app"
+      }
+    ]
+  ],
+  "3015e54fab05f389": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Glissement effectué dans une app",
+        "declined": "Refus de faire glisser dans une app",
+        "failed": "Impossible de faire glisser dans une app",
+        "inProgress": "Glissement dans une app",
+        "other": "Glissement dans une app",
+        "stopped": "Arrêt du glissement dans une app"
+      }
+    ]
+  ],
+  "59567f73a76fa095": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Défilement effectué dans une app",
+        "declined": "Refus de faire défiler dans une app",
+        "failed": "Impossible de faire défiler dans une app",
+        "inProgress": "Défilement dans une app",
+        "other": "Défilement dans une app",
+        "stopped": "Arrêt du défilement dans une app"
+      }
+    ]
+  ],
+  "db08eabcd23ba677": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Texte saisi dans une app",
+        "declined": "Refus de saisir dans une app",
+        "failed": "Impossible de saisir dans une app",
+        "inProgress": "Saisie dans une app",
+        "other": "Saisie dans une app",
+        "stopped": "Arrêt de la saisie dans une app"
+      }
+    ]
+  ],
+  "805aca63bba96a79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Touche appuyée dans une app",
+        "declined": "Refus d’appuyer sur une touche dans une app",
+        "failed": "Impossible d’appuyer sur une touche dans une app",
+        "inProgress": "Appui sur une touche dans une app",
+        "other": "Appui sur une touche dans une app",
+        "stopped": "Arrêt de l’appui sur une touche dans une app"
+      }
+    ]
+  ],
+  "c3b3cc8a0680bccb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Option choisie dans une app",
+        "declined": "Refus de choisir une option dans une app",
+        "failed": "Impossible de choisir une option dans une app",
+        "inProgress": "Choix d’une option dans une app",
+        "other": "Choix d’une option dans une app",
+        "stopped": "Arrêt du choix d’une option dans une app"
+      }
+    ]
+  ],
+  "09c3dc1bb1de0280": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Attente d’une app terminée",
+        "declined": "Refus d’attendre une app",
+        "failed": "Impossible d’attendre une app",
+        "inProgress": "Attente d’une app",
+        "other": "Attente d’une app",
+        "stopped": "Arrêt de l’attente d’une app"
+      }
+    ]
+  ],
+  "5e4bb3b9a43906ed": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Apps gérées",
+        "declined": "Refus de gérer les apps",
+        "failed": "Impossible de gérer les apps",
+        "inProgress": "Gestion des apps",
+        "other": "Gestion des apps",
+        "stopped": "Arrêt de la gestion des apps"
+      }
+    ]
+  ],
+  "2e71c02130c9710a": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Fenêtres ouvertes listées",
+        "declined": "Refus de lister les fenêtres ouvertes",
+        "failed": "Impossible de lister les fenêtres ouvertes",
+        "inProgress": "Listage des fenêtres ouvertes",
+        "other": "Listage des fenêtres ouvertes",
+        "stopped": "Arrêt du listage des fenêtres ouvertes"
+      }
+    ]
+  ],
+  "26d16bc6f495d718": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Apps installées trouvées",
+        "declined": "Refus de rechercher les apps installées",
+        "failed": "Impossible de trouver les apps installées",
+        "inProgress": "Recherche des apps installées",
+        "other": "Recherche des apps installées",
+        "stopped": "Arrêt de la recherche des apps installées"
+      }
+    ]
+  ],
+  "0e6bae3a8f894c79": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "App ouverte",
+        "declined": "Refus d’ouvrir une app",
+        "failed": "Impossible d’ouvrir une app",
+        "inProgress": "Ouverture d’une app",
+        "other": "Ouverture d’une app",
+        "stopped": "Arrêt de l’ouverture d’une app"
+      }
+    ]
+  ],
+  "cb3bf5cbbf14bbc2": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Passage à une fenêtre d’app effectué",
+        "declined": "Refus de passer à une fenêtre d’app",
+        "failed": "Impossible de passer à une fenêtre d’app",
+        "inProgress": "Passage à une fenêtre d’app",
+        "other": "Passage à une fenêtre d’app",
+        "stopped": "Arrêt du passage à une fenêtre d’app"
+      }
+    ]
+  ],
+  "d1bb75a887edbbb8": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Fenêtre d’app fermée",
+        "declined": "Refus de fermer une fenêtre d’app",
+        "failed": "Impossible de fermer une fenêtre d’app",
+        "inProgress": "Fermeture d’une fenêtre d’app",
+        "other": "Fermeture d’une fenêtre d’app",
+        "stopped": "Arrêt de la fermeture d’une fenêtre d’app"
+      }
+    ]
+  ],
   "b2f4351a8bff7cff": [
     [
       "status",
@@ -5858,6 +6116,23 @@
   "e302d19ce54a659b": "Ouvrir un appareil dans le panneau Appareil",
   "23556f5bd5185c9e": "Prendre une capture d’écran de l’appareil",
   "0cc9f1ce3cd262ed": "Fermer un appareil",
+  "cbcb3d013ba962aa": "Lire une fenêtre d’app",
+  "9bdc82c20097106c": "Prendre une capture d’écran de l’ordinateur",
+  "b8537828f6e7865c": "Utiliser une app",
+  "29f64ab0ad52573a": "Cliquer dans une app",
+  "38711db2f3fdf4c5": "Survoler dans une app",
+  "3479da39a36bf5c5": "Faire glisser dans une app",
+  "c7bb4dbed9c05b67": "Faire défiler dans une app",
+  "1adcb96469e8da41": "Saisir dans une app",
+  "bc488ef55858d1a3": "Appuyer sur une touche dans une app",
+  "1f2c11f8cc46c4ae": "Choisir une option dans une app",
+  "b6b0e3aa17f6e52b": "Attendre une app",
+  "64bbefb21de3ee07": "Gérer les apps",
+  "25a5b3bf260b0acc": "Lister les fenêtres ouvertes",
+  "57ceb953e3b462cd": "Trouver les apps installées",
+  "a65e64f35283dce3": "Ouvrir une app",
+  "6d1f33eb69e24dbe": "Passer à une fenêtre d’app",
+  "9abd8ad69f86ee85": "Fermer une fenêtre d’app",
   "db33e42cde6e999b": "Exécuter une tâche planifiée",
   "98523561eba124b7": "Gérer les messages en file d’attente",
   "d2979ed0d123c217": "Traiter les questions en attente",
@@ -6391,6 +6666,13 @@
   "f9f200462df68c23": "Sous Accès de l'agent, choisissez si les agents peuvent utiliser le navigateur.",
   "368e3fe34d651cf8": "Demandez à un agent d'ouvrir votre serveur de développement et de vérifier une modification. Il peut naviguer, prendre des instantanés, cliquer, saisir et enregistrer.",
   "14fd1ba7f54c9b94": "Ouvre l'application dans le navigateur, parcours le nouvel écran et dis-moi ce qui est cassé.",
+  "7b4edf1caa0e1df5": "Des agents qui utilisent vos applications de bureau",
+  "2870c30c33f6c4ec": "Sous Windows, les agents peuvent voir et utiliser n'importe quelle application de votre ordinateur : lire une fenêtre, cliquer, taper, faire défiler, et ouvrir ou changer d'application.",
+  "7689ae9d3427ffb6": "L'agent peut vérifier un travail qui se passe hors du navigateur, comme une application de bureau que vous développez ou un programme d'installation. Bougez la souris ou tapez au clavier et vous reprenez la main.",
+  "fc2e4d0211a7d093": "Ouvrez Paramètres, puis Navigateur, et activez Accès des agents à l’ordinateur sous Accès des agents.",
+  "3d382297d0d89cf0": "Démarrez un nouveau fil. Pour que l'agent puisse cliquer et taper, passez le fil en Accès complet.",
+  "677c3138de28791d": "Demandez à l'agent d'utiliser une application. Une bannière s'affiche tant qu'il utilise l'ordinateur.",
+  "27be52e03adec620": "Ouvre le Bloc-notes, écris une liste de bagages de trois lignes et dis-moi ce que tu vois.",
   "95ee1b6bda757b43": "Une mémoire pour tous les agents",
   "31d6b9539e9cd2da": "Les agents notent décisions et conventions, et tous les autres agents du projet les lisent.",
   "2a95caf04813e006": "Passer de Claude Code à Codex ou OpenCode ne réinitialise plus ce que le projet sait. Les notes sont du Markdown simple dans le dossier du projet : vous pouvez les lire, les modifier et les valider.",
@@ -18024,6 +18306,10 @@
   "b8769de4131b9f99": "Autorise les agents à utiliser le navigateur partagé. Les projets peuvent remplacer ce paramètre.",
   "02115dc63dd76d95": "Réinitialiser l’accès par défaut au navigateur à la valeur par défaut",
   "cc274ca68179cb42": "Accès des agents au navigateur",
+  "0a48c5dde0dc16f3": "Le contrôle de l’ordinateur nécessite qu’ADCode tourne sous Windows.",
+  "acc92c42353125c3": "Autorise les agents à voir les apps de l’ordinateur qui exécute ADCode, et à les utiliser dans les fils en accès complet. Bouger la souris ou taper au clavier vous rend la main. S’applique aux nouvelles sessions d’agent.",
+  "c352c78ef8bd5ffd": "Réinitialiser l’accès des agents à l’ordinateur à la valeur par défaut",
+  "c2887cc619de2abe": "Accès des agents à l’ordinateur",
   "3d0196e1070ccbe0": "Affiche l’aperçu flottant quand un agent ouvre un navigateur ou un appareil, sauf si l’agent indique le contraire, et quand vous fermez le panneau de droite.",
   "764b9b9c1633148c": "Réinitialiser l’affichage automatique de l’aperçu flottant à la valeur par défaut",
   "895464babf5c9670": "Afficher automatiquement l’aperçu flottant",
@@ -20634,6 +20920,7 @@
   "d0a704131bf21945": "outils tools mcp serveur ajouter modifier retirer connexion déconnexion oauth passerelle connecteur jeton révoquer",
   "152ac21fae301582": "importer mcp serveurs claude codex grok cursor kiro antigravity configuration",
   "9218dce2812c9f0d": "autoriser désactiver activer ouvrir piloter aperçu outils sessions remplacement par projet",
+  "10d2951cb8f515a6": "contrôle de l’ordinateur bureau apps fenêtres écran capture d’écran souris clavier piloter autoriser agents",
   "81aca3de1b2118ca": "appareil hôtes ssh distant mac mini identité clé connexion eas expo cloud simlock pool passerelle simulateurs locaux",
   "13af20be1cca2a7e": "Les agents peuvent utiliser les appareils",
   "6acc981c55b72099": "autoriser simulateur émulateur ios android piloter outils sessions",

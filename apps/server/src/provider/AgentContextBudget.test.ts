@@ -54,6 +54,7 @@ import { ScheduledTaskService } from "../scheduledTasks/ScheduledTaskService.ts"
 import { SecretRequests } from "../secrets/SecretRequests.ts";
 import { FeedbackStore } from "../feedback/FeedbackStore.ts";
 import { HardwareLabService } from "../hardware/HardwareLabService.ts";
+import { ComputerUse } from "../computer/ComputerUse.ts";
 import { AnalyticsService } from "../telemetry/AnalyticsService.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
 import { SourceControlRepositoryService } from "../sourceControl/SourceControlRepositoryService.ts";
@@ -103,6 +104,7 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(SecretRequests)({}),
   Layer.mock(FeedbackStore)({}),
   Layer.mock(HardwareLabService)({}),
+  Layer.mock(ComputerUse)({}),
   NodeSqliteClient.layer({ filename: ":memory:" }),
   ServerConfig.layerTest(process.cwd(), { prefix: "t3-agent-context-budget-" }),
   Layer.mock(ServerEnvironment)({}),
@@ -184,7 +186,8 @@ it.effect("agent context matches the committed budget", () =>
               return (
                 enabledWhen !== McpInvocationContext.hiddenFromThreads &&
                 enabledWhen !== McpInvocationContext.linkedCallersOnly &&
-                enabledWhen !== McpInvocationContext.hiddenWhileHardwareLabOff
+                enabledWhen !== McpInvocationContext.hiddenWhileHardwareLabOff &&
+                enabledWhen !== McpInvocationContext.hiddenWhileComputerUseOff
               );
             })
             .map(({ tool }) => ({

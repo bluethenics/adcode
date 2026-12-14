@@ -1252,6 +1252,17 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("allow disable enable open drive preview tools sessions project override")],
   },
   {
+    id: "agent-computer-access",
+    title: msg("Agent computer access"),
+    to: "/settings/browser",
+    scope: "environment",
+    searchTerms: [
+      msg(
+        "computer use desktop apps windows screen screenshot mouse keyboard control allow agents",
+      ),
+    ],
+  },
+  {
     id: "device-sources",
     title: msg("Device sources"),
     to: "/settings/devices",
