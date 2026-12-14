@@ -110,7 +110,7 @@ export function softwareApplication(): Node {
     "@id": url("/#app"),
     name: SITE.name,
     applicationCategory: "DeveloperApplication",
-    operatingSystem: "Windows, Linux",
+    operatingSystem: "Windows, macOS, Linux",
     description: SITE.description,
     // Free to the developer is the entire proposition, so it is stated as data.
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
@@ -127,7 +127,7 @@ export function softwareApplication(): Node {
     installUrl: url("/versions"),
     screenshot: url("/opengraph-image.png"),
     image: url("/opengraph-image.png"),
-    softwareRequirements: "64-bit Windows 10 or 11, or a 64-bit x86 Linux desktop. macOS is not published yet.",
+    softwareRequirements: "64-bit Windows 10 or 11, a Mac with Apple silicon or an Intel chip, or a 64-bit x86 Linux desktop.",
     publisher: { "@id": url("/#organization") },
     isAccessibleForFree: true,
     featureList: [
@@ -177,7 +177,7 @@ export function pricingOffers(packs: readonly PaidPack[]): Node {
     "@id": url("/#app"),
     name: SITE.name,
     applicationCategory: "DeveloperApplication",
-    operatingSystem: "Windows, Linux",
+    operatingSystem: "Windows, macOS, Linux",
     offers: [
       { "@type": "Offer", name: "Free editor", price: "0", priceCurrency: "USD", url: url("/versions"),
         description: "The free editor and Tagflow AI, free for every signed-in account." },
@@ -300,7 +300,7 @@ export function changelog(
         "@type": "SoftwareApplication",
         name: SITE.name,
         applicationCategory: "DeveloperApplication",
-        operatingSystem: "Windows, Linux",
+        operatingSystem: "Windows, macOS, Linux",
         softwareVersion: release.version,
         datePublished: release.published,
         releaseNotes: `${release.title}. ${release.body}`.slice(0, 900),
@@ -351,7 +351,7 @@ export const FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "What platforms does ADCode run on?",
-    a: "Use ADCode in your browser at web.bluethenics.com with no download, or install the desktop editor on Windows and Linux. A native macOS desktop build is not published yet. Windows has a Microsoft Store installer; Linux has a .deb and an AppImage. Desktop builds update themselves when a new version is released.",
+    a: "Use ADCode in your browser at web.bluethenics.com with no download, or install the desktop app on Windows, macOS or Linux. Windows has a Setup installer and the Microsoft Store; macOS has builds for Apple silicon and Intel; Linux has an AppImage and a .deb. Desktop builds update themselves when a new version is released.",
   },
 ];
 

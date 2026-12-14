@@ -57,24 +57,42 @@ const SOURCES: readonly PostSource[] = [
     slug: "installing-adcode",
     title: "Installing ADCode",
     description:
-      "One click on Windows, Linux builds coming with 3.0, or one terminal command on Windows - and how to update or remove the editor afterwards.",
+      "Download ADCode for Windows, macOS or Linux, or install it with one terminal command, and how it updates, what happens when you come from 2.9, and how to remove it.",
     published: "2026-08-30",
+    updated: "2026-12-14",
     surface: "docs",
     section: "Start here",
     order: 0,
     related: ["getting-started-with-adcode"],
     body: `
-ADCode is free and needs no account. This page is the whole of installing it: the quickest way on each system, the terminal alternative, where things land, and how to look after the editor afterwards.
+ADCode is free and needs no account to start. This page is the whole of installing it: the download for each system, the terminal alternative, how it updates, what happens when you come from 2.9, and how to remove it.
 
-## Windows: the installer
+## Windows
 
-On the [download page](/versions), click **Download for Windows**. Your browser downloads \`ADCode-Setup-x64.exe\`. Open it and follow the installer. If you have an older ADCode, the installer updates it in place, like any other update.
+On the [download page](/versions), click **Download for Windows**. Your browser downloads \`ADCode-Setup-x64.exe\`. Open it: it installs for your account, with no administrator rights needed. If you have an older ADCode, it replaces it.
 
-Windows SmartScreen may say it protected your PC. Choose **More info**, then **Run anyway**.
+Setup is not code-signed yet, so Windows SmartScreen may say it protected your PC. Choose **More info**, then **Run anyway**.
 
-## Linux: a package
+Prefer the **Microsoft Store**? Install ADCode from its [Store page](https://apps.microsoft.com/detail/9MSW2N027GJX). The Store signs the package, so there is no SmartScreen warning, and the Store keeps it updated.
 
-ADCode 3.0 has no Linux build yet. Linux packages (a .deb and an AppImage) will return with a later release; the [download page](/versions) will list them when they do.
+## macOS
+
+There are two disk images on the [download page](/versions): one for Macs with **Apple silicon** (M1 and later) and one for **Intel** Macs. Not sure which you have? Open the Apple menu, then About This Mac, and look at Chip or Processor.
+
+1. Open the disk image and drag ADCode into Applications.
+2. Open ADCode. Apple has not signed or notarised this build yet, so the first time macOS stops it.
+3. Open System Settings, then Privacy & Security, scroll down to the message about ADCode, and choose **Open Anyway**. On older macOS you can instead right-click ADCode in Applications and choose **Open**.
+
+You only do this once. ADCode opens normally after that.
+
+## Linux
+
+The [download page](/versions) has an **AppImage**, which runs on any 64-bit x86 distribution, and a **.deb** for Debian and Ubuntu.
+
+- **AppImage:** make it executable (\`chmod +x ADCode-x86_64.AppImage\`) and run it.
+- **.deb:** open it with your software installer, or run \`sudo apt install ./ADCode-amd64.deb\`.
+
+There is no arm64 Linux build yet.
 
 ## Or one terminal command
 
@@ -86,52 +104,47 @@ ADCode 3.0 has no Linux build yet. Linux packages (a .deb and an AppImage) will 
 
     irm https://adcode.bluethenics.com/install.ps1 | iex
 
-**macOS installs are not available yet.** Windows and Linux install as above - see the [download page](/versions).
-
-The command checks the download before installing it. If that check fails, nothing is installed and the downloaded file is removed. Windows installation is per-user and does not need administrator access.
-
-## Where it lands
-
-- **Debian and Ubuntu** - an ordinary package, with \`adcode\` on your PATH.
-- **Other Linux** - the AppImage goes to \`~/.local/bin/adcode\`. If that is not on your PATH the script says so, and how to add it.
-- **Windows, from the installer** - in the Start menu, and it updates itself.
-- **Windows, from the command** - a per-user install, in the Start menu and on your PATH as \`adcode\`.
-
-## Using it
-
-- \`adcode\` opens the editor.
-- \`adcode open .\` opens it on the current folder.
-- \`adcode help\` lists every command.
-
-The editor's Help menu has a Feature Guide listing every feature with what it is for and how to reach it. That is the fastest way to find something you suspect exists.
+The command checks the download against the checksum published with the release before installing it. If that check fails, nothing is installed. On Linux it installs the .deb where your system has dpkg, and the AppImage (as \`~/.local/bin/adcode\`) everywhere else. There is no terminal install for macOS: use the disk image.
 
 ## Updating
 
-Installed from the Microsoft Store, ADCode is updated by the Store. Installed any other way, it updates itself: new versions download quietly and apply the next time you start it - it will not restart itself and will not interrupt you to ask.
+Installed from the Microsoft Store, ADCode is updated by the Store. Installed any other way, it checks ADCode's GitHub releases by itself, on Windows, macOS and Linux, and offers the new version when it has downloaded.
 
-To update by hand, run the install command again. To stop automatic updates, turn them off in Settings, Updates.
+**On ADCode 3.0?** 3.0 shipped without an update feed, so it cannot find 3.1 by itself. Download 3.1 from the [download page](/versions) once and install it over 3.0. From 3.1 on, updates are automatic.
+
+## Coming from ADCode 2.9
+
+ADCode 3 is a new app, and it keeps its data in a new folder. That means:
+
+- **What stays behind:** 2.9's settings, chats and project list. 3.x starts fresh.
+- **What comes back:** your earnings, AI credits and invite rewards. They live on your ADCode account, not on your computer.
+
+If ADCode does not sign you in by itself, open Settings, then ADCode account, and sign in with the same Google, GitHub or email account you used in 2.9. Your balance appears as soon as you are signed in.
 
 ## Removing it
 
-- **Debian and Ubuntu** - \`sudo apt remove adcode\`
-- **AppImage** - \`rm ~/.local/bin/adcode\`
-- **Windows** - Settings, Apps, Installed apps, ADCode, Uninstall
+- **Windows:** Settings, Apps, Installed apps, ADCode, Uninstall.
+- **macOS:** drag ADCode from Applications to the Bin.
+- **Debian and Ubuntu:** \`sudo apt remove adcode-studio\`
+- **AppImage:** delete the file, or \`rm ~/.local/bin/adcode\` if the terminal command put it there.
+
+Your projects and your ADCode account are left alone.
 
 ## If something goes wrong
 
-**"is not on your PATH"** - the AppImage installed correctly and your shell cannot find it. Add \`~/.local/bin\` to your PATH, or run it by full path.
+**"is not on your PATH"**: the AppImage installed correctly and your shell cannot find it. Add \`~/.local/bin\` to your PATH, or run it by full path.
 
-**dpkg reports missing dependencies** - the script already runs \`apt-get install -f\` to resolve them. If it still fails, fetch the AppImage asset from the latest GitHub release and run it directly instead.
+**dpkg reports missing dependencies**: the script already runs \`apt-get install -f\` to resolve them. If it still fails, download the AppImage from the [download page](/versions) and run it instead.
 
-**The checksum did not match** - nothing was installed, and this is worth telling us about at [support](/support). It means the file you received was not the file that was published.
+**The checksum did not match**: nothing was installed, and this is worth telling us about at [support](/support). It means the file you received was not the file that was published.
 
-**No release for your platform** - check [what is published](/versions). Linux arm64 has no build yet.
+**macOS says ADCode cannot be opened**: follow the Open Anyway step above. It appears once, after the first try to open the app.
 
 ## One thing to know about ads
 
-ADCode shows an occasional sponsored card while you work, and credits you half of what it pays. That is how a complete IDE is free.
+ADCode shows an occasional sponsored card while you work, from ADCode's own advertisers, and credits you a share of what it pays. That is how the app is free.
 
-You can turn ads off entirely in Settings, Ads and Earnings, and the editor stays complete - nothing is withheld behind them.
+Choose how often cards appear, or turn them off, in Settings, ADCode account, Sponsored cards. Nothing else is withheld when they are off.
 `,
   },
   {

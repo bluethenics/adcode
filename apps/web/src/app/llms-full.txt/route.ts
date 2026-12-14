@@ -97,7 +97,7 @@ short index, with links but no bodies, is at ${url("/llms.txt")}.
 
 Facts, stated once:
 
-- ${SITE.name} is a free, ad-supported AI code editor in your browser and on Windows and Linux. A native macOS desktop build is not published yet.
+- ${SITE.name} is a free, ad-supported AI code editor in your browser and on Windows, macOS and Linux.
 - Open the browser app at ${WEB_VERSION_URL}. Vibe mode runs in a private cloud workspace,
   with no personal cloud time limit.
 - Tagflow AI and other free included models share ${creditAmount(FREE_WEEKLY_TOKENS)} free credits each day; All Heabsy models are available on the free plan. No API key is needed for included models. Provider availability and context limits apply.

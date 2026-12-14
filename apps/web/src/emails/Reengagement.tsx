@@ -10,7 +10,7 @@ export const REENGAGEMENT_CONTENT = [
     detail: "Start with free AI assistance, work alongside agents, and keep moving in a workspace made for building. You can open ADCode in your browser.",
     action: "Open in browser",
     destination: "https://web.bluethenics.com/",
-    note: "Prefer your own machine? ADCode is also available for Windows and Linux.",
+    note: "Prefer your own machine? ADCode is also available for Windows, macOS and Linux.",
   },
   {
     subject: "One small project. A useful first step.",

@@ -108,21 +108,18 @@ Write-Host "  Installed." -ForegroundColor Green
 # it is the one thing about this editor nobody should discover by surprise.
 Write-Host ""
 Write-Host "  Next" -ForegroundColor White
-Write-Host "    Launch            the Start menu, or: adcode"
-Write-Host "    Open a folder     adcode open ."
-Write-Host "    Every command     adcode help"
+Write-Host "    Launch            the Start menu"
 Write-Host ""
 Write-Host "  Looking after it" -ForegroundColor White
-Write-Host "    Updates           automatic; turn off in Settings, Updates"
+Write-Host "    Updates           automatic"
 Write-Host "    Reinstall         run this same command again"
 Write-Host "    Uninstall         Settings, Apps, Installed apps, ADCode"
-Write-Host '    From terminal     winget uninstall --name ADCode'
 Write-Host ""
 Write-Host "  Help" -ForegroundColor White
-Write-Host "    In the editor     Help menu, Feature Guide - every feature, explained"
+Write-Host "    In the app        Settings, Features - every ADCode feature, explained"
 Write-Host "    Documentation     $Site/docs"
 Write-Host "    Something wrong   $Site/support"
 Write-Host ""
 Write-Host "  ADCode shows an occasional sponsored card and credits you half of what it pays." -ForegroundColor DarkGray
-Write-Host "  Turn ads off entirely in Settings, Ads and Earnings. The editor stays complete." -ForegroundColor DarkGray
+Write-Host "  Choose how often, or turn cards off, in Settings, ADCode account, Sponsored cards." -ForegroundColor DarkGray
 Write-Host ""

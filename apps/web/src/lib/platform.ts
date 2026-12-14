@@ -44,36 +44,49 @@ export const MICROSOFT_STORE = {
   appUrl: "ms-windows-store://pdp/?productid=9MSW2N027GJX",
 } as const;
 
-/** The Windows installer of the current release. The file name carries the version, so change it with each release. */
-export const WINDOWS_INSTALLER = (repo: string) =>
-  ({
-    version: "3.0.0",
-    url: `https://github.com/${repo}/releases/download/v3.0.0/ADCode-Setup-x64.exe`,
-    releaseUrl: `https://github.com/${repo}/releases/tag/v3.0.0`,
-  }) as const;
+/** The desktop release this site describes. Change it with each release. */
+export const DESKTOP_RELEASE = "3.1.0";
 
 /**
- * Direct Linux downloads. `releases/latest/download/<name>` always resolves to the newest
- * published release, so these never go stale between site deploys.
+ * Every link below uses `releases/latest/download/<name>`, which GitHub resolves to the
+ * release marked Latest, so the file names must stay free of version numbers (the build
+ * keeps them that way for the updater too). Until a release with a file is marked Latest,
+ * that file's link is a 404: deploy the site after publishing the release, not before.
  */
+const latestAsset = (repo: string, name: string): string => `https://github.com/${repo}/releases/latest/download/${name}`;
+
+export const WINDOWS_INSTALLER = (repo: string) =>
+  ({
+    version: DESKTOP_RELEASE,
+    url: latestAsset(repo, "ADCode-Setup-x64.exe"),
+    releaseUrl: `https://github.com/${repo}/releases/latest`,
+  }) as const;
+
+/** Both macOS disk images. Neither is signed by Apple, so the first open needs Open Anyway. */
+export const MAC_DOWNLOADS = (repo: string) => ({
+  appleSilicon: latestAsset(repo, "ADCode-arm64.dmg"),
+  intel: latestAsset(repo, "ADCode-x64.dmg"),
+});
+
+/** electron-builder names the x64 AppImage `x86_64` and the x64 Debian package `amd64`. */
 export const LINUX_DOWNLOADS = (repo: string) => ({
-  deb: `https://github.com/${repo}/releases/latest/download/ADCode-amd64.deb`,
-  appImage: `https://github.com/${repo}/releases/latest/download/ADCode-x86_64.AppImage`,
+  deb: latestAsset(repo, "ADCode-amd64.deb"),
+  appImage: latestAsset(repo, "ADCode-x86_64.AppImage"),
 });
 
 /**
  * How this platform should install, which is not the same question as what it can run.
  *
- * - `store` - Windows. One button, the ADCode 3.0 installer from GitHub (the route keeps its
- *   old name). The terminal command stays available for people who prefer it.
- * - `download` - Linux. 3.0 has no Linux build yet, so this route says so instead of linking.
- * - `soon` - macOS. Notarisation needs a paid Apple membership and an un-notarised app is
- *   refused rather than warned about, so there is nothing honest to offer yet.
+ * - `store` - Windows. One button, the Setup installer from GitHub, with the Microsoft Store
+ *   beside it (the route keeps its old name). The terminal command stays available too.
+ * - `download` - Linux. The AppImage, which runs on any distribution, with the .deb beside it.
+ * - `mac` - macOS. The disk image for the chip the browser suggests, with the other one beside
+ *   it, because a browser on a current Intel Mac looks exactly like one on Apple silicon.
  * - `send` - a phone or tablet. ADCode is a desktop app; the useful thing to offer someone
  *   who arrived from a post on their phone is a way to get the link onto their computer.
  * - `choose` - before hydration, and anything unrecognised: the page that lists every option.
  */
-export type InstallRoute = "store" | "download" | "soon" | "send" | "choose";
+export type InstallRoute = "store" | "download" | "mac" | "send" | "choose";
 
 export function installRoute(platform: Platform): InstallRoute {
   switch (platform) {
@@ -83,7 +96,7 @@ export function installRoute(platform: Platform): InstallRoute {
       return "download";
     case "macos":
     case "macos-intel":
-      return "soon";
+      return "mac";
     case "mobile":
       return "send";
     default:

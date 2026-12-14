@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# ADCode installer for Linux, and macOS once macOS builds ship.
+# ADCode installer for Linux. On a Mac, use the disk image from the download page.
 #
 #   curl -fsSL https://adcode.bluethenics.com/install.sh | sh
 #
@@ -52,12 +52,10 @@ case "$OS" in
     if command -v dpkg >/dev/null 2>&1; then PATTERN='\.deb"'; else PATTERN='\.AppImage"'; fi
     ;;
   Darwin)
-    # Signing and notarising a macOS build needs a paid Apple Developer membership, and
-    # an un-notarised app is not warned about but refused outright by Gatekeeper. Saying
-    # so plainly is better than downloading something that will not open.
-    printf '  %sADCode for macOS is not published yet.%s\n\n' "$YELLOW" "$RESET"
-    printf '  Windows and Linux installs are available today.\n\n'
-    printf '  Follow along at %s/versions\n\n' "$SITE"
+    # The Mac build is not signed by Apple, so its first open needs Open Anyway in
+    # Privacy & Security - a step a person has to see explained, not one a script can do.
+    printf '  %sOn a Mac, install ADCode from its disk image.%s\n\n' "$YELLOW" "$RESET"
+    printf '  Download the one for your chip (Apple silicon or Intel) at %s/versions\n\n' "$SITE"
     exit 0
     ;;
   *) fail "This script installs ADCode on Linux. On Windows use install.ps1; see ${SITE}/versions" ;;
@@ -129,18 +127,16 @@ say "Checksum verified."
 guidance() {
   printf '\n  %sNext%s\n' "$BOLD" "$RESET"
   printf '    Launch            %s\n' "$1"
-  printf '    Open a folder     adcode open .\n'
-  printf '    Every command     adcode help\n'
   printf '\n  %sLooking after it%s\n' "$BOLD" "$RESET"
-  printf '    Updates           automatic; turn off in Settings, Updates\n'
+  printf '    Updates           automatic\n'
   printf '    Reinstall         run this same command again\n'
   printf '    Uninstall         %s\n' "$2"
   printf '\n  %sHelp%s\n' "$BOLD" "$RESET"
-  printf '    In the editor     Help menu, Feature Guide - every feature, explained\n'
+  printf '    In the app        Settings, Features - every ADCode feature, explained\n'
   printf '    Documentation     %s/docs\n' "$SITE"
   printf '    Something wrong   %s/support\n' "$SITE"
   printf '\n  %sADCode shows an occasional sponsored card and credits you half of what it pays.%s\n' "$DIM" "$RESET"
-  printf '  %sTurn ads off entirely in Settings, Ads and Earnings. The editor stays complete.%s\n\n' "$DIM" "$RESET"
+  printf '  %sChoose how often, or turn cards off, in Settings, ADCode account, Sponsored cards.%s\n\n' "$DIM" "$RESET"
 }
 
 case "$FILE" in
@@ -148,7 +144,7 @@ case "$FILE" in
     say "Installing with dpkg (you'll be asked for your password)..."
     sudo dpkg -i "$WORKDIR/$FILE" || sudo apt-get install -f -y
     printf '\n  %sInstalled.%s\n' "$GREEN" "$RESET"
-    guidance "adcode" "sudo apt remove adcode"
+    guidance "your applications menu" "sudo apt remove adcode-studio"
     ;;
   *.AppImage)
     DEST="${HOME}/.local/bin"

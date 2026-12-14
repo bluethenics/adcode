@@ -146,7 +146,7 @@ export function LandingArticle({ page }: { page: Landing }) {
             <section className="landing-cta">
               <h2>Try it</h2>
               <p>
-                Start {SITE.name} in your browser, or download the desktop editor for Windows and Linux.
+                Start {SITE.name} in your browser, or download the desktop app for Windows, macOS or Linux.
               </p>
               <div className="landing-cta-actions">
                 <a className="btn btn-primary" href={WEB_VERSION_URL}>

@@ -214,13 +214,13 @@ describe("where a post written in the admin panel ends up", () => {
 });
 
 describe("claims the structured data makes", () => {
-  it("names only the operating systems that can actually install today", () => {
+  it("names the operating systems that can install today", () => {
     const os = String(softwareApplication()["operatingSystem"]);
-    expect(installRoute("macos")).toBe("soon");
-    expect(os).not.toMatch(/mac/i);
+    expect(installRoute("macos")).toBe("mac");
     expect(os).toMatch(/Windows/);
+    expect(os).toMatch(/macOS/);
     expect(os).toMatch(/Linux/);
-    for (const item of FAQ) expect(item.a, item.q).not.toMatch(/Windows, macOS, and Linux/);
+    for (const item of FAQ) expect(item.a, item.q).not.toMatch(/macOS (desktop )?build is not published/);
   });
 });
 
@@ -233,7 +233,7 @@ describe("sitemap dates", () => {
       expect((entry.lastModified as Date).toISOString(), entry.url).toMatch(/T00:00:00\.000Z$/);
     }
     const privacy = entries.find((entry) => entry.url === url("/privacy"));
-    expect((privacy?.lastModified as Date).toISOString().slice(0, 10)).toBe("2026-12-06");
+    expect((privacy?.lastModified as Date).toISOString().slice(0, 10)).toBe("2026-12-13");
     for (const page of LANDINGS) {
       const entry = entries.find((one) => one.url === url(landingPath(page)));
       expect((entry?.lastModified as Date).toISOString().slice(0, 10), page.slug).toBe(page.updated);

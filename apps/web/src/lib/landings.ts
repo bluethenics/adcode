@@ -97,10 +97,10 @@ export const LANDINGS: readonly Landing[] = [
     slug: "free-ai-code-editor",
     title: "A free AI code editor with pay-as-you-go AI - ADCode",
     description:
-      "Use ADCode in your browser or on Windows and Linux. Start with free AI, agents and Git, then pay only for the paid AI models you use.",
+      "Use ADCode in your browser or on Windows, macOS and Linux. Start with free AI, agents and Git, then pay only for the paid AI models you use.",
     heading: "A free AI code editor, funded without charging you",
-    lede: `ADCode is a free AI code editor in your browser and on Windows and Linux. ${includedAiSummary} Sponsored cards help fund the editor, and you receive half of eligible ad revenue. This page explains what is included and where the limits apply.`,
-    updated: "2026-10-27",
+    lede: `ADCode is a free AI code editor in your browser and on Windows, macOS and Linux. ${includedAiSummary} Sponsored cards help fund the editor, and you receive half of eligible ad revenue. This page explains what is included and where the limits apply.`,
+    updated: "2026-12-14",
     sections: [
       {
         heading: "What 'free' means here, precisely",
@@ -181,7 +181,7 @@ export const LANDINGS: readonly Landing[] = [
     heading: "An online AI code editor, with nothing to install",
     lede:
       "ADCode runs in your browser at web.bluethenics.com. Describe what you want to build and AI agents work in a private cloud workspace, run commands and show a preview. Sign in to start with included partner models, without a download, API key or credit card.",
-    updated: "2026-10-27",
+    updated: "2026-12-14",
     sections: [
       {
         heading: "From an idea to a running project",
@@ -208,8 +208,7 @@ export const LANDINGS: readonly Landing[] = [
       {
         heading: "When the desktop editor is a better fit",
         body: [
-          "Choose the Windows or Linux desktop app when you want the full local code editor and terminal, local models, or a project that runs on your own computer without a cloud time allowance. The browser app is useful when you want to start in a tab with no installation.",
-          "A native macOS desktop build is not published yet. The browser version provides a way to try ADCode without installing a desktop build.",
+          "Choose the desktop app for Windows, macOS or Linux when you want coding agents working on your own computer: your terminal, your tools and a project that runs locally, without a cloud time allowance. The browser app is useful when you want to start in a tab with no installation.",
         ],
       },
     ],
@@ -224,7 +223,7 @@ export const LANDINGS: readonly Landing[] = [
       },
       {
         q: "How long can I use the free browser workspace?",
-        a: `There is no personal cloud time quota. Workspaces sleep when idle and depend on shared service capacity. The Windows and Linux desktop app runs projects on your computer.`,
+        a: `There is no personal cloud time quota. Workspaces sleep when idle and depend on shared service capacity. The desktop app for Windows, macOS and Linux runs projects on your computer.`,
       },
       {
         q: "Can I move a browser project to the desktop app?",
@@ -495,14 +494,14 @@ export const LANDINGS: readonly Landing[] = [
       "Both pay developers to see ads while coding. Idlen is a VS Code extension; ADCode is a complete editor with an auditable ledger. Which suits which situation.",
     heading: "ADCode vs Idlen",
     lede: `Idlen and ADCode share one idea - that a developer should be paid a share of the advertising revenue they generate - and differ in almost every decision after it. Idlen is an extension you add to the editor you already use. ADCode is the editor. That difference decides which one suits you, and it does not always decide in our favour.`,
-    updated: "2026-10-17",
+    updated: "2026-12-14",
     comparison: {
       subject: "Idlen",
       rows: [
         {
           aspect: "What it is",
           them: "An extension for VS Code, Cursor, Devin Desktop and other VS Code builds.",
-          us: "A complete desktop editor for Windows and Linux, with macOS on the way.",
+          us: "A complete desktop app for Windows, macOS and Linux.",
         },
         {
           aspect: "Keeping your setup",

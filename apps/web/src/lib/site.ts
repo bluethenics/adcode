@@ -6,7 +6,7 @@
  * disagree, search engines index one host and users install from another.
  */
 
-import packageJson from "../../package.json";
+import { DESKTOP_RELEASE } from "./platform";
 
 /** Swap this, or set NEXT_PUBLIC_SITE_ORIGIN, when the real domain is registered. */
 export const SITE_ORIGIN = process.env["NEXT_PUBLIC_SITE_ORIGIN"] ?? "https://adcode.bluethenics.com";
@@ -124,19 +124,16 @@ export const VERIFICATION = {
 } as const;
 
 /**
- * The version this build documents.
- *
- * Read from the package rather than typed here, so `npm version` moves it and the
- * SoftwareApplication data cannot claim a release that was never cut. It is the app the
- * site is about, and this workspace is versioned in lockstep with the desktop one.
+ * The desktop version this build documents: the release the download buttons fetch
+ * (platform.ts). This package's own version tracked the 2.x editor and stopped moving.
  */
-export const APP_VERSION: string = packageJson.version;
+export const APP_VERSION: string = DESKTOP_RELEASE;
 
 export const SITE = {
   name: "ADCode",
   tagline: "Earn while you code",
   description:
-    "ADCode is a free AI code editor for your browser, Windows and Linux. Build with included AI agents and receive half of eligible ad revenue.",
+    "ADCode is a free AI code editor for your browser, Windows, macOS and Linux. Build with included AI agents and receive half of eligible ad revenue.",
   origin: SITE_ORIGIN,
   locale: "en_US",
 } as const;

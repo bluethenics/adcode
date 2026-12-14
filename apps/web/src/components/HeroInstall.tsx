@@ -2,7 +2,7 @@
 
 import Link from "@/components/IntentLink";
 import { useEffect, useState } from "react";
-import { detectPlatform, installCommand, installRoute, WINDOWS_INSTALLER, type Platform } from "@/lib/platform";
+import { detectPlatform, installCommand, installRoute, LINUX_DOWNLOADS, MAC_DOWNLOADS, MICROSOFT_STORE, WINDOWS_INSTALLER, type Platform } from "@/lib/platform";
 import { installLinkFor, SEND_SUBJECT, SEND_TEXT, sendInstallLink } from "@/lib/sendToDesktop";
 import { GITHUB_REPO, SITE } from "@/lib/site";
 import { trackWebsiteEvent } from "@/lib/websiteAnalytics";
@@ -27,13 +27,15 @@ function carryInvite(invite: string | undefined): void {
 /**
  * The one thing the page asks a visitor to do, chosen for the machine they are on.
  *
- * - **Windows** gets one button: the ADCode 3.0 installer. It is not code-signed yet, so the
- *   steps say what SmartScreen will show. After the click the button turns into the steps that remain,
- *   because a download that finished in a tray nobody looked at is where installs are lost.
- * - **Linux** is told 3.0 has no Linux build yet.
+ * - **Windows** gets one button: the Setup installer, with the Microsoft Store beside it. Setup
+ *   is not code-signed yet, so the steps say what SmartScreen will show. After the click the
+ *   button turns into the steps that remain, because a download that finished in a tray nobody
+ *   looked at is where installs are lost.
+ * - **Linux** gets the AppImage, which runs on any distribution, and the .deb beside it.
+ * - **macOS** gets the disk image for the chip the browser suggests and the other beside it,
+ *   then how to open an app Apple has not signed.
  * - **Phones** - most of the visitors a post brings - cannot run a desktop editor, so they
  *   get a way to send the link to their computer instead of a page of commands.
- * - **macOS** gets the truth: notarisation is pending.
  *
  * The terminal command is still one click away on Windows and Linux for people who prefer
  * it. Before hydration it renders the neutral choice, so first paint is honest and only
@@ -67,24 +69,9 @@ export function HeroInstall({ source = "hero", advertise = true, tour, invite, s
   const advertiseNote = advertise && tour !== undefined ? <AdvertisePill onClick={trackAdvertise} /> : null;
 
   if (route === "store") return <WindowsInstall source={source} secondary={secondary} advertiseNote={advertiseNote} invite={invite} compact={compact} />;
-  if (route === "download") return <LinuxInstall secondary={secondary} advertiseNote={advertiseNote} />;
+  if (route === "download") return <LinuxInstall source={source} secondary={secondary} advertiseNote={advertiseNote} invite={invite} />;
+  if (route === "mac") return <MacInstall source={source} intel={platform === "macos-intel"} secondary={secondary} advertiseNote={advertiseNote} invite={invite} />;
   if (route === "send") return <SendToDesktop source={source} advertise={advertise} invite={invite} secondaryLink={secondaryLink} />;
-
-  if (route === "soon") {
-    return (
-      <div className="hero-install">
-        <div className="marketplace-hero-actions">
-          <Link href="/versions" className="marketplace-primary is-soon">ADCode for macOS is coming soon</Link>
-          {secondary}
-        </div>
-        <p className="hero-install-note">
-          macOS builds are waiting on Apple notarisation. ADCode installs on Windows and Linux
-          today. See <Link href="/versions">every install option</Link>.
-        </p>
-        {advertiseNote}
-      </div>
-    );
-  }
 
   return (
     <div className="hero-install">
@@ -148,8 +135,8 @@ function WindowsInstall({ source, secondary, advertiseNote, invite, compact }: {
       {started ? (
         <ol className="install-next" aria-live="polite">
           <li><span><strong>Open ADCode-Setup-x64.exe</strong> from your browser&apos;s downloads. Windows may warn about an unknown publisher: choose <strong>More info</strong>, then <strong>Run anyway</strong>.</span></li>
-          <li><span><strong>It replaces the old ADCode.</strong> The installer removes the previous version for you and keeps your data folder.</span></li>
-          <li><span><strong>ADCode {installer.version} opens.</strong> Open a folder and build. You earn from the first sponsored card, no account needed.</span></li>
+          <li><span><strong>It replaces the old ADCode.</strong> Coming from 2.9? Your old chats and settings stay behind, but sign in with the same account and your earnings and credits come back.</span></li>
+          <li><span><strong>ADCode {installer.version} opens</strong> and updates itself from now on. You earn from the first sponsored card.</span></li>
           <li className="install-next-fallback">
             Download didn&apos;t start? <a href={installer.releaseUrl} target="_blank" rel="noreferrer">Open the release page</a>.
           </li>
@@ -157,6 +144,8 @@ function WindowsInstall({ source, secondary, advertiseNote, invite, compact }: {
       ) : (
         <p className="hero-install-note">
           {compact ? "Windows 10 & 11 · x64." : "Windows 10 and 11. Windows may ask you to confirm the download."}{" "}
+          Or get it from the{" "}
+          <a href={MICROSOFT_STORE.pageUrl} target="_blank" rel="noreferrer" data-tracked onClick={() => trackWebsiteEvent("download_click", 0, undefined, `${source}-store`)}>Microsoft Store</a>.{" "}
           <button type="button" className="install-link-button" aria-expanded={terminal} onClick={() => setTerminal((open) => !open)}>
             {terminal ? "Hide the terminal command" : "Prefer a terminal?"}
           </button>
@@ -169,16 +158,85 @@ function WindowsInstall({ source, secondary, advertiseNote, invite, compact }: {
   );
 }
 
-function LinuxInstall({ secondary, advertiseNote }: { secondary: React.ReactNode; advertiseNote: React.ReactNode }) {
+function LinuxInstall({ source, secondary, advertiseNote, invite }: { source: string; secondary: React.ReactNode; advertiseNote: React.ReactNode; invite: string | undefined }) {
+  const [terminal, setTerminal] = useState(false);
+  const downloads = LINUX_DOWNLOADS(GITHUB_REPO);
+
   return (
     <div className="hero-install">
       <div className="marketplace-hero-actions">
-        <Link href="/versions" className="marketplace-primary is-soon">ADCode 3.0 for Linux is coming soon</Link>
+        <a
+          href={downloads.appImage}
+          className="marketplace-primary install-cta"
+          data-tracked
+          onClick={() => {
+            carryInvite(invite);
+            trackWebsiteEvent("download_click", 0, undefined, `${source}-linux`);
+          }}
+        >
+          <span className="install-cta-label">
+            Download for Linux
+            <small>Free · AppImage · x86_64</small>
+          </span>
+        </a>
         {secondary}
       </div>
       <p className="hero-install-note">
-        The 3.0 release is Windows only for now. See <Link href="/versions">every install option</Link>.
+        Make the AppImage executable and run it. On Debian or Ubuntu, the{" "}
+        <a href={downloads.deb} data-tracked onClick={() => trackWebsiteEvent("download_click", 0, undefined, `${source}-linux-deb`)}>.deb package</a>{" "}
+        installs it like any other app.{" "}
+        <button type="button" className="install-link-button" aria-expanded={terminal} onClick={() => setTerminal((open) => !open)}>
+          {terminal ? "Hide the terminal command" : "Prefer a terminal?"}
+        </button>
       </p>
+      {terminal && <TerminalCommand platform="linux" source={source} />}
+      {advertiseNote}
+    </div>
+  );
+}
+
+/**
+ * Apple silicon first: a browser on a current Intel Mac reports the same thing as one on
+ * Apple silicon, so only an old macOS version is a reliable sign of Intel (platform.ts).
+ */
+function MacInstall({ source, intel, secondary, advertiseNote, invite }: { source: string; intel: boolean; secondary: React.ReactNode; advertiseNote: React.ReactNode; invite: string | undefined }) {
+  const [started, setStarted] = useState(false);
+  const downloads = MAC_DOWNLOADS(GITHUB_REPO);
+  const primary = intel ? { href: downloads.intel, chip: "Intel" } : { href: downloads.appleSilicon, chip: "Apple silicon" };
+  const other = intel ? { href: downloads.appleSilicon, chip: "Apple silicon" } : { href: downloads.intel, chip: "Intel" };
+
+  return (
+    <div className="hero-install" data-started={started}>
+      <div className="marketplace-hero-actions">
+        <a
+          href={primary.href}
+          className="marketplace-primary install-cta"
+          data-tracked
+          onClick={() => {
+            carryInvite(invite);
+            trackWebsiteEvent("download_click", 0, undefined, `${source}-mac`);
+            setStarted(true);
+          }}
+        >
+          <span className="install-cta-label">
+            Download for Mac
+            <small>Free · {primary.chip}</small>
+          </span>
+        </a>
+        {secondary}
+      </div>
+      {started ? (
+        <ol className="install-next" aria-live="polite">
+          <li><span><strong>Open the disk image</strong> and drag ADCode into Applications.</span></li>
+          <li><span><strong>Open ADCode once.</strong> Apple has not signed this build, so macOS stops it. Open <strong>System Settings</strong>, then <strong>Privacy &amp; Security</strong>, and choose <strong>Open Anyway</strong>. On older macOS, right-click ADCode and choose <strong>Open</strong>.</span></li>
+          <li><span><strong>That is the only time.</strong> ADCode opens normally after that.</span></li>
+        </ol>
+      ) : (
+        <p className="hero-install-note">
+          On a Mac with an {other.chip} chip? <a href={other.href} data-tracked onClick={() => trackWebsiteEvent("download_click", 0, undefined, `${source}-mac`)}>Download the {other.chip} version</a>.
+          Apple has not signed these builds, so the first open needs <strong>Open Anyway</strong> in Privacy &amp; Security.
+        </p>
+      )}
       {advertiseNote}
     </div>
   );
@@ -210,7 +268,7 @@ function SendToDesktop({ source, advertise, invite, secondaryLink }: { source: s
         <button type="button" className="marketplace-primary install-cta" onClick={() => void send()}>
           <span className="install-cta-label">
             {state === "copied" ? "Link copied" : "Send to my computer"}
-            <small>ADCode runs on Windows and Linux</small>
+            <small>ADCode runs on Windows, macOS and Linux</small>
           </span>
         </button>
         <a

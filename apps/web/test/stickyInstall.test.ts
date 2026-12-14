@@ -9,21 +9,24 @@ import { stickyInstallAction } from "../src/lib/stickyInstall";
  * away a slim bar offers the same install, routed for the machine the reader is on.
  */
 describe("stickyInstallAction", () => {
-  it("gives Windows the 3.0 installer", () => {
+  it("gives Windows the Setup installer", () => {
     const action = stickyInstallAction("windows", "bluethenics/adcode");
     expect(action).toMatchObject({ kind: "download", label: "Download for Windows" });
-    expect(action?.href).toBe("https://github.com/bluethenics/adcode/releases/download/v3.0.0/ADCode-Setup-x64.exe");
+    expect(action?.href).toBe("https://github.com/bluethenics/adcode/releases/latest/download/ADCode-Setup-x64.exe");
   });
 
-  it("tells Linux the 3.0 build is coming instead of linking to a file that does not exist", () => {
-    expect(stickyInstallAction("linux", "bluethenics/adcode")).toMatchObject({ kind: "link", href: "/versions" });
+  it("gives Linux the AppImage, which runs on any distribution", () => {
+    expect(stickyInstallAction("linux", "bluethenics/adcode")).toMatchObject({
+      kind: "download",
+      href: "https://github.com/bluethenics/adcode/releases/latest/download/ADCode-x86_64.AppImage",
+    });
   });
 
   it("lets a phone send the link to its computer in one tap", () => {
     expect(stickyInstallAction("mobile", "r")).toMatchObject({ kind: "send", label: "Send to my computer" });
   });
 
-  it("points a Mac and anything unknown at every install option", () => {
+  it("points a Mac, which needs a chip and Open Anyway explained, and anything unknown at every install option", () => {
     expect(stickyInstallAction("macos", "r")).toMatchObject({ kind: "link", href: "/versions" });
     expect(stickyInstallAction("unknown", "r")).toMatchObject({ kind: "link", href: "/versions" });
   });

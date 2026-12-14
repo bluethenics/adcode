@@ -5,6 +5,7 @@ import {
   isInstallCommand,
   installRoute,
   LINUX_DOWNLOADS,
+  MAC_DOWNLOADS,
   MICROSOFT_STORE,
   WINDOWS_INSTALLER,
   type Platform,
@@ -60,17 +61,18 @@ describe("reading the machine", () => {
 });
 
 describe("how each platform should install", () => {
-  /*
-   * Windows installs from the Microsoft Store: its package is signed by Microsoft, so a
-   * browser download raises no SmartScreen dialog. Linux downloads a package directly.
-   * macOS cannot ship at all until it is notarised.
-   */
-  it("sends Windows to the Microsoft Store and Linux to a direct download", () => {
+  it("gives every desktop platform a download of its own", () => {
     expect(installRoute("windows")).toBe("store");
     expect(installRoute("linux")).toBe("download");
+    expect(installRoute("macos")).toBe("mac");
+    expect(installRoute("macos-intel")).toBe("mac");
   });
 
-  it("points at the real Store listing and the latest Linux release", () => {
+  /*
+   * File names as the 3.1 build writes them (artifactName "ADCode-${arch}.${ext}"), with
+   * electron-builder's own arch words for Linux: x86_64 for an AppImage, amd64 for a .deb.
+   */
+  it("points at the real Store listing and the latest release's files", () => {
     expect(MICROSOFT_STORE.installerUrl("hero")).toBe("https://get.microsoft.com/installer/download/9MSW2N027GJX?referrer=appbadge&cid=hero");
     expect(MICROSOFT_STORE.pageUrl).toBe("https://apps.microsoft.com/detail/9MSW2N027GJX");
     expect(LINUX_DOWNLOADS("bluethenics/adcode")).toEqual({
@@ -79,17 +81,19 @@ describe("how each platform should install", () => {
     });
   });
 
-  it("points Windows at the 3.0 installer on its release", () => {
+  it("points Windows at Setup in the latest release", () => {
     expect(WINDOWS_INSTALLER("bluethenics/adcode")).toEqual({
-      version: "3.0.0",
-      url: "https://github.com/bluethenics/adcode/releases/download/v3.0.0/ADCode-Setup-x64.exe",
-      releaseUrl: "https://github.com/bluethenics/adcode/releases/tag/v3.0.0",
+      version: "3.1.0",
+      url: "https://github.com/bluethenics/adcode/releases/latest/download/ADCode-Setup-x64.exe",
+      releaseUrl: "https://github.com/bluethenics/adcode/releases/latest",
     });
   });
 
-  it("offers macOS nothing it cannot deliver", () => {
-    expect(installRoute("macos")).toBe("soon");
-    expect(installRoute("macos-intel")).toBe("soon");
+  it("points macOS at both disk images in the latest release", () => {
+    expect(MAC_DOWNLOADS("bluethenics/adcode")).toEqual({
+      appleSilicon: "https://github.com/bluethenics/adcode/releases/latest/download/ADCode-arm64.dmg",
+      intel: "https://github.com/bluethenics/adcode/releases/latest/download/ADCode-x64.dmg",
+    });
   });
 
   it("shows the full list before hydration, rather than guessing in the loudest place", () => {

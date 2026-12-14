@@ -2,12 +2,13 @@
  * What the install bar that follows a reader down the home page offers, per machine.
  *
  * The hero and the closing section were the only install buttons, with a long page between
- * them. The bar repeats the hero's choice in one line - the Store installer on Windows, the
- * .deb on Linux - and on a phone, which cannot run a desktop editor, it sends the link to the
+ * them. The bar repeats the hero's choice in one line - Setup on Windows, the AppImage on
+ * Linux, the download page on a Mac (which needs a chip and Open Anyway explained) - and on a
+ * phone, which cannot run a desktop editor, it sends the link to the
  * reader's computer in one tap (sendToDesktop.ts). Pure, so the routing is tested rather than
  * eyed.
  */
-import { installRoute, WINDOWS_INSTALLER, type Platform } from "./platform";
+import { installRoute, LINUX_DOWNLOADS, WINDOWS_INSTALLER, type Platform } from "./platform";
 
 export interface StickyInstallAction {
   /**
@@ -25,10 +26,12 @@ export function stickyInstallAction(platform: Platform, repo: string): StickyIns
     case "store":
       return { kind: "download", label: "Download for Windows", detail: "Free · Windows 10 & 11", href: WINDOWS_INSTALLER(repo).url };
     case "download":
-      return { kind: "link", label: "Linux is coming soon", detail: "ADCode 3.0 is Windows only for now", href: "/versions" };
+      return { kind: "download", label: "Download for Linux", detail: "Free · AppImage", href: LINUX_DOWNLOADS(repo).appImage };
+    case "mac":
+      return { kind: "link", label: "Get ADCode for Mac", detail: "Apple silicon and Intel", href: "/versions" };
     case "send":
-      return { kind: "send", label: "Send to my computer", detail: "It runs on Windows and Linux", href: "#earn" };
+      return { kind: "send", label: "Send to my computer", detail: "It runs on Windows, macOS and Linux", href: "#earn" };
     default:
-      return { kind: "link", label: "Get ADCode", detail: "Free · Windows and Linux", href: "/versions" };
+      return { kind: "link", label: "Get ADCode", detail: "Free · Windows, macOS and Linux", href: "/versions" };
   }
 }

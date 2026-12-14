@@ -66,7 +66,7 @@ export async function GET(): Promise<Response> {
 
 > ${SITE.description}
 
-${SITE.name} is a free, ad-supported AI code editor in your browser and on Windows and Linux (a native macOS desktop build is not published yet). It is
+${SITE.name} is a free, ad-supported AI code editor in your browser and on Windows, macOS and Linux. It is
 funded in part by advertisers, and it credits a share of eligible advertising
 revenue to the developer using it.
 
@@ -103,7 +103,7 @@ ad server are in one repository: ${SOURCE.repo}
 
 - [Home](${url("/")}): what ADCode is and how earnings work.
 - [Open in your browser](${WEB_VERSION_URL}): start a private cloud workspace with no download.
-- [Download and releases](${url("/versions")}): one-line install for Windows and Linux, and what changed in each release.
+- [Download and releases](${url("/versions")}): downloads for Windows, macOS and Linux, and what changed in each release.
 - [Advertise](${url("/#advertise")}): targeting, pricing, and verification for advertisers.
 - [Documentation](${url("/docs")}): every feature, plus the explanations of how the system works.
 - [Full text for machines](${url("/llms-full.txt")}): the complete text of every page in one file.

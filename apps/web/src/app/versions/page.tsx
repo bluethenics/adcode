@@ -4,7 +4,7 @@ import { GITHUB_REPO, SITE, url } from "@/lib/site";
 import { InstallCommand } from "@/components/InstallCommand";
 import { Buck } from "@/components/buck/Buck";
 import { HeroInstall } from "@/components/HeroInstall";
-import { WINDOWS_INSTALLER } from "@/lib/platform";
+import { LINUX_DOWNLOADS, MAC_DOWNLOADS, MICROSOFT_STORE, WINDOWS_INSTALLER } from "@/lib/platform";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbs, changelog, faqPage, installHowTo } from "@/lib/schema";
@@ -28,25 +28,25 @@ const LINUX_COMMAND = `curl -fsSL ${url("/install.sh")} | sh`;
  */
 export const metadata: Metadata = pageMetadata({
   path: "/versions",
-  title: { absolute: `Download ${SITE.name} for Windows and Linux - free AI code editor` },
+  title: { absolute: `Download ${SITE.name} for Windows, macOS and Linux - free AI code editor` },
   socialTitle: `Download ${SITE.name}`,
   description:
-    "Download ADCode, the free AI code editor, for Windows from the Microsoft Store or for Linux as a .deb or AppImage. It updates itself. Release notes for every version.",
+    "Download ADCode, the free AI code editor, for Windows (Setup or the Microsoft Store), macOS (Apple silicon and Intel) or Linux (AppImage or .deb). It updates itself. Release notes for every version.",
 });
 
 /** The install, as steps. Printed on the page and serialised as `HowTo` from this one list. */
 const STEPS: readonly { name: string; text: string }[] = [
   {
     name: "Download ADCode",
-    text: "On Windows, click Download for Windows to get ADCode Installer.exe from the Microsoft Store. On Linux, download the .deb for Debian and Ubuntu, or the AppImage for any other distribution.",
+    text: "On Windows, click Download for Windows to get ADCode-Setup-x64.exe, or install ADCode from the Microsoft Store. On a Mac, download the disk image for your chip: Apple silicon or Intel. On Linux, download the AppImage, or the .deb for Debian and Ubuntu.",
   },
   {
     name: "Run the installer",
-    text: `On Windows, open ADCode Installer.exe and click Install - no administrator rights needed. On Linux, open the .deb with your software installer, or make the AppImage executable and run it. Prefer a terminal? On Windows run ${WINDOWS_COMMAND}; on Linux run ${LINUX_COMMAND}.`,
+    text: `On Windows, open ADCode-Setup-x64.exe; it installs for your account, with no administrator rights needed. If Windows says it protected your PC, choose More info, then Run anyway. On a Mac, open the disk image and drag ADCode into Applications. On Linux, open the .deb with your software installer, or make the AppImage executable and run it. Prefer a terminal? On Windows run ${WINDOWS_COMMAND}; on Linux run ${LINUX_COMMAND}.`,
   },
   {
     name: "Start ADCode",
-    text: "Launch ADCode from the Start menu on Windows, or from your applications menu or the adcode command on Linux. Open a project folder, and connect an AI provider with your own key when you want the assistant.",
+    text: "Launch ADCode from the Start menu on Windows, from Applications on a Mac, or from your applications menu on Linux. Apple has not signed the Mac build, so the first time macOS stops it: open System Settings, then Privacy & Security, and choose Open Anyway. Then add a project folder and pick a coding agent, or the free models through OpenCode.",
   },
 ];
 
@@ -58,7 +58,11 @@ const STEPS: readonly { name: string; text: string }[] = [
 const INSTALL_FAQ: readonly { q: string; a: string }[] = [
   {
     q: "What do I need to run ADCode?",
-    a: "64-bit Windows 10 or 11, or a 64-bit x86 Linux desktop. On Debian and Ubuntu the installer uses the .deb package; on other distributions it installs an AppImage. There is no arm64 Linux build yet, and macOS is not published yet.",
+    a: "64-bit Windows 10 or 11, a Mac with Apple silicon or an Intel chip, or a 64-bit x86 Linux desktop. Linux has an AppImage that runs on any distribution and a .deb for Debian and Ubuntu. There is no arm64 Linux build yet.",
+  },
+  {
+    q: "I use ADCode 2.9. What happens to my settings and chats?",
+    a: "ADCode 3 keeps its data in a new folder, so 2.9's settings and chats do not come across. Your earnings, credits and invite rewards live on your ADCode account, so sign in with the same account and they come back. If ADCode does not sign you in by itself, sign in from Settings with the account you used before.",
   },
   {
     q: "Is ADCode free to download?",
@@ -66,15 +70,15 @@ const INSTALL_FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "Is it safe to install ADCode?",
-    a: "On Windows, ADCode installs from the Microsoft Store, which certifies and signs every package it distributes, so Windows installs it without a SmartScreen warning. The terminal commands are served from this site, and you can read them at /install.ps1 or /install.sh first; they refuse to install a release unless its SHA-256 checksum matches the one published with it.",
+    a: "Every download comes from ADCode's public GitHub releases, built from the open source code. The Microsoft Store certifies and signs the package it distributes, so the Store install raises no SmartScreen warning. The Setup installer and the Mac disk images are not code-signed yet, so Windows and macOS ask you to confirm them the first time. The terminal commands are served from this site, and you can read them at /install.ps1 or /install.sh first; they refuse to install a release unless its checksum matches the one published with it.",
   },
   {
     q: "How does ADCode update?",
-    a: "Installed from the Microsoft Store, ADCode is updated by the Store. Installed any other way, it checks for new releases by itself: when an update has downloaded, a Restart to update button appears in the status bar, and it never restarts over unsaved work.",
+    a: "Installed from the Microsoft Store, ADCode is updated by the Store. Installed any other way, it checks ADCode's GitHub releases by itself on Windows, macOS and Linux and offers the new version when it is ready. ADCode 3.0 had no update feed, so if you have 3.0, download 3.1 from this page once by hand; it updates itself from then on.",
   },
   {
-    q: "When will ADCode be available for macOS?",
-    a: "macOS builds are waiting on Apple notarisation. Until then ADCode installs on Windows and Linux only, and this page will carry the macOS command as soon as it exists.",
+    q: "Why does my Mac say it cannot open ADCode?",
+    a: "Apple has not signed or notarised the Mac build yet, so macOS stops it the first time. Open System Settings, then Privacy & Security, and choose Open Anyway next to the message about ADCode. On older macOS you can instead right-click ADCode in Applications and choose Open. You only do this once.",
   },
 ];
 
@@ -99,7 +103,7 @@ export default async function VersionsPage() {
           <Buck mood="greeting" size={80} interactive greet="dancing" hoverMood="proud" reactTo=".public-glass-hero" label="Buck, ready to be installed. Tap him." />
           <span className="glass-kicker">ADCode desktop · free AI code editor</span>
           <h1>Download ADCode</h1>
-          <p>The editor is free, with no account needed to start. For AI beyond the free models, pick a plan or pay as you go. Windows installs from the Microsoft Store; Linux has a .deb and an AppImage.</p>
+          <p>The app is free, with no account needed to start. For AI beyond the free models, pick a plan or pay as you go. Windows has a Setup installer and the Microsoft Store; macOS has builds for Apple silicon and Intel; Linux has an AppImage and a .deb.</p>
           {latest !== null && <small>Latest release · {latest.version} · <time dateTime={latest.published}>{latest.published}</time></small>}
         </header>
 
@@ -119,16 +123,24 @@ export default async function VersionsPage() {
               <dd><a href={WINDOWS_INSTALLER(GITHUB_REPO).url}>ADCode-Setup-x64.exe</a> · <a href={WINDOWS_INSTALLER(GITHUB_REPO).releaseUrl} rel="noreferrer">Release page</a></dd>
             </div>
             <div>
-              <dt>Linux, Debian and Ubuntu</dt>
-              <dd>Coming soon. ADCode 3.0 is Windows only for now.</dd>
+              <dt>Windows, Microsoft Store</dt>
+              <dd><a href={MICROSOFT_STORE.pageUrl} rel="noreferrer">ADCode on the Microsoft Store</a> · signed by Microsoft and updated by the Store</dd>
+            </div>
+            <div>
+              <dt>macOS, Apple silicon (M1 and later)</dt>
+              <dd><a href={MAC_DOWNLOADS(GITHUB_REPO).appleSilicon}>ADCode-arm64.dmg</a></dd>
+            </div>
+            <div>
+              <dt>macOS, Intel</dt>
+              <dd><a href={MAC_DOWNLOADS(GITHUB_REPO).intel}>ADCode-x64.dmg</a></dd>
             </div>
             <div>
               <dt>Linux, any distribution</dt>
-              <dd>Coming soon. ADCode 3.0 is Windows only for now.</dd>
+              <dd><a href={LINUX_DOWNLOADS(GITHUB_REPO).appImage}>ADCode-x86_64.AppImage</a></dd>
             </div>
             <div>
-              <dt>macOS</dt>
-              <dd>Coming soon. Notarisation is still pending.</dd>
+              <dt>Linux, Debian and Ubuntu</dt>
+              <dd><a href={LINUX_DOWNLOADS(GITHUB_REPO).deb}>ADCode-amd64.deb</a></dd>
             </div>
           </dl>
         </section>
@@ -157,7 +169,7 @@ export default async function VersionsPage() {
             </div>
             <div>
               <dt>macOS</dt>
-              <dd>Coming soon. Notarisation is still pending.</dd>
+              <dd>No terminal install yet. Use the disk image for your chip above.</dd>
             </div>
           </dl>
         </section>
@@ -169,16 +181,16 @@ export default async function VersionsPage() {
           </div>
           <dl>
             <div>
-              <dt>Windows, from the Microsoft Store</dt>
+              <dt>Windows, however you installed it</dt>
               <dd>Settings, Apps, Installed apps, ADCode, Uninstall</dd>
             </div>
             <div>
-              <dt>Windows, installed by the command above</dt>
-              <dd><code>winget uninstall --name ADCode</code></dd>
+              <dt>macOS</dt>
+              <dd>Drag ADCode from Applications to the Bin</dd>
             </div>
             <div>
               <dt>Linux, from the Debian package</dt>
-              <dd><code>sudo apt remove adcode</code></dd>
+              <dd><code>sudo apt remove adcode-studio</code></dd>
             </div>
             <div>
               <dt>Linux, AppImage installed by the command above</dt>
