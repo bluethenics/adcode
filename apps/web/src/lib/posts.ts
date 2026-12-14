@@ -108,7 +108,7 @@ The command checks the download against the checksum published with the release 
 
 ## Updating
 
-Installed from the Microsoft Store, ADCode is updated by the Store. Installed any other way, it checks ADCode's GitHub releases by itself, on Windows, macOS and Linux, and offers the new version when it has downloaded.
+Installed from the Microsoft Store, ADCode is updated by the Store. Installed any other way, it checks ADCode's GitHub releases by itself, on Windows, macOS and Linux, and offers the new version when it has downloaded. The Mac app is not yet signed by Apple, so an update may not install by itself there; if it does not, download the new disk image and replace ADCode in Applications.
 
 **On ADCode 3.0?** 3.0 shipped without an update feed, so it cannot find 3.1 by itself. Download 3.1 from the [download page](/versions) once and install it over 3.0. From 3.1 on, updates are automatic.
 

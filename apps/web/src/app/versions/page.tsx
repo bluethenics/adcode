@@ -31,7 +31,7 @@ export const metadata: Metadata = pageMetadata({
   title: { absolute: `Download ${SITE.name} for Windows, macOS and Linux - free AI code editor` },
   socialTitle: `Download ${SITE.name}`,
   description:
-    "Download ADCode, the free AI code editor, for Windows (Setup or the Microsoft Store), macOS (Apple silicon and Intel) or Linux (AppImage or .deb). It updates itself. Release notes for every version.",
+    "Download ADCode, the free AI code editor, for Windows (Setup or the Microsoft Store), macOS (Apple silicon and Intel) or Linux (AppImage or .deb). It keeps itself up to date. Release notes for every version.",
 });
 
 /** The install, as steps. Printed on the page and serialised as `HowTo` from this one list. */
@@ -74,7 +74,7 @@ const INSTALL_FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "How does ADCode update?",
-    a: "Installed from the Microsoft Store, ADCode is updated by the Store. Installed any other way, it checks ADCode's GitHub releases by itself on Windows, macOS and Linux and offers the new version when it is ready. ADCode 3.0 had no update feed, so if you have 3.0, download 3.1 from this page once by hand; it updates itself from then on.",
+    a: "Installed from the Microsoft Store, ADCode is updated by the Store. Installed any other way, it checks ADCode's GitHub releases by itself on Windows, macOS and Linux and offers the new version when it is ready. The Mac app is not yet signed by Apple, so an update may not install by itself there; if it does not, download the new disk image and replace ADCode in Applications. ADCode 3.0 had no update feed, so if you have 3.0, download 3.1 from this page once by hand; it updates itself from then on.",
   },
   {
     q: "Why does my Mac say it cannot open ADCode?",

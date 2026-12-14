@@ -321,7 +321,7 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       {
         title: "In ADCode 3",
         items: [
-          "In ADCode 3, Phone link is replaced by phone remote control: scan a QR code and your phone opens a web app for this computer's threads, on the same Wi-Fi or from anywhere. See [Control ADCode from your phone](/docs/adcode-3-phone-remote).",
+          "In ADCode 3, Phone link is replaced by phone remote control: scan a QR code and your phone opens a web app for this computer's threads over the same Wi-Fi. See [Control ADCode from your phone](/docs/adcode-3-phone-remote).",
         ],
       },
     ],

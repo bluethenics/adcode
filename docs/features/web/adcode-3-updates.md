@@ -21,7 +21,7 @@ ADCode 3.0 shipped without an update feed, so it never finds a new version by it
 - New versions arrive without a visit to the website.
 - Nothing restarts under you: you choose when to restart, and a restart countdown has a Later button.
 - Threads that were working pick up again after the restart. Settings, Maintenance, Continue threads after restarts is on by default.
-- The same updater on Windows, macOS and Linux, fed by the same public releases the download page links to.
+- Updates come from the same public releases the download page links to.
 
 ## How it works, step by step
 
@@ -34,7 +34,7 @@ ADCode 3.0 shipped without an update feed, so it never finds a new version by it
 
 - **Windows, from Setup** (`ADCode-Setup-x64.exe`): updates itself.
 - **Windows, from the Microsoft Store**: the Store updates it. ADCode says so in its update settings and leaves the job to the Store.
-- **macOS** (Apple silicon or Intel disk image): updates itself.
+- **macOS** (Apple silicon or Intel disk image): ADCode looks for new versions, but the Mac app is not yet signed by Apple, so installing an update by itself may not work. If an update does not finish, download the new disk image from the [download page](/versions) and replace ADCode in Applications.
 - **Linux**: the AppImage and the .deb update themselves. A copy unpacked any other way cannot, and ADCode says so.
 
 ## Why this beats the usual way

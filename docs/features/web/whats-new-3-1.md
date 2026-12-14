@@ -20,7 +20,7 @@ ADCode 3 is a fresh start: one fast app that runs Claude Code, Codex, OpenCode a
 
 ## Automatic updates
 
-From 3.1, ADCode checks ADCode's public GitHub releases about once an hour, downloads new versions in the background and asks before it restarts. An **Update** button appears at the bottom of the sidebar when a version is ready, and threads that were working carry on after the restart. Installs from the Microsoft Store update through the Store. See [Updates in ADCode 3](/docs/adcode-3-updates).
+From 3.1, ADCode checks ADCode's public GitHub releases about once an hour, downloads new versions in the background and asks before it restarts. An **Update** button appears at the bottom of the sidebar when a version is ready, and threads that were working carry on after the restart. Installs from the Microsoft Store update through the Store. The Mac app is not yet signed by Apple, so an update may not install by itself there; if it does not, download the new disk image and replace ADCode in Applications. See [Updates in ADCode 3](/docs/adcode-3-updates).
 
 ## macOS, Linux and the Microsoft Store
 
@@ -32,7 +32,7 @@ Every download is on the [download page](/versions), and [Installing ADCode](/do
 
 ## Your phone as a remote control
 
-Type `/remote`, or open **Settings**, **Sharing & access**, and scan the QR code. Your phone opens a web app that follows your threads live, so you can answer an agent's question or approve a step while you are away from the desk. Use it on the same Wi-Fi, or turn on Anywhere access for an encrypted link with a short ADCode address. See [Control ADCode from your phone](/docs/adcode-3-phone-remote).
+Type `/remote`, or open **Settings**, **Sharing & access**, choose **Same Wi-Fi only** and scan the QR code. Your phone opens a web app that follows your threads live, so you can answer an agent's question or approve a step while you are away from the desk. It works over the same Wi-Fi as your computer. Anywhere access, for use over mobile data, is not available yet. See [Control ADCode from your phone](/docs/adcode-3-phone-remote).
 
 ## Computer use on Windows
 

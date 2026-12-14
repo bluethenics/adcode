@@ -351,7 +351,7 @@ export const FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "What platforms does ADCode run on?",
-    a: "Use ADCode in your browser at web.bluethenics.com with no download, or install the desktop app on Windows, macOS or Linux. Windows has a Setup installer and the Microsoft Store; macOS has builds for Apple silicon and Intel; Linux has an AppImage and a .deb. Desktop builds update themselves when a new version is released.",
+    a: "Use ADCode in your browser at web.bluethenics.com with no download, or install the desktop app on Windows, macOS or Linux. Windows has a Setup installer and the Microsoft Store; macOS has builds for Apple silicon and Intel; Linux has an AppImage and a .deb. Desktop builds look for new versions by themselves; on a Mac, an update may still need a download by hand, because the Mac app is not yet signed by Apple.",
   },
 ];
 
