@@ -26,6 +26,7 @@ export const WEB_DOCS: readonly WebDoc[] = [
     section: "The workbench",
     published: "2026-10-20",
     updated: "2026-11-22",
+    
     order: 3,
     
     related: ["whats-new-october-2026","free-ai-without-the-meter","workbench-github-projects"],

@@ -36,9 +36,9 @@ The dialog has four tabs and five routes.
 
 ## What Add does, and what waits
 
-Anything found appears under Waiting to be added as a dashed card, with its source, purpose and counts — skills, servers, operations or values. Warnings appear there too. Nothing is copied, installed or started until you press Add.
+Anything found appears under Waiting to be added as a dashed card, with its source, purpose and counts: skills, servers, operations or values. Warnings appear there too. Nothing is copied, installed or started until you press Add.
 
-Add opens a short form for the values the source needs — an API token, a server address, an extension setting. Required fields block Add; optional ones can be blank. A value the file already carries is used without asking. Every value goes to the encrypted store — the OS store on the desktop, the private cloud workspace store on the web — never into ADCode's settings.
+Add opens a short form for the values the source needs: an API token, a server address, an extension setting. Required fields block Add; optional ones can be blank. A value the file already carries is used without asking. Every value goes to the encrypted store (the OS store on the desktop, the private cloud workspace store on the web), never into ADCode's settings.
 
 Extensions and plugins also bring files. On the desktop, Add copies them into `~/.adcode/extensions/<name>` or `~/.adcode/plugins/<name>`. Hooks are copied but never run. A plugin's commands and agents are copied but not offered. Its own MCP servers appear as separate connectors, and its skills appear on the Skills tab. Remove deletes the copied folder with the connector; for a plugin, the servers that came with it go too. MCP and OpenAPI connectors have no files to delete, and the config you imported from is never touched.
 
@@ -58,7 +58,7 @@ Import scans only your private cloud workspace. It cannot read apps or files on 
 
 - Configs and API descriptions must be JSON. YAML is not read; convert it to JSON first.
 - A stdio connector runs a program, so its runtime must be installed where it runs. The catalogue's Node-based servers need Node.js, and ADCode's memory-sharing MCP server asks for Node.js 22.13 or newer. A `.mcpb` that starts a Node or Python server needs that runtime too.
-- Remote MCP addresses must be HTTPS; plain HTTP is accepted only for localhost. The address may not carry a username, password, query or fragment — put credentials in Values.
+- Remote MCP addresses must be HTTPS; plain HTTP is accepted only for localhost. The address may not carry a username, password, query or fragment. Put credentials in Values.
 - Warnings are shown, not hidden. ADCode skips an operation it cannot build, such as a file upload, and says how many. It reads up to 200 operations per description and 500 tools per server.
 - The connector importer is not a VS Code extension marketplace; a `.vsix` is not installed here.
 - Local servers and installed extensions and plugins run with the assistant's permissions. Prefer sources you trust.

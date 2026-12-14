@@ -1,17 +1,17 @@
 ---
 slug: free-ai-without-the-meter
 title: Free AI, every day
-description: All included models, including Heabsy and Tagflow AI, share 100 free credits daily. Plans add daily usage, and purchased credits never expire.
+description: Tagflow AI is free every day. Heabsy and other partner models use paid USD credits, or come with Max.
 section: The assistant
 published: 2026-10-20
-updated: 2026-10-30
+updated: 2026-11-06
 order: 4
 related: whats-new-october-2026, ai-plans, ai-buy-tokens
 ---
 
 # Free AI, every day
 
-Sign in with a verified ADCode account and choose an included model. No API key, subscription or credit card is required. All Heabsy models and Tagflow AI share one allowance of **10 credits per day**, across conversations, agents and signed-in devices.
+Sign in with a verified ADCode account and choose an included model. No API key, subscription or credit card is required. Tagflow AI's included models share one daily allowance across conversations, agents and signed-in devices. Heabsy and other partner models use **paid credits**: a USD wallet charged at each model's listed price (buy it at adcode.bluethenics.com/ai-tokens), or included in the Max plan.
 
 ## How the daily allowance works
 
@@ -19,15 +19,9 @@ The 24-hour window begins with your first included AI request. Usage resets when
 
 AI usage and the composer meter show what is left and the refill time. A task paused at its allowance checks again automatically while ADCode remains open. Buying tokens or an active plan can let it continue sooner. Your own provider connections have their own billing and limits.
 
-## Plans and token packs
+## Paying for other models
 
-Plans increase your daily included AI allowance. The billing interval and usage reset are separate:
-
-- **Weekly:** $3 per week, 150 credits daily.
-- **Monthly:** $9 per month, 150 credits daily.
-- **Pro:** $29 per month, 600 included AI credits daily and two friend invites.
-
-Purchased credits are used after a finite daily allowance and never expire. Top-ups are $10 for 5,000 credits, $25 for 14,000, or $50 for 30,000. A qualifying Pro referral gives each account 100 credits, once per friend. Manage billing, cancel, or redeem codes on [AI plans and tokens](https://adcode.bluethenics.com/ai-tokens).
+Every model other than Tagflow AI is paid from USD credits at the price listed for it. Add credits once from $10 on [AI credits](https://adcode.bluethenics.com/ai-tokens); they never expire and nothing renews. Every model's price is on the [pricing page](https://adcode.bluethenics.com/pricing). Plans ended on 6 November 2026: a plan already paid for covers every model until its period ends.
 
 ## Availability and recovery
 
