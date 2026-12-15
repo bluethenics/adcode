@@ -143,7 +143,8 @@ export function createAdClient(deps: AdClientDeps): AdClient {
 
   return {
     async serve(request: ServeRequest): Promise<Result<Creative[], ClientError>> {
-      const raw = await call("POST", "/serve", {
+      // An older server must fail this request instead of silently using a partner network.
+      const raw = await call("POST", "/serve/direct", {
         tags: request.tags,
         themeKind: request.themeKind,
         count: request.count,

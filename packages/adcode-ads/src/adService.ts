@@ -265,7 +265,7 @@ export function createAdService(deps: AdServiceDeps): AdService {
           const now = deps.clock.now();
           pruneInventory(now);
 
-          // Check slot eligibility before calling `/serve` so we never fetch creatives
+          // Check slot eligibility before requesting a card so we never fetch creatives
           // during settle, min-interval, daily-cap, or unfocused windows.
           const eligible = decideNow(now, true);
           if (!eligible.show) {
