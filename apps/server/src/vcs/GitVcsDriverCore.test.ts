@@ -376,6 +376,20 @@ const writeTextFile = (
     yield* fileSystem.writeFileString(filePath, contents);
   });
 
+const writeSparseFile = (cwd: string, name: string, size: number) =>
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const filePath = (yield* Path.Path).join(cwd, name);
+    yield* fileSystem.writeFileString(filePath, "");
+    // NTFS reserves the entire logical length on truncate unless the file is marked sparse first.
+    if ((yield* HostProcess.Platform) === "win32") {
+      NodeChildProcess.execFileSync("fsutil.exe", ["sparse", "setflag", filePath], {
+        windowsHide: true,
+      });
+    }
+    yield* fileSystem.truncate(filePath, size);
+  });
+
 const makeReviewDiffFileContentsInput = (
   cwd: string,
   overrides: Partial<Omit<ReviewDiffFileContentsInput, "cwd">> = {},
@@ -5767,10 +5781,7 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
           const cwd = yield* makeTmpDir();
           yield* git(cwd, ["init", "-b", "main"]);
           yield* writeTextFile(cwd, "small.txt", "line\n");
-          yield* writeTextFile(cwd, "large.data", "");
-          const fileSystem = yield* FileSystem.FileSystem;
-          const pathService = yield* Path.Path;
-          yield* fileSystem.truncate(pathService.join(cwd, "large.data"), 8 * 1024 * 1024 * 1024);
+          yield* writeSparseFile(cwd, "large.data", 8 * 1024 * 1024 * 1024);
           const delegate = yield* ChildProcessSpawner.ChildProcessSpawner;
           const totalsDiffSettled = yield* Deferred.make<void>();
           const largeFileDiffAbandonedAt = yield* Deferred.make<number>();
@@ -5833,13 +5844,9 @@ it.layer(layerTest)("GitVcsDriver core integration", (it) => {
         const cwd = yield* makeTmpDir();
         yield* initRepoWithCommit(cwd);
         const driver = yield* GitVcsDriver.GitVcsDriver;
-        const fileSystem = yield* FileSystem.FileSystem;
-        const pathService = yield* Path.Path;
         yield* writeTextFile(cwd, "README.md", "# tracked change\n");
         yield* writeTextFile(cwd, "ordinary.txt", "new\n");
-        yield* writeTextFile(cwd, "large.data", "");
-        // Sparse: the logical size is over the budget without allocating it.
-        yield* fileSystem.truncate(pathService.join(cwd, "large.data"), 257 * 1024 * 1024);
+        yield* writeSparseFile(cwd, "large.data", 257 * 1024 * 1024);
 
         const preview = yield* driver.getReviewDiffPreview({ cwd, metadataOnly: true });
 
