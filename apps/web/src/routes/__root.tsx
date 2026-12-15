@@ -58,6 +58,7 @@ import {
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
 import { useUiStateStore } from "../uiStateStore";
+import { usePresentedActiveVoiceInput } from "../speech/voiceInputSession";
 import { configureClientTracing } from "../observability/clientTracing";
 import { resolveInitialServerAuthGateState } from "../environments/primary";
 import { GUEST_PAGE_PATH } from "../guestPage";
@@ -171,6 +172,17 @@ function RootRouteView() {
   );
 }
 
+function AdcodeCards() {
+  // Unmount the card host so a covered view can't earn credit while the transcript is open.
+  if (usePresentedActiveVoiceInput()) return null;
+  return (
+    <>
+      <SponsoredCard />
+      <AdcodeNotices />
+    </>
+  );
+}
+
 function RootRouteBranch() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const { authGateState } = Route.useRouteContext();
@@ -231,8 +243,7 @@ function RootRouteBranch() {
       <ThreadWorkspaceDialogHost />
       <ProjectCloneToastCoordinator />
       <ConnectDeviceApprovalCoordinator />
-      <SponsoredCard />
-      <AdcodeNotices />
+      <AdcodeCards />
       <ReportProblemDialogHost />
       <AddProjectToMachineDialogHost />
       <UseInAnotherAppDialogHost />

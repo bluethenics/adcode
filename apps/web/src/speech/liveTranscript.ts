@@ -47,15 +47,30 @@ export function editLiveTranscript(original: string, edited: string) {
     shared++;
   const words = tokens(original);
   let boundary = original.length - shared;
+  // A correction can join several spoken words into one name, such as "foo dot ts" → "foo.ts".
+  const typed = segmenter.segment(edited).containing(edited.length - shared);
+  if (typed && typed.index < edited.length - shared) {
+    boundary = original.length - (edited.length - typed.index - typed.segment.length);
+  }
   const last = words.find(({ start, end }) => start < boundary && boundary < end);
   if (last) boundary = last.end;
   const prefix = edited.slice(0, edited.length - original.length + boundary);
   const fixed = original.slice(0, boundary);
   const anchor = words.filter(({ end }) => end <= boundary).length;
   const before = words.slice(0, anchor + 8).map(({ word }) => word);
+  const lower = prefix.toLowerCase();
+  const replaced = !fixed.toLowerCase().startsWith(lower);
   return (recognized: string) => {
     if (recognized === original) return edited;
     if (!fixed) return prefix + recognized;
+    // Recognition can make the same edit. Don't swallow the next words, or split a longer word.
+    if (replaced && recognized.slice(0, prefix.length).toLowerCase() === lower) {
+      const rest = recognized.slice(prefix.length);
+      const following = segmenter.segment(recognized).containing(prefix.length);
+      if (!following || following.index === prefix.length || /^\p{P}/u.test(rest)) {
+        return prefix + rest;
+      }
+    }
     const next = tokens(recognized, anchor + 8);
     const end = alignedEnd(
       before,
@@ -64,7 +79,8 @@ export function editLiveTranscript(original: string, edited: string) {
     );
     let tail = recognized.slice(next[end - 1]?.end ?? 0);
     if (!prefix) return tail.replace(/^[\s,.:!?，。！？]+/u, "");
-    if (/\s$/u.test(fixed) || /\s$/u.test(prefix)) tail = tail.trimStart();
+    if (/[,.:!?，。！？]$/u.test(prefix)) tail = tail.replace(/^[,.:!?，。！？]+/u, "");
+    if (/\s$/u.test(prefix)) tail = tail.trimStart();
     return prefix + tail;
   };
 }

@@ -278,9 +278,13 @@ export class VoiceInputSession {
       },
       onStateChange: (state) => {
         if (this.disposed) return;
+        const wasActive = voiceInputBlocksSubmission(this.snapshot.state);
         const recordingStartedAt =
           state.phase !== "recording" ? null : (this.snapshot.recordingStartedAt ?? Date.now());
         this.publish({ ...this.snapshot, state, recordingStartedAt });
+        if (wasActive !== voiceInputBlocksSubmission(state)) {
+          for (const listener of presentationListeners) listener();
+        }
         if (state.phase !== "recording" && state.phase !== "transcribing") {
           this.transcriptEdit = null;
           this.publishActivity(SILENT_ACTIVITY);
@@ -479,6 +483,7 @@ function retainVoiceInputSession(key: SessionKey): () => void {
     sessions.delete(session);
     session.dispose();
     for (const listener of registryListeners) listener();
+    for (const listener of presentationListeners) listener();
   };
 }
 
@@ -577,4 +582,8 @@ export function hasPresentedActiveVoiceInput(): boolean {
     }
   }
   return false;
+}
+
+export function usePresentedActiveVoiceInput(): boolean {
+  return useSyncExternalStore(subscribePresentation, hasPresentedActiveVoiceInput);
 }

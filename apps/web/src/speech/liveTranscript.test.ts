@@ -10,6 +10,9 @@ it.each([
   ],
   ["please op", "please inspect", "Please open the file", "please inspect the file"],
   ["hello world", "hello planet", "Hello, world. Next one", "hello planet. Next one"],
+  ["open foo dot ts", "open foo.ts", "Open foo.ts and run it.", "open foo.ts and run it."],
+  ["get hub", "GitHub", "GitHub repository", "GitHub repository"],
+  ["hold on", "hold on.", "Hold on! Then go", "hold on. Then go"],
   ["show the file", "", "Show the file. Keep this.", "Keep this."],
   ["打开文档", "打开页面", "打开文档然后检查。", "打开页面然后检查。"],
 ])(
