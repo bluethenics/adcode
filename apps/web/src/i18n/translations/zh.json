@@ -7650,8 +7650,8 @@
   "83be7aade7ff6360": "已登录",
   "665d27df5960e6b2": "正在等待你的电脑…",
   "c65de112b48a66ed": "添加配对链接",
-  "bc8ab792af1d656f": "在你的电脑上运行：",
-  "0ba14e4e920cfa00": "或下载桌面应用",
+  "c83852c95cb47750": "下载桌面应用",
+  "17ced534c214ed5f": "打开 ADCode。如有需要，先在“设置”→“关于”中安装 adcode-studio，然后在新的终端中运行以下命令。",
   "42cbfd9426404e27": ["Cancelled shut down on ", ["environment"]],
   "583568f59f1c429a": ["Cancelled sleep on ", ["environment"]],
   "aaa17d3788c3efe9": "Could not cancel scheduled power action",
@@ -7659,23 +7659,6 @@
   "55131301d12c8112": [["environment"], " will sleep in ", ["seconds"], "s"],
   "a29cc1b61ceaaca4": "Scheduled automatically after active agents finished.",
   "85205103c57c71e6": "Triggered from PC power controls.",
-  "0e79b7a6508a6286": "然后",
-  "363b9991fa23d36b": [
-    "如果已安装 ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "t3"
-    },
-    "，可跳过安装。如果安装后找不到",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "t3"
-    },
-    "，请将安装程序提示的文件夹添加到 PATH。"
-  ],
   "ba27e7c4e7a7e907": "无法打开快捷键文件",
   "36c667ef3056f8c7": "打开文件时发生未知错误。",
   "72a2da9567734e5e": [
@@ -8138,11 +8121,9 @@
   "ec8df24926ead85a": [["serverLabel"], " 更新失败"],
   "29a18fcd5f9d57b0": [["serverLabel"], " 已更新"],
   "4b827101f8a6eebf": ["桌面应用已重新启动，版本为 ", ["version"], "。"],
-  "a3bb3a0a88263cca": ["已重新连接到 t3@", ["version"], "。"],
+  "f61c2628a7694d1d": ["已重新连接到 adcode-studio@", ["version"], "。"],
   "90d7f42565532a9d": "复制更新命令时剪贴板 API 不可用。",
   "a44c52a5872e5f6a": "无法将更新命令复制到剪贴板。",
-  "d301890d58e8e79d": "复制重新启动命令时剪贴板 API 不可用。",
-  "2bf4d5fc40e2f0fa": "无法将重新启动命令复制到剪贴板。",
   "dac8c2f21347dcdd": [
     "要更新 ",
     ["servers"],
@@ -8150,20 +8131,12 @@
   ],
   "4b615738deb70c94": "全部更新",
   "fcd997c4fbc229c5": "已复制更新命令",
-  "8b21f11b7c0996f8": "已复制重启命令",
-  "9aebed060b7e8b35": [
+  "ac7b48e6c54bcad7": [
     "在 ",
     ["serverLabel"],
     " 上运行 `",
     ["command"],
-    "`，然后使用你常用的选项重启 t3。"
-  ],
-  "3ac30814c91be6b2": [
-    "在 ",
-    ["serverLabel"],
-    " 上停止 t3，然后用相同的子命令和选项通过 `",
-    ["command"],
-    "` 重新启动。这不会更新已安装的 adcode-studio 命令。"
+    "`，然后使用你常用的选项重启 adcode-studio。"
   ],
   "bb3c0629dd10fa7b": "无法复制更新命令",
   "ef0c9bab5f7c7e63": [
@@ -8171,8 +8144,8 @@
     ["serverLabel"],
     " 的 ADCode Studio 桌面应用吗？它将在那台机器上关闭并重新启动。"
   ],
+  "8fbb84bcc2aa3385": "更新说明",
   "791034d8f578b489": "复制更新命令",
-  "e57d9acafee56822": "复制重启命令",
   "bbcecf4812943489": "更新",
   "0f653542ff9c0cae": ["为 ", ["serverLabel"], " ", ["action"]],
   "f8725d62bc72896d": "在“关于 → 更新通道”中切换通道",
@@ -13495,7 +13468,7 @@
     "。"
   ],
   "9d9b9624c7bd95df": "其他文件夹",
-  "cf0f6af764c149e2": [
+  "100db3aea7993591": [
     "已添加到 ",
     {
       "i": 1,
@@ -13506,16 +13479,16 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "adcode-studio"
     },
     "。"
   ],
-  "aa11fcec9c893353": [
+  "bb35131e6dbf39be": [
     "在任意终端中使用 ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "adcode-studio"
     },
     "。会向",
     " ",
@@ -15816,7 +15789,7 @@
   "20f3cb39c1f669d7": "无法停用 ACP 提供方",
   "47d6ece51d3ebbb2": "无法退出 ACP 智能体登录",
   "d625821545e3ae43": "原生运行实例",
-  "d92270ccb20ba9fd": "将智能体的原生运行实例导入 T3 会话并继续。",
+  "bd72880ee7ae8c14": "将智能体的原生运行实例导入 ADCode 会话并继续。",
   "e516960215bf709e": "请先添加项目，再导入运行实例。",
   "8b3cdd5bc557db66": "正在退出登录",
   "5271f62a8c9e39ef": "退出登录",
@@ -16398,13 +16371,13 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "无法安装 t3",
-  "53d25c6a8148e181": "无法移除 t3",
-  "c5e4d388ae5d901d": "无法将 t3 添加到 PATH",
-  "c9a248f5b365b54b": [
+  "f989c71d132b296f": "无法安装 adcode-studio",
+  "8e1e0d94f1509daf": "无法移除 adcode-studio",
+  "5a612e5b12e476b2": "无法将 adcode-studio 添加到 PATH",
+  "34062c6d11ee5c1c": [
     "在新终端中，位于 ",
     ["path"],
-    " 的另一个 t3 会优先运行。请将其移除以使用 ADCode Studio 的版本。"
+    " 的另一个 adcode-studio 会优先运行。请将其移除以使用 ADCode Studio 的版本。"
   ],
   "7d2c4a11fee60280": "在任意终端通过 `t3` 运行 ADCode Studio 的 CLI。",
   "497204e7b2dfae2d": ["已安装在 ", ["path"], "。打开新终端即可使用。"],
@@ -16416,10 +16389,10 @@
     " 中添加到 PATH。打开新终端即可使用。"
   ],
   "0f4950bf5da43e32": ["已安装在 ", ["path"], "，但它尚未在你的 PATH 中。"],
-  "06d1d1d6663b2bf2": [
+  "9de1db42d174e944": [
     "已安装在 ",
     ["path"],
-    "，但它尚未在你的 PATH 中。请将其所在文件夹添加到 PATH 以运行 `t3`。"
+    "，但它尚未在你的 PATH 中。请将其所在文件夹添加到 PATH 以运行 `adcode-studio`。"
   ],
   "945d1ac5d0b70bde": "移除",
   "8867a05601529019": "安装",

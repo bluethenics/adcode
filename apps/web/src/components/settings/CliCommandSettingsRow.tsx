@@ -15,9 +15,9 @@ import { SettingsRow } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 
 const FAILURE_TITLES = {
-  install: msg("Could not install t3"),
-  uninstall: msg("Could not remove t3"),
-  addToPath: msg("Could not add t3 to PATH"),
+  install: msg("Could not install adcode-studio"),
+  uninstall: msg("Could not remove adcode-studio"),
+  addToPath: msg("Could not add adcode-studio to PATH"),
 } as const;
 
 /** The desktop `adcode-studio` command's state, and its actions with a toast on failure. */
@@ -62,7 +62,7 @@ export function CliCommandSettingsRow() {
   const installed = state.installedPath !== null;
   const description = state.shadowedBy
     ? resolve(
-        msg`Another t3 at ${{ path: state.shadowedBy }} runs first in a new terminal. Remove it to use ADCode's.`,
+        msg`Another adcode-studio at ${{ path: state.shadowedBy }} runs first in a new terminal. Remove it to use ADCode's.`,
       )
     : !installed
       ? resolve(msg("Run ADCode's CLI as `adcode-studio` from any terminal."))
@@ -79,7 +79,7 @@ export function CliCommandSettingsRow() {
                 msg`Installed at ${{ path: state.installedPath }}, which is not on your PATH yet.`,
               )
             : resolve(
-                msg`Installed at ${{ path: state.installedPath }}, which is not on your PATH yet. Add its folder to your PATH to run \`t3\`.`,
+                msg`Installed at ${{ path: state.installedPath }}, which is not on your PATH yet. Add its folder to your PATH to run \`adcode-studio\`.`,
               );
 
   return (

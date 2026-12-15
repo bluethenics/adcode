@@ -232,9 +232,10 @@ it.layer(NodeServices.layer)("adcode-studio update launcher", (it) => {
       });
 
       assert.deepStrictEqual(Option.getOrUndefined(repointed), launcher);
-      for (const file of [launcher, script]) {
-        assert.equal(yield* fs.readFileString(file), posixLauncherScript(newExe));
-      }
+      assert.equal(yield* fs.readFileString(launcher), posixLauncherScript(newExe));
+      // Windows ignores chmod. The POSIX discovery pass must leave a non-executable script alone.
+      const scriptTarget = HostProcess.Platform.defaultValue() === "win32" ? oldExe : newExe;
+      assert.equal(yield* fs.readFileString(script), posixLauncherScript(scriptTarget));
       // Replaced, not written through.
       assert.equal(yield* fs.readFileString(oldExe), "");
     }).pipe(Effect.scoped, Effect.provideService(HostProcess.Platform, "linux")),
@@ -369,8 +370,8 @@ it.layer(NodeServices.layer)("adcode-studio update launcher", (it) => {
             mode: 0o755,
           });
         }
-        const launcher = path.join(root, "bin/t3");
-        const alias = path.join(root, "alias/t3");
+        const launcher = path.join(root, "bin/adcode-studio");
+        const alias = path.join(root, "alias/adcode-studio");
         yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
         yield* fs.makeDirectory(path.dirname(alias), { recursive: true });
         yield* fs.writeFileString(launcher, posixLauncherScript(entry("1.0.0")), { mode: 0o755 });
@@ -396,7 +397,7 @@ it.layer(NodeServices.layer)("adcode-studio update launcher", (it) => {
 
         // Like the shell, a relative PATH entry resolves from the working directory, and a
         // script nobody can execute is passed over.
-        const unrunnable = path.join(root, "unrunnable/t3");
+        const unrunnable = path.join(root, "unrunnable/adcode-studio");
         yield* fs.makeDirectory(path.dirname(unrunnable), { recursive: true });
         yield* fs.writeFileString(unrunnable, posixLauncherScript(entry("2.0.0")), { mode: 0o644 });
         yield* fs.writeFileString(launcher, posixLauncherScript(entry("2.0.0")), { mode: 0o755 });
@@ -419,7 +420,7 @@ it.layer(NodeServices.layer)("adcode-studio update launcher", (it) => {
         assert.isTrue(Option.isNone(yield* repoint({ PATH: path.dirname(launcher) })));
         assert.equal(yield* fs.readFileString(launcher), edited);
 
-        const custom = path.join(root, "custom/bin/t3");
+        const custom = path.join(root, "custom/bin/adcode-studio");
         yield* fs.makeDirectory(path.dirname(custom), { recursive: true });
         for (const command of [launcher, custom]) {
           yield* fs.writeFileString(command, posixLauncherScript(entry("1.0.0")), { mode: 0o755 });

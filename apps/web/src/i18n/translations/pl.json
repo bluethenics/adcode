@@ -9056,8 +9056,8 @@
   "83be7aade7ff6360": "Zalogowano",
   "665d27df5960e6b2": "Czekanie na Twój komputer…",
   "c65de112b48a66ed": "Dodaj link parowania",
-  "bc8ab792af1d656f": "Uruchom na swoim komputerze:",
-  "0ba14e4e920cfa00": "Albo pobierz aplikację desktopową",
+  "c83852c95cb47750": "Pobierz aplikację komputerową",
+  "17ced534c214ed5f": "Otwórz ADCode. W razie potrzeby zainstaluj adcode-studio w sekcji Ustawienia → Informacje. Następnie uruchom to polecenie w nowym terminalu.",
   "42cbfd9426404e27": ["Cancelled shut down on ", ["environment"]],
   "583568f59f1c429a": ["Cancelled sleep on ", ["environment"]],
   "aaa17d3788c3efe9": "Could not cancel scheduled power action",
@@ -9065,23 +9065,6 @@
   "55131301d12c8112": [["environment"], " will sleep in ", ["seconds"], "s"],
   "a29cc1b61ceaaca4": "Scheduled automatically after active agents finished.",
   "85205103c57c71e6": "Triggered from PC power controls.",
-  "0e79b7a6508a6286": "Potem",
-  "363b9991fa23d36b": [
-    "Pomiń instalację, jeśli masz już ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "t3"
-    },
-    ". Jeśli",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "t3"
-    },
-    " nie zostanie znalezione po instalacji, dodaj folder wskazany przez instalator do PATH."
-  ],
   "ba27e7c4e7a7e907": "Nie udało się otworzyć pliku skrótów klawiszowych",
   "36c667ef3056f8c7": "Nieznany błąd podczas otwierania pliku.",
   "72a2da9567734e5e": [
@@ -9589,11 +9572,9 @@
   "ec8df24926ead85a": ["Aktualizacja ", ["serverLabel"], " nie powiodła się"],
   "29a18fcd5f9d57b0": [["serverLabel"], " zaktualizowany"],
   "4b827101f8a6eebf": ["Aplikacja desktopowa ponownie uruchomiona na ", ["version"], "."],
-  "a3bb3a0a88263cca": ["Połączono ponownie z t3@", ["version"], "."],
+  "f61c2628a7694d1d": ["Połączono ponownie z adcode-studio@", ["version"], "."],
   "90d7f42565532a9d": "Clipboard API jest niedostępne podczas kopiowania polecenia aktualizacji.",
   "a44c52a5872e5f6a": "Nie udało się skopiować polecenia aktualizacji do schowka.",
-  "d301890d58e8e79d": "Clipboard API jest niedostępne podczas kopiowania polecenia ponownego uruchomienia.",
-  "2bf4d5fc40e2f0fa": "Nie udało się skopiować polecenia ponownego uruchomienia do schowka.",
   "dac8c2f21347dcdd": [
     "Zaktualizować aplikacje desktopowe ADCode Studio na ",
     ["servers"],
@@ -9601,20 +9582,12 @@
   ],
   "4b615738deb70c94": "Zaktualizuj wszystkie",
   "fcd997c4fbc229c5": "Polecenie aktualizacji skopiowane",
-  "8b21f11b7c0996f8": "Polecenie ponownego uruchomienia skopiowane",
-  "9aebed060b7e8b35": [
+  "ac7b48e6c54bcad7": [
     "Uruchom `",
     ["command"],
     "` na ",
     ["serverLabel"],
-    ", a następnie uruchom ponownie t3 z Twoimi zwykłymi opcjami."
-  ],
-  "3ac30814c91be6b2": [
-    "Zatrzymaj t3 na ",
-    ["serverLabel"],
-    ", a potem uruchom ponownie z `",
-    ["command"],
-    "`, używając tego samego podpolecenia i opcji. To nie aktualizuje zainstalowanego polecenia adcode-studio."
+    ", a następnie uruchom ponownie adcode-studio z Twoimi zwykłymi opcjami."
   ],
   "bb3c0629dd10fa7b": "Nie udało się skopiować polecenia aktualizacji",
   "ef0c9bab5f7c7e63": [
@@ -9622,8 +9595,8 @@
     ["serverLabel"],
     "? Zostanie zamknięta i ponownie uruchomiona na tym komputerze."
   ],
+  "8fbb84bcc2aa3385": "Instrukcja aktualizacji",
   "791034d8f578b489": "Skopiuj polecenie aktualizacji",
-  "e57d9acafee56822": "Skopiuj polecenie ponownego uruchomienia",
   "bbcecf4812943489": "Zaktualizuj",
   "0f653542ff9c0cae": [["action"], " dla ", ["serverLabel"]],
   "f8725d62bc72896d": "Przełącz tory w sekcji O aplikacji → Tor aktualizacji",
@@ -15616,7 +15589,7 @@
     "w tym terminalu."
   ],
   "9d9b9624c7bd95df": "Inne foldery",
-  "cf0f6af764c149e2": [
+  "100db3aea7993591": [
     "Dodano do ",
     {
       "i": 1,
@@ -15627,16 +15600,16 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "adcode-studio"
     },
     "."
   ],
-  "aa11fcec9c893353": [
+  "bb35131e6dbf39be": [
     "Używaj ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "adcode-studio"
     },
     " z dowolnego terminala. Dodaje jedną linię do",
     " ",
@@ -18339,7 +18312,7 @@
   "20f3cb39c1f669d7": "Nie udało się wyłączyć dostawcy ACP",
   "47d6ece51d3ebbb2": "Nie udało się wylogować z agenta ACP",
   "d625821545e3ae43": "Sesje natywne",
-  "d92270ccb20ba9fd": "Wznawiaj rozmowy agenta jako wątki T3.",
+  "bd72880ee7ae8c14": "Wznawiaj rozmowy agenta jako wątki ADCode.",
   "e516960215bf709e": "Dodaj projekt przed importowaniem sesji.",
   "8b3cdd5bc557db66": "Wylogowywanie",
   "5271f62a8c9e39ef": "Wyloguj się",
@@ -18973,11 +18946,11 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "Nie udało się zainstalować t3",
-  "53d25c6a8148e181": "Nie udało się usunąć t3",
-  "c5e4d388ae5d901d": "Nie udało się dodać t3 do PATH",
-  "c9a248f5b365b54b": [
-    "Inne t3 w ",
+  "f989c71d132b296f": "Nie udało się zainstalować adcode-studio",
+  "8e1e0d94f1509daf": "Nie udało się usunąć adcode-studio",
+  "5a612e5b12e476b2": "Nie udało się dodać adcode-studio do PATH",
+  "34062c6d11ee5c1c": [
+    "Inne adcode-studio w ",
     ["path"],
     " uruchamia się pierwsze w nowym terminalu. Usuń je, aby korzystać z wersji ADCode Studio."
   ],
@@ -18999,10 +18972,10 @@
     ["path"],
     ", ale ten katalog nie jest jeszcze w Twoim PATH."
   ],
-  "06d1d1d6663b2bf2": [
+  "9de1db42d174e944": [
     "Zainstalowano w ",
     ["path"],
-    ", ale ten katalog nie jest jeszcze w Twoim PATH. Dodaj jego folder do PATH, aby uruchamiać `t3`."
+    ", ale ten katalog nie jest jeszcze w Twoim PATH. Dodaj jego folder do PATH, aby uruchamiać `adcode-studio`."
   ],
   "945d1ac5d0b70bde": "Usuń",
   "8867a05601529019": "Zainstaluj",

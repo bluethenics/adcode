@@ -8346,8 +8346,8 @@
   "83be7aade7ff6360": "Connecté",
   "665d27df5960e6b2": "En attente de votre ordinateur…",
   "c65de112b48a66ed": "Ajouter un lien d’appairage",
-  "bc8ab792af1d656f": "Exécutez sur votre ordinateur :",
-  "0ba14e4e920cfa00": "Ou téléchargez l’app desktop",
+  "c83852c95cb47750": "Télécharger l’application de bureau",
+  "17ced534c214ed5f": "Ouvrez ADCode. Si nécessaire, installez adcode-studio dans Paramètres → À propos. Exécutez ensuite cette commande dans un nouveau terminal.",
   "42cbfd9426404e27": ["Cancelled shut down on ", ["environment"]],
   "583568f59f1c429a": ["Cancelled sleep on ", ["environment"]],
   "aaa17d3788c3efe9": "Could not cancel scheduled power action",
@@ -8355,23 +8355,6 @@
   "55131301d12c8112": [["environment"], " will sleep in ", ["seconds"], "s"],
   "a29cc1b61ceaaca4": "Scheduled automatically after active agents finished.",
   "85205103c57c71e6": "Triggered from PC power controls.",
-  "0e79b7a6508a6286": "Puis",
-  "363b9991fa23d36b": [
-    "Ignorez l’installation si vous avez déjà ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "t3"
-    },
-    ". Si",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "t3"
-    },
-    " est introuvable après l’installation, ajoutez à votre PATH le dossier indiqué par l’installateur."
-  ],
   "ba27e7c4e7a7e907": "Impossible d’ouvrir le fichier des raccourcis clavier",
   "36c667ef3056f8c7": "Erreur inconnue à l’ouverture du fichier.",
   "72a2da9567734e5e": [
@@ -8860,11 +8843,9 @@
   "ec8df24926ead85a": ["Échec de la mise à jour de ", ["serverLabel"]],
   "29a18fcd5f9d57b0": [["serverLabel"], " mis à jour"],
   "4b827101f8a6eebf": ["App desktop relancée en version ", ["version"], "."],
-  "a3bb3a0a88263cca": ["Reconnecté sur t3@", ["version"], "."],
+  "f61c2628a7694d1d": ["Reconnecté sur adcode-studio@", ["version"], "."],
   "90d7f42565532a9d": "L’API Presse-papiers n’est pas disponible pour copier la commande de mise à jour.",
   "a44c52a5872e5f6a": "Impossible de copier la commande de mise à jour dans le presse-papiers.",
-  "d301890d58e8e79d": "L’API Presse-papiers n’est pas disponible pour copier la commande de relance.",
-  "2bf4d5fc40e2f0fa": "Impossible de copier la commande de relance dans le presse-papiers.",
   "dac8c2f21347dcdd": [
     "Mettre à jour les apps desktop ADCode Studio sur ",
     ["servers"],
@@ -8872,20 +8853,12 @@
   ],
   "4b615738deb70c94": "Tout mettre à jour",
   "fcd997c4fbc229c5": "Commande de mise à jour copiée",
-  "8b21f11b7c0996f8": "Commande de relance copiée",
-  "9aebed060b7e8b35": [
+  "ac7b48e6c54bcad7": [
     "Exécutez `",
     ["command"],
     "` sur ",
     ["serverLabel"],
-    ", puis redémarrez t3 avec vos options habituelles."
-  ],
-  "3ac30814c91be6b2": [
-    "Arrêtez t3 sur ",
-    ["serverLabel"],
-    ", puis relancez avec `",
-    ["command"],
-    "` en utilisant la même sous-commande et les mêmes options. Cela ne met pas à jour une commande adcode-studio installée."
+    ", puis redémarrez adcode-studio avec vos options habituelles."
   ],
   "bb3c0629dd10fa7b": "Impossible de copier la commande de mise à jour",
   "ef0c9bab5f7c7e63": [
@@ -8893,8 +8866,8 @@
     ["serverLabel"],
     " ? Elle va se fermer et se relancer sur cette machine."
   ],
+  "8fbb84bcc2aa3385": "Instructions de mise à jour",
   "791034d8f578b489": "Copier la commande de mise à jour",
-  "e57d9acafee56822": "Copier la commande de relance",
   "bbcecf4812943489": "Mettre à jour",
   "0f653542ff9c0cae": [["action"], " pour ", ["serverLabel"]],
   "f8725d62bc72896d": "Changez de canal dans À propos → Canal de mise à jour",
@@ -14569,7 +14542,7 @@
     "dans ce terminal."
   ],
   "9d9b9624c7bd95df": "Autres dossiers",
-  "cf0f6af764c149e2": [
+  "100db3aea7993591": [
     "Ajouté à ",
     {
       "i": 1,
@@ -14580,16 +14553,16 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "adcode-studio"
     },
     "."
   ],
-  "aa11fcec9c893353": [
+  "bb35131e6dbf39be": [
     "Utilisez ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "adcode-studio"
     },
     " depuis n’importe quel terminal. Ajoute une ligne à",
     " ",
@@ -17061,7 +17034,7 @@
   "20f3cb39c1f669d7": "Impossible de désactiver le fournisseur ACP",
   "47d6ece51d3ebbb2": "Impossible de se déconnecter de l’agent ACP",
   "d625821545e3ae43": "Sessions natives",
-  "d92270ccb20ba9fd": "Reprenez les conversations gérées par l’agent sous forme de fils T3.",
+  "bd72880ee7ae8c14": "Reprenez les conversations gérées par l’agent sous forme de fils ADCode.",
   "e516960215bf709e": "Ajoutez un projet avant d’importer des sessions.",
   "8b3cdd5bc557db66": "Déconnexion",
   "5271f62a8c9e39ef": "Se déconnecter",
@@ -17663,11 +17636,11 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "Impossible d’installer t3",
-  "53d25c6a8148e181": "Impossible de supprimer t3",
-  "c5e4d388ae5d901d": "Impossible d’ajouter t3 au PATH",
-  "c9a248f5b365b54b": [
-    "Un autre t3 situé à ",
+  "f989c71d132b296f": "Impossible d’installer adcode-studio",
+  "8e1e0d94f1509daf": "Impossible de supprimer adcode-studio",
+  "5a612e5b12e476b2": "Impossible d’ajouter adcode-studio au PATH",
+  "34062c6d11ee5c1c": [
+    "Un autre adcode-studio situé à ",
     ["path"],
     " passe en premier dans un nouveau terminal. Supprimez-le pour utiliser celui de ADCode Studio."
   ],
@@ -17681,10 +17654,10 @@
     ". Ouvrez un nouveau terminal pour l’utiliser."
   ],
   "0f4950bf5da43e32": ["Installé dans ", ["path"], ", qui n’est pas encore dans votre PATH."],
-  "06d1d1d6663b2bf2": [
+  "9de1db42d174e944": [
     "Installé dans ",
     ["path"],
-    ", qui n’est pas encore dans votre PATH. Ajoutez son dossier à votre PATH pour exécuter `t3`."
+    ", qui n’est pas encore dans votre PATH. Ajoutez son dossier à votre PATH pour exécuter `adcode-studio`."
   ],
   "945d1ac5d0b70bde": "Supprimer",
   "8867a05601529019": "Installer",

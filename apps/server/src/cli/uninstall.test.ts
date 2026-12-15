@@ -183,9 +183,11 @@ it.layer(NodeServices.layer)("adcode-studio uninstall launcher", (it) => {
       yield* fs.writeFileString(script, posixLauncherScript(exe), { mode: 0o755 });
       assert.equal(
         yield* findOwnedLauncher({ launchedAs: exe, versionsDir }).pipe(
-          Effect.provideService(HostProcess.Environment, { PATH: scriptDir }),
+          Effect.provideService(HostProcess.WorkingDirectory, root),
+          Effect.provideService(HostProcess.Environment, { PATH: "script-bin" }),
         ),
-        script,
+        // Windows ignores the executable bits that POSIX launcher discovery requires.
+        HostProcess.Platform.defaultValue() === "win32" ? undefined : script,
       );
       const editedScript = path.join(scriptDir, "t3-edited");
       yield* fs.writeFileString(editedScript, `${posixLauncherScript(exe)}# mine\n`);

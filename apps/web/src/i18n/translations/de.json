@@ -8376,8 +8376,8 @@
   "83be7aade7ff6360": "Angemeldet",
   "665d27df5960e6b2": "Warte auf deinen Computer…",
   "c65de112b48a66ed": "Kopplungslink hinzufügen",
-  "bc8ab792af1d656f": "Auf deinem Computer ausführen:",
-  "0ba14e4e920cfa00": "Oder lade die Desktop-App herunter",
+  "c83852c95cb47750": "Desktop-App herunterladen",
+  "17ced534c214ed5f": "Öffne ADCode. Installiere bei Bedarf unter Einstellungen → Über den Befehl adcode-studio. Führe dann Folgendes in einem neuen Terminal aus.",
   "42cbfd9426404e27": ["Cancelled shut down on ", ["environment"]],
   "583568f59f1c429a": ["Cancelled sleep on ", ["environment"]],
   "aaa17d3788c3efe9": "Could not cancel scheduled power action",
@@ -8385,23 +8385,6 @@
   "55131301d12c8112": [["environment"], " will sleep in ", ["seconds"], "s"],
   "a29cc1b61ceaaca4": "Scheduled automatically after active agents finished.",
   "85205103c57c71e6": "Triggered from PC power controls.",
-  "0e79b7a6508a6286": "Dann",
-  "363b9991fa23d36b": [
-    "Überspringe die Installation, wenn du ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "t3"
-    },
-    " bereits hast. Wenn",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "t3"
-    },
-    " nach der Installation nicht gefunden wird, füge den Ordner, den das Installationsprogramm nennt, zu deinem PATH hinzu."
-  ],
   "ba27e7c4e7a7e907": "Tastenkürzel-Datei kann nicht geöffnet werden",
   "36c667ef3056f8c7": "Unbekannter Fehler beim Öffnen der Datei.",
   "72a2da9567734e5e": [
@@ -8883,11 +8866,9 @@
   "ec8df24926ead85a": ["Update von ", ["serverLabel"], " fehlgeschlagen"],
   "29a18fcd5f9d57b0": [["serverLabel"], " aktualisiert"],
   "4b827101f8a6eebf": ["Desktop-App mit ", ["version"], " neu gestartet."],
-  "a3bb3a0a88263cca": ["Mit t3@", ["version"], " neu verbunden."],
+  "f61c2628a7694d1d": ["Mit adcode-studio@", ["version"], " neu verbunden."],
   "90d7f42565532a9d": "Die Zwischenablage-API ist beim Kopieren des Update-Befehls nicht verfügbar.",
   "a44c52a5872e5f6a": "Der Update-Befehl konnte nicht in die Zwischenablage kopiert werden.",
-  "d301890d58e8e79d": "Die Zwischenablage-API ist beim Kopieren des Neustart-Befehls nicht verfügbar.",
-  "2bf4d5fc40e2f0fa": "Der Neustart-Befehl konnte nicht in die Zwischenablage kopiert werden.",
   "dac8c2f21347dcdd": [
     "Die T3-Code-Desktop-Apps auf ",
     ["servers"],
@@ -8895,20 +8876,12 @@
   ],
   "4b615738deb70c94": "Alle aktualisieren",
   "fcd997c4fbc229c5": "Update-Befehl kopiert",
-  "8b21f11b7c0996f8": "Neustart-Befehl kopiert",
-  "9aebed060b7e8b35": [
+  "ac7b48e6c54bcad7": [
     "Führe `",
     ["command"],
     "` auf ",
     ["serverLabel"],
-    " aus und starte t3 dann mit deinen üblichen Optionen neu."
-  ],
-  "3ac30814c91be6b2": [
-    "Beende t3 auf ",
-    ["serverLabel"],
-    " und starte dann mit `",
-    ["command"],
-    "` neu, mit demselben Unterbefehl und denselben Optionen. Das aktualisiert keinen installierten adcode-studio-Befehl."
+    " aus und starte adcode-studio dann mit deinen üblichen Optionen neu."
   ],
   "bb3c0629dd10fa7b": "Update-Befehl konnte nicht kopiert werden",
   "ef0c9bab5f7c7e63": [
@@ -8916,8 +8889,8 @@
     ["serverLabel"],
     " läuft? Sie wird auf diesem Rechner geschlossen und neu gestartet."
   ],
+  "8fbb84bcc2aa3385": "Anleitung zum Aktualisieren",
   "791034d8f578b489": "Update-Befehl kopieren",
-  "e57d9acafee56822": "Neustart-Befehl kopieren",
   "bbcecf4812943489": "Aktualisieren",
   "0f653542ff9c0cae": [["action"], " für ", ["serverLabel"]],
   "f8725d62bc72896d": "Wechsle den Kanal unter Info → Update-Kanal",
@@ -14632,7 +14605,7 @@
     "in diesem Terminal aus."
   ],
   "9d9b9624c7bd95df": "Andere Ordner",
-  "cf0f6af764c149e2": [
+  "100db3aea7993591": [
     "Zu ",
     {
       "i": 1,
@@ -14643,16 +14616,16 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "adcode-studio"
     },
     " zu verwenden."
   ],
-  "aa11fcec9c893353": [
+  "bb35131e6dbf39be": [
     "Verwende ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "adcode-studio"
     },
     " in jedem Terminal. Fügt eine Zeile zu",
     " ",
@@ -17050,7 +17023,7 @@
   "20f3cb39c1f669d7": "ACP-Anbieter konnte nicht deaktiviert werden",
   "47d6ece51d3ebbb2": "Abmelden vom ACP-Agenten fehlgeschlagen",
   "d625821545e3ae43": "Native Sitzungen",
-  "d92270ccb20ba9fd": "Unterhaltungen des Agenten als T3-Threads fortsetzen.",
+  "bd72880ee7ae8c14": "Unterhaltungen des Agenten als ADCode-Threads fortsetzen.",
   "e516960215bf709e": "Füge ein Projekt hinzu, bevor du Sitzungen importierst.",
   "8b3cdd5bc557db66": "Wird abgemeldet",
   "5271f62a8c9e39ef": "Abmelden",
@@ -17654,11 +17627,11 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "t3 konnte nicht installiert werden",
-  "53d25c6a8148e181": "t3 konnte nicht entfernt werden",
-  "c5e4d388ae5d901d": "t3 konnte nicht zu PATH hinzugefügt werden",
-  "c9a248f5b365b54b": [
-    "Ein anderes t3 unter ",
+  "f989c71d132b296f": "adcode-studio konnte nicht installiert werden",
+  "8e1e0d94f1509daf": "adcode-studio konnte nicht entfernt werden",
+  "5a612e5b12e476b2": "adcode-studio konnte nicht zu PATH hinzugefügt werden",
+  "34062c6d11ee5c1c": [
+    "Ein anderes adcode-studio unter ",
     ["path"],
     " wird in einem neuen Terminal zuerst ausgeführt. Entferne es, um das von ADCode Studio zu verwenden."
   ],
@@ -17676,10 +17649,10 @@
     " zu PATH hinzugefügt. Öffne ein neues Terminal, um es zu verwenden."
   ],
   "0f4950bf5da43e32": ["Installiert unter ", ["path"], ", das noch nicht in deinem PATH ist."],
-  "06d1d1d6663b2bf2": [
+  "9de1db42d174e944": [
     "Installiert unter ",
     ["path"],
-    ", das noch nicht in deinem PATH ist. Füge den Ordner zu deinem PATH hinzu, um `t3` auszuführen."
+    ", das noch nicht in deinem PATH ist. Füge den Ordner zu deinem PATH hinzu, um `adcode-studio` auszuführen."
   ],
   "945d1ac5d0b70bde": "Entfernen",
   "8867a05601529019": "Installieren",

@@ -8151,8 +8151,8 @@
   "83be7aade7ff6360": "Signed in",
   "665d27df5960e6b2": "Waiting for your computer…",
   "c65de112b48a66ed": "Add pairing link",
-  "bc8ab792af1d656f": "Run on your computer:",
-  "0ba14e4e920cfa00": "Or download the desktop app",
+  "c83852c95cb47750": "Download the desktop app",
+  "17ced534c214ed5f": "Open ADCode. If needed, install adcode-studio in Settings → About. Then run this in a new terminal.",
   "42cbfd9426404e27": ["Cancelled shut down on ", ["environment"]],
   "583568f59f1c429a": ["Cancelled sleep on ", ["environment"]],
   "aaa17d3788c3efe9": "Could not cancel scheduled power action",
@@ -8160,23 +8160,6 @@
   "55131301d12c8112": [["environment"], " will sleep in ", ["seconds"], "s"],
   "a29cc1b61ceaaca4": "Scheduled automatically after active agents finished.",
   "85205103c57c71e6": "Triggered from PC power controls.",
-  "0e79b7a6508a6286": "Then",
-  "363b9991fa23d36b": [
-    "Skip the install if you already have ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "t3"
-    },
-    ". If",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "t3"
-    },
-    " is not found after installing, add the folder the installer names to your PATH."
-  ],
   "ba27e7c4e7a7e907": "Unable to open keybindings file",
   "36c667ef3056f8c7": "Unknown error opening file.",
   "72a2da9567734e5e": [
@@ -8660,11 +8643,9 @@
   "ec8df24926ead85a": [["serverLabel"], " update failed"],
   "29a18fcd5f9d57b0": [["serverLabel"], " updated"],
   "4b827101f8a6eebf": ["Desktop app relaunched on ", ["version"], "."],
-  "a3bb3a0a88263cca": ["Reconnected on t3@", ["version"], "."],
+  "f61c2628a7694d1d": ["Reconnected on adcode-studio@", ["version"], "."],
   "90d7f42565532a9d": "Clipboard API is unavailable while copying update command.",
   "a44c52a5872e5f6a": "Failed to copy update command to the clipboard.",
-  "d301890d58e8e79d": "Clipboard API is unavailable while copying relaunch command.",
-  "2bf4d5fc40e2f0fa": "Failed to copy relaunch command to the clipboard.",
   "dac8c2f21347dcdd": [
     "Update the ADCode desktop apps on ",
     ["servers"],
@@ -8672,20 +8653,12 @@
   ],
   "4b615738deb70c94": "Update all",
   "fcd997c4fbc229c5": "Update command copied",
-  "8b21f11b7c0996f8": "Relaunch command copied",
-  "9aebed060b7e8b35": [
+  "ac7b48e6c54bcad7": [
     "Run `",
     ["command"],
     "` on ",
     ["serverLabel"],
-    ", then restart t3 with your usual options."
-  ],
-  "3ac30814c91be6b2": [
-    "Stop t3 on ",
-    ["serverLabel"],
-    ", then relaunch with `",
-    ["command"],
-    "` using the same subcommand and options. This does not update an installed adcode-studio command."
+    ", then restart adcode-studio with your usual options."
   ],
   "bb3c0629dd10fa7b": "Could not copy update command",
   "ef0c9bab5f7c7e63": [
@@ -8693,8 +8666,8 @@
     ["serverLabel"],
     "? It will close and relaunch on that machine."
   ],
+  "8fbb84bcc2aa3385": "Update instructions",
   "791034d8f578b489": "Copy update command",
-  "e57d9acafee56822": "Copy relaunch command",
   "bbcecf4812943489": "Update",
   "0f653542ff9c0cae": [["action"], " for ", ["serverLabel"]],
   "f8725d62bc72896d": "Switch tracks in About → Update track",
@@ -14281,7 +14254,7 @@
     "in this terminal."
   ],
   "9d9b9624c7bd95df": "Other folders",
-  "cf0f6af764c149e2": [
+  "100db3aea7993591": [
     "Added to ",
     {
       "i": 1,
@@ -14292,16 +14265,16 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "adcode-studio"
     },
     "."
   ],
-  "aa11fcec9c893353": [
+  "bb35131e6dbf39be": [
     "Use ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "adcode-studio"
     },
     " from any terminal. Adds one line to",
     " ",
@@ -16792,7 +16765,7 @@
   "20f3cb39c1f669d7": "Could not disable ACP provider",
   "47d6ece51d3ebbb2": "Could not log out of ACP agent",
   "d625821545e3ae43": "Native sessions",
-  "d92270ccb20ba9fd": "Resume agent-owned conversations as T3 threads.",
+  "bd72880ee7ae8c14": "Resume agent-owned conversations as ADCode threads.",
   "e516960215bf709e": "Add a project before importing sessions.",
   "8b3cdd5bc557db66": "Logging out",
   "5271f62a8c9e39ef": "Log out",
@@ -17387,11 +17360,11 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "Could not install t3",
-  "53d25c6a8148e181": "Could not remove t3",
-  "c5e4d388ae5d901d": "Could not add t3 to PATH",
-  "c9a248f5b365b54b": [
-    "Another t3 at ",
+  "f989c71d132b296f": "Could not install adcode-studio",
+  "8e1e0d94f1509daf": "Could not remove adcode-studio",
+  "5a612e5b12e476b2": "Could not add adcode-studio to PATH",
+  "34062c6d11ee5c1c": [
+    "Another adcode-studio at ",
     ["path"],
     " runs first in a new terminal. Remove it to use ADCode's."
   ],
@@ -17405,10 +17378,10 @@
     ". Open a new terminal to use it."
   ],
   "0f4950bf5da43e32": ["Installed at ", ["path"], ", which is not on your PATH yet."],
-  "06d1d1d6663b2bf2": [
+  "9de1db42d174e944": [
     "Installed at ",
     ["path"],
-    ", which is not on your PATH yet. Add its folder to your PATH to run `t3`."
+    ", which is not on your PATH yet. Add its folder to your PATH to run `adcode-studio`."
   ],
   "945d1ac5d0b70bde": "Remove",
   "8867a05601529019": "Install",

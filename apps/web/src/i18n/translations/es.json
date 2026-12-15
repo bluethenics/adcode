@@ -8298,8 +8298,8 @@
   "83be7aade7ff6360": "Sesión iniciada",
   "665d27df5960e6b2": "Esperando a tu equipo…",
   "c65de112b48a66ed": "Añadir enlace de emparejamiento",
-  "bc8ab792af1d656f": "Ejecuta en tu equipo:",
-  "0ba14e4e920cfa00": "O descarga la app de escritorio",
+  "c83852c95cb47750": "Descargar la aplicación de escritorio",
+  "17ced534c214ed5f": "Abre ADCode. Si hace falta, instala adcode-studio en Configuración → Acerca de. Luego ejecuta este comando en una terminal nueva.",
   "42cbfd9426404e27": ["Cancelled shut down on ", ["environment"]],
   "583568f59f1c429a": ["Cancelled sleep on ", ["environment"]],
   "aaa17d3788c3efe9": "Could not cancel scheduled power action",
@@ -8307,23 +8307,6 @@
   "55131301d12c8112": [["environment"], " will sleep in ", ["seconds"], "s"],
   "a29cc1b61ceaaca4": "Scheduled automatically after active agents finished.",
   "85205103c57c71e6": "Triggered from PC power controls.",
-  "0e79b7a6508a6286": "Después",
-  "363b9991fa23d36b": [
-    "Omite la instalación si ya tienes ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "t3"
-    },
-    ". Si no se encuentra",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "t3"
-    },
-    " después de instalarlo, añade a tu PATH la carpeta que indique el instalador."
-  ],
   "ba27e7c4e7a7e907": "No se puede abrir el archivo de atajos de teclado",
   "36c667ef3056f8c7": "Error desconocido al abrir el archivo.",
   "72a2da9567734e5e": [
@@ -8812,11 +8795,9 @@
   "ec8df24926ead85a": ["Falló la actualización de ", ["serverLabel"]],
   "29a18fcd5f9d57b0": [["serverLabel"], " actualizado"],
   "4b827101f8a6eebf": ["La app de escritorio se reinició con la versión ", ["version"], "."],
-  "a3bb3a0a88263cca": ["Reconectado con t3@", ["version"], "."],
+  "f61c2628a7694d1d": ["Reconectado con adcode-studio@", ["version"], "."],
   "90d7f42565532a9d": "La API del portapapeles no está disponible al copiar el comando de actualización.",
   "a44c52a5872e5f6a": "No se pudo copiar el comando de actualización al portapapeles.",
-  "d301890d58e8e79d": "La API del portapapeles no está disponible al copiar el comando de reinicio.",
-  "2bf4d5fc40e2f0fa": "No se pudo copiar el comando de reinicio al portapapeles.",
   "dac8c2f21347dcdd": [
     "¿Actualizar las apps de escritorio de ADCode Studio en ",
     ["servers"],
@@ -8824,20 +8805,12 @@
   ],
   "4b615738deb70c94": "Actualizar todo",
   "fcd997c4fbc229c5": "Comando de actualización copiado",
-  "8b21f11b7c0996f8": "Comando de reinicio copiado",
-  "9aebed060b7e8b35": [
+  "ac7b48e6c54bcad7": [
     "Ejecuta `",
     ["command"],
     "` en ",
     ["serverLabel"],
-    " y reinicia t3 con tus opciones habituales."
-  ],
-  "3ac30814c91be6b2": [
-    "Detén t3 en ",
-    ["serverLabel"],
-    " y vuelve a lanzarlo con `",
-    ["command"],
-    "` usando el mismo subcomando y las mismas opciones. Esto no actualiza un comando adcode-studio instalado."
+    " y reinicia adcode-studio con tus opciones habituales."
   ],
   "bb3c0629dd10fa7b": "No se pudo copiar el comando de actualización",
   "ef0c9bab5f7c7e63": [
@@ -8845,8 +8818,8 @@
     ["serverLabel"],
     "? Se cerrará y se volverá a abrir en esa máquina."
   ],
+  "8fbb84bcc2aa3385": "Instrucciones de actualización",
   "791034d8f578b489": "Copiar comando de actualización",
-  "e57d9acafee56822": "Copiar comando de reinicio",
   "bbcecf4812943489": "Actualizar",
   "0f653542ff9c0cae": [["action"], " para ", ["serverLabel"]],
   "f8725d62bc72896d": "Cambia de canal en Acerca de → Canal de actualizaciones",
@@ -14499,7 +14472,7 @@
     "en esta terminal."
   ],
   "9d9b9624c7bd95df": "Otras carpetas",
-  "cf0f6af764c149e2": [
+  "100db3aea7993591": [
     "Añadido a ",
     {
       "i": 1,
@@ -14510,16 +14483,16 @@
     {
       "t": "code",
       "i": 2,
-      "c": "t3"
+      "c": "adcode-studio"
     },
     "."
   ],
-  "aa11fcec9c893353": [
+  "bb35131e6dbf39be": [
     "Usa ",
     {
       "t": "code",
       "i": 1,
-      "c": "t3"
+      "c": "adcode-studio"
     },
     " desde cualquier terminal. Añade una línea a",
     " ",
@@ -16990,7 +16963,7 @@
   "20f3cb39c1f669d7": "No se pudo desactivar el proveedor ACP",
   "47d6ece51d3ebbb2": "No se pudo cerrar sesión en el agente ACP",
   "d625821545e3ae43": "Sesiones nativas",
-  "d92270ccb20ba9fd": "Reanuda las conversaciones del agente como hilos de T3.",
+  "bd72880ee7ae8c14": "Reanuda las conversaciones del agente como hilos de ADCode.",
   "e516960215bf709e": "Añade un proyecto antes de importar sesiones.",
   "8b3cdd5bc557db66": "Cerrando sesión",
   "5271f62a8c9e39ef": "Cerrar sesión",
@@ -17584,11 +17557,11 @@
       "v": "v"
     }
   ],
-  "e2965944edd98775": "No se pudo instalar t3",
-  "53d25c6a8148e181": "No se pudo quitar t3",
-  "c5e4d388ae5d901d": "No se pudo añadir t3 al PATH",
-  "c9a248f5b365b54b": [
-    "Otro t3 en ",
+  "f989c71d132b296f": "No se pudo instalar adcode-studio",
+  "8e1e0d94f1509daf": "No se pudo quitar adcode-studio",
+  "5a612e5b12e476b2": "No se pudo añadir adcode-studio al PATH",
+  "34062c6d11ee5c1c": [
+    "Otro adcode-studio en ",
     ["path"],
     " se ejecuta primero en una terminal nueva. Quítalo para usar el de ADCode Studio."
   ],
@@ -17602,10 +17575,10 @@
     ". Abre una terminal nueva para usarlo."
   ],
   "0f4950bf5da43e32": ["Instalado en ", ["path"], ", que aún no está en tu PATH."],
-  "06d1d1d6663b2bf2": [
+  "9de1db42d174e944": [
     "Instalado en ",
     ["path"],
-    ", que aún no está en tu PATH. Añade su carpeta a tu PATH para ejecutar `t3`."
+    ", que aún no está en tu PATH. Añade su carpeta a tu PATH para ejecutar `adcode-studio`."
   ],
   "945d1ac5d0b70bde": "Quitar",
   "8867a05601529019": "Instalar",
