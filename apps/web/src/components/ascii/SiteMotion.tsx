@@ -51,7 +51,12 @@ export function SiteMotion() {
       if (found.length > 0) idle(() => { for (const target of found) if (target.isConnected) watch(target); });
     });
     late.observe(document.body, { childList: true, subtree: true });
-    return () => { live = false; observer.disconnect(); late.disconnect(); };
+    return () => {
+      live = false;
+      observer.disconnect();
+      late.disconnect();
+      delete root.dataset["revealReady"];
+    };
   }, [pathname]);
 
   return null;

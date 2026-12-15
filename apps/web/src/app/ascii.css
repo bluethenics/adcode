@@ -175,15 +175,16 @@
 @keyframes ascii-spin { 0% { content: "|"; } 25% { content: "/"; } 50% { content: "-"; } 75% { content: "\\"; } }
 
 /* ── Section reveal, site-wide ─────────────────────────────────────────── */
-:root[data-reveal-ready] [data-reveal]:not([data-revealed]) { opacity: 0; transform: translateY(18px); }
 :root[data-reveal-ready] [data-reveal] { transition: opacity .7s var(--ease, ease-out), transform .7s var(--ease, ease-out); transition-delay: var(--reveal-delay, 0ms); }
+:root[data-reveal-ready] [data-reveal]:not([data-revealed]) { opacity: 0; transform: translateY(18px); transition: none; }
+:root[data-reveal-ready] [data-reveal]:focus-within { opacity: 1; transform: none; transition: none; }
 
 /* ── Motion off: the footer switch and the OS setting stop the same things ─ */
 :root[data-motion="off"] .a-blink,
 :root[data-motion="off"] .ascii-spin::before { animation: none; }
 :root[data-motion="off"] [data-reveal] { opacity: 1 !important; transform: none !important; transition: none; }
 :root[data-motion="off"] :is(.ascii-bars, .ascii-diff) * { animation: none !important; }
-@media (prefers-reduced-motion: reduce) {
+@media print, (prefers-reduced-motion: reduce) {
   .a-blink, .ascii-spin::before { animation: none; }
   [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
   .ascii-bars *, .ascii-diff * { animation: none !important; }
