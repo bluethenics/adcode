@@ -893,21 +893,22 @@ function SpeechEngineRows({
   const { run, controlsDisabled, status } = catalog;
   if (!status?.supported) return null;
   const supported = status;
+  const canPreview = supported.supportsStreaming || supported.supportsBufferedStreaming === true;
   return (
     <>
       <SettingsRow
         {...setting("speech-streaming")}
         title={gt`Streaming transcription`}
         description={
-          supported.supportsStreaming
-            ? gt`Transcribe while recording. Either way, the draft updates after you stop. Turn off to transcribe after stopping, which may help when transcription falls behind.`
-            : gt`This model doesn’t support native streaming.`
+          canPreview
+            ? gt`See and edit words as you speak in chat. Editing skips automatic cleanup for that recording. Turn this off to reduce processing.`
+            : gt`This model transcribes after you stop recording.`
         }
         control={
           <Switch
             aria-label={gt`Streaming transcription`}
-            disabled={!supported.supportsStreaming}
-            checked={settings.speechStreaming}
+            disabled={!canPreview}
+            checked={canPreview && settings.speechStreaming}
             onCheckedChange={(checked) => void updateClientSettings({ speechStreaming: checked })}
           />
         }

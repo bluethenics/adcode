@@ -2409,6 +2409,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       )}
     >
       <ComposerDictationLevelPill
+        editable
         ownerKey={dictationOwnerKey}
         live={speechInput.state.phase === "recording"}
       />
@@ -4762,6 +4763,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               <div
                 className={cn(
                   "relative transition-opacity duration-150",
+                  dictationCoversDraft && "grid grid-cols-1",
                   composerSendHeld && "opacity-65",
                 )}
               >
@@ -4776,9 +4778,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   <div
                     data-chat-composer-dictation-level="true"
                     // Reaches past the editor's inset to the footer's, so the row lines up with attach and send.
-                    className="pointer-events-none absolute inset-y-0 -inset-x-1 z-10 flex items-center sm:-inset-x-2"
+                    className="pointer-events-none z-10 col-start-1 row-start-1 -mx-1 flex min-w-0 items-center sm:-mx-2"
                   >
                     <ComposerDictationLevel
+                      editable
                       ownerKey={dictationOwnerKey}
                       live={speechInput.state.phase === "recording"}
                     />
@@ -4786,7 +4789,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 ) : null}
                 {/* The draft keeps its place and height under the level row; only its text hides.
                     Opacity, not visibility: a hidden editor hands a thread switch's focus to Attach. */}
-                <div className={cn(dictationCoversDraft && "opacity-0")}>
+                <div
+                  className={cn(
+                    dictationCoversDraft && "col-start-1 row-start-1 min-w-0 opacity-0",
+                  )}
+                >
                   <ComposerContextActionsContext value={composerContextActions}>
                     <ComposerPromptEditor
                       draftKey={composerDraftTargetKey}

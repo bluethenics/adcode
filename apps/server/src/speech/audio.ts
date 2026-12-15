@@ -25,13 +25,19 @@ export function createSpeechAudio(config: {
   let length = 0;
   let start = 0;
   let streamAt = 0;
+  let previewFrom = 0;
+  let previewAt = 0;
+  let checkedAt = 0;
+  let lastVoice = 0;
   let inSpeech = false;
   let onsetCount = 0;
   let hangover = 0;
 
   const raw = (from: number, to: number) => {
     const output = new Float32Array(to - from);
-    for (const block of blocks) {
+    for (let i = blocks.length - 1; i >= 0; i--) {
+      const block = blocks[i]!;
+      if (block.start + block.pcm.length <= from) break;
       const left = Math.max(from, block.start);
       const right = Math.min(to, block.start + block.pcm.length);
       if (left < right)
@@ -120,10 +126,34 @@ export function createSpeechAudio(config: {
           inSpeech = false;
           onsetCount = 0;
         }
+        if (inSpeech && voiced) lastVoice = (i + 1) * frame;
       }
     },
     audio: () => raw(0, length),
     samples: () => length,
+    // Speculative recognition has its own cursor. Stop always gets the complete original audio.
+    preview() {
+      const samples = Math.min(length, probs.length * frame);
+      const interval = 0.8 * rate;
+      const limit = Math.min(10 * rate, maximum);
+      if (samples - Math.max(start, checkedAt) < interval || limit < interval) return;
+      checkedAt = samples;
+      const previous = Math.max(start, previewAt);
+      if (lastVoice <= previous) return;
+      // Without Silero every frame is scored as voiced, including digital silence.
+      if (
+        !config.filterSilence &&
+        !raw(Math.max(previous, samples - limit), samples).some((s) => Math.abs(s) > 0.004)
+      )
+        return;
+      const nextWindow = samples - Math.max(start, previewFrom) > limit;
+      const from = nextWindow ? Math.max(previous, samples - limit) : Math.max(start, previewFrom);
+      const pcm = read(from, samples);
+      if (!pcm.length) return;
+      previewFrom = from;
+      previewAt = samples;
+      return { pcm, nextWindow };
+    },
     take(final = false): Float32Array[] {
       const samples = Math.min(length, probs.length * frame);
       // Preserve a very short utterance or syllable stopped before onset confirms.

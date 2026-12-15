@@ -23,7 +23,14 @@ const native = vi.hoisted(() => ({
   supportsTranslation: true,
   supportsVocabulary: false,
   languages: ["en", "fr"] as readonly string[],
-  begin: vi.fn(async (_options?: unknown, _filterSilence?: boolean, _vadPath?: string) => {}),
+  begin: vi.fn(
+    async (
+      _options?: unknown,
+      _filterSilence?: boolean,
+      _vadPath?: string,
+      _partialText?: boolean,
+    ) => {},
+  ),
   feed: vi.fn(async (_pcm: Float32Array) => ({
     revision: 1,
     text: { committed: "", tentative: "hello" },
@@ -179,6 +186,7 @@ it.effect.each(["CPU"])(
           { timestamps: "none", language: "fr", task: "translate", targetLanguage: "en" },
           false,
           "test.gguf",
+          true,
         );
         expect(yield* stream.finish).toBe("hello");
       }).pipe(Effect.scoped);
@@ -201,6 +209,7 @@ it.effect("sends the chosen language in the spelling the loaded model advertises
         { timestamps: "none", language: "fr-FR" },
         true,
         "test.gguf",
+        true,
       );
       expect(yield* stream.finish).toBe("hello");
     }).pipe(Effect.scoped);
@@ -427,7 +436,7 @@ it.effect("transcribes with an installed model while another model downloads", (
       "fallback-model",
       SILERO_VAD.id,
     ]);
-    expect(native.begin).toHaveBeenLastCalledWith(expect.anything(), true, "test.gguf");
+    expect(native.begin).toHaveBeenLastCalledWith(expect.anything(), true, "test.gguf", true);
 
     yield* Deferred.succeed(finish, undefined);
     expect(yield* Fiber.join(pendingDownload)).toMatchObject({
@@ -489,7 +498,8 @@ it.effect("honors exact aliases and phrase boundaries in batch and streamed text
         { term: "C#", aliases: [] },
         { term: "React", aliases: ["瑞安特"] },
         { term: "Kubernetes", aliases: [] },
-        { term: "ADCode", aliases: [] },
+        { term: "ADCode", aliases: ["add code"] },
+        { term: "W3C", aliases: [] },
         { term: "VSCode", aliases: [] },
         { term: "iOS", aliases: [] },
       ],
@@ -498,12 +508,12 @@ it.effect("honors exact aliases and phrase boundaries in batch and streamed text
       'a test with a i and ay eye. Robert, Roberts. "the publisher" and the publisher. (git hub), git (hub). ' +
       "git hub's API, git hub’s API, git’s hub, mac donald's menu, king's cross. vitamin c and plan c. " +
       "我用github和瑞安特，部署到kubernetis上。Robert用git hub。githubで管理する。" +
-      "Open T 3 code and VS code. I use I os, not VS CODE or VS CODE's.";
+      "Open add code and VS code. I use I os, not VS CODE or VS CODE's. Check W 3 C.";
     const expected =
       "a test with AI and AI. Bob, Roberts. O'Reilly and the publisher. (GitHub), git (hub). " +
       "GitHub's API, GitHub’s API, git’s hub, McDonald’s menu, King’s Cross. vitamin c and plan c. " +
       "我用GitHub和React，部署到Kubernetes上。Bob用GitHub。GitHubで管理する。" +
-      "Open ADCode and VSCode. I use iOS, not VSCODE or VSCODE's.";
+      "Open ADCode and VSCode. I use iOS, not VSCODE or VSCODE's. Check W3C.";
     native.transcribe.mockResolvedValueOnce({ text: spoken });
     native.finish.mockResolvedValueOnce(spoken);
     expect(yield* speech.transcribe(pcm(), options)).toBe(expected);
@@ -520,6 +530,7 @@ it.effect("decodes negotiated PCM16 and leaves out partial text the client decli
       audioEncoding: "pcm16",
       partialText: false,
     });
+    expect(native.begin.mock.lastCall?.[3]).toBe(false);
     const update = yield* stream.feed(new Uint8Array(new Int16Array([16384, -32768]).buffer));
     expect(update).toEqual({ revision: 1, text: null });
     expect([...native.feed.mock.lastCall![0]]).toEqual([0.5, -1]);
@@ -762,6 +773,7 @@ it.effect.each([true])(
           { timestamps: "none", language: "fr" },
           true,
           "test.gguf",
+          true,
         );
         expect(gpu.dispose).toHaveBeenCalledOnce();
         expect(cpu.dispose).not.toHaveBeenCalled();

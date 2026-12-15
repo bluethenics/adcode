@@ -1,8 +1,8 @@
 import type { VoiceInputState } from "@t3tools/client-runtime/voice-input";
 import { speechModelDownloadPercent } from "@t3tools/shared/speech";
 import { msg, useGT, useMessages } from "gt-react";
-import { MicIcon, XIcon } from "lucide-react";
-import { useEffect, useEffectEvent, type PointerEvent } from "react";
+import { MicIcon, PencilLineIcon, XIcon } from "lucide-react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, type PointerEvent } from "react";
 
 import { VoiceInputErrorPill } from "./VoiceInputErrorPill";
 import { VoiceLevelLine } from "./VoiceLevelLine";
@@ -16,6 +16,7 @@ import {
   useRetainedVoiceInputSession,
   useVoiceInputSessionActivity,
   useVoiceInputSessionSnapshot,
+  type VoiceInputSession,
 } from "~/speech/voiceInputSession";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
@@ -270,20 +271,128 @@ export function VoiceRecordingTime({ startedAt }: { startedAt: number }) {
   );
 }
 
-/** Only the meter subscribes to microphone levels, keeping the editor out of frequent redraws. */
+function LiveTranscriptEditor(props: {
+  session: VoiceInputSession;
+  ownerKey: string;
+  recognized: string;
+  text: string;
+  live: boolean;
+}) {
+  const gt = useGT();
+  const field = useRef<HTMLTextAreaElement>(null);
+  const composing = useRef<string | undefined>(undefined);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- changing a textarea value moves its caret and can interrupt an IME composition
+  useLayoutEffect(() => {
+    const input = field.current;
+    if (!input || composing.current !== undefined) return;
+    const focused = input.ownerDocument.activeElement === input;
+    if (input.value !== props.text) {
+      const { selectionStart, selectionEnd, selectionDirection } = input;
+      input.value = props.text;
+      if (focused) input.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+    }
+    if (!focused) input.scrollTop = input.scrollHeight;
+  }, [props.text]);
+  return (
+    <label className="pointer-events-auto flex min-w-0 flex-1 cursor-text items-center gap-2 rounded-md px-1.5 py-1 ring-inset focus-within:ring-1 focus-within:ring-ring/60">
+      <textarea
+        ref={field}
+        data-voice-transcript="true"
+        aria-label={gt`Live transcript`}
+        aria-description={gt`Edit words while you speak. Stop to add them to your draft.`}
+        dir="auto"
+        rows={1}
+        className="field-sizing-content max-h-[5lh] min-h-[1lh] min-w-0 flex-1 resize-none bg-transparent text-base leading-6 wrap-anywhere outline-none sm:text-sm sm:leading-5"
+        readOnly={!props.live}
+        onCompositionStart={() => {
+          composing.current = props.recognized;
+        }}
+        onCompositionEnd={(event) => {
+          props.session.editTranscript(
+            props.ownerKey,
+            event.currentTarget.value,
+            composing.current,
+          );
+          composing.current = undefined;
+        }}
+        onChange={(event) =>
+          props.session.editTranscript(props.ownerKey, event.currentTarget.value, composing.current)
+        }
+      />
+      {props.live ? (
+        <SharedTooltipTrigger
+          render={<span aria-hidden className="inline-flex shrink-0 text-muted-foreground" />}
+          label={gt`Edit words while you speak`}
+        >
+          <PencilLineIcon className="size-3.5" />
+        </SharedTooltipTrigger>
+      ) : null}
+    </label>
+  );
+}
+
+/** The preview stays outside the draft so interim words can't be saved, sent, or added to undo. */
 export function ComposerDictationLevel(props: {
   ownerKey: string;
   live: boolean;
+  editable?: boolean;
   /** `row` fills an empty draft; `pill` is the short meter that floats above a draft with text. `compact` shares the controls row. */
   size?: "row" | "pill" | "compact";
 }) {
   const session = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
   const { recordingStartedAt, state, target } = useVoiceInputSessionSnapshot(session);
-  const { levels } = useVoiceInputSessionActivity(session, props.ownerKey);
+  const { levels, preview, editedPreview } = useVoiceInputSessionActivity(session, props.ownerKey);
   const gt = useGT();
   const showStatus = props.size !== "compact" && target?.ownerKey === props.ownerKey;
+  if (preview && (preview.committed || preview.tentative || editedPreview !== null)) {
+    const recognized = preview.committed + preview.tentative;
+    return (
+      <span
+        className={cn(
+          "flex min-w-0 items-center gap-3 text-sm leading-5 text-foreground",
+          props.size === "pill"
+            ? "w-[min(32rem,100%)] rounded-2xl bg-popover px-3 py-2 shadow-lg ring-1 ring-border"
+            : props.size === "compact"
+              ? "order-first basis-full"
+              : "min-h-8 w-full py-1",
+        )}
+      >
+        {showStatus && recordingStartedAt !== null ? (
+          <VoiceRecordingTime startedAt={recordingStartedAt} />
+        ) : showStatus && state.phase === "transcribing" ? (
+          <span role="status" className="flex shrink-0 items-center">
+            <Spinner aria-hidden size="sm" tone="muted" />
+            <span className="sr-only">{gt`Transcribing…`}</span>
+          </span>
+        ) : null}
+        {props.editable && session ? (
+          <LiveTranscriptEditor
+            session={session}
+            ownerKey={props.ownerKey}
+            recognized={recognized}
+            text={editedPreview ?? recognized}
+            live={props.live}
+          />
+        ) : (
+          <span
+            data-voice-transcript="true"
+            dir="auto"
+            className={cn(
+              "flex min-w-0 flex-col justify-end overflow-hidden text-start",
+              props.size === "compact" ? "max-h-[2lh]" : "max-h-[3lh]",
+            )}
+          >
+            <span className="shrink-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
+              {preview.committed}
+              <span className="text-foreground/80">{preview.tentative}</span>
+            </span>
+          </span>
+        )}
+      </span>
+    );
+  }
   // After Stop the bars hold their last shape, dimmed, until the transcript takes their place.
-  return (
+  const meter = (
     <span
       className={cn(
         "flex items-center gap-2 text-foreground",
@@ -315,23 +424,23 @@ export function ComposerDictationLevel(props: {
       />
     </span>
   );
-}
-
-/**
- * The level meter for a draft that already had text when dictation began. It floats above the
- * composer, so the text stays readable while its transcript is on the way.
- */
-export function ComposerDictationLevelPill(props: { ownerKey: string; live: boolean }) {
+  if (props.size !== "pill") return meter;
   return (
     // The capsule is translucent; this backs it so the conversation under it does not show through.
     <div className="rounded-full bg-popover shadow-lg">
       <VoiceInputPill>
-        <span className="flex items-center px-3">
-          <ComposerDictationLevel size="pill" ownerKey={props.ownerKey} live={props.live} />
-        </span>
+        <span className="flex items-center px-3">{meter}</span>
       </VoiceInputPill>
     </div>
   );
+}
+
+export function ComposerDictationLevelPill(props: {
+  ownerKey: string;
+  live: boolean;
+  editable?: boolean;
+}) {
+  return <ComposerDictationLevel size="pill" {...props} />;
 }
 
 /**

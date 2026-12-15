@@ -30,6 +30,7 @@ import {
   createAppleSpeechVoiceInputPlatform,
   createBrowserVoiceInputPlatform,
 } from "./browserVoiceInput";
+import { editLiveTranscript } from "./liveTranscript";
 import { runEnvironmentSpeech } from "./runEnvironmentSpeech";
 import { bindAudioGrant, readCleanupGrant } from "./voiceConsent";
 import { msg } from "gt-react";
@@ -52,8 +53,6 @@ export type VoiceRecordingContext = {
   readonly clientSettings: ClientSettings;
   readonly cleanup: boolean;
   readonly cleanupPrepared: PreparedConnection | null;
-  /** False when the editor shows no live transcript, so the stream skips partial text. */
-  readonly partialText: boolean;
 };
 
 export type VoiceInputTarget = {
@@ -82,6 +81,7 @@ export type VoiceInputSessionActivity = {
   /** Counts levels received, so a meter redraws its scrolling history even when the level repeats. */
   readonly levels: number;
   readonly preview: SpeechStreamText | null;
+  readonly editedPreview: string | null;
 };
 
 type SessionKey = {
@@ -92,7 +92,12 @@ type SessionKey = {
   readonly cloudModel: CloudSpeechModelId | undefined;
 };
 
-const SILENT_ACTIVITY: VoiceInputSessionActivity = { level: 0, levels: 0, preview: null };
+const SILENT_ACTIVITY: VoiceInputSessionActivity = {
+  level: 0,
+  levels: 0,
+  preview: null,
+  editedPreview: null,
+};
 /** More levels than any meter draws at once, newest last. */
 const VOICE_LEVEL_HISTORY = 512;
 export const SILENT_LEVEL_HISTORY: Float32Array = new Float32Array(VOICE_LEVEL_HISTORY);
@@ -129,6 +134,7 @@ export class VoiceInputSession {
     draftHadText: false,
   };
   private activity = SILENT_ACTIVITY;
+  private transcriptEdit: ReturnType<typeof editLiveTranscript> = null;
   // Kept here, not in a meter, so a meter that remounts (a thread switch) draws the same recording.
   private readonly levelHistory = new Float32Array(VOICE_LEVEL_HISTORY);
   private readonly listeners = new Set<() => void>();
@@ -152,7 +158,6 @@ export class VoiceInputSession {
       getStreamingEnabled: () =>
         this.target?.readContext().clientSettings.speechStreaming ??
         DEFAULT_CLIENT_SETTINGS.speechStreaming,
-      getPartialText: () => this.target?.readContext().partialText ?? true,
       getTranscriptionOptions: (): SpeechTranscriptionOptions => {
         const context = this.target?.readContext();
         if (!context) throw new Error(m(msg("Voice input has no draft to record into.")));
@@ -203,7 +208,12 @@ export class VoiceInputSession {
           cloudProvider: key.cloudProvider,
           cloudModel: key.cloudModel,
           onText: (preview) => {
-            if (!this.disposed) this.publishActivity({ ...this.activity, preview });
+            if (this.disposed) return;
+            this.publishActivity({
+              ...this.activity,
+              preview,
+              editedPreview: this.transcriptEdit?.(preview.committed + preview.tentative) ?? null,
+            });
           },
         })
       : createAppleSpeechVoiceInputPlatform(platformInput);
@@ -243,6 +253,7 @@ export class VoiceInputSession {
       configureRecording: async () => undefined,
       releaseRecording: async () => platform.cancelRecording(),
       deleteRecording: platform.deleteRecording,
+      applyTranscriptEdits: (transcript) => this.transcriptEdit?.(transcript) ?? null,
       postProcess,
       onPostProcessingError: (error) => {
         const added = m(msg("The original transcript was added."));
@@ -270,8 +281,10 @@ export class VoiceInputSession {
         const recordingStartedAt =
           state.phase !== "recording" ? null : (this.snapshot.recordingStartedAt ?? Date.now());
         this.publish({ ...this.snapshot, state, recordingStartedAt });
-        if (state.phase !== "recording" && state.phase !== "transcribing")
+        if (state.phase !== "recording" && state.phase !== "transcribing") {
+          this.transcriptEdit = null;
           this.publishActivity(SILENT_ACTIVITY);
+        }
         if (state.phase === "error") {
           this.pendingSubmission = null;
           return;
@@ -306,6 +319,18 @@ export class VoiceInputSession {
   };
 
   readonly getActivity = (): VoiceInputSessionActivity => this.activity;
+
+  editTranscript(ownerKey: string, value: string, original?: string): void {
+    const { preview } = this.activity;
+    if (this.disposed || this.ownerKey !== ownerKey || this.state.phase !== "recording" || !preview)
+      return;
+    const recognized = preview.committed + preview.tentative;
+    this.transcriptEdit = editLiveTranscript(original ?? recognized, value);
+    this.publishActivity({
+      ...this.activity,
+      editedPreview: this.transcriptEdit?.(recognized) ?? null,
+    });
+  }
 
   /** The recording's levels so far, mutated in place as each one arrives. */
   readonly getLevelHistory = (): Float32Array => this.levelHistory;
@@ -391,6 +416,7 @@ export class VoiceInputSession {
     if (
       activity.level === this.activity.level &&
       activity.levels === this.activity.levels &&
+      activity.editedPreview === this.activity.editedPreview &&
       activity.preview === this.activity.preview
     )
       return;

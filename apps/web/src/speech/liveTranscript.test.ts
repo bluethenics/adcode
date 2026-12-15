@@ -1,0 +1,32 @@
+import { expect, it } from "vite-plus/test";
+import { editLiveTranscript } from "./liveTranscript";
+
+it.each([
+  [
+    "Open the data base now",
+    "Open the server now",
+    "Open the database now and check.",
+    "Open the server now and check.",
+  ],
+  ["please op", "please inspect", "Please open the file", "please inspect the file"],
+  ["hello world", "hello planet", "Hello, world. Next one", "hello planet. Next one"],
+  ["show the file", "", "Show the file. Keep this.", "Keep this."],
+  ["打开文档", "打开页面", "打开文档然后检查。", "打开页面然后检查。"],
+])(
+  "preserves corrections to %s when recognition revises the same words",
+  (heard, typed, next, result) => {
+    const apply = editLiveTranscript(heard, typed);
+    expect(apply?.(heard)).toBe(typed);
+    expect(apply?.(next)).toBe(result);
+  },
+);
+
+it("keeps multiple corrections when the second one is earlier in the transcript", () => {
+  const first = editLiveTranscript("Open the file", "Open the folder");
+  const update = "Open the file and list";
+  const displayed = first!(update);
+  const second = editLiveTranscript(update, displayed.replace("Open", "Inspect"));
+  expect(second?.("Open the file and list the changes.")).toBe(
+    "Inspect the folder and list the changes.",
+  );
+});

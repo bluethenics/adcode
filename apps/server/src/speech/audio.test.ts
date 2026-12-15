@@ -33,6 +33,28 @@ it("retains pre-roll, onset and offline/streaming tails without duplicating edge
   }
 });
 
+it("only previews fresh speech in bounded windows without consuming long-form audio", () => {
+  const audio = make({ longForm: true, filterSilence: false });
+  const record = (count: number, value: number) => {
+    const first = audio.samples() / frame;
+    audio.append(new Float32Array(frame * count).fill(value));
+    audio.score(first, new Array(count).fill(1));
+    return audio.preview();
+  };
+  expect(record(25, 0)).toBeUndefined();
+  expect(record(24, 0.2)).toBeUndefined();
+  const first = record(1, 0.2);
+  expect(first?.pcm.length).toBe(50 * frame);
+  expect(first?.nextWindow).toBe(false);
+  expect(record(250, 0.3)?.pcm.length).toBe(300 * frame);
+  const next = record(32, 0.4);
+  expect(next?.nextWindow).toBe(true);
+  expect(next?.pcm.length).toBe(32 * frame);
+  expect(record(25, 0)).toBeUndefined();
+  expect(audio.take()).toEqual([]);
+  expect(audio.take(true)[0]?.length).toBe(357 * frame);
+});
+
 it("plans at pauses while recording and preserves ordered audio and final tails", () => {
   const audio = make({ filterSilence: false });
   const pcm = frames(seconds(100));

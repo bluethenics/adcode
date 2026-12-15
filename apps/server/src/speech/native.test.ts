@@ -219,6 +219,34 @@ it("filters silence and preserves partial speech through the production worker a
   }
 });
 
+it("previews offline speech only on request and keeps the final pass independent of guesses and failures", async () => {
+  const model = await loadNativeSpeechModel(
+    "unused.gguf",
+    new AbortController().signal,
+    fixture(`async (pcm) => {
+      if (pcm.length === 12800 && pcm[0] < 0) throw new Error("preview failed");
+      return { text: String(pcm.length) };
+    }`),
+  );
+  try {
+    for (const [partial, value] of [
+      [true, 0.25],
+      [false, 0.25],
+      [true, -0.25],
+    ] as const) {
+      await model.begin({ timestamps: "none" }, false, undefined, partial);
+      const update = await model.feed(new Float32Array(12800).fill(value));
+      expect(update.text).toEqual(
+        partial && value > 0 ? { committed: "", tentative: "12800" } : null,
+      );
+      await model.feed(new Float32Array(2000).fill(0.5));
+      expect(await model.finish()).toBe("14800");
+    }
+  } finally {
+    await model.dispose();
+  }
+});
+
 it("decodes complete stable chunks before Stop and returns the ordered final tail", async () => {
   const model = await loadNativeSpeechModel(
     "asr.gguf",

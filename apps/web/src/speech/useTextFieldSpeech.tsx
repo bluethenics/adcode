@@ -116,9 +116,8 @@ export function TextFieldSpeechControls({
 }
 
 /**
- * Wraps a dictated textarea. From the start of a recording until its transcript lands, a row of
- * level bars stands in for an empty field, which keeps its place and height underneath. A field
- * that already had text stays readable. The compact citation popup puts its level next to Stop.
+ * The level and preview share an empty field's space. A field that already had text stays
+ * readable. The compact citation popup puts its preview next to Stop.
  */
 export function TextFieldDictationCover({
   speech,
@@ -141,14 +140,14 @@ export function TextFieldDictationCover({
       className={cn(
         "relative",
         covers &&
-          "[&_textarea]:text-transparent [&_textarea]:caret-transparent [&_textarea]:placeholder:text-transparent",
+          "grid grid-cols-1 [&>*]:col-start-1 [&>*]:row-start-1 [&>*]:min-w-0 [&_textarea]:text-transparent [&_textarea]:caret-transparent [&_textarea]:placeholder:text-transparent",
       )}
     >
       {children}
       {speech && covers ? (
         <div
           className={cn(
-            "pointer-events-none absolute inset-0 flex items-center",
+            "pointer-events-none flex items-center",
             inset === "field" ? "px-3" : "px-1",
           )}
         >

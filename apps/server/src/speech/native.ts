@@ -24,6 +24,9 @@ let scored;
 let revision;
 let texts;
 let heardAudio;
+let previewAfter;
+let previewPrefix;
+let tentative;
 const warnVad = () => console.warn("Silero silence filtering unavailable; preserving raw recording and using bounded ASR chunks.");
 const resetAsr = () => {
   if (stream) stream.reset();
@@ -37,7 +40,7 @@ const newAudio = (filterSilence) => createSpeechAudio({
 const openAsr = async () => {
   if (nativeStreaming) {
     session = model.createSession(threads);
-    stream = await session.stream(lowLatency ? { ...options, family: lowLatency } : options);
+    stream = await session.stream(options);
   }
 };
 const disposeVad = () => {
@@ -56,6 +59,10 @@ const begin = async (message, live) => {
   resetAsr();
   options = message.options;
   nativeStreaming = live && model.capabilities.supportsStreaming;
+  if (nativeStreaming && lowLatency && (message.partialText || model.device?.deviceType === "gpu"))
+    options = { ...options, family: lowLatency };
+  previewAfter = live && !nativeStreaming && message.partialText ? 0 : Infinity;
+  previewPrefix = tentative = "";
   texts = [];
   scored = revision = 0;
   heardAudio = false;
@@ -74,15 +81,18 @@ const begin = async (message, live) => {
   audio = newAudio(useVad && message.filterSilence);
   await openAsr();
 };
+const recognize = async (pcm) => {
+  // model.transcribe would open its session with the library's default thread count.
+  const offline = model.createSession(threads);
+  try {
+    return (await offline.run(pcm, options)).text;
+  } finally {
+    offline.dispose();
+  }
+};
 const transcribe = async (pcm) => {
   try {
-    // model.transcribe would open its session with the library's default thread count.
-    const offline = model.createSession(threads);
-    try {
-      texts.push((await offline.run(pcm, options)).text);
-    } finally {
-      offline.dispose();
-    }
+    texts.push(await recognize(pcm));
   } catch (error) {
     if ((error?.constructor?.name !== "OutputTruncated" &&
          error?.constructor?.name !== "InputTooLong") || pcm.length <= 4000) throw error;
@@ -104,7 +114,28 @@ const decode = async (final) => {
       }
     } else {
       await transcribe(pcm);
+      previewPrefix = tentative = "";
       preview = { committed: texts.join(" ").trim(), tentative: "" };
+    }
+  }
+  if (!final && !preview && performance.now() >= previewAfter) {
+    const sample = audio.preview();
+    if (sample) {
+      const began = performance.now();
+      try {
+        if (sample.nextWindow) previewPrefix = tentative;
+        const words = (await recognize(sample.pcm)).trim();
+        // Never queue multiple passes behind a slow model. A slow or failed preview leaves Stop intact.
+        const elapsed = performance.now() - began;
+        previewAfter = elapsed > 2000 ? Infinity : performance.now() + Math.max(300, elapsed);
+        if (words) {
+          tentative = [previewPrefix, words].filter(Boolean).join(" ");
+          const committed = texts.join(" ").trim();
+          preview = { committed: committed ? committed + " " : "", tentative };
+        }
+      } catch {
+        previewAfter = Infinity;
+      }
     }
   }
   return preview;
@@ -137,6 +168,7 @@ const feed = async (pcm, final = false) => {
     warnVad();
     resetAsr();
     texts = [];
+    previewPrefix = tentative = "";
     heardAudio = false;
     audio = newAudio(false);
     audio.append(raw);
@@ -160,11 +192,14 @@ process.on("message", async (message) => {
         throw new Error("The selected speech GPU is unavailable.");
       model = await TranscribeModel.load(message.path, device ? { device } : { backend: message.acceleration });
       threads = { nThreads: message.nThreads };
-      // A smaller window finalizes sooner but costs several times the compute, which only a
-      // dedicated GPU absorbs; CPUs and integrated GPUs keep the model's own window.
-      const buffered = { kind: "parakeet_buffered", chunkMs: 560, rightMs: 560 };
-      lowLatency = model.device?.deviceType === "gpu" && model.capabilities.supportsStreaming &&
-        model.accepts?.(buffered) ? buffered : undefined;
+      // Bound the left context on CPUs so faster previews don't repeatedly decode a growing history.
+      const buffered = model.device?.deviceType === "gpu"
+        ? { kind: "parakeet_buffered", chunkMs: 560, rightMs: 560 }
+        : model.device?.deviceType === "cpu" && message.nThreads >= 8
+          ? { kind: "parakeet_buffered", leftMs: 3200, chunkMs: 800, rightMs: 800 }
+          : undefined;
+      lowLatency = buffered && model.capabilities.supportsStreaming && model.accepts?.(buffered)
+        ? buffered : undefined;
       // Loading Silero with the model keeps the first recording from waiting on it.
       if (message.vadPath) await loadVad(message.vadPath).catch(disposeVad);
       process.send({ type: "t3-speech-reply", ok: true, backend: model.backend,
@@ -455,8 +490,13 @@ async function loadNativeSpeechModelOnce(
     supportsLongForm: loaded.supportsLongForm === true,
     supportsTranslation: loaded.supportsTranslation === true,
     supportsVocabulary: loaded.supportsVocabulary === true,
-    begin: async (options: NativeSpeechOptions, filterSilence: boolean, vadPath?: string) => {
-      await send({ kind: "begin", options, filterSilence, vadPath });
+    begin: async (
+      options: NativeSpeechOptions,
+      filterSilence: boolean,
+      vadPath?: string,
+      partialText = false,
+    ) => {
+      await send({ kind: "begin", options, filterSilence, vadPath, partialText });
     },
     feed: async (pcm: Float32Array) => {
       const reply = await send({ kind: "feed", pcm });

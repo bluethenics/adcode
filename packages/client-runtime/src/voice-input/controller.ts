@@ -110,6 +110,8 @@ export type VoiceInputControllerDependencies = {
   readonly deleteRecording: (uri: string) => void;
   /** Keep a recording whose transcription failed so the next start retries it without recording again. */
   readonly retryFailedRecording?: boolean;
+  /** A manually corrected recording bypasses automatic cleanup, including any external provider. */
+  readonly applyTranscriptEdits?: (transcript: string) => string | null;
   /**
    * Optional cleanup of the transcript before insertion. Returning null skips it for this
    * recording; a failure falls back to the raw transcript.
@@ -648,9 +650,17 @@ export class VoiceInputController {
       }
       if (!this.isCurrent(operationToken)) return;
 
+      const edited = this.dependencies.applyTranscriptEdits?.(transcript) ?? null;
+      if (edited !== null) {
+        if (!edited.trim()) {
+          this.setState(IDLE_STATE);
+          return;
+        }
+        transcript = edited;
+      }
       const postProcessingAbortController = new AbortController();
       const cleanup =
-        transcript.trim().length > 0
+        edited === null && transcript.trim().length > 0
           ? this.dependencies.postProcess?.(transcript, {
               signal: postProcessingAbortController.signal,
               draft: capturedDraft,

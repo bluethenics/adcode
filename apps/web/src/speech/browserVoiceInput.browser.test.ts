@@ -268,18 +268,24 @@ it("streams the opening audio in order when the destination becomes ready during
 it.each([
   { native: true, enabled: true, buffered: true, live: true },
   { native: true, enabled: false, buffered: true, live: false },
+  { native: false, enabled: true, buffered: true, live: true },
   { native: false, enabled: false, buffered: true, live: true },
   { native: false, enabled: false, buffered: false, live: false },
 ])(
   "selects the destination model's processing path: %j",
   async ({ native, enabled, buffered, live }) => {
     const sockets: string[] = [];
+    const previews: boolean[] = [];
     using _socket = stubGlobal(
       "WebSocket",
       class extends EventTarget {
         constructor(url: string) {
           super();
           sockets.push(url);
+          queueMicrotask(() => this.dispatchEvent(new Event("open")));
+        }
+        send(data: string) {
+          previews.push(JSON.parse(data).partialText !== false);
         }
         close() {}
       },
@@ -315,6 +321,7 @@ it.each([
     const transcription = await platform.transcriber.prepare({ signal: abort.signal });
     await vi.waitFor(() => expect(transcription.locale).toBe(native && enabled ? "fr" : "en"));
     expect(Boolean(transcription.streaming)).toBe(live);
+    expect(previews).toEqual(live ? [enabled] : []);
     expect(sockets).toEqual(
       live ? ["wss://transcription.example.test/ws/voice?wsTicket=stream-ticket"] : [],
     );

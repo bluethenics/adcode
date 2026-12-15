@@ -894,6 +894,7 @@ const make = Effect.gen(function* () {
         },
         options.speechSilenceFiltering,
         vadPath,
+        wire.partialText,
       );
       correct = makeSpeechTextCorrector(vocabulary ? [] : customWords, dictionary);
       started = true;

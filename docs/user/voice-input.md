@@ -20,16 +20,24 @@ To turn off dictation on this device, open **Settings → Voice**. On web and de
 
 The **Model** line downloads the selected model. To pick another, open **Advanced → Models**, filter by language, download a model, and select **Use model** (reuses matching files from Handy or the Hugging Face cache, or link an existing file via **Use existing**—Core ML/ONNX/MLX builds aren't supported).
 
-- **Advanced → Recognition**: Configure GPU/CPU (**Auto** falls back to CPU once on GPU error), idle unload timeout, and **Streaming transcription** (transcribes while you record so the text is ready sooner; turn it off if your machine falls behind).
+- Under **Advanced → Recognition**, choose the GPU or CPU, set the idle unload timeout and control **Streaming transcription**. **Auto** retries once on the CPU after a GPU error.
 - **Unload now** in **Advanced → Recognition** frees the loaded model from memory while the engine is idle. The model stays downloaded and selected. Hovering over or focusing the microphone, or returning to a mobile composer, can load it again before you record. Choose **Immediately** to skip automatic preloading.
 
 ## Dictate and shortcuts
 
 - Press the microphone button or `mod+shift+d` to start. Press **Stop** or the shortcut again to put the transcript in your draft for review. Press `Esc` to discard the recording.
-- On web and desktop, the timer beside the waveform shows how long you’ve been recording. If you switch threads, the floating control takes you back to the original draft.
+- On web and desktop, the timer shows how long you’ve been recording. If you switch threads, the floating control takes you back to the original draft.
 - If transcription fails on web or desktop, **Retry** uses the same recording. **Record again** starts a new one. Dismissing an error discards any recording held for retry.
 - Configure tap vs. hold behavior in **Settings → Voice → Advanced → Dictation shortcut** (**Auto**, **Hold**, or **Toggle**), or remap the chord in [Keybindings](./keybindings.md).
 - Pressing **Send** (or Save/Comment/Submit) while recording finishes transcription and submits automatically.
+
+### Correct words while you speak
+
+In web and desktop chat, choose a model on your computer or a connected environment and leave **Settings → Voice → Advanced → Recognition → Streaming transcription** on. The first words appear in the message box. If you already have a draft, the live text appears above it.
+
+Click or tap the words and type a correction. The microphone stays on. ADCode keeps your wording through the last word you edited and updates the rest as you speak. Editing skips automatic transcript cleanup for that recording. Press **Stop** to insert the result at the original selection and review it. **Esc** discards the whole recording, including your corrections, and leaves your earlier draft in place.
+
+Preview timing depends on the model and computer. Models such as Whisper preview short sections. Slow models may finish after you stop. If your computer falls behind, turn off **Streaming transcription**. Cloud providers and Apple Speech on Mac return text after recording ends.
 
 ## Improve recognition and cleanup
 

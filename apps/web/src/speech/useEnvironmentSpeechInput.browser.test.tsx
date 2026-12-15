@@ -16,6 +16,7 @@ import {
 } from "@t3tools/contracts";
 
 import { act, render, stubGlobal } from "../../test/render";
+import { ComposerDictationLevel } from "../components/chat/ComposerSpeechButton";
 import { GlobalVoiceInputIndicator } from "../components/chat/GlobalVoiceInputIndicator";
 import { VoiceInputSetup } from "../components/chat/VoiceInputSetup";
 import type { createBrowserVoiceInputPlatform } from "./browserVoiceInput";
@@ -56,6 +57,7 @@ const mocks = vi.hoisted(() => ({
   recordingOptions: [] as SpeechTranscriptionOptions[],
   projectWords: {} as Record<string, SpeechCustomWords>,
   transcripts: [] as Array<string | Error>,
+  preview: undefined as Parameters<typeof createBrowserVoiceInputPlatform>[0]["onText"] | undefined,
   committed: vi.fn(),
   draft: "",
   appleSpeech: false,
@@ -201,6 +203,7 @@ function mockPlatform(
     },
     transcriber: {
       prepare: async () => {
+        mocks.preview = input.onText;
         mocks.recordingOptions.push(input.getTranscriptionOptions());
         return {
           locale: "en",
@@ -254,6 +257,7 @@ function setup(options: { readonly destination?: string | null } = {}) {
   mocks.recordingOptions = [];
   mocks.projectWords = {};
   mocks.transcripts = [];
+  mocks.preview = undefined;
   mocks.committed.mockClear();
   mocks.draft = "";
   mocks.appleSpeech = false;
@@ -659,6 +663,67 @@ it("sends audio to OpenRouter only under a device grant naming the exact model",
   await act(() => mocks.voice.stop());
   expect(mocks.transcribeCalls).toEqual([`openrouter:${model} via env-b`]);
   expect(mocks.statusRequests).toEqual([]);
+});
+
+it("keeps corrections and the caret while dictating, then commits only once without cleanup", async () => {
+  setup({ destination: "env-a" });
+  chooseTranscriptCleanup(true);
+  mocks.draft = "Earlier draft.";
+  mocks.transcripts.push("Please open the file and review the changes.");
+  await using screen = await render(
+    <>
+      <Probe />
+      <ComposerDictationLevel editable live ownerKey="draft" />
+      <ComposerDictationLevel editable live ownerKey="other" />
+    </>,
+  );
+  await act(() => mocks.voice.start());
+  await act(() => mocks.preview?.({ committed: "Please ", tentative: "open the file" }));
+  const field = screen.getByRole("textbox", { name: "Live transcript" });
+  await expect.element(field).toHaveValue("Please open the file");
+  await field.fill("Please open the folder");
+  const input = field.element() as HTMLTextAreaElement;
+  input.focus();
+  input.setSelectionRange(16, 22);
+  await act(() => mocks.preview?.({ committed: "Please open the file ", tentative: "and review" }));
+  await expect.element(field).toHaveValue("Please open the folder and review");
+  expect([input.selectionStart, input.selectionEnd]).toEqual([16, 22]);
+  expect(mocks.voice.state.phase).toBe("recording");
+  expect(mocks.committed).not.toHaveBeenCalled();
+  await act(() => mocks.voice.stop());
+  expect(mocks.cleanupCalls).toEqual([]);
+  expect(mocks.committed).toHaveBeenCalledExactlyOnceWith(
+    "Earlier draft. Please open the folder and review the changes.",
+    expect.anything(),
+  );
+  await expect.element(field).not.toBeInTheDocument();
+});
+
+it("discards live edits on cancellation and never sends an erased transcript", async () => {
+  setup({ destination: "env-a" });
+  const submit = vi.fn();
+  await using screen = await render(
+    <>
+      <Probe />
+      <ComposerDictationLevel editable live ownerKey="draft" />
+    </>,
+  );
+  const field = screen.getByRole("textbox", { name: "Live transcript" });
+  await act(() => mocks.voice.start());
+  await act(() => mocks.preview?.({ committed: "", tentative: "first pass" }));
+  await field.fill("do not send");
+  await act(() => mocks.voice.cancel());
+  await expect.element(field).not.toBeInTheDocument();
+  await act(() => mocks.voice.start());
+  await act(() => mocks.preview?.({ committed: "dictated", tentative: "" }));
+  await expect.element(field).toHaveValue("dictated");
+  await field.fill("");
+  await act(() => {
+    mocks.voice.submitAfterDictation(submit);
+  });
+  await vi.waitFor(() => expect(mocks.voice.state.phase).toBe("idle"));
+  expect(mocks.committed).not.toHaveBeenCalled();
+  expect(submit).not.toHaveBeenCalled();
 });
 
 it("cleans text on a cloud-only draft environment only while cleanup is separately enabled", async () => {

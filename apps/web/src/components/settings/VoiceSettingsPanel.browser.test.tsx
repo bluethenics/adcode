@@ -205,7 +205,7 @@ it.each([{ cpu: null, accelerated: 2.1 }])(
         await expect.element(streaming).toBeDisabled();
         await expect.element(streaming).not.toBeChecked();
         await expect
-          .element(screen.getByText("This model doesn’t support native streaming."))
+          .element(screen.getByText("This model transcribes after you stop recording."))
           .toBeVisible();
         prepared = local;
         await screen.rerender(panel());
