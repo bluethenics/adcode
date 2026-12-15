@@ -1,7 +1,7 @@
 ---
 slug: adcode-3-opencode-models
 title: ADCode's models in OpenCode
-description: In ADCode 3, the free and paid ADCode models run through the OpenCode agent. One click adds them, beside OpenCode's own free models, with no API key.
+description: Set up OpenCode in ADCode 3.1, choose a free model or spend credits, and check that the agent is ready.
 section: ADCode 3
 published: 2026-12-14
 order: 3
@@ -10,28 +10,25 @@ related: adcode-3-usage-limits, ads-convert-earnings, free-ai-without-the-meter
 
 # ADCode's models in OpenCode
 
-ADCode 3 runs coding agents: Claude Code, Codex, OpenCode and others. ADCode's own models, the free ones and the ones paid with credits, run through **OpenCode**. One button gives OpenCode those models, next to OpenCode's own free models, without an API key.
+Use OpenCode's free models without an API key. Sign in to ADCode to add its free and paid models to the same list.
 
-## What you get
+## Set up OpenCode on this computer
 
-- A working agent on day one: OpenCode's own free models need no account and no key.
-- Sign in and the ADCode models join the same list. Free ones cost nothing; paid ones use your AI credits.
-- Credits can come from sponsored cards: convert your earnings in Settings, ADCode account, Earnings & credits.
-- ADCode shows today's allowance under the list, so you know where you stand before you start.
+1. In the desktop app, open **Settings → ADCode account**. Sign in if you want to use ADCode's models.
+2. Under **OpenCode models**, choose **Add to OpenCode**. ADCode checks whether it can run OpenCode on this computer.
+3. If prompted, choose **Install OpenCode**. ADCode downloads its own copy of OpenCode 2 and checks the file before extracting it. You can cancel and retry. This leaves the system PATH unchanged.
+4. Wait for **Ready**, then start a thread. Select **ADCode models** and choose a model. A connection you added in an earlier version may still be named **OpenCode**.
 
-## How to set it up, step by step
+OpenCode 2 can upgrade an older OpenCode database on first use. If you still use OpenCode 1.x on this computer, make that installation available on PATH before you continue. ADCode uses the existing command when it can find one.
 
-1. Optional: open **Settings**, then **ADCode account**, and sign in. Without an account you still get OpenCode's own free models.
-2. On the same page, find **OpenCode models** and press **Add to OpenCode**. A message says when OpenCode is ready with free models.
-3. Start a thread, choose **OpenCode**, and pick a model from its list. The ADCode models are listed there with the rest.
-4. If ADCode later says the model list changed, press **Update** in the same place to keep OpenCode in step. **Remove** takes the ADCode models out again.
+## Manage your models
 
-## Why this beats the usual way
+If the model list changes, choose **Update** under **OpenCode models**. Choose **Remove** to disconnect this provider. Your OpenCode installation stays on the computer.
 
-OpenCode normally needs a key for each provider before it does anything. Here its free models work at once, and your ADCode account adds more models without a key or a second bill: the paid ones draw on credits you can earn from the cards you see while you work.
+If the agent cannot start, open **Settings → Providers** to check its status and the location of the executable. A remote OpenCode server needs its own installation.
 
-## Good to know
+## Check your allowance
 
-- Free ADCode models have a daily allowance. Paid models use credits and stop when your credits run out.
-- OpenCode runs on your computer, so it must be installed there. Settings, Providers shows whether it is ready.
-- Claude Code, Codex and the other agents keep using their own sign-ins and plans. The [usage and limits page](/docs/adcode-3-usage-limits) shows all of them together.
+ADCode shows today's usage under the model list. Free models have a daily allowance. Paid models draw from your AI credits and stop when the balance runs out. You can [convert sponsored card earnings to credits](/docs/ads-convert-earnings).
+
+Claude Code, Codex and the other agents keep their own sign-ins and plans. [Usage and limits](/docs/adcode-3-usage-limits) shows them together.

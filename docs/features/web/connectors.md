@@ -9,6 +9,8 @@ order: 9
 related: teach-the-assistant-your-project, helpers, whats-new-october-2026
 ---
 
+This page covers connectors in ADCode 2.x. For ADCode 3.1, start with **Settings → Tools** to manage MCP servers.
+
 ADCode calls anything that gives the assistant tools from outside the editor a connector: a local or remote MCP server, a Claude Desktop extension, a Claude Code plugin, or an OpenAPI description standing in for a ChatGPT plugin or GPT Action. Each is a card on the Connectors tab, with a badge saying which kind it is.
 
 The support is format-level, not brand-level: ADCode reads the formats below, not every file a Claude or OpenAI product can export.

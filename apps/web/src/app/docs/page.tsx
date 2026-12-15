@@ -99,17 +99,16 @@ export default async function DocsIndex({ searchParams }: Props) {
               <p className="dx-eyebrow">ADCode Docs <span>{total} pages</span></p>
               <h1>Every feature, explained</h1>
               <p className="dx-lede">
-                What ADCode does, why you would use it, and how to start, in plain
-                language, with steps for getting going.
+                Set up an agent, open a project or bring your work over from an earlier version.
               </p>
-              <p className="dx-source">Same source as the editor&rsquo;s <kbd>?</kbd> help</p>
+              <p className="dx-source">The ADCode 2.9 reference covers the classic editor.</p>
               <div className="dx-hero-actions">
                 <Link className="btn btn-primary" href="/versions">Install ADCode <Icon node={ArrowDown} /></Link>
-                <Link className="dx-text-link" href="/docs/installing-adcode">Read the installation guide <Icon node={ArrowRight} /></Link>
+                <Link className="dx-text-link" href="/docs/whats-new-3-1">What&rsquo;s new in ADCode 3.1 <Icon node={ArrowRight} /></Link>
               </div>
               <p className="dx-launch">
-                <span>Already installed? Open your project</span>
-                <code>adcode open .</code>
+                <span>Check your version in</span>
+                <code>Settings → About</code>
               </p>
             </div>
 
@@ -119,13 +118,13 @@ export default async function DocsIndex({ searchParams }: Props) {
                   <Buck mood="searching" size={56} interactive greet="greeting" label="Buck, reading the docs with you. Tap him." />
                   <div>
                     <h2>New here? Start with these</h2>
-                    <p>From an open folder to your first commit.</p>
+                    <p>From your first launch to a working project.</p>
                   </div>
                 </div>
                 <ol>
-                  <li><Link href="/docs/getting-started-with-adcode"><span className="dx-start-n">1</span><span><strong>Open your first project</strong><small>Get familiar with the editor.</small></span><Icon node={ArrowRight} className="dx-start-arrow" /></Link></li>
-                  <li><Link href="/docs/ai-connect"><span className="dx-start-n">2</span><span><strong>Connect your AI provider</strong><small>Set up your key and choose a model.</small></span><Icon node={ArrowRight} className="dx-start-arrow" /></Link></li>
-                  <li><Link href="/docs/first-commit-name-and-email"><span className="dx-start-n">3</span><span><strong>Make your first commit</strong><small>Set your Git name and email.</small></span><Icon node={ArrowRight} className="dx-start-arrow" /></Link></li>
+                  <li><Link href="/docs/installing-adcode"><span className="dx-start-n">1</span><span><strong>Install or update ADCode</strong><small>Choose a download for your computer.</small></span><Icon node={ArrowRight} className="dx-start-arrow" /></Link></li>
+                  <li><Link href="/docs/getting-started-with-adcode"><span className="dx-start-n">2</span><span><strong>Open your first project</strong><small>Connect an agent and start a thread.</small></span><Icon node={ArrowRight} className="dx-start-arrow" /></Link></li>
+                  <li><Link href="/docs/adcode-3-moving-from-2-9"><span className="dx-start-n">3</span><span><strong>Coming from ADCode 2.9?</strong><small>Bring your account and chats with you.</small></span><Icon node={ArrowRight} className="dx-start-arrow" /></Link></li>
                 </ol>
               </nav>
             )}
@@ -137,10 +136,11 @@ export default async function DocsIndex({ searchParams }: Props) {
               ...shelf,
               ...sections.map((section) => ({
                 title: section.title,
-                pages: section.pages.map(({ slug, title, description }) => ({
+                pages: section.pages.map(({ slug, title, description, authored }) => ({
                   slug,
                   title,
                   description,
+                  ...(authored ? {} : { edition: "ADCode 2.9" }),
                 })),
               })),
             ]}

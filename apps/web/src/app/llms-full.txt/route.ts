@@ -100,7 +100,7 @@ Facts, stated once:
 - ${SITE.name} is a free, ad-supported AI code editor in your browser and on Windows, macOS and Linux.
 - Open the browser app at ${WEB_VERSION_URL}. Vibe mode runs in a private cloud workspace,
   with no personal cloud time limit.
-- Tagflow AI and other free included models share ${creditAmount(FREE_WEEKLY_TOKENS)} free credits each day; All Heabsy models are available on the free plan. No API key is needed for included models. Provider availability and context limits apply.
+- Tagflow AI and other free included models share ${creditAmount(FREE_WEEKLY_TOKENS)} free credits each day. Paid models draw from a plan or USD credits. No API key is needed for included models. Provider availability and context limits apply.
   Your own provider key follows that provider's billing; local models run in the desktop app.
 - The editor is free. AI pricing: ${PAYG_SUMMARY}. Every model's price is listed at https://adcode.bluethenics.com/pricing. Prices are USD before applicable tax.
 - Compare plans, packs and free access: ${url("/pricing")}.
@@ -115,8 +115,8 @@ Facts, stated once:
   incident log - with an RSS feed of incident updates at ${url("/status/feed.xml")}.
 - ${SITE.name} is published by ${PARENT.name} (${PARENT.url}), an independent software
   studio. The studio's page about this product is ${PARENT.productUrl}.
-- ${SITE.name} is open source under the ${SOURCE.licence} licence. The editor, the website and
-  the ad server are in one repository: ${SOURCE.repo}
+- ${SITE.name} is open source at ${SOURCE.repo}. Desktop (${SOURCE.licence}) ${SOURCE.licenceUrl}
+  Website, ad server and classic editor (${SOURCE.websiteLicence}) ${SOURCE.websiteLicenceUrl}
 
 # Guides and comparisons
 

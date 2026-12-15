@@ -10,29 +10,36 @@ related: adcode-3-updates, adcode-3-moving-from-2-9, privacy-usage-stats
 
 # Notices, What's new, reports and Help improve ADCode
 
-ADCode 3 has a short, two-way line between you and the team that builds it. The team can show a notice or a What's new card inside the app, and you can report a problem or send an idea without leaving ADCode. One switch decides whether the app shares anonymous progress steps that help the team see where people get stuck.
+Read notices and release highlights in the app, report a problem, or tell the team what would help you work. You can also choose which usage details the desktop shares.
 
 ## What you get
 
 - **Messages from the ADCode team:** a card in the bottom-left corner of the app for things you should know, such as a known problem and its fix.
 - **What's new cards:** when a release has something worth announcing, a card tells you about it, with a link to the release notes. Cards show one at a time and stay until you close them.
 - **Report a problem or send feedback:** a short form that goes straight to the team.
-- **Help improve ADCode:** a switch for anonymous usage steps, on by default in the desktop app.
+- **Help improve ADCode** controls account-linked activity and reliability reporting. It starts on unless you previously turned it off.
+- **Check status** opens [model status](/status), where you can subscribe to outage alerts.
+
+During the first half hour on a new installation, ADCode holds routine notices and release cards. Warnings can still appear. The welcome screen stays clear while you set up your first agent. If you open Settings or a dialog, a waiting card returns when you close it.
+
+To hide release highlights, turn off **Settings → About → Tell me what changed**. ADCode keeps this choice if you turned it off in 2.9. You can still read the [release history](/versions#release-history) and receive team notices.
 
 ## How to use it, step by step
 
 1. **Close a notice or What's new card** with its close button once you have read it. It does not come back.
 2. **Report a problem or send an idea:** open **Settings**, then **ADCode account**, and press **Write to us** next to **Report a problem or send feedback**. You can also search the command palette for **Report a problem or send feedback**.
-3. Pick a kind: **Something's broken**, **Idea or request**, **I need help** or **Other**. Add a short title and the details: what you did, what you expected and what happened instead. Press **Send**.
-4. **Change Help improve ADCode:** in the same place, turn the **Help improve ADCode** switch off or on. The change applies straight away.
+3. Choose the kind of report and add a short title. Describe what you did, what you expected and what happened instead.
+4. If you need help with an update or a missing model, choose **Review diagnostics**. You can copy the details or save a JSON file locally. Check **Include these diagnostics in my report** to add the exact text shown. Uncheck it or hide the preview to leave it out.
+5. Press **Send**. You can send feedback with both usage settings turned off.
 
-## Why this beats the usual way
+## What happens after you send a report
 
-Most apps send you to a website, a forum or an email address to report a problem, and you have to work out your version and system first. In ADCode the form fills those in for you, and the team reads every report. If they need more detail, they email the address on your ADCode account.
+The team reads each report. If they need more detail, they can reply to the email address on your ADCode account.
 
 ## Good to know
 
-- A report includes your app version and operating system. No files, paths or chats are attached.
+- A report includes your message, app version and operating system. The optional diagnostics show the app and system architecture, update status and model service availability. ADCode leaves out raw logs, file paths and chats. Check the text you type for anything private.
 - Prefer GitHub? The report form links to ADCode's GitHub issues. Where the desktop features are not available, **Write to us** opens a GitHub issue instead.
-- **Help improve ADCode** sends which steps you reach, such as signing in or opening a project, and when the app starts and stops. It never sends your prompts, files or code.
+- **Help improve ADCode** sends daily active time, session counts, milestones and error categories with your ADCode account ID. Tool counts and request results for ADCode models are reported in aggregate or without your account ID. Turning the switch off discards queued reports of this usage.
+- **Settings → About → Share anonymous usage stats** separately controls product statistics such as agent and model use. Neither setting sends prompts, files or code. You can still receive notices and send feedback with both settings off. See the [privacy policy](/privacy#usage-statistics).
 - Notices and What's new cards come from ADCode itself, never from advertisers.

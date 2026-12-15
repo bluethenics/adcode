@@ -85,6 +85,7 @@ describe("how each platform should install", () => {
     expect(WINDOWS_INSTALLER("bluethenics/adcode")).toEqual({
       version: "3.1.0",
       url: "https://github.com/bluethenics/adcode/releases/latest/download/ADCode-Setup-x64.exe",
+      portableUrl: "https://github.com/bluethenics/adcode/releases/latest/download/ADCode-Portable-x64.exe",
       releaseUrl: "https://github.com/bluethenics/adcode/releases/latest",
     });
   });

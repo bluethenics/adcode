@@ -74,11 +74,10 @@ revenue to the developer using it.
 
 - Pricing: the editor is free. AI pricing: ${PAYG_SUMMARY}. Every model's price is listed at https://adcode.bluethenics.com/pricing. Prices are USD before applicable tax.
 - Compare plans, packs and free access: ${url("/pricing")}.
-- Editor: Monaco editing surface, integrated terminals, git, workspace search, plain-English
-  compiler errors, live collaboration.
-- AI: agents that edit across files, run tests, and keep going until done; several agents at
-  once on an Agents board; Race mode to compare models on one task; Undo for every turn.
-  Tagflow AI and other free included models share ${creditAmount(FREE_WEEKLY_TOKENS)} free credits each day; All Heabsy models are available on the free plan. No API key is needed for included models. Provider availability and context limits apply.
+- ADCode 3.1 desktop includes integrated terminals, Git, language server diagnostics, file
+  search, team activity on GitHub and phone access over Wi-Fi.
+- Agents can edit across files, run tests and work in parallel in separate Git worktrees.
+  Tagflow AI and other free included models share ${creditAmount(FREE_WEEKLY_TOKENS)} free credits each day. Paid models draw from a plan or USD credits. No API key is needed for included models. Provider availability and context limits apply.
   Your own provider key follows that provider's billing; local models run in the desktop app.
 - Browser version: ${WEB_VERSION_URL}. Vibe mode in a private cloud workspace, with no personal cloud time limit. Sign in to start.
 - Ad format: one small sponsored card in the corner of the window.
@@ -96,8 +95,8 @@ The studio's page about this product is ${PARENT.productUrl}.
 
 ## Source code
 
-${SITE.name} is open source under the ${SOURCE.licence} licence. The editor, the website and the
-ad server are in one repository: ${SOURCE.repo}
+${SITE.name} is open source at ${SOURCE.repo}. Desktop (${SOURCE.licence}) ${SOURCE.licenceUrl}
+Website, ad server and classic editor (${SOURCE.websiteLicence}) ${SOURCE.websiteLicenceUrl}
 
 ## Pages
 

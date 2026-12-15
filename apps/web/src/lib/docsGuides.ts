@@ -3593,8 +3593,8 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
       {
         title: "In ADCode 3",
         items: [
-          "ADCode 3 checks for updates by itself every hour and shows an Update button at the bottom of the sidebar. See [Updates in ADCode 3](/docs/adcode-3-updates).",
-          "ADCode 3.0 had no update feed, so it cannot find 3.1 by itself. Download 3.1 once from the [download page](/versions); later versions arrive automatically.",
+          "Windows Setup 3.1 and Linux installations check for updates automatically by default. The Microsoft Store handles its own updates. Replace the portable file manually. See [Updates in ADCode 3](/docs/adcode-3-updates).",
+          "Windows Setup 3.0 shipped without an update feed. Download 3.1 once from the [download page](/versions) and install it over 3.0.",
         ],
       },
     ],

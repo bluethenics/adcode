@@ -44,6 +44,18 @@ function carryInvite(invite: string | undefined): void {
 export function HeroInstall({ source = "hero", advertise = true, tour, invite, secondaryLink, compact = false }: { source?: string; advertise?: boolean; tour?: string; invite?: string; secondaryLink?: { href: string; label: string }; compact?: boolean }) {
   const [platform, setPlatform] = useState<Platform>("unknown");
   useEffect(() => setPlatform(detectPlatform(navigator.userAgent, navigator.maxTouchPoints)), []);
+  useEffect(() => {
+    // The download panel changes height after detection, and a streamed page can miss the initial fragment.
+    if (source !== "versions" || window.scrollY !== 0) return;
+    const id = window.location.hash.slice(1);
+    if (id !== "portable" && !id.startsWith("release-")) return;
+    const frame = requestAnimationFrame(() => {
+      if (window.scrollY !== 0) return;
+      const target = document.getElementById(id) ?? document.getElementById("release-history");
+      target?.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [source, platform]);
 
   const route = installRoute(platform);
   const trackAdvertise = (): void => trackWebsiteEvent("advertise_click", 0, undefined, source);
@@ -135,8 +147,8 @@ function WindowsInstall({ source, secondary, advertiseNote, invite, compact }: {
       {started ? (
         <ol className="install-next" aria-live="polite">
           <li><span><strong>Open ADCode-Setup-x64.exe</strong> from your browser&apos;s downloads. Windows may warn about an unknown publisher: choose <strong>More info</strong>, then <strong>Run anyway</strong>.</span></li>
-          <li><span><strong>It replaces the old ADCode.</strong> Coming from 2.9? Your old chats and settings stay behind, but sign in with the same account and your earnings and credits come back.</span></li>
-          <li><span><strong>ADCode {installer.version} opens</strong> and updates itself from now on. You earn from the first sponsored card.</span></li>
+          <li><span><strong>Coming from 2.9?</strong> ADCode checks for your account and preferences on this computer. Choose which <a href="/docs/adcode-3-moving-from-2-9">projects and chats to copy</a> in Settings.</span></li>
+          <li><span><strong>Open ADCode {installer.version}.</strong> Check for updates or change automatic downloads under <strong>Settings → About</strong>.</span></li>
           <li className="install-next-fallback">
             Download didn&apos;t start? <a href={installer.releaseUrl} target="_blank" rel="noreferrer">Open the release page</a>.
           </li>

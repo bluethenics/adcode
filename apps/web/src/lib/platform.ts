@@ -59,6 +59,7 @@ export const WINDOWS_INSTALLER = (repo: string) =>
   ({
     version: DESKTOP_RELEASE,
     url: latestAsset(repo, "ADCode-Setup-x64.exe"),
+    portableUrl: latestAsset(repo, "ADCode-Portable-x64.exe"),
     releaseUrl: `https://github.com/${repo}/releases/latest`,
   }) as const;
 

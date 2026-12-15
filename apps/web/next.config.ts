@@ -63,6 +63,7 @@ const config: NextConfig = {
       { source: "/rss", destination: "/feed.xml", permanent: true },
       // ADCode 3 (the T3 Code base) links its privacy policy here.
       { source: "/privacy-policy", destination: "/privacy", permanent: true },
+      { source: "/mobile", destination: "/docs/adcode-3-phone-remote", permanent: false },
       // Solo and Team became Team on GitHub (2 December 2026); old links land on the new guide.
       { source: "/docs/workbench-solo-team", destination: "/docs/workbench-team", permanent: true },
     ];

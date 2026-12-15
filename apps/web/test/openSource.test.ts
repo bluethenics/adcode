@@ -12,7 +12,9 @@ describe("the site says ADCode is open source", () => {
   it("keeps the facts in one place", () => {
     expect(SOURCE).toEqual({
       repo: "https://github.com/bluethenics/adcode",
-      licence: "Apache-2.0",
+      licence: "MIT",
+      websiteLicence: "Apache-2.0",
+      websiteLicenceUrl: "https://github.com/bluethenics/adcode/blob/website/main/LICENSE",
       licenceUrl: "https://github.com/bluethenics/adcode/blob/main/LICENSE",
     });
   });
@@ -27,6 +29,7 @@ describe("the site says ADCode is open source", () => {
   it("answers the question in the FAQ", () => {
     const item = FAQ.find((one) => /open source/i.test(one.q));
     expect(item).toBeDefined();
+    expect(item!.a).toContain("MIT License");
     expect(item!.a).toContain("Apache License 2.0");
     expect(item!.a).toContain("github.com/bluethenics/adcode");
   });
@@ -38,6 +41,8 @@ describe("the site says ADCode is open source", () => {
     vi.stubEnv("SUPABASE_URL", "");
     for (const route of [llms, llmsFull]) {
       const text = await (await route()).text();
+      expect(text).toContain(SOURCE.licenceUrl);
+      expect(text).toContain(SOURCE.websiteLicenceUrl);
       expect(text).toContain("Apache-2.0");
       expect(text).toContain(SOURCE.repo);
     }
@@ -49,7 +54,9 @@ describe("the site says ADCode is open source", () => {
 describe("the terms no longer contradict the licence", () => {
   const terms = read("app/terms/page.tsx");
 
-  it("says the source code is governed by Apache-2.0", () => {
+  it("links to the desktop and website licences on their own branches", () => {
+    expect(terms).toContain(SOURCE.licenceUrl);
+    expect(terms).toContain(SOURCE.websiteLicenceUrl);
     expect(terms).toContain("Apache License 2.0");
   });
 

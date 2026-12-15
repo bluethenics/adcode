@@ -11,6 +11,8 @@ related: workbench-collab, team-agents-and-the-live-room
 
 # Share a GitHub project live
 
+This guide covers the classic editor. Live editing rooms are unavailable in ADCode 3.1. Learn how to [follow team activity on GitHub](/docs/adcode-3-team-on-github).
+
 Open a local project with a GitHub remote. Choose the live-session button on the sidebar, choose Share, and send the invite to a teammate. The host must keep ADCode open. Sessions use an encrypted internet relay and expire after 24 hours. End session closes the invite and disconnects everyone.
 
 ## Access and editing

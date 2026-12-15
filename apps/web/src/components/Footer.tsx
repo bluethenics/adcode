@@ -85,8 +85,9 @@ export function Footer() {
       <div className="marketplace-wrap footer-base">
         <span>
           © {new Date().getFullYear()} {SITE.name}. A{" "}
-          <a href={PARENT.url}>{PARENT.name}</a> product. Open source under{" "}
-          <a href={SOURCE.licenceUrl}>{SOURCE.licence}</a>.
+          <a href={PARENT.url}>{PARENT.name}</a> product. Desktop{" "}
+          <a href={SOURCE.licenceUrl}>{SOURCE.licence}</a> · Website{" "}
+          <a href={SOURCE.websiteLicenceUrl}>{SOURCE.websiteLicence}</a>.
         </span>
         {/* Here rather than after the footer, where its button floated on the page on its
             own. The consent card it opens is fixed-position, so placement moves nothing else. */}

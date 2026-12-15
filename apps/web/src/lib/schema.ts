@@ -132,16 +132,16 @@ export function softwareApplication(): Node {
     isAccessibleForFree: true,
     featureList: [
       "AI agents that edit across files, run tests, and keep going until done",
-      "Several agents at once on an Agents board, and Race mode to compare models",
-      "Undo for every AI turn that changed files",
-      "Monaco editing surface",
+      "Parallel threads in separate Git worktrees",
+      "Review file changes and test results in a thread",
+      "File editor with language server diagnostics and formatting",
       "Multiple integrated terminals",
       "Git: stage, commit, branches, blame, commit browser",
       "Workspace search and replace",
       "Included partner AI with credits, or your own provider key or local model",
-      "Plain-English compiler errors",
+      "Import projects and saved ADCode 2.9 conversations",
       "Built-in preview server",
-      "Live collaboration",
+      "Team on GitHub and remote access over Wi-Fi",
     ],
   };
 }
@@ -319,7 +319,7 @@ export function changelog(
 export const FAQ: readonly { q: string; a: string }[] = [
   {
     q: "What is ADCode?",
-    a: "ADCode is a free, ad-supported code editor with Monaco editing, integrated terminals, git, workspace search and AI agents. Sponsored cards help fund the editor, and a share of eligible advertising revenue goes to the developer. Paid AI models, Heabsy's included, are pay as you go from USD credits.",
+    a: "ADCode is a free, ad-supported code editor with coding agents, integrated terminals, Git and project search. The desktop app can run threads in separate Git worktrees. Developers receive a share of eligible advertising revenue.",
   },
   {
     q: "How much does ADCode cost?",
@@ -335,15 +335,15 @@ export const FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "Does ADCode read my source code?",
-    a: "Ads are targeted using generic programming language and framework tags, such as 'lang:rust' or 'fw:react', rather than source code, file paths or project names. The one exception is opt in: if you turn on sponsored cards under AI replies, your message and the assistant's reply go to ADCode's ad partner to choose that card. It is off unless you turn it on. AI requests and browser cloud workspaces process project data separately, as described in the privacy policy.",
+    a: "ADCode 3.1 selects sponsored cards with generic programming language and framework tags. It leaves source code, file paths, project names and chat messages out of ad requests. Classic versions may also offer a separate opt-in for sponsored replies. AI requests and cloud workspaces process project data separately. See the privacy policy for details.",
   },
   {
     q: "Is ADCode open source?",
-    a: "Yes. The editor, this website and the ad server are open source under the Apache License 2.0, in one public repository at github.com/bluethenics/adcode. You can read the code, build it yourself, change it and share your version. The ADCode name and logo are not covered by the licence, so a changed copy needs its own name. Earnings and payouts are handled by ADCode's own server, which pays only for views whose receipt it can verify.",
+    a: "Yes. The ADCode 3 desktop source is available under the MIT License on the main branch of github.com/bluethenics/adcode. The website/main branch contains the website, ad server and classic editor under the Apache License 2.0. Check the licence and branding guidance for the code you use. The server verifies each receipt before crediting earnings.",
   },
   {
     q: "When does ADCode show ads?",
-    a: "Sponsored cards appear in the corner of the window and never interrupt typing, debugging, or a running terminal command. They are rate limited, they can be reduced or switched off entirely in settings, and the server enforces a cap that the client cannot loosen.",
+    a: "The desktop app can show a sponsored card while you use it. Cards pause while the app is in the background. You can reduce the frequency or turn them off under Settings → ADCode account → Sponsored cards.",
   },
   {
     q: "How are ADCode earnings tracked?",
@@ -351,7 +351,7 @@ export const FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "What platforms does ADCode run on?",
-    a: "Use ADCode in your browser at web.bluethenics.com with no download, or install the desktop app on Windows, macOS or Linux. Windows has a Setup installer and the Microsoft Store; macOS has builds for Apple silicon and Intel; Linux has an AppImage and a .deb. Desktop builds look for new versions by themselves; on a Mac, an update may still need a download by hand, because the Mac app is not yet signed by Apple.",
+    a: "Use ADCode in your browser at web.bluethenics.com or install the desktop app on Windows, macOS or Linux. Windows offers Setup, portable and Microsoft Store versions. Mac downloads support Apple silicon and Intel. Linux has an AppImage and a .deb. See the download page for update instructions for each version.",
   },
 ];
 

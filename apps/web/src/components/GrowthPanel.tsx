@@ -23,12 +23,13 @@ import type { GrowthDayValues } from "@/lib/growth";
 export function GrowthPanel() {
   const { token } = useAuth();
   // The last figures this browser saw show at once, with their age; fresh ones replace them.
-  const load = useCallback(async (signal: AbortSignal): Promise<Growth | null> => {
+  const load = useCallback(async (signal: AbortSignal): Promise<unknown> => {
     const result = await apiFetch<unknown>({ path: "/admin/growth", token: await token(), signal });
-    return result.ok ? parseGrowth(result.value) : null;
+    // Cache the wire format. The parsed report contains bigint amounts that JSON cannot store.
+    return result.ok && parseGrowth(result.value) !== null ? result.value : null;
   }, [token]);
   const cached = useCachedResource("growth", load);
-  const growth = cached.value;
+  const growth = useMemo(() => parseGrowth(cached.value), [cached.value]);
 
   return (
     <section className="growth-panel" aria-labelledby="growth-heading">

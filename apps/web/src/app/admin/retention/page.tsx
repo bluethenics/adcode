@@ -45,10 +45,15 @@ function RetentionBody() {
     router.replace(`/admin/retention${next.size > 0 ? `?${next.toString()}` : ""}`, { scroll: false });
   };
 
-  const loadSummary = useCallback(async (): Promise<RetentionSummary | null> => {
-    const found = await apiFetch<RetentionSummary>({ path: `/admin/retention?silentDays=${silentDays}`, token: await token() });
-    setError(found.ok ? null : MESSAGES[found.error]);
-    return found.ok ? found.value : null;
+  const loadSummary = useCallback(async (signal: AbortSignal): Promise<RetentionSummary | null> => {
+    const found = await apiFetch<RetentionSummary>({ path: `/admin/retention?silentDays=${silentDays}`, token: await token(), signal });
+    if (signal.aborted) return null;
+    if (!found.ok || found.value?.silentDays !== silentDays || !found.value.totals) {
+      setError(found.ok ? "No summary is available for this time period." : MESSAGES[found.error]);
+      return null;
+    }
+    setError(null);
+    return found.value;
   }, [silentDays, token]);
   const summary = useCachedResource(`retention:${silentDays}`, loadSummary);
 
@@ -82,8 +87,8 @@ function RetentionBody() {
         <RefreshStamp asOf={report?.builtAt ?? summary.asOf} refreshing={summary.refreshing || rebuilding} fromCache={summary.fromCache} onRefresh={() => void summary.refresh()} />
         <button type="button" className="btn btn-small" disabled={rebuilding} onClick={() => void rebuild()}>{rebuilding ? "Rebuilding…" : "Rebuild figures"}</button>
       </div>
-      {error !== null && report === null && <div className="notice" data-tone="error" role="alert">{error} If this is the first deploy, check that the retention migration has been applied.</div>}
-      {report === null && error === null && <p className="lede">Loading retention…</p>}
+      {(error !== null || summary.failed) && <div className="notice" data-tone="error" role="alert">{error ?? "Could not load retention."} {report !== null ? "Showing the last available figures." : "Refresh to try again."}</div>}
+      {report === null && error === null && !summary.failed && <p className="lede">Loading retention…</p>}
       {report !== null && <>
         <Totals report={report} />
         {report.totals.users === 0 && <p className="lede">No retention events yet. They come from the desktop app (2.6.3 and later, and 3.1 and later) for people who leave Help improve ADCode on.</p>}
@@ -94,7 +99,7 @@ function RetentionBody() {
         <Cohorts report={report} />
         <Friction report={report} />
       </>}
-      <Churned silentDays={silentDays} reason={reason} onReason={(next) => go({ reason: next })} onOpen={(picked) => go({ uid: picked })} />
+      <Churned key={`${silentDays}:${reason ?? ""}`} silentDays={silentDays} reason={reason} onReason={(next) => go({ reason: next })} onOpen={(picked) => go({ uid: picked })} />
       {uid !== null && <Timeline uid={uid} onClose={() => go({ uid: null })} />}
       <details className="adm-method">
         <summary>How these figures are counted</summary>
@@ -217,9 +222,10 @@ function Churned({ silentDays, reason, onReason, onOpen }: { silentDays: number;
   const [offset, setOffset] = useState(0);
   const [list, setList] = useState<RetentionChurned | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { setOffset(0); }, [silentDays, reason]);
   useEffect(() => {
     let live = true;
+    setList(null);
+    setError(null);
     void (async () => {
       const query = new URLSearchParams({ silentDays: String(silentDays), offset: String(offset), limit: String(PAGE) });
       if (reason !== null) query.set("reason", reason);

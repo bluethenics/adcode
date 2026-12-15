@@ -65,7 +65,7 @@ You also confirm that you are not on, and not acting for anyone on, a sanctions 
 
 ## Using the editor
 
-ADCode's source code is open source under the Apache License 2.0. That licence, not these terms, says what you may do with the code: use it, change it and share it, including commercially. Nothing here narrows those rights.
+The ADCode 3 desktop source is published under the [MIT License](https://github.com/bluethenics/adcode/blob/main/LICENSE). The website, ad server and classic editor source are published under the [Apache License 2.0](https://github.com/bluethenics/adcode/blob/website/main/LICENSE). The applicable source licence governs your rights to use, change and share that code. Nothing here narrows those rights.
 
 These terms cover what the licence does not: the official builds we publish, and the service behind them - accounts, sponsored cards, receipts, earnings and payouts. You may install and use the official builds for personal or commercial work, including work you are paid for. There is no seat limit and no separate commercial tier.
 

@@ -10,6 +10,8 @@ related: helpers, whats-new-october-2026, workbench-agents-board
 
 # Team agents and the live room
 
+This guide covers ADCode 2.x. In 3.1, use separate threads for parallel work and [Team on GitHub](/docs/adcode-3-team-on-github) to follow activity across your team.
+
 A Team lets you divide one goal among several named AI agents that work at the same time. Each agent has its own instructions, model, tools and look. While they work they message each other, share the project's memory, keep a plan and run the project's checks before reporting done. Their work comes back as one combined review, with one Stop. The live room shows them side by side while it happens.
 
 ## Setting up a Team

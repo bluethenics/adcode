@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ADCODE3_SHOTS } from "@/lib/showcase";
 import "./adcode3Showcase.css";
 
-type ViewId = "studio" | "editor" | "git" | "models";
+type ViewId = "studio" | (typeof ADCODE3_SHOTS)[number]["id"];
 
 const PROVIDERS = [
   { id: "claude", label: "Claude Code · Sonnet", badge: "worktree · feat/streaks" },
@@ -26,11 +26,7 @@ const CODE_LINES = [
 ] as const;
 
 /**
- * The hero's product showcase for ADCode 3.0.
- *
- * Opens on an interactive obsidian ADCode 3.0 studio frame (multi-provider threads, isolated
- * worktrees, built-in LSP editor, checkpoints, live earnings chip, and sponsored card) with tabs
- * to inspect real 1920x1080 screenshots captured directly from ADCode 3.0.
+ * The studio is interactive. The other views show the desktop app in a sample workspace.
  */
 export function AppShowcase() {
   const [view, setView] = useState<ViewId>("studio");
@@ -41,7 +37,7 @@ export function AppShowcase() {
 
   return (
     <figure className="app-showcase" id="product">
-      <div className="a3-tabs" role="tablist" aria-label="ADCode 3.0 workspace views">
+      <div className="a3-tabs" role="tablist" aria-label="ADCode 3.1 workspace views">
         <button
           type="button"
           role="tab"
@@ -67,7 +63,7 @@ export function AppShowcase() {
 
       <div className="showcase-stage">
         <div className="home-demo-heading">
-          <span>ADCode 3.0</span>
+          <span>ADCode {activeShot?.version ?? "3.1"}</span>
           <span>Threads · Worktrees · Built-in Editor · Free AI</span>
         </div>
 
@@ -85,7 +81,7 @@ export function AppShowcase() {
           <div
             className="a3-win"
             role="img"
-            aria-label="ADCode 3.0 desktop workspace showing project threads on the left with a live earnings counter, an active multi-provider agent thread in the center, a TypeScript LSP editor panel on the right, and a sponsored card in the bottom-right corner."
+            aria-label="Interactive example of the ADCode desktop workspace showing project threads on the left with a live earnings counter, an active multi-provider agent thread in the center, a TypeScript LSP editor panel on the right, and a sponsored card in the bottom-right corner."
           >
             <aside className="a3-sidebar" aria-hidden="true">
               <div className="a3-brand-head">
@@ -237,8 +233,8 @@ export function AppShowcase() {
         </span>
         <span>
           {activeShot !== null
-            ? "Captured directly from ADCode 3.0."
-            : "Switch tabs above to inspect real ADCode 3.0 desktop screenshots."}
+            ? `Captured in ADCode ${activeShot.version}.`
+            : "Choose a tab to see desktop screenshots."}
         </span>
       </figcaption>
     </figure>

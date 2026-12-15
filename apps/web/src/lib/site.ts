@@ -79,7 +79,9 @@ export const TEAM = {
  */
 export const SOURCE = {
   repo: "https://github.com/bluethenics/adcode",
-  licence: "Apache-2.0",
+  licence: "MIT",
+  websiteLicence: "Apache-2.0",
+  websiteLicenceUrl: "https://github.com/bluethenics/adcode/blob/website/main/LICENSE",
   licenceUrl: "https://github.com/bluethenics/adcode/blob/main/LICENSE",
 } as const;
 

@@ -11,6 +11,8 @@ related: whats-new-october-2026, ai-plans, ai-buy-tokens
 
 # Free AI, every day
 
+Using ADCode 3.1? See [ADCode models in OpenCode](/docs/adcode-3-opencode-models) for setup and check [current pricing](/pricing) for your allowance. The instructions below cover the classic editor.
+
 Sign in with a verified ADCode account and choose an included model. No API key, subscription or credit card is required. Tagflow AI's included models share one daily allowance across conversations, agents and signed-in devices. Heabsy and other partner models use **paid credits**: a USD wallet charged at each model's listed price (buy it at adcode.bluethenics.com/ai-tokens), or included in the Max plan.
 
 ## How the daily allowance works

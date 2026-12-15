@@ -94,11 +94,16 @@ export default async function DocPage({ params }: Props) {
               ]}
             />
             <header className="dx-doc-head">
-              <p className="dx-eyebrow">{page.section}</p>
+              <p className="dx-eyebrow">{!page.authored && "ADCode 2.9 · "}{page.section}</p>
               <h1>{page.title}</h1>
               <p className="dx-lede">{page.description}</p>
               <p className="dx-doc-meta">
                 <span>{minutes} min read</span>
+                {!page.authored && (
+                  <Link className="dx-text-link" href="/docs/whats-new-3-1">
+                    Using ADCode 3.1? See the current guide
+                  </Link>
+                )}
                 {page.authored && page.published !== undefined && (
                   <time dateTime={page.published}>{page.published}</time>
                 )}

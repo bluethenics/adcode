@@ -21,7 +21,7 @@ Your agents keep working on your computer while you are away from the desk. Scan
 
 ## How to connect, step by step
 
-1. On your computer, open the pairing window in any of these ways: type `/remote` in the message box, choose **Pair phone for Remote Control PWA** in the command palette, or open **Settings**, then **Sharing & access**, and press **Pair phone (QR)** under ADCode Remote.
+1. On your computer, type `/remote` in the message box or open **Settings → Sharing & access → Pair phone (QR)**. On the welcome screen the same button appears under **Phone** once you have set up an agent.
 2. Choose **Same Wi-Fi only**. ADCode turns on local network access, which works while your phone is on the same network as the computer.
 3. Scan the QR code with your phone's camera and open the link. The one-time pairing in the code signs your phone in.
 4. Optional: use your browser's **Add to Home Screen** to open ADCode Remote like an app next time.

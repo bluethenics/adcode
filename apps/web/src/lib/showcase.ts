@@ -1,12 +1,9 @@
 /**
- * ADCode 3.0 product screenshots shown in the homepage showcase.
- *
- * Captured directly from the ADCode 3.0 desktop app (with no personal info or hostnames) so
- * visitors see the real minimal obsidian workspace, built-in TypeScript LSP editor, inline Git
- * blame, and OpenCode free models + sponsored card controls.
+ * Desktop screenshots retain the version of the app they were captured in.
  */
 export interface ShowcaseShot {
-  readonly id: "editor" | "git" | "models";
+  readonly id: "editor" | "git" | "models" | "updates";
+  readonly version: string;
   readonly label: string;
   readonly src: string;
   readonly width: number;
@@ -18,6 +15,7 @@ export interface ShowcaseShot {
 export const ADCODE3_SHOTS: readonly ShowcaseShot[] = [
   {
     id: "editor",
+    version: "3.0",
     label: "Editor & LSP",
     src: "/images/adcode3/editor-lsp.png",
     width: 1920,
@@ -27,6 +25,7 @@ export const ADCODE3_SHOTS: readonly ShowcaseShot[] = [
   },
   {
     id: "git",
+    version: "3.0",
     label: "Git blame & history",
     src: "/images/adcode3/git-blame.png",
     width: 1920,
@@ -36,12 +35,23 @@ export const ADCODE3_SHOTS: readonly ShowcaseShot[] = [
   },
   {
     id: "models",
+    version: "3.0",
     label: "Free models & earnings",
     src: "/images/adcode3/free-models-cards.png",
     width: 1920,
     height: 1080,
     alt: "ADCode 3.0 settings showing OpenCode free models including Tagflow Code 27B and sponsored card frequency settings",
-    caption: "Free built-in OpenCode models, AI credits, and sponsored card cadence controls.",
+    caption: "OpenCode models, AI credits and sponsored card preferences.",
+  },
+  {
+    id: "updates",
+    version: "3.1",
+    label: "Updates",
+    src: "/images/adcode3/updates-3-1.png",
+    width: 1920,
+    height: 1080,
+    alt: "ADCode 3.1 Settings, About, showing Check for Updates, Automatic updates and Tell me what changed",
+    caption: "Choose when to update and whether to see release highlights in Settings → About.",
   },
 ];
 

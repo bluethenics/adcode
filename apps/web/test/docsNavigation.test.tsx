@@ -93,7 +93,10 @@ describe("public documentation navigation", () => {
     expect(markup).toContain("Every feature, explained");
     expect(markup).toContain('href="/docs/workbench-all-features"');
     expect(markup).toContain("All Features");
-    expect(markup).toContain("adcode open");
+    expect(markup).toContain('href="/docs/whats-new-3-1"');
+    expect(markup).toContain("ADCode 2.9 reference");
+    expect(markup).toContain("Settings → About");
+    expect(markup).not.toContain("adcode open .");
   });
 
   it("exposes a compact section rail and distinct entries to the responsive stylesheet", async () => {
@@ -150,6 +153,9 @@ describe("public documentation navigation", () => {
   it("keeps internal command and implementation language out of public documentation", async () => {
     const pages = await allDocs();
     const publicBodies = pages.map((page) => page.body).join("\n");
+    for (const page of pages) {
+      expect(page.body.startsWith(`# ${page.title}\n`), page.slug).toBe(false);
+    }
 
     expect(publicBodies).not.toMatch(/\((?:command|setting):/i);
     expect(publicBodies).not.toMatch(/Settings\s*→\s*adcode\.|CmdOrCtrl/i);

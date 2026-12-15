@@ -31,18 +31,18 @@ export const metadata: Metadata = pageMetadata({
   title: { absolute: `Download ${SITE.name} for Windows, macOS and Linux - free AI code editor` },
   socialTitle: `Download ${SITE.name}`,
   description:
-    "Download ADCode, the free AI code editor, for Windows (Setup or the Microsoft Store), macOS (Apple silicon and Intel) or Linux (AppImage or .deb). It keeps itself up to date. Release notes for every version.",
+    "Download ADCode for Windows (Setup, portable or Microsoft Store), macOS (Apple silicon or Intel) or Linux (AppImage or .deb). Read release notes and update instructions.",
 });
 
 /** The install, as steps. Printed on the page and serialised as `HowTo` from this one list. */
 const STEPS: readonly { name: string; text: string }[] = [
   {
     name: "Download ADCode",
-    text: "On Windows, click Download for Windows to get ADCode-Setup-x64.exe, or install ADCode from the Microsoft Store. On a Mac, download the disk image for your chip: Apple silicon or Intel. On Linux, download the AppImage, or the .deb for Debian and Ubuntu.",
+    text: "On Windows, choose Setup, the portable file or the Microsoft Store. On a Mac, choose the disk image for Apple silicon or Intel. On Linux, download the AppImage or the .deb for Debian and Ubuntu.",
   },
   {
     name: "Run the installer",
-    text: `On Windows, open ADCode-Setup-x64.exe; it installs for your account, with no administrator rights needed. If Windows says it protected your PC, choose More info, then Run anyway. On a Mac, open the disk image and drag ADCode into Applications. On Linux, open the .deb with your software installer, or make the AppImage executable and run it. Prefer a terminal? On Windows run ${WINDOWS_COMMAND}; on Linux run ${LINUX_COMMAND}.`,
+    text: `On Windows, open ADCode-Setup-x64.exe for a per-user install or run ADCode-Portable-x64.exe directly. On a Mac, open the disk image and drag ADCode into Applications. On Linux, open the .deb with your software installer, or make the AppImage executable and run it. To install from a terminal, run ${WINDOWS_COMMAND} on Windows or ${LINUX_COMMAND} on Linux.`,
   },
   {
     name: "Start ADCode",
@@ -62,7 +62,7 @@ const INSTALL_FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "I use ADCode 2.9. What happens to my settings and chats?",
-    a: "ADCode 3 keeps its data in a new folder, so 2.9's settings and chats do not come across. Your earnings, credits and invite rewards live on your ADCode account, so sign in with the same account and they come back. If ADCode does not sign you in by itself, sign in from Settings with the account you used before.",
+    a: "On the same computer, 3.1 looks for your previous sign-in, sponsored card choices and usage sharing opt-out. Open Settings → Projects → Import projects and their threads and select folders marked ADCode 2.9 to copy saved chats. The old files stay in place. If you need to sign in again, use the same account to see your earnings, credits and invite rewards.",
   },
   {
     q: "Is ADCode free to download?",
@@ -70,11 +70,11 @@ const INSTALL_FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "Is it safe to install ADCode?",
-    a: "Every download comes from ADCode's public GitHub releases, built from the open source code. The Microsoft Store certifies and signs the package it distributes, so the Store install raises no SmartScreen warning. The Setup installer and the Mac disk images are not code-signed yet, so Windows and macOS ask you to confirm them the first time. The terminal commands are served from this site, and you can read them at /install.ps1 or /install.sh first; they refuse to install a release unless its checksum matches the one published with it.",
+    a: "The direct downloads come from ADCode's public GitHub releases. Windows Setup, the portable file and the Mac disk images lack a verified publisher signature. If you prefer a signed Windows package, use the Microsoft Store. You can read the terminal installation scripts at /install.ps1 or /install.sh. Both check the download against the release checksum before installation.",
   },
   {
     q: "How does ADCode update?",
-    a: "Installed from the Microsoft Store, ADCode is updated by the Store. Installed any other way, it checks ADCode's GitHub releases by itself on Windows, macOS and Linux and offers the new version when it is ready. The Mac app is not yet signed by Apple, so an update may not install by itself there; if it does not, download the new disk image and replace ADCode in Applications. ADCode 3.0 had no update feed, so if you have 3.0, download 3.1 from this page once by hand; it updates itself from then on.",
+    a: "Windows Setup 3.0 needs one manual download of 3.1. From 3.1, Setup, AppImage and .deb installations check for updates and download them in the background by default. You choose when to install. Change Automatic updates under Settings → About. The Microsoft Store manages its own installs. To update ADCode Portable, close it and replace the portable file. If a Mac update fails, replace ADCode in Applications using the latest disk image.",
   },
   {
     q: "Why does my Mac say it cannot open ADCode?",
@@ -103,7 +103,7 @@ export default async function VersionsPage() {
           <Buck mood="greeting" size={80} interactive greet="dancing" hoverMood="proud" reactTo=".public-glass-hero" label="Buck, ready to be installed. Tap him." />
           <span className="glass-kicker">ADCode desktop · free AI code editor</span>
           <h1>Download ADCode</h1>
-          <p>The app is free, with no account needed to start. For AI beyond the free models, pick a plan or pay as you go. Windows has a Setup installer and the Microsoft Store; macOS has builds for Apple silicon and Intel; Linux has an AppImage and a .deb.</p>
+          <p>Start for free without an account. Choose Setup, the portable file or the Microsoft Store on Windows. Mac downloads support Apple silicon and Intel. Linux downloads include an AppImage and a .deb.</p>
           {latest !== null && <small>Latest release · {latest.version} · <time dateTime={latest.published}>{latest.published}</time></small>}
         </header>
 
@@ -121,6 +121,10 @@ export default async function VersionsPage() {
             <div>
               <dt>Windows 10 and 11</dt>
               <dd><a href={WINDOWS_INSTALLER(GITHUB_REPO).url}>ADCode-Setup-x64.exe</a> · <a href={WINDOWS_INSTALLER(GITHUB_REPO).releaseUrl} rel="noreferrer">Release page</a></dd>
+            </div>
+            <div>
+              <dt id="portable">Windows, portable</dt>
+              <dd><a href={WINDOWS_INSTALLER(GITHUB_REPO).portableUrl}>ADCode-Portable-x64.exe</a> · runs without Setup. Replace this file to update.</dd>
             </div>
             <div>
               <dt>Windows, Microsoft Store</dt>
@@ -190,7 +194,7 @@ export default async function VersionsPage() {
             </div>
             <div>
               <dt>Linux, from the Debian package</dt>
-              <dd><code>sudo apt remove adcode-studio</code></dd>
+              <dd><code>sudo apt remove adcode</code></dd>
             </div>
             <div>
               <dt>Linux, AppImage installed by the command above</dt>
@@ -229,12 +233,12 @@ export default async function VersionsPage() {
 
         <AdvertiserCallout topic="download" />
 
-        <section className="release-history">
+        <section className="release-history" id="release-history">
           <div className="release-history-head"><span className="glass-kicker">Release history</span><a href={`https://github.com/${GITHUB_REPO}/releases`} rel="noreferrer">View source releases <Icon node={ArrowUpRight} /></a></div>
           {releases.length === 0 ? (
             <div className="glass-card release-empty"><h2>No published notes yet</h2><p>The downloads above always fetch the latest published release. Release notes will appear here after they are published.</p></div>
           ) : releases.map((release, index) => (
-            <article className="glass-card release-card" key={`${release.version}-${release.publishedAt}`}>
+            <article className="glass-card release-card" id={`release-${release.version}`} key={`${release.version}-${release.publishedAt}`}>
               <div className="release-meta"><span>{index === 0 ? "Latest" : "Release"}</span><time dateTime={release.published}>{release.published}</time></div>
               {/* Release notes are written in markdown in the admin panel; printed raw, a crawler indexed the `###`. */}
               <div><h2>{release.version} · {release.title}</h2><div className="release-body" dangerouslySetInnerHTML={{ __html: renderMarkdown(release.body) }} />

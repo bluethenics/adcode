@@ -42,7 +42,9 @@ function growth(data: AdminPreviewData) {
     active1d: active.at(-1) ?? 0, active7d: worst ? 188_420 : 104, active30d: worst ? 604_002 : 324, returning1d: worst ? 12_004 : 9, returning7d: worst ? 61_220 : 33,
     adsShown: worst ? 98_420_771 : 9_812, adsShown7d: sum(ads.slice(-7)), adsShown30d: sum(ads), clicks: worst ? 1_440_219 : 211,
     creditedMicros: worst ? "12345678900000" : "48210000", paidOutMicros: worst ? "9876543210000" : "0", asOf: now(),
-    daily, cohorts: [], funnel: { base: worst ? 6_100 : 41, steps: [], journey: [] },
+    daily, cohorts: [], funnel: { base: worst ? 6_100 : 41, steps: [], journey: [
+      { name: "first_launch", accounts: worst ? 6_100 : 41 }, { name: "project_opened", accounts: worst ? 3_800 : 26 },
+    ] },
   };
 }
 
@@ -390,6 +392,20 @@ export function previewResponse<T>(path: string, method: string): PreviewResult<
   if (data === null) return null;
   if (method !== "GET") return { ok: true, value: { queued: 0, sendingEnabled: false } as T };
   const bare = path.split("?")[0] ?? path;
+  if (bare === "/admin/retention" || bare === "/admin/retention/churned") {
+    const params = new URLSearchParams(path.split("?")[1]);
+    const silentDays = [3, 7, 14, 30].find((n) => String(n) === params.get("silentDays")) ?? 7;
+    const report = retentionSummary(data, silentDays);
+    if (bare === "/admin/retention") return { ok: true, value: report as T };
+    const reason = params.get("reason");
+    const total = reason ? report.reasons.find((row) => row.reason === reason)?.users ?? 0 : report.totals.churned;
+    const offset = Number(params.get("offset") ?? 0);
+    const users = Array.from({ length: Math.max(0, Math.min(25, total - offset)) }, (_, index) => {
+      const row = retentionPerson(index + offset, silentDays);
+      return reason ? { ...row, reason } : row;
+    });
+    return { ok: true, value: { total, users } as T };
+  }
   const fixture = FIXTURES[path] ?? FIXTURES[bare] ?? (bare.startsWith("/admin/console/users/") ? consoleProfile
     : /^\/admin\/campaigns\/[0-9a-f-]{36}$/.test(bare) ? campaignDetail : undefined);
   return fixture === undefined ? { ok: false, error: "server-error" } : { ok: true, value: fixture(data) as T };
@@ -473,7 +489,7 @@ Object.assign(FIXTURES, {
 
 /* ── Retention ─────────────────────────────────────────────────────────── */
 
-function retentionSummary(data: AdminPreviewData) {
+function retentionSummary(data: AdminPreviewData, silentDays: number) {
   const empty = data === "empty", k = data === "worst" ? 140 : 1;
   const weekMonday = (ago: number) => { const d = new Date(now() - ago * 7 * DAY); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return dayKey(d.getTime()); };
   const cohorts = Array.from({ length: 12 }, (_, index) => {
@@ -483,10 +499,10 @@ function retentionSummary(data: AdminPreviewData) {
   });
   const base = empty ? 0 : 612 * k;
   const steps = [["first_launch", 1], ["signed_in", 0.58], ["project_opened", 0.71], ["ai_message", 0.52], ["ai_turn_ok", 0.39], ["edit_applied", 0.27], ["preview_opened", 0.16], ["returned_day1", 0.3], ["returned_day7", 0.13]] as const;
-  const churned = empty ? 0 : 388 * k;
+  const churned = empty ? 0 : (silentDays === 3 ? 487 : silentDays === 14 ? 301 : silentDays === 30 ? 212 : 388) * k;
   const reasons = [["no_project", 0.24], ["first_turn_failed", 0.16], ["hit_limit", 0.13], ["no_ai_message", 0.11], ["faded", 0.1], ["sign_in_dead_end", 0.08], ["no_api_key", 0.06], ["ai_failing", 0.04], ["slow_answers", 0.03], ["crashed", 0.02], ["gave_up_waiting", 0.02], ["no_edit", 0.01], ["update_failed", 0]] as const;
   return {
-    builtAt: now() - 23 * 60_000, silentDays: 7,
+    builtAt: now() - 23 * 60_000, silentDays,
     totals: { users: empty ? 0 : 1_204 * k, newInstalls: base, active1d: empty ? 0 : 141 * k, active7d: empty ? 0 : 402 * k, active30d: empty ? 0 : 816 * k, churned },
     cohorts,
     funnel: { base, steps: steps.map(([step, rate]) => ({ step, users: Math.round(base * rate) })) },
@@ -502,21 +518,20 @@ function retentionSummary(data: AdminPreviewData) {
   };
 }
 
-function retentionPerson(index: number) {
+function retentionPerson(index: number, silentDays = 7) {
+  const lastSeen = now() - (silentDays + 1 + index % 38) * DAY;
   const reasons = ["no_project", "first_turn_failed", "hit_limit", "sign_in_dead_end", "crashed", "faded"];
   const reason = reasons[index % reasons.length]!;
   return {
     uid: index === 2 ? "anonymous-account-with-an-identifier-that-goes-on-and-on-7Hq2" : `u${(91_381 + index * 7_717).toString(36)}Kp${index}Lm2x`,
-    firstSeenAt: now() - (20 + index) * DAY, lastSeenAt: now() - (8 + index) * DAY, activeDays: 1 + (index % 4), newInstall: index % 5 !== 0,
+    firstSeenAt: lastSeen - 12 * DAY, lastSeenAt: lastSeen, activeDays: 1 + (index % 4), newInstall: index % 5 !== 0,
     furthestStep: reason === "no_project" ? "first_launch" : reason === "first_turn_failed" ? "ai_message" : "edit_applied", reason,
-    lastError: reason === "first_turn_failed" ? { name: "turn_failed", code: "auth", at: now() - (8 + index) * DAY } : reason === "crashed" ? { name: "renderer_gone", code: "oom", at: now() - (8 + index) * DAY } : null,
-    lastSession: { code: reason === "crashed" ? "unclean" : "quit", ms: 240_000 + index * 91_000, at: now() - (8 + index) * DAY }, version: "2.6.3",
+    lastError: reason === "first_turn_failed" ? { name: "turn_failed", code: "auth", at: lastSeen } : reason === "crashed" ? { name: "renderer_gone", code: "oom", at: lastSeen } : null,
+    lastSession: { code: reason === "crashed" ? "unclean" : "quit", ms: 240_000 + (index % 25) * 91_000, at: lastSeen }, version: index % 2 === 0 ? "3.1.0" : "2.9.0",
   };
 }
 
 Object.assign(FIXTURES, {
-  "/admin/retention": retentionSummary,
-  "/admin/retention/churned": (data: AdminPreviewData) => (data === "empty" ? { total: 0, users: [] } : { total: data === "worst" ? 54_320 : 388, users: Array.from({ length: 25 }, (_, index) => retentionPerson(index)) }),
   "/admin/retention/user": (data: AdminPreviewData) => (data === "empty" ? { user: null, daily: [], events: [] } : {
     user: { ...retentionPerson(1), counts: { turn_failed: 3, "turn_failed:auth": 3 } },
     daily: [{ day: dayKey(now() - 9 * DAY), events: 14, counts: { ai_message: 1 } }],

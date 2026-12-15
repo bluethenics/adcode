@@ -4693,6 +4693,7 @@ body { background: var(--surface); }
 
 .download-card > span { display: grid; gap: 4px; }.download-card strong { font-size: 17px; }.download-card small { color: #85858b; font-size: 12px; }.download-card b { font: 400 24px var(--font-mono); }
 .release-history { margin-top: 90px; }
+#portable, .release-history, .release-card { scroll-margin-top: 112px; }
 .release-history-head { margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
 .release-history-head a { color: #8d8d92; font-size: 12px; }.release-history-head a:hover { color: #fff; }
 .release-card { margin-top: 12px; padding: 28px; display: grid; grid-template-columns: 145px minmax(0,1fr); gap: 28px; }

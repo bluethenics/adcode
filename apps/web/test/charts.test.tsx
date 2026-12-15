@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { DashboardActivity } from "../src/components/DashboardActivity";
 import { describe, expect, it } from "vitest";
 import { Donut } from "../src/components/charts/Donut";
 import { StackedBars } from "../src/components/charts/StackedBars";
@@ -9,6 +10,34 @@ import { DONUT_CAP, MONEY, NEUTRAL, SERIES, seriesColor } from "../src/component
 const DAYS = ["2026-08-20", "2026-08-21", "2026-08-22", "2026-08-23"];
 
 const render = (node: React.ReactElement): string => renderToStaticMarkup(node);
+
+describe("Dashboard activity", () => {
+  const totals = { manualChars: 0, agentChars: 0, acceptedEdits: 0, rejectedEdits: 0, sessions: 3, activeMs: 3_900_000, agentPercent: null };
+  const day = { ...totals, filesTouched: 0, day: new Date().toISOString().slice(0, 10) };
+
+  it("shows 3.1 sessions and time without claiming anyone measured edits", () => {
+    const html = render(<DashboardActivity activity={{ days: [day], totals }} />);
+    expect(html).toContain("1h 5m");
+    expect(html).toContain("Sessions");
+    expect(html).toContain("Active minutes");
+    expect(html).not.toContain("Who wrote it");
+    expect(html).not.toContain("Agent proposals");
+    expect(html).not.toContain("Files touched");
+    expect(html).not.toContain("No activity");
+    const brief = { ...totals, sessions: 1, activeMs: 21_500 };
+    expect(render(<DashboardActivity activity={{ days: [{ ...day, ...brief }], totals: brief }} />)).toContain("21s");
+  });
+
+  it("keeps reported editing data visible and distinguishes a failed request from an empty report", () => {
+    const edits = { manualChars: 50, agentChars: 50, agentPercent: 50, acceptedEdits: 1 };
+    const html = render(<DashboardActivity activity={{ days: [{ ...day, ...edits, filesTouched: 2 }], totals: { ...totals, ...edits } }} />);
+    expect(html).toContain("Who wrote it");
+    expect(html).toContain("Agent proposals");
+    expect(html).toContain("Files touched");
+    expect(render(<DashboardActivity activity={null} />)).toContain("Activity is unavailable");
+    expect(render(<DashboardActivity activity={{ days: [], totals: { ...totals, activeMs: 0, sessions: 0 } }} />)).toContain("No activity shared");
+  });
+});
 
 /** Every `d` attribute of a `<path>` in the markup, so geometry can be inspected. */
 function paths(markup: string): string[] {

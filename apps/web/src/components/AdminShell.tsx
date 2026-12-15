@@ -180,9 +180,10 @@ export function AdminShell({
   useEffect(() => setPreview(adminPreviewData()), []);
   const admitted = isAdmin || preview !== null;
 
-  const loadCounts = useCallback(async () => {
+  const loadCounts = useCallback(async (signal: AbortSignal) => {
+    const railKey = `admin:${user?.uid ?? "preview"}:rail`;
     // The rail's badges draw from the last copy at once, then catch up (lib/adminCache.ts).
-    const cached = readCached<{ counts: AdminOverviewView | null; status: unknown; adState?: "operational" | "degraded" | "outage" | null; adSummary?: string }>("rail");
+    const cached = readCached<{ counts: AdminOverviewView | null; status: unknown; adState?: "operational" | "degraded" | "outage" | null; adSummary?: string }>(railKey);
     if (cached !== null) {
       if (cached.value.counts !== null) setCounts(cached.value.counts);
       if (cached.value.status != null) setHealth(parseStatusView(cached.value.status)?.overall ?? null);
@@ -190,33 +191,36 @@ export function AdminShell({
       if (cached.value.adSummary !== undefined) setAdHealthLabel(cached.value.adSummary);
     }
     const auth = await token();
+    if (signal.aborted) return;
     const [found, status, adHealth] = await Promise.all([
-      apiFetch<AdminOverviewView>({ path: "/admin/overview", token: auth }),
-      apiFetch<unknown>({ path: "/status", token: auth }),
-      apiFetch<{ overall: { state: "operational" | "degraded" | "outage"; summary: string } }>({ path: "/admin/ad-health?hours=1", token: auth }),
+      apiFetch<AdminOverviewView>({ path: "/admin/overview", token: auth, signal }),
+      apiFetch<unknown>({ path: "/status", token: auth, signal }),
+      apiFetch<{ overall: { state: "operational" | "degraded" | "outage"; summary: string } }>({ path: "/admin/ad-health?hours=1", token: auth, signal }),
     ]);
+    if (signal.aborted) return;
     if (found.ok) setCounts(found.value);
     if (status.ok) setHealth(parseStatusView(status.value)?.overall ?? null);
-    const nextAdState = adHealth.ok ? adHealth.value.overall.state : cached?.value.adState ?? null;
+    const nextAdState = adHealth.ok ? adHealth.value.overall.state : null;
     const nextAdSummary = adHealth.ok
       ? adHealth.value.overall.state === "operational" ? "Ad engine & API healthy" : adHealth.value.overall.summary
-      : cached?.value.adSummary ?? "Ad health unavailable";
-    if (adHealth.ok) {
-      setAdHealthState(nextAdState);
-      setAdHealthLabel(nextAdSummary);
-    }
+      : "Ad health unavailable";
+    setAdHealthState(nextAdState);
+    setAdHealthLabel(nextAdSummary);
     if (found.ok || status.ok || adHealth.ok) {
-      writeCached("rail", {
+      writeCached(railKey, {
         counts: found.ok ? found.value : cached?.value.counts ?? null,
         status: status.ok ? status.value : cached?.value.status ?? null,
         adState: nextAdState,
         adSummary: nextAdSummary,
       }, Date.now());
     }
-  }, [token]);
+  }, [token, user?.uid]);
 
   useEffect(() => {
-    if (admitted) void loadCounts();
+    if (!admitted) return;
+    const controller = new AbortController();
+    void loadCounts(controller.signal);
+    return () => controller.abort();
   }, [admitted, loadCounts, preview]);
 
   /*
@@ -417,7 +421,7 @@ export function AdminShell({
       <div className="admin-rail-health">
         <Link href="/admin/ads" className="admin-rail-status" data-state={adHealthState ?? "unknown"} title={adHealthLabel}>
           <i aria-hidden="true" />
-          <span>{adHealthState === null ? "Checking ad engine…" : adHealthLabel}</span>
+          <span>{adHealthLabel}</span>
         </Link>
         <Link href="/admin/status" className="admin-rail-status" data-state={health?.state ?? "unknown"} title={health?.title ?? "Status unknown"}>
           <i aria-hidden="true" />

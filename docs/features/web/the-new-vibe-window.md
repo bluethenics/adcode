@@ -10,6 +10,8 @@ related: whats-new-october-2026, workbench-vibe-sidebar
 
 # The new Vibe window, explained
 
+For the current desktop app, see [your first project in ADCode 3.1](/docs/getting-started-with-adcode).
+
 2.4 gives Vibe a new frame, first built for ADCode's browser workspace: a narrow icon rail, a card for the project and conversations, a tab per open chat, and the work in a second card. The desktop app now wears it; the IDE window does not.
 
 This is a frame change, not a new assistant. The same models, chats, agents and files are underneath. The aim is to make a chat-first window easier to scan: where you are, what you are working on, what is running and what needs you.

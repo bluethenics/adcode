@@ -218,8 +218,14 @@ function UserPanel({ uid, onClose }: { uid: string; onClose: () => void }) {
           )}
 
           <dl className="adm-facts-grid">
-            <Fact label="Last active" value={ago(profile.activity?.lastActiveAt)} hint={`Joined ${date(profile.createdAt)}`} />
-            <Fact label="Days active, 30 d" value={number.format(profile.activity?.daysActive30 ?? 0)} hint={`${number.format(profile.activity?.activeMinutes30 ?? 0)} min in the editor`} />
+            <Fact label="Last activity report" value={profile.activity?.lastActiveAt ? ago(profile.activity.lastActiveAt) : "None"} hint={`Joined ${date(profile.createdAt)}`} />
+            <Fact
+              label="Days active, 30 d"
+              value={profile.activity?.daysActive30 ? number.format(profile.activity.daysActive30) : "—"}
+              hint={profile.activity?.daysActive30
+                ? `${number.format(profile.activity.sessions30)} ${profile.activity.sessions30 === 1 ? "session" : "sessions"} · ${number.format(profile.activity.activeMinutes30)} min active`
+                : "No activity shared in this period"}
+            />
             <Fact label="AI requests, 30 d" value={number.format(profile.ai?.requests30 ?? 0)} hint={`${micros(profile.ai?.costMicros30)} provider cost`} />
             <Fact label="Plan" value={planLine(profile)} hint={planHint(profile)} />
             <Fact label="Credits" value={micros(profile.wallet?.balanceMicros)} hint={profile.wallet !== null && profile.wallet.reservedMicros !== "0" ? `${micros(profile.wallet.reservedMicros)} reserved` : "USD model credits"} />

@@ -69,11 +69,11 @@ ADCode is free and needs no account to start. This page is the whole of installi
 
 ## Windows
 
-On the [download page](/versions), click **Download for Windows**. Your browser downloads \`ADCode-Setup-x64.exe\`. Open it: it installs for your account, with no administrator rights needed. If you have an older ADCode, it replaces it.
+On the [download page](/versions), choose **Download for Windows**. Open \`ADCode-Setup-x64.exe\` to install ADCode for your account. You can also run Setup over an older installation.
 
-Windows SmartScreen may say it protected your PC. Choose **More info**, then **Run anyway**.
+To run ADCode without Setup, download [ADCode Portable](/versions#portable). Open \`ADCode-Portable-x64.exe\` directly. Your settings, account and chats still use this computer's profile. Copying the executable to another computer does not move your data.
 
-Prefer the **Microsoft Store**? Install ADCode from its [Store page](https://apps.microsoft.com/detail/9MSW2N027GJX). The Store signs the package, so there is no SmartScreen warning, and the Store keeps it updated.
+The direct downloads are unsigned, so Windows may show a publisher warning. For a signed package with updates managed by the **Microsoft Store**, use the [Store page](https://apps.microsoft.com/detail/9MSW2N027GJX).
 
 ## macOS
 
@@ -87,7 +87,7 @@ You only do this once. ADCode opens normally after that.
 
 ## Linux
 
-The [download page](/versions) has an **AppImage**, which runs on any 64-bit x86 distribution, and a **.deb** for Debian and Ubuntu.
+The [download page](/versions) has an **AppImage** for 64-bit x86 Linux and a **.deb** for Debian and Ubuntu.
 
 - **AppImage:** make it executable (\`chmod +x ADCode-x86_64.AppImage\`) and run it.
 - **.deb:** open it with your software installer, or run \`sudo apt install ./ADCode-amd64.deb\`.
@@ -108,24 +108,23 @@ The command checks the download against the checksum published with the release 
 
 ## Updating
 
-Installed from the Microsoft Store, ADCode is updated by the Store. Installed any other way, it checks ADCode's GitHub releases by itself, on Windows, macOS and Linux, and offers the new version when it has downloaded. The Mac app is not yet signed by Apple, so an update may not install by itself there; if it does not, download the new disk image and replace ADCode in Applications.
+Windows Setup, AppImage and .deb installations check for new releases and download them in the background by default. You choose when to install. Change **Automatic updates** or choose **Check for Updates** in **Settings → About**. ADCode respects a 2.9 opt-out on the same computer.
 
-**On ADCode 3.0?** 3.0 shipped without an update feed, so it cannot find 3.1 by itself. Download 3.1 from the [download page](/versions) once and install it over 3.0. From 3.1 on, updates are automatic.
+The Store manages Store installations. To update ADCode Portable, close it and replace the portable executable. If a Mac update fails, replace ADCode in Applications using the new disk image. See [Updates in ADCode 3](/docs/adcode-3-updates).
+
+**On ADCode 3.0?** Windows Setup 3.0 shipped without an update feed. Download 3.1 from the [download page](/versions) once and install it over 3.0.
 
 ## Coming from ADCode 2.9
 
-ADCode 3 is a new app, and it keeps its data in a new folder. That means:
+On the same computer, 3.1 looks for your 2.9 sign-in, pending sponsored card views, card preferences and usage sharing opt-out. To copy saved conversations, open **Settings → Projects → Import projects and their threads** and choose the folders marked **ADCode 2.9**. After the import, find your chats under **Settled** in the sidebar. Your original files, provider keys and editor layout stay in the old profile.
 
-- **What stays behind:** 2.9's settings, chats and project list. 3.x starts fresh.
-- **What comes back:** your earnings, AI credits and invite rewards. They live on your ADCode account, not on your computer.
-
-If ADCode does not sign you in by itself, open Settings, then ADCode account, and sign in with the same Google, GitHub or email account you used in 2.9. Your balance appears as soon as you are signed in.
+If you already signed in or earned money in 3.0, ADCode keeps that account. To see the balance from a different linked account, open **Settings → ADCode account** and sign in with the same Google, GitHub or email account you used in 2.9. Before switching computers or removing a profile, link an anonymous account so you can sign in again. See [Moving from 2.9](/docs/adcode-3-moving-from-2-9).
 
 ## Removing it
 
-- **Windows:** Settings, Apps, Installed apps, ADCode, Uninstall.
+- **Windows:** Settings, Apps, Installed apps, ADCode, Uninstall. For the portable edition, close it and delete the executable.
 - **macOS:** drag ADCode from Applications to the Bin.
-- **Debian and Ubuntu:** \`sudo apt remove adcode-studio\`
+- **Debian and Ubuntu:** \`sudo apt remove adcode\`
 - **AppImage:** delete the file, or \`rm ~/.local/bin/adcode\` if the terminal command put it there.
 
 Your projects and your ADCode account are left alone.
@@ -277,54 +276,45 @@ That protects the advertiser from paying for fabricated views, and it protects y
   },
   {
     slug: "getting-started-with-adcode",
-    title: "Getting started with ADCode in five minutes",
+    title: "Your first project in ADCode 3.1",
     description:
-      "From download to a running program: installing ADCode, opening a project, and finding every switch you will actually use. The long version of what the editor shows on first launch.",
+      "Set up an agent, choose a project and ask your first question. Learn how to review changes and choose when an agent needs your approval.",
     published: "2026-08-20",
+    updated: "2026-12-15",
     surface: "docs",
     section: "Start here",
     order: 1,
+    related: ["installing-adcode", "adcode-3-moving-from-2-9", "adcode-3-opencode-models", "whats-new-3-1"],
     body: `
-ADCode is a full desktop IDE - Monaco editing, real terminals, git, debugging, four ways to connect AI - that funds itself with an occasional sponsored card and pays you half of every advertising dollar. This guide takes you from download to working code, and tells you where everything lives.
+After [installing ADCode](/docs/installing-adcode), open the desktop app. You can start with an existing project, even if you have never used a coding agent before.
 
-## 1. Install it
+## 1. Set up one agent
 
-Run the install command for your system - Windows in PowerShell, Linux in your shell - from the [home page](/) or the [install page](/versions). It detects the right build, verifies it, and installs it. macOS installs are not available yet.
+The welcome screen checks for coding agents on this computer. Choose **Set up** beside the agent you want and follow its sign-in steps. If it is already ready, go straight to your project.
 
-The first launch creates an anonymous account so your earnings have somewhere to go. There is nothing to sign up for, no card to add, and no wizard to click through.
+You can also choose **Start without an agent** and set one up later under **Settings → Providers**. To use ADCode’s own free or credit-based models, follow the [OpenCode setup guide](/docs/adcode-3-opencode-models).
 
-## 2. Open something
+## 2. Choose a folder
 
-Open a folder the way you would expect - File, then Open Folder, or drag one onto the window. Everything restores between sessions: the same folder, the same tabs, the same terminal history. Closing ADCode is safe at any moment; unsaved work is kept and offered back if anything closes unexpectedly.
+Choose **Find my projects** to review projects that ADCode recognizes on this computer. Select the folders you want to bring in, check the history options and start. If you skipped this step, you can add a project from the sidebar or run the import under **Settings → Projects**.
 
-New file? Known extensions get sensible boilerplate automatically - the doctype for HTML, the main function for C. One Ctrl+Z empties it if you would rather start clean.
+Moving from 2.9? Read [what comes with you](/docs/adcode-3-moving-from-2-9) before removing your old profile. Copied conversations appear under **Settled**.
 
-## 3. Edit
+## 3. Ask a question
 
-Most of the editor works with zero configuration because the defaults are the product:
+Start a new thread in your project and choose a model in the message box. Check **Permissions** in the model picker before sending. **Supervised** asks you to approve commands and file changes. **Full access** allows the agent to run commands and edit files without approval prompts.
 
-- Suggestions appear as you type; Tab takes one, Escape dismisses the list.
-- Format on save is on - Ctrl+S tidies the file first, using your language server when there is one.
-- Errors underline themselves while you type, and confusing compiler messages are rewritten into plain English above the original wording.
-- Multi-cursor works the way you expect: Ctrl+click places cursors, Ctrl+D grabs the next copy of the selected word.
+Try asking a question that you can check against the project yourself.
 
-Every one of these is a switch in Settings, each documented in [the docs](/docs). Nothing requires an extension.
+> Where does this app start? Show me the files involved and explain how I can run its tests. Leave the files unchanged.
 
-## 4. Run things
+Ask a follow-up in the same thread to keep that context. Start a new thread for an unrelated task.
 
-The terminal at the bottom is a real shell pointed at your project folder. The Run button above it works out the command from the project's shape - npm, cargo, python - and if a tool is missing it tells you which one and where to get it instead of failing cryptically. For JavaScript, TypeScript, and Python, F5 runs under a real debugger: click left of a line number to set a breakpoint.
+## 4. Review a change
 
-## 5. Connect AI (or don't)
+Try a small edit, such as correcting a typo in a README. Review the changed lines and any test results before committing. To compare two approaches without sharing changes, use separate Git worktrees.
 
-The assistant is bring-your-own: Settings, then Connect a model, then pick a provider or paste any OpenAI-compatible address - including a local model on your own machine. Your key is checked before saving and stored in your operating system's keychain. Inline completion and the chat widget both work off whichever model you connected, per project. Skip this entirely and the editor loses nothing.
-
-## 6. Let it pay you back
-
-A sponsored card appears occasionally in the corner. It never takes the caret, never steals focus, and never blocks what you are typing - it animates in at the edge and dismisses itself after eight seconds, or the moment you close it. It stays away entirely while you are debugging, and while your editor is not the window in front. Each verified view credits half the advertiser's payment to [your ledger](/dashboard), visible to six decimals, row by row. Standard cadence is at most one card per ten minutes. Turn the frequency down, or turn ads off completely, and the editor does not change in any other way.
-
-## Where to go next
-
-Every feature has its own page in [the documentation](/docs), each with steps, benefits, and an honest note on how it compares. The sidebar groups them the way Settings does, so the page about a switch is always findable from the switch itself.
+For updates and anonymous usage settings, open **Settings → About**. For earnings, sponsored card preferences or support, open **Settings → ADCode account**. Learn about [notices and reports](/docs/adcode-3-notices-and-reports).
 `,
   },
   {
@@ -450,7 +440,7 @@ Create the campaign (account included), target from 45 tags, pay per thousand re
   },
   {
     slug: "adcode-vs-vs-code-vs-cursor",
-    title: "ADCode vs VS Code vs Cursor: an honest comparison",
+    title: "ADCode 2.9, VS Code and Cursor",
     description:
       "Where ADCode matches the big editors, where it differs, and where it deliberately will not compete - written to be argued with.",
     published: "2026-08-23",
@@ -500,7 +490,7 @@ Choose VS Code for the ecosystem, Cursor for a managed AI experience you pay mon
   },
   {
     slug: "every-feature-the-full-tour",
-    title: "Every feature, explained: the full ADCode tour",
+    title: "A tour of the ADCode 2.9 editor",
     description:
       "All twelve feature areas in one walk-through - what each group does, why it exists, and where its documentation lives.",
     published: "2026-08-24",
@@ -508,7 +498,7 @@ Choose VS Code for the ecosystem, Cursor for a managed AI experience you pay mon
     section: "Start here",
     order: 2,
     body: `
-ADCode documents every switch it has - seventy-plus pages in [the docs](/docs), each with steps, benefits, and a comparison. This tour walks the twelve groups in the order the settings do, so you know what exists before you need it.
+This tour covers the classic editor. For the current desktop app, start with [your first project in ADCode 3.1](/docs/getting-started-with-adcode).
 
 ## Editing
 

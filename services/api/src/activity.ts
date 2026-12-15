@@ -1,9 +1,8 @@
 /**
  * How the editor was actually used.
  *
- * The dashboard's honest answer to "how much of this did I write?". The desktop app
- * counts two things while you work - characters you typed, and characters the AI agent
- * inserted on your behalf - and flushes the difference here.
+ * ADCode 3.1 reports active time and sessions. Older editors also counted characters,
+ * files and edits. The daily rows can contain contributions from both.
  *
  * **What is deliberately not here.** No file names, no paths, no content, no language,
  * no repository, no prompt, no model output. Counts and durations only. That is the same
@@ -82,7 +81,8 @@ export async function readActivity(
   days: number,
 ): Promise<ActivityView> {
   const window = Math.max(1, Math.min(days, ACTIVITY_LIMITS.maxDays));
-  const rows = await deps.store.activityForUser(uid, utcDayBefore(deps.clock.now(), window));
+  // All stores use an inclusive lower bound. Today is one of the days in the chart.
+  const rows = await deps.store.activityForUser(uid, utcDayBefore(deps.clock.now(), window - 1));
 
   const totals = rows.reduce(
     (sum, row) => ({

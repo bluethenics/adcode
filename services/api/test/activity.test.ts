@@ -124,10 +124,12 @@ describe("readActivity", () => {
 
   it("leaves days outside the window out of the totals", async () => {
     await recordActivity(deps(), "u-1", { ...FLUSH, day: "2026-08-24" });
-    await recordActivity(deps(), "u-1", { ...FLUSH, day: "2026-08-20" });
+    await recordActivity(deps(), "u-1", { ...FLUSH, day: "2026-08-23" });
+    await recordActivity(deps(), "u-1", { ...FLUSH, day: "2026-08-22" });
 
     const view = await readActivity(deps(), "u-1", 2);
-    expect(view.days.map((d) => d.day)).toEqual(["2026-08-24"]);
-    expect(view.totals.manualChars).toBe(400);
+    expect(view.days.map((d) => d.day)).toEqual(["2026-08-24", "2026-08-23"]);
+    expect(view.totals.manualChars).toBe(800);
+    expect((await readActivity(deps(), "u-1", 1)).totals.sessions).toBe(1);
   });
 });

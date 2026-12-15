@@ -30,7 +30,10 @@ function parseFrontMatter(source, file) {
     else if (key === "related") meta[key] = value === "" ? [] : value.split(/\s*,\s*/).filter(Boolean);
     else meta[key] = value;
   }
-  return { meta, body: match[2].replace(/^\n+/, "").replace(/\n+$/, "\n") };
+  const markdown = match[2].replace(/^\n+/, "").replace(/\n+$/, "\n");
+  // Standalone guides have a heading. The website already renders the title from the front matter.
+  const heading = `# ${meta.title}\n`;
+  return { meta, body: markdown.startsWith(heading) ? markdown.slice(heading.length).trimStart() : markdown };
 }
 
 const files = readdirSync(SRC_DIR).filter((name) => name.endsWith(".md")).sort();

@@ -107,15 +107,17 @@ With a claim, the editor also sends the identifiers of other ADCode accounts thi
 
 ### When you send feedback
 
-If you use the feedback button, we receive what you typed, the app version, and your operating system name. Nothing else about your machine or your work is attached.
+If you use the feedback button, we receive what you typed, the app version and your operating system. In ADCode 3.1 you can also choose to include the diagnostic summary shown in the form. It contains the app and system architecture, update channel and status, model service availability and model count. This option starts off. Copying or saving the summary locally does not send it to us. ADCode does not automatically attach log files, paths or chats.
 
 ### Help improve ADCode (usage statistics and retention) {#usage-statistics}
 
-**Settings → Privacy → Help improve ADCode** is on by default (in ADCode 3 it is **Settings → ADCode account → Help improve ADCode**). Turning it off stops everything in this section at once and deletes anything counted on your computer and not yet sent. While it is on, the desktop app sends two things.
+In ADCode 3.1, **Settings → ADCode account → Help improve ADCode** starts on unless you previously turned it off. Turning it off stops the desktop from sending the usage data described here and discards pending reports. It does not affect sponsored card receipts, messages you send to support or the separate setting under About.
 
-**Feature counts.** Which commands run, which pages open, product moments such as installing a plugin, and which directory add-ons are used: fixed names with a count per day, sent once a day. The service stores daily totals without your account.
+**Activity and reliability in 3.1.** ADCode reports daily active time and session counts with your ADCode account ID. Active time includes periods when the app is in focus and you have recently used the computer. It also sends daily counts of browser and computer tools, and the model name, outcome and duration of requests to ADCode models. Tool totals and model outcomes are stored without your account ID.
 
-**Retention signals,** linked to your anonymous ADCode account identifier, so we can see who stops using ADCode and what went wrong just before, and fix it. Each signal is a fixed event name from a list built into the app, with the time it happened, sometimes a fixed code from a second list, and sometimes a duration in milliseconds:
+**Feature counts in ADCode 2.9.** The switch is in **Settings → Privacy**. The editor sends daily counts for commands, pages, plugin installations and add-ons. The service stores these totals without your account.
+
+**Retention signals** are linked to your ADCode account ID, including when you use an anonymous account. They help us understand where people stop using ADCode and what went wrong. Each signal uses a fixed event name and a time. Some also include a fixed code or duration. The events vary by version.
 
 - moments of use: first launch, signing in (and with Google, GitHub or a password), opening a project, the first AI message, the first AI answer that worked, the first AI edit applied, opening a preview, each day you use ADCode, the app version, and how each session ended (quit, restart to update, or never quit);
 - how you got started: which ADCode it is (the desktop app or the browser editor); connecting your own model, as a kind only (an API key, or a model on your computer) and whether it failed; running an agent (Run in parallel, or a CLI agent by name); and the features you use, by the fixed name of the feature in ADCode's feature list, counted when you run one of its commands yourself - each at most once per launch, never the key, the provider or what the feature was used on;
@@ -225,7 +227,7 @@ Zeekend is our only ad partner. It receives the exchange described above only wh
 ## Your choices
 
 - **Turn ads off.** Settings has a cadence control with an off position. The editor is otherwise identical, with no reduced features and no prompts to turn it back on.
-- **Turn off usage statistics and retention signals.** Switch off Help improve ADCode in Settings → Privacy. Nothing more is counted or sent, and what was waiting to be sent is deleted.
+- **Turn off usage statistics and retention signals.** In 3.1, turn off **Help improve ADCode** in **Settings → ADCode account** and **Share anonymous usage stats** in **Settings → About**. In 2.9, find **Help improve ADCode** in **Settings → Privacy**.
 - **Keep your AI conversations out of ads.** Turn off Sponsored cards under AI replies in Settings → Ads, or press Turn off on the notice ADCode shows once. It stops at once.
 - **Delete your account yourself.** In the desktop app choose Delete account… on the account button; on the website, Delete account at the end of your account page; in the web version, the Delete account tab of Your account. It shows what you would lose first and asks you to type DELETE (and to sign in again if your last sign-in is more than five minutes old). What happens is described under [Deleting your account](#deleting-your-account).
 - **Ask for your data or its deletion.** Write to adcode.support@gmail.com - for a copy of your data, or to delete an account you can no longer sign in to (a banned account is deleted this way too).

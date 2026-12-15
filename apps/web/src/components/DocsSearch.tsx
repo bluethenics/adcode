@@ -13,6 +13,7 @@ export interface DocsSearchSection {
     description: string;
     /** Small trailing badge, e.g. the publication date on the "New" shelf. */
     meta?: string;
+    edition?: string;
   }>;
 }
 
@@ -44,7 +45,7 @@ export function DocsSearch({ sections, initialQuery = "" }: Props) {
           ...section,
           pages: section.pages.filter((page) => {
             const searchable = normalize(
-              `${section.title} ${page.title} ${page.description}`,
+              `${section.title} ${page.title} ${page.description} ${page.edition ?? ""}`,
             );
             return terms.every((term) => searchable.includes(term));
           }),
@@ -145,6 +146,9 @@ export function DocsSearch({ sections, initialQuery = "" }: Props) {
                         <Icon node={ArrowUpRight} className="dx-card-arrow" />
                       </span>
                       <span className="dx-card-text">{page.description}</span>
+                      {page.edition !== undefined && (
+                        <span className="dx-card-meta">{page.edition}</span>
+                      )}
                       {page.meta !== undefined && (
                         <time className="dx-card-meta">{page.meta}</time>
                       )}

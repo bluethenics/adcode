@@ -16,17 +16,11 @@ $Owner = if ($env:ADCODE_GH_OWNER) { $env:ADCODE_GH_OWNER } else { 'bluethenics'
 $Repo  = if ($env:ADCODE_GH_REPO)  { $env:ADCODE_GH_REPO }  else { 'adcode' }
 $Api   = "https://api.github.com/repos/$Owner/$Repo/releases/latest"
 
-# Where to send someone when this script cannot finish. The workers.dev hostname on
-# purpose, for the same reason `apps/desktop/src/main/backend.ts` uses it: the custom
-# domain has no DNS record until SETUP.md step 13 is done, and a failure message that
-# points at a hostname which does not resolve turns a recoverable problem into a dead end.
 $Site  = if ($env:ADCODE_SITE) { $env:ADCODE_SITE } else { 'https://adcode.bluethenics.com' }
 
 function Fail($message) {
-    Write-Host ""
-    Write-Host "  $message" -ForegroundColor Red
-    Write-Host ""
-    exit 1
+    # This script can run inside an existing interactive shell via Invoke-Expression.
+    throw $message
 }
 
 Write-Host ""
@@ -47,7 +41,7 @@ try {
 }
 
 $version = $release.tag_name
-$asset = $release.assets | Where-Object { $_.name -like '*.exe' -and $_.name -notlike '*portable*' } | Select-Object -First 1
+$asset = $release.assets | Where-Object { $_.name -eq 'ADCode-Setup-x64.exe' } | Select-Object -First 1
 
 if (-not $asset) {
     Fail "That release has no Windows installer in it. See what is published: $Site/versions"
@@ -55,47 +49,36 @@ if (-not $asset) {
 
 Write-Host "  Found $version ($([math]::Round($asset.size / 1MB)) MB)"
 
-# Downloaded to a per-user temp path rather than a shared one: a fixed name in a
-# world-writable directory is a file another user could swap between download and launch.
-$target = Join-Path ([System.IO.Path]::GetTempPath()) "adcode-$version-$([guid]::NewGuid().ToString('N')).exe"
-
-Write-Host "  Downloading..."
-try {
-    Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $target -UseBasicParsing
-} catch {
-    Fail "Download failed. Try again, or see what is published at $Site/versions"
-}
-
-# Verify the selected asset against GitHub's SHA-256 digest before executing it.
 if ($asset.digest -notmatch '^sha256:([a-fA-F0-9]{64})$') {
     Fail "This release has no valid checksum for the Windows installer. Nothing was installed."
 }
 $expected = $Matches[1]
+
+# Downloaded to a per-user temp path rather than a shared one: a fixed name in a
+# world-writable directory is a file another user could swap between download and launch.
+$target = Join-Path ([System.IO.Path]::GetTempPath()) "adcode-$([guid]::NewGuid().ToString('N')).exe"
+
+Write-Host "  Downloading..."
 try {
+    try {
+        Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $target -UseBasicParsing
+    } catch {
+        Fail "Download failed. Try again, or see what is published at $Site/versions"
+    }
     $actual = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
-} catch {
-    Fail "Couldn't calculate the download checksum. Nothing was installed."
-}
-if ($actual -ne $expected) {
+    if ($actual -ne $expected) {
+        Fail "The download didn't match its published checksum. Nothing was installed."
+    }
+    Write-Host "  Checksum verified."
+    Write-Host ""
+    Write-Host "  Starting the installer..."
+    $installer = Start-Process -FilePath $target -Wait -PassThru
+    if ($installer.ExitCode -ne 0) {
+        Fail "Setup did not finish (exit code $($installer.ExitCode)). See $Site/support for help."
+    }
+} finally {
     Remove-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
-    Fail "The download didn't match its published checksum, so it was deleted. Nothing was installed."
 }
-Write-Host "  Checksum verified."
-
-Write-Host ""
-Write-Host "  Starting the installer..."
-
-# No SmartScreen prompt is expected here, and that is not luck.
-#
-# The "Windows protected your PC" dialog fires on files carrying the Mark of the Web - the
-# zone tag a browser attaches to a download. Invoke-WebRequest does not set it, and the
-# installer is per-user, so it needs no elevation either. This is why the terminal install
-# is the recommended path while builds are not yet code-signed: it is not a workaround for
-# a warning, it is the route that does not produce one.
-#
-# If Windows does interpose anyway - some managed machines tighten this - choose More info,
-# then Run anyway.
-Start-Process -FilePath $target -Wait
 
 Write-Host ""
 Write-Host "  Installed." -ForegroundColor Green
@@ -111,12 +94,12 @@ Write-Host "  Next" -ForegroundColor White
 Write-Host "    Launch            the Start menu"
 Write-Host ""
 Write-Host "  Looking after it" -ForegroundColor White
-Write-Host "    Updates           automatic"
+Write-Host "    Updates           download automatically, then restart when prompted"
 Write-Host "    Reinstall         run this same command again"
 Write-Host "    Uninstall         Settings, Apps, Installed apps, ADCode"
 Write-Host ""
 Write-Host "  Help" -ForegroundColor White
-Write-Host "    In the app        Settings, Features - every ADCode feature, explained"
+Write-Host "    In the app        Settings, Feature guide"
 Write-Host "    Documentation     $Site/docs"
 Write-Host "    Something wrong   $Site/support"
 Write-Host ""

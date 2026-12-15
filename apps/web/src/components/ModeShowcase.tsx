@@ -27,7 +27,7 @@ const MODES: Record<
     lead: "Run Claude Code, Codex, OpenCode, Cursor, Antigravity, Grok, Kiro, and Pi inside one minimal studio — or start immediately with ADCode's free built-in models.",
     points: [
       "Isolated git worktrees and automatic checkpoints on every turn.",
-      "One-click OpenCode setup with free Tagflow Code models included.",
+      "Set up OpenCode in the app to use ADCode models.",
       "Earn 50% of eligible sponsored card revenue, convertible to AI credits or cash.",
     ],
     image: "/images/adcode3/free-models-cards.png",
@@ -68,10 +68,10 @@ export function ModeShowcase() {
   return (
     <section className="modes marketplace-wrap" id="how-it-works" aria-labelledby="modes-heading" data-home-reveal>
       <div className="modes-intro">
-        <p className="marketplace-eyebrow">Built for ADCode 3.0</p>
+        <p className="marketplace-eyebrow">Inside ADCode</p>
         <h2 id="modes-heading">Your agents.<br />Your code. One screen.</h2>
         <p>Start with a thread, open the built-in editor whenever you want, and keep full control over every diff.</p>
-        <div className="modes-switch" role="tablist" aria-label="ADCode 3.0 views">
+        <div className="modes-switch" role="tablist" aria-label="ADCode workspace views">
           {ORDER.map((value) => (
             <button
               key={value}

@@ -10,6 +10,8 @@ related: chats-that-keep-working, team-agents-and-the-live-room, teach-the-assis
 
 # Helpers: one task, several agents
 
+These steps describe the classic assistant. For parallel work in ADCode 3.1, [start separate threads](/docs/getting-started-with-adcode) and use Git worktrees to isolate changes.
+
 Helpers let the assistant turn one request into several pieces of work that happen at the same time. You ask once. The assistant decides the job has independent parts, writes a short brief for each, and starts up to four helper agents. Each works in a fresh context, then reports back. You get one answer, one set of changed files, one Undo.
 
 ## What happens when you ask

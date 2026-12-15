@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AdcodeLoader } from "@/components/AdcodeLoader";
 import { useAuth } from "@/components/AuthContext";
 import { CopyField } from "@/components/CopyField";
@@ -10,11 +10,7 @@ import { InvitePanel } from "@/components/InvitePanel";
 import { EarningsHero, EarningsMonth } from "@/components/EarningsOverview";
 import { LedgerRows } from "@/components/LedgerRows";
 import { PayoutPanel } from "@/components/PayoutPanel";
-import { Donut } from "@/components/charts/Donut";
-import { StackedBars } from "@/components/charts/StackedBars";
-import { TimeChart } from "@/components/charts/TimeChart";
-import { seriesColor } from "@/components/charts/palette";
-import { calendar } from "@/components/earningsMath";
+import { DashboardActivity } from "@/components/DashboardActivity";
 import { cardRateLabel, type SponsoredCardRate } from "@/lib/cardRate";
 import {
   apiFetch,
@@ -36,21 +32,6 @@ import { ReferAdvertiser } from "@/components/ReferAdvertiser";
 const LEDGER_PAGE = 200;
 const LEDGER_BACKFILL_ROWS = 1_000;
 const MONTH_MS = 30 * 86_400_000;
-
-/** Manual and agent are two halves of one measure, so they take adjacent palette slots. */
-const MANUAL = seriesColor(0);
-const AGENT = seriesColor(1);
-
-/*
- * Charts are drawn over a complete calendar (`calendar` in earningsMath.ts), not over the days
- * that happen to have data: three entries on three scattered days would otherwise draw as three
- * evenly spaced points and read as a steady trickle.
- */
-
-const hours = (ms: number): string => {
-  const total = Math.round(ms / 60_000);
-  return total < 60 ? `${total}m` : `${Math.floor(total / 60)}h ${total % 60}m`;
-};
 
 export function DashboardBody() {
   const { token, user } = useAuth();
@@ -95,7 +76,7 @@ export function DashboardBody() {
       setRows(page.value.rows);
       setCursor(page.value.nextCursor);
     }
-    if (acts.ok) setActivity(acts.value);
+    setActivity(acts.ok ? acts.value : null);
     if (!page.ok || !acts.ok) setError("Some account details could not be loaded. Please refresh to try again.");
     setLoading(false);
 
@@ -122,8 +103,6 @@ export function DashboardBody() {
     void load();
   }, [load]);
 
-  const days = useMemo(() => calendar(30), []);
-
   /*
    * How far back the loaded rows reach: null when there is nothing older to load, otherwise
    * the oldest row's time. Totals for a period that starts before it are shown as lower bounds.
@@ -132,21 +111,8 @@ export function DashboardBody() {
    */
   const coveredFrom = cursor === null ? null : (rows.at(-1)?.createdAt ?? Date.now());
 
-  const activityByDay = useMemo(() => {
-    const found = new Map(activity?.days.map((day) => [day.day, day]) ?? []);
-    return {
-      manual: days.map((day) => found.get(day)?.manualChars ?? 0),
-      agent: days.map((day) => found.get(day)?.agentChars ?? 0),
-      active: days.map((day) => found.get(day)?.activeMs ?? 0),
-      files: days.map((day) => found.get(day)?.filesTouched ?? 0),
-    };
-  }, [activity, days]);
-
   if (loading) return <AdcodeLoader fill />;
   if (balance === null) return <div className="notice" data-tone="error" role="alert"><p>{error ?? "Couldn’t load your account."}</p><button className="btn btn-outline btn-small" onClick={() => void load()}>Try again</button></div>;
-
-  const totals = activity?.totals;
-  const written = (totals?.manualChars ?? 0) + (totals?.agentChars ?? 0);
 
   return (
     <>
@@ -200,119 +166,7 @@ export function DashboardBody() {
         <PayoutPanel />
       </section>
 
-      <section className="workspace-section" id="activity" aria-labelledby="activity-title">
-        <h2 className="workspace-section-title" id="activity-title">Coding activity</h2>
-        <>
-          {written === 0 ? (
-            <div className="empty">
-              <h3>No coding recorded yet</h3>
-              <p>
-                Open ADCode and write something. The editor counts characters you typed and
-                characters the AI agent wrote for you, and nothing else: no file names, no
-                paths, no code. The split shows up here within a few minutes.
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="ios-split">
-                <section className="ios-card">
-                  <header className="ios-card-head">
-                    <h2>Who wrote it</h2>
-                    <p>Characters, over the last 30 days.</p>
-                  </header>
-                  <Donut
-                    summary={`${totals?.agentPercent ?? 0}% of characters written by the AI agent.`}
-                    centerValue={`${100 - (totals?.agentPercent ?? 0)}%`}
-                    centerLabel="by hand"
-                    slices={[
-                      {
-                        label: "You typed",
-                        value: totals?.manualChars ?? 0,
-                        display: (totals?.manualChars ?? 0).toLocaleString("en-US"),
-                      },
-                      {
-                        label: "AI agent wrote",
-                        value: totals?.agentChars ?? 0,
-                        display: (totals?.agentChars ?? 0).toLocaleString("en-US"),
-                      },
-                    ]}
-                  />
-                </section>
-
-                <section className="ios-card">
-                  <header className="ios-card-head">
-                    <h2>Agent proposals</h2>
-                    <p>Every change it offered went past you first.</p>
-                  </header>
-                  <div className="ios-tiles ios-tiles-tight">
-                    <Tile
-                      label="Accepted"
-                      value={(totals?.acceptedEdits ?? 0).toLocaleString("en-US")}
-                      hint="Hunks you applied"
-                    />
-                    <Tile
-                      label="Rejected"
-                      value={(totals?.rejectedEdits ?? 0).toLocaleString("en-US")}
-                      hint="Hunks you turned down"
-                    />
-                    <Tile
-                      label="Sessions"
-                      value={(totals?.sessions ?? 0).toLocaleString("en-US")}
-                      hint="Times you opened ADCode"
-                    />
-                    <Tile
-                      label="Time in the editor"
-                      value={hours(totals?.activeMs ?? 0)}
-                      hint="Last 30 days"
-                    />
-                  </div>
-                </section>
-              </div>
-
-              <section className="ios-card">
-                <header className="ios-card-head">
-                  <h2>Manual and agent, day by day</h2>
-                  <p>Characters written, stacked.</p>
-                </header>
-                <StackedBars
-                  days={days}
-                  height={210}
-                  summary="Characters written per day, split between you and the AI agent."
-                  series={[
-                    { label: "You typed", color: MANUAL, values: activityByDay.manual },
-                    { label: "AI agent wrote", color: AGENT, values: activityByDay.agent },
-                  ]}
-                />
-              </section>
-
-              <section className="ios-card">
-                <header className="ios-card-head">
-                  <h2>Files and focus</h2>
-                  <p>How wide the work spread, and how long it held.</p>
-                </header>
-                <TimeChart
-                  days={days}
-                  height={200}
-                  summary="Files touched per day, over 30 days."
-                  series={[
-                    {
-                      label: "Files touched",
-                      color: seriesColor(2),
-                      values: activityByDay.files,
-                    },
-                  ]}
-                />
-              </section>
-
-              <p className="field-hint" style={{ maxWidth: "64ch" }}>
-                These numbers come from the editor on your machine and are counts only:
-                characters, files, minutes. No file name, path, language, prompt or line of
-                code is ever sent, which is the same rule the ad tags follow.
-              </p>
-            </>
-          )}
-        </>
-      </section>
+      <DashboardActivity activity={activity} />
 
       <EmailPreferences />
       <section className="workspace-section" id="ledger" aria-labelledby="ledger-title">
@@ -368,15 +222,5 @@ export function DashboardBody() {
 
       <DeleteAccount />
     </>
-  );
-}
-
-function Tile({ label, value, hint }: { label: string; value: string; hint: string }) {
-  return (
-    <div className="ios-tile">
-      <span className="ios-tile-label">{label}</span>
-      <span className="ios-tile-value">{value}</span>
-      <span className="ios-tile-hint">{hint}</span>
-    </div>
   );
 }

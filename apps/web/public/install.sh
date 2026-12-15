@@ -49,7 +49,7 @@ case "$OS" in
   Linux)
     # .deb where dpkg exists, AppImage otherwise - AppImage runs anywhere and needs no
     # package manager, but a .deb is what a Debian user expects to be able to remove.
-    if command -v dpkg >/dev/null 2>&1; then PATTERN='\.deb"'; else PATTERN='\.AppImage"'; fi
+    if command -v dpkg >/dev/null 2>&1; then FILE='ADCode-amd64.deb'; else FILE='ADCode-x86_64.AppImage'; fi
     ;;
   Darwin)
     # The Mac build is not signed by Apple, so its first open needs Open Anyway in
@@ -75,13 +75,12 @@ RELEASE="$(curl -fsSL -H 'User-Agent: adcode-installer' "$API" 2>/dev/null)" \
 URL="$(printf '%s' "$RELEASE" \
   | grep -o '"browser_download_url": *"[^"]*"' \
   | sed 's/.*"browser_download_url": *"//; s/"$//' \
-  | grep -E "$(printf '%s' "$PATTERN" | sed 's/"$//')$" \
+  | awk -F / -v file="$FILE" '$NF == file { print; exit }' \
   | head -n 1)"
 
 [ -n "$URL" ] || fail "That release has no build for your platform. See ${SITE}/versions"
 
 VERSION="$(printf '%s' "$RELEASE" | grep -o '"tag_name": *"[^"]*"' | sed 's/.*: *"//; s/"$//')"
-FILE="$(basename "$URL")"
 
 say "Found ${VERSION:-latest}"
 
@@ -105,10 +104,10 @@ META_URL="$(printf '%s' "$RELEASE" \
 need openssl
 META="$(curl -fsSL "$META_URL")" || fail "Couldn't download the checksum manifest. Nothing was installed."
 # A manifest contains multiple files. Match the selected filename before reading its hash.
-EXPECTED="$(printf '%s\n' "$META" | awk -v file="$FILE" '
+EXPECTED="$(printf '%s\n' "$META" | tr -d '\r' | awk -v file="$FILE" '
   $1 == "-" && $2 == "url:" { selected = ($3 == file) }
   selected && $1 == "sha512:" { print $2; exit }
-' | tr -d '\r')"
+')"
 [ -n "$EXPECTED" ] || fail "No checksum found for $FILE. Nothing was installed."
 openssl dgst -sha512 -binary "$WORKDIR/$FILE" > "$WORKDIR/checksum.bin" \
   || fail "Couldn't calculate the download checksum. Nothing was installed."
@@ -128,11 +127,11 @@ guidance() {
   printf '\n  %sNext%s\n' "$BOLD" "$RESET"
   printf '    Launch            %s\n' "$1"
   printf '\n  %sLooking after it%s\n' "$BOLD" "$RESET"
-  printf '    Updates           automatic\n'
+  printf '    Updates           download automatically, then restart when prompted\n'
   printf '    Reinstall         run this same command again\n'
   printf '    Uninstall         %s\n' "$2"
   printf '\n  %sHelp%s\n' "$BOLD" "$RESET"
-  printf '    In the app        Settings, Features - every ADCode feature, explained\n'
+  printf '    In the app        Settings, Feature guide\n'
   printf '    Documentation     %s/docs\n' "$SITE"
   printf '    Something wrong   %s/support\n' "$SITE"
   printf '\n  %sADCode shows an occasional sponsored card and credits you half of what it pays.%s\n' "$DIM" "$RESET"
@@ -141,10 +140,14 @@ guidance() {
 
 case "$FILE" in
   *.deb)
-    say "Installing with dpkg (you'll be asked for your password)..."
-    sudo dpkg -i "$WORKDIR/$FILE" || sudo apt-get install -f -y
+    say "Installing the Debian package (you may be asked for your password)..."
+    if command -v apt-get >/dev/null 2>&1; then
+      sudo apt-get install --no-remove -y "$WORKDIR/$FILE"
+    else
+      sudo dpkg -i "$WORKDIR/$FILE"
+    fi
     printf '\n  %sInstalled.%s\n' "$GREEN" "$RESET"
-    guidance "your applications menu" "sudo apt remove adcode-studio"
+    guidance "your applications menu" "sudo apt remove adcode"
     ;;
   *.AppImage)
     DEST="${HOME}/.local/bin"

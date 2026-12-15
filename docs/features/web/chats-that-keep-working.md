@@ -10,6 +10,8 @@ related: helpers, whats-new-october-2026, workbench-vibe-sidebar
 
 # Chats that keep working
 
+This guide covers the classic editor. In ADCode 3.1, learn about [background work and power settings](/docs/adcode-3-power-and-background).
+
 A chat is a piece of work, not a window you have to keep in front. Start a long job, open another conversation, and the first one carries on. Up to four chats can work at once, each with its own answer, history and record of changes.
 
 ## Work in more than one chat

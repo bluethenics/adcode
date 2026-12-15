@@ -34,11 +34,8 @@ const EMPTY = {
 /**
  * Release notes: what shipped, and who gets told about it.
  *
- * Two switches on this page decide whether anybody is interrupted, and they are worth
- * understanding before you use them. **Publish** puts a note on the website changelog — quiet,
- * and the right setting for almost everything. **Announce** additionally shows a card in the
- * app, once per machine, to people already running that version or newer. **Important** is
- * for security fixes and data loss, nothing else.
+ * Store and portable clients use published versions for update reminders. Announce controls
+ * the highlights card for people already running that version or newer.
  *
  * Drafts written by the release script land here marked as such. Nothing a tool writes
  * reaches a user until a person on this page publishes it.
@@ -46,6 +43,8 @@ const EMPTY = {
 export function ReleasesBody() {
   const { token } = useAuth();
   const [rows, setRows] = useState<ReleaseRow[]>([]);
+  const published = rows.filter((row) => row.status === "published").length;
+  const drafts = rows.length - published;
   const [draft, setDraft] = useState({ ...EMPTY });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -136,8 +135,8 @@ export function ReleasesBody() {
       status === "draft"
         ? "Saved as a draft. Nobody sees it yet."
         : draft.announce
-          ? "Published. Editors pick it up within a few hours and each person sees the card once."
-          : "Published to the changelog. No card, no interruption.",
+          ? "Published. People who allow release highlights can see this note after updating."
+          : "Published without highlights in the app. Older Store and portable copies can still show an update reminder.",
     );
     setDraft({ ...EMPTY });
     void load();
@@ -173,10 +172,10 @@ export function ReleasesBody() {
       )}
 
       <div className="notice" data-tone="info">
-        Publishing puts a note on the website changelog. That is all it does. Ticking
-        <strong> Announce</strong> additionally shows a card in the ADCode app — once per
-        machine, to people already on that version or newer. Most releases should be
-        published without it.
+        Publish only after the downloads are available. The note appears on the website
+        changelog and can prompt older Store and portable copies to check for an update.
+        Choose <strong>Announce</strong> to show highlights to people running that version or newer.
+        Publishing a note does not upload or install an app.
       </div>
 
       <AdminWorkspace editor compose={
@@ -192,9 +191,7 @@ export function ReleasesBody() {
         <div className="field">
           <label htmlFor="r-version">Version</label>
           <span className="field-hint">
-            The version this note is about, as three numbers such as 3.1.0. Saving the same
-            version twice edits that note rather than adding a second one. ADCode 3 shows
-            its What&apos;s new card only in apps already on this version or newer.
+            Use three numbers, for example 3.1.0. Saving the same version edits the existing note.
           </span>
           <input
             id="r-version"
@@ -262,9 +259,8 @@ export function ReleasesBody() {
               onChange={(e) => setDraft({ ...draft, announce: e.target.checked, critical: e.target.checked ? draft.critical : false })}
             />
             <span>
-              <strong>Announce it in the app.</strong> A card, once per machine, for people
-              already running this version or newer; it stays until they close it. Leave
-              this off for fixes nobody needs to read about.
+              <strong>Announce it in the app.</strong> People with Tell me what changed enabled
+              see the latest eligible note. Dismissing a version hides it on that device.
             </span>
           </label>
 
@@ -276,9 +272,9 @@ export function ReleasesBody() {
               onChange={(e) => setDraft({ ...draft, critical: e.target.checked })}
             />
             <span>
-              <strong>Important — do not wait for a quiet moment.</strong> The card appears
-              even mid-keystroke. For security fixes and data loss only. It still respects
-              a user who has turned announcements off, and it is still shown only once.
+              <strong>Important.</strong> Reserve this for security fixes or risks of data loss.
+              Earlier editors can show it while someone is typing. For a current outage, use
+              a warning in Notices.
             </span>
           </label>
         </div>
@@ -298,7 +294,7 @@ export function ReleasesBody() {
         </div>
       </AdminPanel>
       }>
-      <AdminPanel title="Notes" bare actions={`${rows.filter((row) => row.status === "published").length} published · ${rows.filter((row) => row.status !== "published").length} drafts`}>
+      <AdminPanel title="Notes" bare actions={`${published} published · ${drafts} ${drafts === 1 ? "draft" : "drafts"}`}>
 
       {rows.length === 0 ? (
         <div className="empty">
@@ -320,7 +316,7 @@ export function ReleasesBody() {
                   <span className="pill" data-tone={row.status === "published" ? "live" : "ended"}>
                     {row.status === "published" ? "Published" : "Draft"}
                   </span>{" "}
-                  {row.announce ? "announced" : "changelog only"}
+                  {row.announce ? "highlights enabled" : "highlights off"}
                   {row.critical ? " · important" : ""}
                   {row.authoredBy === "agent" ? " · drafted by a tool" : ""} ·{" "}
                   {when(row.publishedAt ?? row.updatedAt)}
@@ -371,9 +367,8 @@ export function ReleasesBody() {
       </AdminPanel>
 
       <AdminFootnote>
-        Editing a published note changes what the changelog says, but not who has already
-        been shown the card. Each person sees a given version once and there is no way to
-        show it to them again — which is the point.
+        Edits to a published note appear in the changelog. They do not bring back a card
+        someone has already dismissed.
       </AdminFootnote>
       </AdminWorkspace>
     </>

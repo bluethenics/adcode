@@ -30,8 +30,8 @@ interface NoticeRow {
 const TEMPLATES: readonly { readonly name: string; readonly severity: "info" | "warning"; readonly title: string; readonly body: string; readonly buttons: readonly NoticeButton[] }[] = [
   { name: "Outage", severity: "warning", title: "Some AI models aren't answering right now", body: "We're on it. Chats with other models still work, and nothing you've built or earned is affected. We'll post here when it's fixed.", buttons: [{ label: "Status page", url: "https://adcode.bluethenics.com/status" }] },
   { name: "Maintenance", severity: "info", title: "Short maintenance tonight", body: "Sign-in and included AI may pause for a few minutes around 02:00 UTC. Your projects stay on your computer and keep working offline.", buttons: [] },
-  { name: "New: Phone link", severity: "info", title: "Chat with ADCode from your phone", body: "Turn on Phone link, scan the code, and keep your computer's assistant going from anywhere - it does the work, your phone follows along. Install the page to your home screen to use it like an app.", buttons: [{ label: "How it works", url: "https://adcode.bluethenics.com/docs/phone-link" }] },
-  { name: "New: Sleep when done", severity: "info", title: "Let your computer sleep when the work is done", body: "Hand over a long job and walk away: once every chat has finished, ADCode can sleep, lock or shut down your computer after a countdown you can cancel.", buttons: [{ label: "Set it up", url: "https://adcode.bluethenics.com/docs/power-when-done" }] },
+  { name: "Phone remote", severity: "info", title: "Continue a chat from your phone", body: "In ADCode 3.1, connect your phone and computer to the same Wi-Fi. Type /remote on your computer, then scan the QR code with your phone to follow a thread or answer an agent.", buttons: [{ label: "How it works", url: "https://adcode.bluethenics.com/docs/adcode-3-phone-remote" }] },
+  { name: "Sleep when done", severity: "info", title: "Let your computer sleep when the work is done", body: "In ADCode 3.1, open Settings → Labs → Power & background. Choose sleep or shutdown after the last agent finishes. You can cancel during the countdown.", buttons: [{ label: "Set it up", url: "https://adcode.bluethenics.com/docs/adcode-3-power-and-background" }] },
 ];
 
 const isHttps = (value: string): boolean => {
@@ -208,19 +208,18 @@ export function NoticesBody() {
       )}
       {sent && (
         <div className="notice" data-tone="ok">
-          Published. Editors pick it up within half an hour, and each machine shows it once.
+          Published. Connected apps will see the notice on their next check.
         </div>
       )}
 
       <HelpNote id="admin-notices">
-        The editor never tells anyone an ad request failed — it fails quietly on purpose,
-        because a toast about a blip nobody can fix is just noise. This is the exception:
-        you decide something is worth saying, and you say it. Use it for outages and
-        planned downtime, not for every error in the logs.
+        Use a warning for an outage that needs attention. Use an information notice for planned
+        maintenance or a product tip. ADCode 3.1 keeps notices off the setup screen and holds
+        information notices for the first 30 minutes of a new installation.
       </HelpNote>
 
       <AdminWorkspace compose={
-      <AdminPanel title="Send a notice" hint="Shown once on every machine running ADCode, within half an hour." onSubmit={publish}>
+      <AdminPanel title="Send a notice" hint="ADCode 3.1 checks after startup and every 30 minutes while connected. Dismissed notices stay hidden on that device." onSubmit={publish}>
 
         <div className="field">
           <label>Start from</label>
@@ -233,7 +232,7 @@ export function NoticesBody() {
         </div>
 
         <div className="field">
-          <label htmlFor="n-sev">Weight</label>
+          <label htmlFor="n-sev">Severity</label>
           <select
             id="n-sev"
             className="select"

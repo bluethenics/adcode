@@ -45,7 +45,7 @@ const THREADS = [
 
 const FRAMES: readonly { readonly rows: readonly [Row, Row, Row]; readonly note: string }[] = [
   { note: "Creating isolated git worktrees for each thread…", rows: [{ step: "Starting worktree", tone: "work", progress: 1 }, { step: "Starting worktree", tone: "work", progress: 1 }, { step: "Starting worktree", tone: "work", progress: 1 }] },
-  { note: "Each agent works in its own branch with zero file conflicts.", rows: [{ step: "Editing auth.ts", tone: "work", progress: 2 }, { step: "Adding CSV export", tone: "work", progress: 2 }, { step: "Updating README.md", tone: "work", progress: 3 }] },
+  { note: "Each agent works in its own Git worktree.", rows: [{ step: "Editing auth.ts", tone: "work", progress: 2 }, { step: "Adding CSV export", tone: "work", progress: 2 }, { step: "Updating README.md", tone: "work", progress: 3 }] },
   { note: "Checkpoints saved automatically after every turn.", rows: [{ step: "Running vitest", tone: "work", progress: 4 }, { step: "Writing unit tests", tone: "work", progress: 3 }, { step: "Checkpoint #2 saved", tone: "done", progress: 5 }] },
   { note: "TypeScript LSP & tests verified across all worktrees.", rows: [{ step: "18 tests passed", tone: "done", progress: 5 }, { step: "Running typecheck", tone: "work", progress: 4 }, { step: "Ready to merge", tone: "done", progress: 5 }] },
   { note: "3 threads finished cleanly on separate branches.", rows: [{ step: "Done · +42 −8", tone: "done", progress: 5 }, { step: "Done · +96 −12", tone: "done", progress: 5 }, { step: "Done · +31 −4", tone: "done", progress: 5 }] },
@@ -93,7 +93,7 @@ function StudioWorkflowDemo() {
   const box = useRef<HTMLDivElement>(null);
   const { frame, replay, done } = useTimeline(box, FEED.length + 1, 1050);
   return (
-    <div className="nf-panel" ref={box} role="img" aria-label="ADCode 3.0 workflow showing desktop worktree, built-in LSP verification, browser preview, remote mobile approval, and live earnings">
+    <div className="nf-panel" ref={box} role="img" aria-label="ADCode workflow showing desktop worktree, built-in LSP verification, browser preview, remote mobile approval, and live earnings">
       <div className="nf-panel-bar">
         <span><strong>ADCode 3 Studio</strong><small>Desktop · Web · Mobile</small></span>
         <span className="nf-panel-end">{done && !reducedMotion() && <button type="button" className="nf-replay" onClick={replay}>Play again</button>}<span className="nf-team" aria-hidden="true"><b>D</b><b>W</b><b>M</b></span></span>
@@ -114,7 +114,7 @@ export function HomeNewFeatures() {
   return (
     <section className="nf marketplace-wrap" aria-labelledby="nf-heading" data-home-reveal>
       <header className="nf-head">
-        <p className="marketplace-eyebrow">New in ADCode 3</p>
+        <p className="marketplace-eyebrow">New in ADCode 3.1</p>
         <h2 id="nf-heading">Every coding agent.<br /><span>One fast studio.</span></h2>
       </header>
       <div className="nf-grid">
@@ -123,7 +123,7 @@ export function HomeNewFeatures() {
           <div className="nf-copy">
             <h3><Icon node={Layers} /> Multi-agent threads in isolated worktrees</h3>
             <p>Run Claude Code, Codex, OpenCode, Cursor, Antigravity, Grok, Kiro, and Pi side by side. Each thread can spin up its own git worktree with instant checkpoints and clean diffs.</p>
-            <Link className="home-text-link" href="/versions">Download ADCode 3 <Icon node={ArrowUpRight} /></Link>
+            <Link className="home-text-link" href="/versions">Download ADCode 3.1 <Icon node={ArrowUpRight} /></Link>
           </div>
         </article>
         <article className="nf-card">
@@ -136,7 +136,7 @@ export function HomeNewFeatures() {
         </article>
       </div>
       <p className="nf-also">
-        Also in ADCode 3: one-click OpenCode setup with free Tagflow models, voice input, scheduled tasks, apps for Windows, macOS and Linux, the Microsoft Store, and sponsored cards that share 50% of revenue with you.{" "}
+        ADCode 3.1 also brings back update checks and team notices. Import selected chats from 2.9 or save a conversation as Markdown or JSON.{" "}
         <Link className="home-text-link" href="/docs/whats-new-3-1">What&apos;s new in 3.1 <Icon node={ArrowUpRight} /></Link>
       </p>
     </section>

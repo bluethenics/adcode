@@ -119,22 +119,22 @@ export const LANDINGS: readonly Landing[] = [
       {
         heading: "What the AI actually does",
         body: [
-          "Start with included partner models from Tagflow AI and Heabsy, without finding or buying an API key. You can also connect your own provider key or, in the desktop app, a model running on your computer. Those options let you choose the model, spending and provider data policy.",
-          "The assistant works in your project rather than beside it: it reads files, makes exact edits across several of them, runs your tests and type checks, and keeps going until the job is done. Every turn that changed files gets an Undo card, which is what makes it safe to let it act. For bigger jobs the Agents board runs several agents at once, each in its own copy of the project, and Race mode hands one task to two or three models so you keep the best attempt.",
-          "The smaller help is there too: inline completion, select-and-rewrite with Ctrl+E, and plain-English compiler errors that turn a wall of template instantiation into a sentence. Nothing is sent to a provider unless you asked for something that requires it.",
+          "Sign in to ADCode and add ADCode models to OpenCode in the desktop app. Tagflow AI has a free allowance. You can also connect a supported agent with your own provider account.",
+          "Ask an agent to read the project, edit several files or run your tests. Give parallel threads separate Git worktrees to keep their changes apart.",
+          "Use the model picker to choose how much access to give your agent. In Supervised mode you can review requests before the agent edits files or runs commands.",
         ],
       },
       {
         heading: "The rest of the editor",
         body: [
-          "An AI feature bolted onto a weak editor is still a weak editor. The base here is Monaco - the editing surface from VS Code - with the things a working day needs rather than a demo's worth.",
+          "Open files beside a thread to review the code while you work. ADCode 3.1 can use a local language server for diagnostics, completion and formatting.",
         ],
         points: [
           "Multiple integrated terminals, with real shells rather than a command runner.",
           "Git: stage, commit, branch, blame, and a browsable commit history.",
-          "Workspace-wide search and replace.",
+          "Search across the project.",
           "A built-in preview server for web work.",
-          "Live collaboration on a workspace.",
+          "Team activity and file overlap warnings for shared GitHub projects.",
           "Local file history, so an unsaved-over change is recoverable without a commit.",
         ],
       },
@@ -164,7 +164,7 @@ export const LANDINGS: readonly Landing[] = [
       },
       {
         q: "What is the catch with a free AI code editor?",
-        a: "The trade is an occasional sponsored card in the corner of the editor window. It never interrupts typing, debugging, or a running terminal command, it is rate limited, and it can be switched off in settings - though switching it off also stops the earnings, since the two are the same mechanism.",
+        a: "ADCode can show an occasional sponsored card. In the desktop app, change the frequency or switch cards off under Settings → ADCode account. You earn a share of eligible verified views.",
       },
       {
         q: "Does a free code editor mean my code is the product?",
@@ -303,9 +303,9 @@ export const LANDINGS: readonly Landing[] = [
     slug: "vscode",
     title: "ADCode vs VS Code: a free alternative, AI agents built in",
     description:
-      "ADCode and VS Code share the Monaco editor. What ADCode adds - AI agents and full git in the box, and a share of ad revenue - and where VS Code still wins.",
+      "Compare ADCode and VS Code for coding agents, file editing, Git, extensions and the option to earn from sponsored cards.",
     heading: "ADCode vs Visual Studio Code",
-    lede: `Both editors are free and both are built on Monaco, so the editing feels familiar moving either way. The real differences are three: ADCode has AI agents and a full git workflow in the box rather than through extensions, ADCode pays you a share of its advertising revenue, and VS Code has an extension marketplace that ADCode cannot match.`,
+    lede: "ADCode 3.1 brings together coding agents, Git worktrees, terminals and a file editor. If you depend on VS Code extensions, check which tools you need before moving a project.",
     updated: "2026-10-17",
     comparison: {
       subject: "Visual Studio Code",
@@ -313,12 +313,12 @@ export const LANDINGS: readonly Landing[] = [
         {
           aspect: "Price",
           them: "Free. Funded by Microsoft as a strategic loss-leader.",
-          us: "Free. Funded by advertisers, who pay you half of what they bid.",
+          us: "Free. Developers receive half the clearing price of eligible verified ad views.",
         },
         {
           aspect: "Editing surface",
           them: "Monaco.",
-          us: "Monaco - the same one, so keybindings and editing behaviour carry over.",
+          us: "A built-in file editor with language server integration.",
         },
         {
           aspect: "AI",
@@ -333,12 +333,12 @@ export const LANDINGS: readonly Landing[] = [
         {
           aspect: "Compiler errors",
           them: "Shown as the compiler wrote them.",
-          us: "Also rewritten into plain English, with the original kept alongside.",
+          us: "Diagnostics with inline messages when a language server is available.",
         },
         {
           aspect: "Extensions",
           them: "Tens of thousands, including proprietary Microsoft ones.",
-          us: "A far smaller set. This is the honest gap.",
+          us: "Skills, MCP tools and provider-specific plugins. No VS Code extension marketplace.",
         },
         {
           aspect: "Telemetry",
@@ -358,15 +358,15 @@ export const LANDINGS: readonly Landing[] = [
       {
         heading: "What carries over on day one",
         body: [
-          "The editing surface is the same one, so the muscle memory transfers: the command palette, multi-cursor, the go-to-symbol behaviour, and the keybindings you have internalised all work the way you expect. This is not a coincidence of design; it is literally Monaco in both cases.",
-          "Open VSX extensions install normally, which covers most language servers, themes, and formatters. What does not carry over is anything Microsoft publishes only for its own builds.",
+          "Open an existing project folder to work with the same Git history and local tools. In ADCode, use the command palette to find actions and the file picker to open files.",
+          "ADCode 3.1 has its own editor. VS Code extensions, keybindings and settings do not transfer automatically. Check your language server installation if diagnostics are missing.",
         ],
       },
       {
         heading: "What ADCode adds",
         body: [
-          "The difference in practice is how much you have to assemble yourself. A working VS Code setup is usually the editor plus a dozen extensions, each with its own settings and its own upgrade risk. In ADCode the AI, the git history, the terminals, the preview server and the collaboration are all in the box and configured together.",
-          "And it pays. Every sponsored card credits you half of what the advertiser paid, on a ledger you can read. Over a year that is roughly the difference between paying for an editor subscription and being paid a little for using one.",
+          "Start a thread to ask for a change, read the diff beside the conversation and check the result in a terminal or the built-in browser.",
+          "With sponsored cards enabled, eligible verified views earn a share of ad revenue. Your dashboard shows the credits individually.",
         ],
       },
       {
@@ -380,11 +380,11 @@ export const LANDINGS: readonly Landing[] = [
     faq: [
       {
         q: "Is ADCode a fork of VS Code?",
-        a: "No. ADCode is built on Monaco, the same editing component VS Code uses, but it is a separate application rather than a fork of the VS Code shell. That is why the editing feels familiar while the surrounding features differ.",
+        a: "No. ADCode 3.1 is a separate app with a thread-based workspace and its own file editor.",
       },
       {
         q: "Can I use my VS Code extensions in ADCode?",
-        a: "Extensions published to Open VSX install normally, which covers most language servers, themes, and formatters. Extensions Microsoft publishes only for its own builds - the C++, C#, and Remote Development packs among them - are licensed so that no third-party editor can ship them.",
+        a: "ADCode 3.1 does not run VS Code extensions. You can use local language servers, skills and MCP tools. Keep VS Code available for any extension-specific workflows you rely on.",
       },
       {
         q: "Is ADCode better than VS Code?",
@@ -417,22 +417,22 @@ export const LANDINGS: readonly Landing[] = [
         {
           aspect: "Model choice",
           them: "The models Cursor supports, on Cursor's routing.",
-          us: "Four providers or any OpenAI-compatible endpoint, including a local model. Chosen per chat or per agent.",
+          us: "Select a provider and model per thread. Supported agents include Codex, Claude Code and OpenCode.",
         },
         {
           aspect: "Agents",
           them: "Mature. Codebase indexing and multi-file agentic edits are the product, tuned on a very large user base.",
-          us: "Newer, and broad: agents edit across files, run your tests and keep going until done; several run at once on a board, and Race mode compares models on one task.",
+          us: "Agents can run tests and work in parallel in separate Git worktrees.",
         },
         {
           aspect: "Safety net",
           them: "Checkpoints to restore earlier states.",
-          us: "An Undo card on every turn that changed files, and proof of work - the tests and checks each agent actually ran.",
+          us: "Review edits, tool calls and test output in the thread.",
         },
         {
           aspect: "Editing surface",
           them: "A VS Code fork.",
-          us: "Monaco - the same editing component, in a separate application.",
+          us: "A built-in file editor with language server integration.",
         },
         {
           aspect: "Earnings",
@@ -459,14 +459,14 @@ export const LANDINGS: readonly Landing[] = [
       {
         heading: "Bring your own key, in practice",
         body: [
-          "Using your own key is optional; included partner models work without one. If you choose a personal provider account, paste its key in settings and select the model for your requests.",
+          "Choose an agent under Settings → Providers and follow its sign-in steps. For ADCode models, set up OpenCode under ADCode account.",
           "The practical benefit is that the data policy is the one you agreed to with your provider, not a second one layered on top by an editor vendor - and if a provider raises prices or deprecates a model, you switch in settings rather than waiting for the editor to support the change.",
         ],
       },
       {
         heading: "Where Cursor is genuinely ahead",
         body: [
-          "Maturity. Cursor has spent years tuning codebase indexing and its agent against a very large user base, and it shows in the edge cases - the odd monorepo, the refactor that touches forty files. ADCode's agents do the same kinds of work, and some things Cursor does not, such as racing several models on one task, but they are newer.",
+          "If you already use Cursor, try a familiar task in each editor. Review the resulting diff, check which tests the agent ran and see which setup fits your project.",
           "If that agent is why you pay and it earns its keep, keep paying. A comparison page that told you otherwise would be selling something.",
         ],
       },
@@ -511,7 +511,7 @@ export const LANDINGS: readonly Landing[] = [
         {
           aspect: "Editor features",
           them: "Whatever your host editor has.",
-          us: "Monaco, terminals, git with blame and history, search, preview server, collaboration.",
+          us: "Language server integration, terminals, Git history, search, browser previews and team activity.",
         },
         {
           aspect: "AI",
@@ -593,17 +593,17 @@ export const LANDINGS: readonly Landing[] = [
         {
           aspect: "Model choice",
           them: "The models the plan offers.",
-          us: "Four providers or any OpenAI-compatible endpoint, including a model on your own machine.",
+          us: "Select a provider and model per thread. Supported agents include Codex, Claude Code and OpenCode.",
         },
         {
           aspect: "Agents",
           them: "Devin Local, the successor to Cascade, alongside cloud Devin agents on a board called the Agent Command Center.",
-          us: "Agents that edit across files, run your tests and keep going until done; several at once on a board, and Race mode to compare models on one task.",
+          us: "Agents can edit files and run tests in parallel threads. Compare changes in separate Git worktrees.",
         },
         {
           aspect: "Editing surface",
           them: "A full IDE, compatible with Windsurf and VS Code extensions and keybindings.",
-          us: "Monaco - the editing component from VS Code - in a separate application.",
+          us: "A built-in file editor with language server integration.",
         },
         {
           aspect: "Earnings",
@@ -637,8 +637,8 @@ export const LANDINGS: readonly Landing[] = [
       {
         heading: "What the agents do in ADCode",
         body: [
-          "The assistant reads your project, makes exact edits across several files, runs your tests and type checks, and carries on until the job is done. Every turn that changed files gets an Undo card, so letting it act is safe rather than brave.",
-          "For bigger jobs the Agents board runs several agents at once, each in its own copy of the project, and shows what each ran as proof of work - the tests and checks, with a tick or a cross. Race mode hands one task to two or three models and lets you keep the best attempt, which is the fastest way to find out which model suits your codebase.",
+          "Ask an agent to make a change and run the project’s tests. Check the diff and the test output before committing.",
+          "To try two approaches to the same problem, start separate threads in separate Git worktrees. Choose a model for each and compare the results.",
         ],
       },
       {
@@ -655,7 +655,7 @@ export const LANDINGS: readonly Landing[] = [
       },
       {
         q: "Is there a free alternative to Windsurf?",
-        a: `ADCode is a free AI code editor with agents that edit files, run tests and work in parallel. ${includedAiSummary} Each turn that changes files can be undone.`,
+        a: `ADCode is a free AI code editor with agents that edit files, run tests and work in parallel. ${includedAiSummary}`,
       },
       {
         q: "Can I use my own API key instead of a Windsurf or Devin plan?",
@@ -663,7 +663,7 @@ export const LANDINGS: readonly Landing[] = [
       },
       {
         q: "Is ADCode a fork of VS Code?",
-        a: "No. ADCode is built on Monaco, the editing component VS Code uses, but it is a separate application rather than a fork of the VS Code shell. Editing and keybindings feel familiar; the surrounding workbench is ADCode's own.",
+        a: "No. ADCode 3.1 is a separate app with a thread-based workspace and its own file editor.",
       },
     ],
     related: ["cursor", "copilot", "free-ai-code-editor"],
@@ -697,12 +697,12 @@ export const LANDINGS: readonly Landing[] = [
         {
           aspect: "Model choice",
           them: "The models GitHub offers on your plan.",
-          us: "Four providers or any OpenAI-compatible endpoint, including a model on your own machine.",
+          us: "Select a provider and model per thread. Supported agents include Codex, Claude Code and OpenCode.",
         },
         {
           aspect: "Agents",
           them: "Agent mode in the editor, and a coding agent that works on GitHub issues and opens pull requests.",
-          us: "Agents that edit across files and run your tests; several at once on a board, with proof of work, and Race mode to compare models.",
+          us: "Agents can edit files and run tests in parallel threads. Compare changes in separate Git worktrees.",
         },
         {
           aspect: "Keeping your editor",
@@ -750,7 +750,7 @@ export const LANDINGS: readonly Landing[] = [
       },
       {
         q: "Does ADCode work with any model, like Copilot's model picker?",
-        a: "ADCode connects directly to four providers and to any OpenAI-compatible endpoint, including a model running on your own machine. You choose the model per chat or per agent, and Race mode can give one task to two or three models at once so you keep the best result.",
+        a: "Choose an agent and a model for each thread. You can run the same task in separate Git worktrees and compare the results yourself.",
       },
     ],
     related: ["cursor", "windsurf", "vscode"],

@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAuth } from "../components/AuthContext";
+import { adminPreviewData } from "./adminPreview";
 
 /**
  * Admin data that opens instantly.
@@ -30,7 +32,7 @@ export function writeCached<T>(key: string, value: T, at: number, storage: Pick<
 }
 
 function safeStorage(): Storage | null {
-  try { return typeof window === "undefined" ? null : window.localStorage; } catch { return null; }
+  try { return typeof window === "undefined" || adminPreviewData() !== null ? null : window.localStorage; } catch { return null; }
 }
 
 /** "just now", "12 seconds ago", "3 minutes ago", "2 hours ago", "yesterday". */
@@ -64,7 +66,12 @@ export interface CachedResource<T> {
  * under the new ones while the new request waited behind it - and shows the new key's cached
  * copy, or nothing, never the old key's figures.
  */
-export function useCachedResource<T>(key: string, load: (signal: AbortSignal) => Promise<T | null>): CachedResource<T> {
+export function useCachedResource<T>(resource: string, load: (signal: AbortSignal) => Promise<T | null>): CachedResource<T> {
+  const { user, isAdmin } = useAuth();
+  const [preview, setPreview] = useState<string | null>(null);
+  useEffect(() => setPreview(adminPreviewData()), []);
+  const scope = preview !== null ? `preview:${preview}` : isAdmin && user ? `admin:${user.uid}` : null;
+  const key = scope === null ? null : `${scope}:${resource}`;
   const [value, setValue] = useState<T | null>(null);
   const [asOf, setAsOf] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -76,7 +83,8 @@ export function useCachedResource<T>(key: string, load: (signal: AbortSignal) =>
   const asOfRef = useRef<number | null>(null);
 
   const refresh = useCallback(async (): Promise<void> => {
-    if (inFlight.current !== null && inFlight.current.key === key) return inFlight.current.promise;
+    if (key === null) return;
+    if (inFlight.current?.key === key && !inFlight.current.controller.signal.aborted) return inFlight.current.promise;
     inFlight.current?.controller.abort();
     const controller = new AbortController();
     setRefreshing(true);
@@ -102,21 +110,24 @@ export function useCachedResource<T>(key: string, load: (signal: AbortSignal) =>
   }, [key]);
 
   useEffect(() => {
-    const cached = readCached<T>(key);
+    const cached = key === null ? null : readCached<T>(key);
     setFailed(false);
     if (cached !== null) { setValue(cached.value); setAsOf(cached.at); setFromCache(true); asOfRef.current = cached.at; }
     else { setValue(null); setAsOf(null); setFromCache(false); asOfRef.current = null; }
+    if (key === null) { setRefreshing(false); return; }
     void refresh();
     const onFocus = (): void => {
       if (document.visibilityState === "visible" && (asOfRef.current === null || Date.now() - asOfRef.current > STALE_AFTER_MS)) void refresh();
     };
     document.addEventListener("visibilitychange", onFocus);
     window.addEventListener("focus", onFocus);
-    return () => { document.removeEventListener("visibilitychange", onFocus); window.removeEventListener("focus", onFocus); };
+    return () => {
+      document.removeEventListener("visibilitychange", onFocus);
+      window.removeEventListener("focus", onFocus);
+      inFlight.current?.controller.abort();
+      inFlight.current = null;
+    };
   }, [key, refresh]);
-
-  // Leaving the page cancels whatever is still loading.
-  useEffect(() => () => { inFlight.current?.controller.abort(); }, []);
 
   return { value, asOf, refreshing, fromCache, failed, refresh };
 }

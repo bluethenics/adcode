@@ -8,6 +8,8 @@ order: 8
 related: helpers, team-agents-and-the-live-room, connectors
 ---
 
+This guide covers ADCode 2.x. For permission modes in the current desktop app, see [your first project in ADCode 3.1](/docs/getting-started-with-adcode).
+
 ADCode has three layers of guidance. Project instructions describe the project. Permission rules decide what the assistant may do. Hooks run your commands around its steps. Of the three, only rules and hooks can stop a tool call.
 
 - **Project instructions** live in `AGENTS.md` and similar files, and answer "How does this project work?" They cannot block a tool call.
