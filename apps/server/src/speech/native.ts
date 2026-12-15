@@ -125,9 +125,9 @@ const decode = async (final) => {
       try {
         if (sample.nextWindow) previewPrefix = tentative;
         const words = (await recognize(sample.pcm)).trim();
-        // Never queue multiple passes behind a slow model. A slow or failed preview leaves Stop intact.
-        const elapsed = performance.now() - began;
-        previewAfter = elapsed > 2000 ? Infinity : performance.now() + Math.max(300, elapsed);
+        // Let queued audio catch up after a slow pass without freezing the rest of the recording.
+        const done = performance.now();
+        previewAfter = done + Math.max(300, done - began);
         if (words) {
           tentative = [previewPrefix, words].filter(Boolean).join(" ");
           const committed = texts.join(" ").trim();
