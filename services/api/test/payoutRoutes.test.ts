@@ -360,6 +360,27 @@ describe("feedback triage", () => {
 });
 
 describe("GET /v1/admin/overview", () => {
+  it("includes older pending payouts and unfinished reports beyond the newest page", async () => {
+    for (let i = 0; i < 202; i++) {
+      await store.createReport({
+        reportId: `rep-${i}`, uid: "u-1", createdAt: OLD + i, kind: "bug",
+        status: i === 0 ? "open" : i === 1 ? "triaged" : "closed",
+        title: "Fixture", body: "Test", appVersion: "3.1.0", platform: "win32",
+      });
+      await store.createWithdrawal({
+        withdrawalId: `wd-${i}`, uid: `u-${i}`, createdAt: OLD + i,
+        status: i === 0 ? "requested" : i === 1 ? "approved" : "paid",
+        amountMicros: 50_000_000n + BigInt(i), destination: { ...profile, method: "bank" },
+        decidedAt: null, decidedBy: null, providerRef: null, note: null,
+      });
+    }
+    expect(await (await get("/v1/admin/overview", admin)).json()).toMatchObject({
+      reportsOpen: 2,
+      withdrawalsPending: 2,
+      pendingWithdrawalMicros: "100000001",
+    });
+  });
+
   it("counts what is waiting, and totals what is held", async () => {
     await get("/v1/payouts");
     await fundedAccount();

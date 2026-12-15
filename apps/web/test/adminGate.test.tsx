@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as cache from "../src/lib/adminCache";
 import type { AuthState } from "../src/components/AuthContext";
 
 /**
@@ -23,6 +24,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const { AdminShell } = await import("../src/components/AdminShell");
+const { default: AdminPage } = await import("../src/app/admin/page");
 
 const signedIn = {
   uid: "preview",
@@ -91,5 +93,40 @@ describe("the admin gate", () => {
   it("does not render the panel while the answer is still on its way", () => {
     setAuth({ adminLoading: true });
     expect(render()).toContain("Checking your access");
+  });
+});
+
+describe("admin overview reporting", () => {
+  const counts = { creativesWaiting: 0, withdrawalsPending: 0, reportsOpen: 0, advertisers: 0, noticesActive: 0, pendingWithdrawalMicros: "0" };
+  const growth = {
+    developers: 42, joined7d: 9, joined30d: 15, active1d: 3, active7d: 23, active30d: 31,
+    adsShown: 50, adsShown7d: 15, adsShown30d: 38, clicks: 1, creditedMicros: "0", daily: [], asOf: 42,
+  };
+
+  function overview(failed: boolean) {
+    setAuth({ isAdmin: true });
+    const resource = vi.spyOn(cache, "useCachedResource").mockReturnValueOnce({
+      value: { overview: counts, growth, status: null, subscribers: null, adHealth: null },
+      failed, asOf: 42, refreshing: false, fromCache: false, refresh: async () => {},
+    });
+    try {
+      return renderToStaticMarkup(<AdminPage />);
+    } finally {
+      resource.mockRestore();
+    }
+  }
+
+  it("does not count active developers as returning or mark a partial queue as clear", () => {
+    const html = overview(false);
+    expect(html).toContain("Return count unavailable");
+    expect(html).toContain("Partial counts");
+    expect(html).not.toContain("All clear");
+  });
+
+  it("marks a saved overview after a failed refresh", () => {
+    const html = overview(true);
+    expect(html).toContain("Showing the last available figures");
+    expect(html).toContain("Saved counts");
+    expect(html).not.toContain("Inbox zero");
   });
 });

@@ -921,6 +921,53 @@ export function createSupabaseStore(options: SupabaseStoreOptions = {}): Store {
       if (error !== null) fail("createReport", error);
     },
 
+    async adminOverview() {
+      const db = await lazy();
+      const exact = { head: true, count: "exact" } as const;
+      const count = (response: { count: number | null; error: { message: string } | null }): number => {
+        if (response.error) fail("adminOverview", response.error);
+        if (response.count === null) throw new Error("supabase adminOverview: missing count");
+        return response.count;
+      };
+      // Amounts are decimal strings. Keep the sum exact, even above the safe integer limit.
+      const pending = async () => {
+        let withdrawalsPending = 0;
+        let held = 0n;
+        let after: string | undefined;
+        for (;;) {
+          const query = db.from("withdrawals")
+            .select("withdrawal_id,amount_micros::text", { count: "exact" })
+            .in("status", ["requested", "approved"])
+            .order("withdrawal_id")
+            .limit(500);
+          const result = await (after === undefined ? query : query.gt("withdrawal_id", after));
+          const remaining = count(result);
+          const rows = (result.data ?? []) as Pick<WithdrawalRow, "withdrawal_id" | "amount_micros">[];
+          withdrawalsPending += rows.length;
+          for (const row of rows) held += BigInt(row.amount_micros);
+          if (rows.length === remaining) break;
+          const last = rows.at(-1)?.withdrawal_id;
+          if (!last || last === after) throw new Error("supabase adminOverview: incomplete withdrawal page");
+          after = last;
+        }
+        return { withdrawalsPending, pendingWithdrawalMicros: held.toString() };
+      };
+      const [creatives, reports, advertisers, notices, payouts] = await Promise.all([
+        db.from("creatives").select("*", exact).eq("status", "pending"),
+        db.from("reports").select("*", exact).in("status", ["open", "triaged"]),
+        db.from("advertisers").select("*", exact),
+        db.from("notices").select("*", exact).eq("active", true),
+        pending(),
+      ]);
+      return {
+        creativesWaiting: count(creatives),
+        reportsOpen: count(reports),
+        advertisers: count(advertisers),
+        noticesActive: count(notices),
+        ...payouts,
+      };
+    },
+
     async listReports(page): Promise<ReportPage> {
       const rows = await many<ReportRow>("listReports", (db) =>
         db

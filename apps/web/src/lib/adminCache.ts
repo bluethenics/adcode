@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useAuth } from "../components/AuthContext";
 import { adminPreviewData } from "./adminPreview";
 
@@ -47,6 +47,9 @@ export function ago(at: number, now: number): string {
   return hours < 48 ? "yesterday" : `${Math.floor(hours / 24)} days ago`;
 }
 
+export const AdminQueueRefresh = createContext<() => void>(() => {});
+export const useAdminQueueRefresh = () => useContext(AdminQueueRefresh);
+
 export interface CachedResource<T> {
   readonly value: T | null;
   readonly asOf: number | null;
@@ -55,7 +58,7 @@ export interface CachedResource<T> {
   readonly fromCache: boolean;
   /** The last load failed (and was not cancelled). What is shown, if anything, is older. */
   readonly failed: boolean;
-  readonly refresh: () => Promise<void>;
+  readonly refresh: (options?: { restart: boolean }) => Promise<void>;
 }
 
 /**
@@ -66,12 +69,13 @@ export interface CachedResource<T> {
  * under the new ones while the new request waited behind it - and shows the new key's cached
  * copy, or nothing, never the old key's figures.
  */
-export function useCachedResource<T>(resource: string, load: (signal: AbortSignal) => Promise<T | null>): CachedResource<T> {
-  const { user, isAdmin } = useAuth();
+export function useCachedResource<T>(resource: string | null, load: (signal: AbortSignal) => Promise<T | null>): CachedResource<T> {
+  const { user, isAdmin, banned, adminError } = useAuth();
   const [preview, setPreview] = useState<string | null>(null);
   useEffect(() => setPreview(adminPreviewData()), []);
-  const scope = preview !== null ? `preview:${preview}` : isAdmin && user ? `admin:${user.uid}` : null;
-  const key = scope === null ? null : `${scope}:${resource}`;
+  const scope = preview !== null ? `preview:${preview}` : isAdmin && user && !banned && !adminError ? `admin:${user.uid}` : null;
+  const key = scope === null || resource === null ? null : `${scope}:${resource}`;
+  const [shownKey, setShownKey] = useState<string | null>(null);
   const [value, setValue] = useState<T | null>(null);
   const [asOf, setAsOf] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -82,9 +86,9 @@ export function useCachedResource<T>(resource: string, load: (signal: AbortSigna
   loadRef.current = load;
   const asOfRef = useRef<number | null>(null);
 
-  const refresh = useCallback(async (): Promise<void> => {
+  const refresh = useCallback(async (options?: { restart: boolean }): Promise<void> => {
     if (key === null) return;
-    if (inFlight.current?.key === key && !inFlight.current.controller.signal.aborted) return inFlight.current.promise;
+    if (!options?.restart && inFlight.current?.key === key && !inFlight.current.controller.signal.aborted) return inFlight.current.promise;
     inFlight.current?.controller.abort();
     const controller = new AbortController();
     setRefreshing(true);
@@ -110,6 +114,7 @@ export function useCachedResource<T>(resource: string, load: (signal: AbortSigna
   }, [key]);
 
   useEffect(() => {
+    setShownKey(key);
     const cached = key === null ? null : readCached<T>(key);
     setFailed(false);
     if (cached !== null) { setValue(cached.value); setAsOf(cached.at); setFromCache(true); asOfRef.current = cached.at; }
@@ -129,5 +134,7 @@ export function useCachedResource<T>(resource: string, load: (signal: AbortSigna
     };
   }, [key, refresh]);
 
+  // A different account or filter can render before its effect has replaced the previous values.
+  if (shownKey !== key) return { value: null, asOf: null, refreshing: key !== null, fromCache: false, failed: false, refresh };
   return { value, asOf, refreshing, fromCache, failed, refresh };
 }

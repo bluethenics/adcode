@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { useAdminQueueRefresh } from "@/lib/adminCache";
 import { CopyField } from "@/components/CopyField";
 import { money, moneyExact, moneyProgress, when } from "@/components/money";
 import { countryName } from "@/lib/payoutOptions";
@@ -13,6 +14,7 @@ import {
   type PayoutDestinationView,
 } from "@/lib/api";
 import { AdminLoader } from "@/components/AdminLoader";
+import { QueuePages, useQueuePages } from "./QueuePages";
 
 type Filter = "requested" | "approved" | "paid" | "rejected" | "failed" | "returned" | "all";
 
@@ -47,31 +49,14 @@ const STATUS_LABEL: Record<AdminWithdrawalView["status"], string> = {
 };
 
 export function Withdrawals({ initialQuery = "" }: { initialQuery?: string }) {
-  const { token } = useAuth();
-  const [rows, setRows] = useState<AdminWithdrawalView[]>([]);
-  const [filter, setFilter] = useState<Filter>("requested");
+  const queueChanged = useAdminQueueRefresh();
+  const [filter, setFilter] = useState<Filter>(initialQuery === "" ? "requested" : "all");
   const [query, setQuery] = useState(initialQuery);
-  const [loading, setLoading] = useState(true);
-  const [countedAt, setCountedAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    const path = filter === "all"
-      ? "/admin/withdrawals?limit=100"
-      : `/admin/withdrawals?status=${filter}&limit=100`;
-    const found = await apiFetch<{ rows: AdminWithdrawalView[] }>({ path, token: await token() });
-    if (found.ok) { setRows(found.value.rows); setCountedAt(Date.now()); }
-    else setError(MESSAGES[found.error]);
-    setLoading(false);
-  }, [filter, token]);
-
-  useEffect(() => void load(), [load]);
-  useEffect(() => {
-    if (initialQuery !== "") setFilter("all");
-  }, [initialQuery]);
+  const path = filter === "all" ? "/admin/withdrawals?limit=100" : `/admin/withdrawals?status=${filter}&limit=100`;
+  const page = useQueuePages<AdminWithdrawalView>(path, "withdrawalId");
+  const { rows, loading, countedAt } = page;
 
   const shown = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -91,12 +76,13 @@ export function Withdrawals({ initialQuery = "" }: { initialQuery?: string }) {
       {error !== null && <div className="notice" data-tone="error" role="alert">{error}</div>}
 
       <div className="admin-toolbar">
-        <div className="admin-filters" role="group" aria-label="Filter by status">
+        <div className="admin-filters admin-queue-filters" role="group" aria-label="Filter by status">
           {FILTERS.map((option) => (
             <button
               key={option.id}
+              aria-pressed={filter === option.id}
               className={`btn btn-small ${filter === option.id ? "btn-primary" : "btn-outline"}`}
-              onClick={() => setFilter(option.id)}
+              onClick={() => { setFilter(option.id); setOpen(null); setError(null); }}
             >
               {option.label}
             </button>
@@ -112,20 +98,23 @@ export function Withdrawals({ initialQuery = "" }: { initialQuery?: string }) {
         />
       </div>
 
-      {(filter === "requested" || filter === "approved") && !loading && (
+      {!loading && page.nextCursor !== null && (
+        <p className="field-hint" role="status">{rows.length} withdrawals loaded. Totals and search cover these withdrawals only.</p>
+      )}
+      {(filter === "requested" || filter === "approved") && !loading && countedAt !== null && (
         <AdminSummary countedAt={countedAt} items={[
           { label: filter === "requested" ? "To review" : "To send", value: inQueue.length, hint: inQueue.length === 1 ? "request" : "requests", ...(inQueue.length > 0 ? { tone: "warn" as const } : {}) },
           { label: "Held for them", value: <span className="money">{money(held.toString())}</span>, hint: "Released if rejected or failed" },
-          { label: "Oldest waiting", value: inQueue.length === 0 ? "—" : when(Math.min(...inQueue.map((row) => row.createdAt))), hint: "Answer the oldest first" },
+          { label: page.nextCursor ? "Oldest loaded" : "Oldest waiting", value: inQueue.length === 0 ? "—" : when(Math.min(...inQueue.map((row) => row.createdAt))), hint: page.nextCursor ? "Older requests are available" : "Answer the oldest first" },
         ]} />
       )}
 
       {loading ? (
         <AdminLoader label="Loading payouts" />
-      ) : shown.length === 0 ? (
+      ) : countedAt === null ? null : shown.length === 0 ? (
         <div className="empty">
-          <h3>Nothing here</h3>
-          <p>No payout requests match this filter.</p>
+          <h3>{page.nextCursor ? "No matches in loaded withdrawals" : "Nothing here"}</h3>
+          <p>{page.nextCursor ? "Load older withdrawals to keep looking." : filter === "requested" && !query.trim() ? "No requests need review. Check Ready to send for approved payouts." : "No payout requests match this filter."}</p>
         </div>
       ) : <div className="adm-stack-list">{shown.map((row) => (
         <WithdrawalRow
@@ -133,10 +122,11 @@ export function Withdrawals({ initialQuery = "" }: { initialQuery?: string }) {
           row={row}
           expanded={open === row.withdrawalId}
           onToggle={() => setOpen((current) => current === row.withdrawalId ? null : row.withdrawalId)}
-          onDone={() => { setOpen(null); void load(); }}
+          onDone={() => { setOpen(null); setError(null); queueChanged(); page.refresh(); }}
           onError={setError}
         />
       ))}</div>}
+      {!loading && <QueuePages name="withdrawals" page={page} />}
     </>
   );
 }
@@ -157,7 +147,8 @@ function WithdrawalRow({ row, expanded, onToggle, onDone, onError }: {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [destination, setDestination] = useState<PayoutDestinationView | null>(null);
-  const [loadingDestination, setLoadingDestination] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const decide = async (action: "approve" | "paid" | "reject" | "failed" | "returned", body: unknown = {}) => {
     setBusy(true);
@@ -181,18 +172,27 @@ function WithdrawalRow({ row, expanded, onToggle, onDone, onError }: {
    * when every page load decrypted a hundred of them under one audit entry.
    */
   useEffect(() => {
-    if (!expanded || destination !== null || loadingDestination) return;
-    setLoadingDestination(true);
+    if (!expanded) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setDetailError(null);
     void (async () => {
+      const auth = await token();
+      if (signal.aborted) return;
       const found = await apiFetch<PayoutDestinationView>({
         path: `/admin/withdrawals/${encodeURIComponent(row.withdrawalId)}/destination`,
-        token: await token(),
+        token: auth,
+        signal,
       });
-      setLoadingDestination(false);
+      if (signal.aborted) return;
       if (found.ok) setDestination(found.value);
-      else onError(MESSAGES[found.error]);
+      else setDetailError(MESSAGES[found.error]);
     })();
-  }, [expanded, destination, loadingDestination, onError, row.withdrawalId, token]);
+    return () => {
+      controller.abort();
+      setDestination(null);
+    };
+  }, [expanded, attempt, row.withdrawalId, token]);
 
   const summary = row.destination;
   const detailFields = Object.entries(destination?.fields ?? {});
@@ -279,7 +279,12 @@ function WithdrawalRow({ row, expanded, onToggle, onDone, onError }: {
                 <p className="field-hint">Open Wise and make this transfer manually. Return here only after Wise accepts or rejects it.</p>
               )}
 
-              {destination === null ? (
+              {detailError !== null ? (
+                <div className="notice" data-tone="error" role="alert">
+                  {detailError}{" "}
+                  <button className="btn btn-outline btn-small" onClick={() => setAttempt((n) => n + 1)}>Retry details</button>
+                </div>
+              ) : destination === null ? (
                 <div className="skeleton skeleton-line" aria-label="Loading payout details" />
               ) : (
                 <>
@@ -292,7 +297,7 @@ function WithdrawalRow({ row, expanded, onToggle, onDone, onError }: {
               )}
 
               {row.status === "requested" && (
-                <button className="btn btn-primary btn-small" disabled={busy} onClick={() => void decide("approve")}>
+                <button className="btn btn-primary btn-small" disabled={busy || destination === null} onClick={() => void decide("approve")}>
                   Approve for manual transfer
                 </button>
               )}

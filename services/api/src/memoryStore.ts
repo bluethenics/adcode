@@ -758,6 +758,20 @@ export function createMemoryStore(): Store & { reset(): void } {
       reports.set(report.reportId, report);
     },
 
+    async adminOverview() {
+      const pending = [...withdrawals.values()].filter((row) =>
+        row.status === "requested" || row.status === "approved",
+      );
+      return {
+        creativesWaiting: [...creatives.values()].filter((row) => row.status === "pending").length,
+        withdrawalsPending: pending.length,
+        pendingWithdrawalMicros: pending.reduce((total, row) => total + row.amountMicros, 0n).toString(),
+        reportsOpen: [...reports.values()].filter((row) => row.status !== "closed").length,
+        advertisers: advertisers.size,
+        noticesActive: [...notices.values()].filter((row) => row.active).length,
+      };
+    },
+
     async listReports(page: Page): Promise<ReportPage> {
       const all = [...reports.values()].sort(
         (a, b) => b.createdAt - a.createdAt || b.reportId.localeCompare(a.reportId),

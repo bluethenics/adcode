@@ -2,20 +2,20 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "./AuthProvider";
 import { SignInCard } from "./SignInCard";
 import { SideIcon, SidebarGlyph, type SideNavIcon } from "./AppShell";
 import { apiFetch, type AdminOverviewView } from "@/lib/api";
 import { adminPreviewData, type AdminPreviewData } from "@/lib/adminPreview";
-import { parseStatusView, type StatusView } from "@/lib/statusView";
+import { parseStatusView } from "@/lib/statusView";
 import { Mark } from "./Mark";
 import "./adminPanel.css";
 import "./adminShell.css";
 import "./adminConsole.css";
 import { AdminPalette } from "./AdminPalette";
 import { AdminLoader } from "./AdminLoader";
-import { readCached, writeCached } from "@/lib/adminCache";
+import { AdminQueueRefresh, useCachedResource } from "@/lib/adminCache";
 import { BannedAccount } from "@/components/BannedAccount";
 
 /**
@@ -144,11 +144,17 @@ const FOLD_KEY = "adcode.admin-rail-folded";
 /** The phone dock's four destinations, by `href` in ADMIN_NAV. */
 const DOCK = ["/admin", "/admin/ads", "/admin/money", "/admin/people"];
 
+interface RailHealth {
+  status: unknown;
+  adHealth: { overall: { state: "operational" | "degraded" | "outage"; summary: string } } | null;
+}
+
 export function AdminShell({
   title,
   subtitle,
   tab,
   actions,
+  overview,
   children,
 }: {
   title: string;
@@ -157,6 +163,7 @@ export function AdminShell({
   tab?: string;
   /** Buttons that belong to this page, shown beside its title. */
   actions?: React.ReactNode;
+  overview?: (RailHealth & { overview: AdminOverviewView | null }) | null;
   children: React.ReactNode;
 }) {
   const { user, loading, configured, isAdmin, adminLoading, adminError, retryAdmin, token, banned } = useAuth();
@@ -164,10 +171,6 @@ export function AdminShell({
   const router = useRouter();
 
   const [drawer, setDrawer] = useState(false);
-  const [counts, setCounts] = useState<AdminOverviewView | null>(null);
-  const [health, setHealth] = useState<StatusView["overall"] | null>(null);
-  const [adHealthState, setAdHealthState] = useState<"operational" | "degraded" | "outage" | null>(null);
-  const [adHealthLabel, setAdHealthLabel] = useState<string>("Checking ad engine…");
   const [jump, setJump] = useState("");
   const [palette, setPalette] = useState(false);
   // The rail folded to its icons, remembered per browser. A convenience, so storage may fail.
@@ -180,48 +183,34 @@ export function AdminShell({
   useEffect(() => setPreview(adminPreviewData()), []);
   const admitted = isAdmin || preview !== null;
 
-  const loadCounts = useCallback(async (signal: AbortSignal) => {
-    const railKey = `admin:${user?.uid ?? "preview"}:rail`;
-    // The rail's badges draw from the last copy at once, then catch up (lib/adminCache.ts).
-    const cached = readCached<{ counts: AdminOverviewView | null; status: unknown; adState?: "operational" | "degraded" | "outage" | null; adSummary?: string }>(railKey);
-    if (cached !== null) {
-      if (cached.value.counts !== null) setCounts(cached.value.counts);
-      if (cached.value.status != null) setHealth(parseStatusView(cached.value.status)?.overall ?? null);
-      if (cached.value.adState !== undefined) setAdHealthState(cached.value.adState);
-      if (cached.value.adSummary !== undefined) setAdHealthLabel(cached.value.adSummary);
-    }
+  // The overview already loads these numbers. Its cards and navigation must use the same response.
+  const separate = admitted && overview === undefined;
+  const badges = useCachedResource(separate ? "rail-counts" : null, async (signal) => {
+    const result = await apiFetch<AdminOverviewView>({ path: "/admin/overview", token: await token(), signal });
+    return result.ok ? result.value : null;
+  });
+  const refreshBadges = badges.refresh;
+  const queueChanged = useCallback(() => { void refreshBadges({ restart: true }); }, [refreshBadges]);
+  const service = useCachedResource<RailHealth>(separate ? "rail-health" : null, async (signal) => {
     const auth = await token();
-    if (signal.aborted) return;
-    const [found, status, adHealth] = await Promise.all([
-      apiFetch<AdminOverviewView>({ path: "/admin/overview", token: auth, signal }),
+    const [status, adHealth] = await Promise.all([
       apiFetch<unknown>({ path: "/status", token: auth, signal }),
-      apiFetch<{ overall: { state: "operational" | "degraded" | "outage"; summary: string } }>({ path: "/admin/ad-health?hours=1", token: auth, signal }),
+      apiFetch<NonNullable<RailHealth["adHealth"]>>({ path: "/admin/ad-health?hours=1", token: auth, signal }),
     ]);
-    if (signal.aborted) return;
-    if (found.ok) setCounts(found.value);
-    if (status.ok) setHealth(parseStatusView(status.value)?.overall ?? null);
-    const nextAdState = adHealth.ok ? adHealth.value.overall.state : null;
-    const nextAdSummary = adHealth.ok
-      ? adHealth.value.overall.state === "operational" ? "Ad engine & API healthy" : adHealth.value.overall.summary
-      : "Ad health unavailable";
-    setAdHealthState(nextAdState);
-    setAdHealthLabel(nextAdSummary);
-    if (found.ok || status.ok || adHealth.ok) {
-      writeCached(railKey, {
-        counts: found.ok ? found.value : cached?.value.counts ?? null,
-        status: status.ok ? status.value : cached?.value.status ?? null,
-        adState: nextAdState,
-        adSummary: nextAdSummary,
-      }, Date.now());
-    }
-  }, [token, user?.uid]);
-
-  useEffect(() => {
-    if (!admitted) return;
-    const controller = new AbortController();
-    void loadCounts(controller.signal);
-    return () => controller.abort();
-  }, [admitted, loadCounts, preview]);
+    if (!status.ok && !adHealth.ok) return null;
+    return {
+      status: status.ok ? status.value : null,
+      adHealth: adHealth.ok ? { overall: adHealth.value.overall } : null,
+    };
+  });
+  const counts = separate ? (badges.failed ? null : badges.value) : overview?.overview ?? null;
+  const current = separate ? (service.failed ? null : service.value) : overview;
+  const status = current?.status;
+  const health = useMemo(() => status == null ? null : parseStatusView(status)?.overall ?? null, [status]);
+  const adHealth = current?.adHealth?.overall;
+  const adHealthLabel = adHealth === undefined
+    ? (service.refreshing ? "Checking ad engine…" : "Ad health unavailable")
+    : adHealth.state === "operational" ? "Ad engine & API healthy" : adHealth.summary;
 
   /*
    * "/" jumps to the id box from anywhere in the panel, the way search works in most consoles.
@@ -419,7 +408,7 @@ export function AdminShell({
       </nav>
       {/* Live health glance at the bottom of the rail: both Ad Engine and Included AI. */}
       <div className="admin-rail-health">
-        <Link href="/admin/ads" className="admin-rail-status" data-state={adHealthState ?? "unknown"} title={adHealthLabel}>
+        <Link href="/admin/ads" className="admin-rail-status" data-state={adHealth?.state ?? "unknown"} title={adHealthLabel}>
           <i aria-hidden="true" />
           <span>{adHealthLabel}</span>
         </Link>
@@ -478,7 +467,7 @@ export function AdminShell({
           return (
             <Link key={item.href} href={item.href} className="admin-dock-item" aria-current={isCurrent(item) ? "page" : undefined}>
               <SideIcon name={item.icon} />
-              <span>{item.label}</span>
+              <span>{item.href === "/admin/ads" ? "Ad health" : item.label}</span>
               {count > 0 && <b className="admin-badge" aria-label={`${count} waiting`}>{count > 99 ? "99+" : count}</b>}
             </Link>
           );
@@ -509,7 +498,7 @@ export function AdminShell({
           Keyed on the destination, so turning a page replays the entrance rather than
           repainting in place. The motion is subtle; the "this is a new page" read is not.
         */}
-        <div className="admin-content admin-page-in" key={`${pathname}#${tab ?? ""}`}>
+        <div className="admin-content admin-page-in" key={`${user?.uid ?? "preview"}:${pathname}#${tab ?? ""}`}>
           <header className="admin-head">
             <div>
               <h1>{title}</h1>
@@ -518,7 +507,7 @@ export function AdminShell({
             {actions !== undefined && <div className="admin-head-actions">{actions}</div>}
           </header>
 
-          {children}
+          <AdminQueueRefresh.Provider value={queueChanged}>{children}</AdminQueueRefresh.Provider>
         </div>
       </div>
       {preview !== null && <PreviewSwitch current={preview} />}

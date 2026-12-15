@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { useAdminQueueRefresh } from "@/lib/adminCache";
 import { apiFetch, MESSAGES, type CreativeView } from "@/lib/api";
 import { AdminPanel } from "@/components/AdminUI";
 import { AdminLoader } from "@/components/AdminLoader";
@@ -17,6 +18,7 @@ import { AdminLoader } from "@/components/AdminLoader";
  */
 export function ReviewQueue() {
   const { token } = useAuth();
+  const queueChanged = useAdminQueueRefresh();
   const [queue, setQueue] = useState<CreativeView[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -52,6 +54,7 @@ export function ReviewQueue() {
       setError(MESSAGES[result.error]);
       return;
     }
+    queueChanged();
     setQueue((current) => current.filter((c) => c.creativeId !== creativeId));
   };
 

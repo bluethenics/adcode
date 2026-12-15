@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useAuth } from "@/components/AuthProvider";
+import { useAdminQueueRefresh } from "@/lib/adminCache";
 import { apiFetch, MESSAGES } from "@/lib/api";
 import { dollarsToMicros, moneyExact, when } from "@/components/money";
 import { AdminSummary } from "@/components/AdminUI";
 import { AdminLoader } from "@/components/AdminLoader";
+import { QueuePages, useQueuePages } from "./QueuePages";
 
 /** Long enough to bury the next report: a pasted stack trace, a log. Shown clamped until asked. */
 const LONG_REPORT = 480;
@@ -67,9 +69,9 @@ const FILTERS: { id: Filter; label: string }[] = [
 
 export function ReportsBody({ initialQuery = "" }: { initialQuery?: string }) {
   const { token } = useAuth();
-  const [rows, setRows] = useState<ReportRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [countedAt, setCountedAt] = useState<number | null>(null);
+  const queueChanged = useAdminQueueRefresh();
+  const page = useQueuePages<ReportRow>("/admin/reports?limit=100", "reportId");
+  const { rows, setRows, countedAt, repliedAt, setRepliedAt } = page;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -80,26 +82,11 @@ export function ReportsBody({ initialQuery = "" }: { initialQuery?: string }) {
   // Replies by email: which report has the box open, its draft, and when each report was answered.
   const [replying, setReplying] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
-  const [repliedAt, setRepliedAt] = useState<Record<string, number>>({});
   // Open first, because the queue is the reason to be here. A pasted id widens it, or the
   // row somebody followed a link to would be hidden by a filter they did not choose.
   const [filter, setFilter] = useState<Filter>(initialQuery === "" ? "open" : "all");
   const [query, setQuery] = useState(initialQuery);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-
-  const load = useCallback(async () => {
-    const found = await apiFetch<{ rows: ReportRow[]; repliedAt?: Record<string, number> }>({
-      path: "/admin/reports?limit=100",
-      token: await token(),
-    });
-    if (found.ok) { setRows(found.value.rows); setRepliedAt(found.value.repliedAt ?? {}); setCountedAt(Date.now()); }
-    else setError(MESSAGES[found.error]);
-    setLoading(false);
-  }, [token]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const setStatus = async (reportId: string, status: string): Promise<void> => {
     setBusy(reportId);
@@ -117,6 +104,7 @@ export function ReportsBody({ initialQuery = "" }: { initialQuery?: string }) {
     }
     // Locally, rather than reloading: the list is long and the row you just acted on
     // should not jump because a hundred others were re-fetched around it.
+    queueChanged();
     setRows((current) => current.map((r) => (r.reportId === reportId ? { ...r, status } : r)));
   };
 
@@ -144,6 +132,7 @@ export function ReportsBody({ initialQuery = "" }: { initialQuery?: string }) {
       return;
     }
     setAwarded((current) => ({ ...current, [reportId]: result.value.micros }));
+    queueChanged();
     setRows((current) => current.map((r) => (r.reportId === reportId ? { ...r, status: "closed" } : r)));
   };
 
@@ -175,6 +164,7 @@ export function ReportsBody({ initialQuery = "" }: { initialQuery?: string }) {
     setReplying(null);
     setReplyText("");
     setRepliedAt((current) => ({ ...current, [reportId]: result.value.repliedAt }));
+    queueChanged();
     setRows((current) => current.map((r) => (r.reportId === reportId ? { ...r, status: result.value.status } : r)));
   };
 
@@ -193,7 +183,10 @@ export function ReportsBody({ initialQuery = "" }: { initialQuery?: string }) {
       setError(MESSAGES[result.error]);
       return;
     }
-    setRows((current) => current.filter((r) => r.reportId !== reportId));
+    queueChanged();
+    // The database needs the cursor record to locate the next page.
+    if (reportId === page.nextCursor) page.refresh();
+    else setRows((current) => current.filter((r) => r.reportId !== reportId));
   };
 
   const shown = useMemo(() => {
@@ -213,7 +206,8 @@ export function ReportsBody({ initialQuery = "" }: { initialQuery?: string }) {
       );
   }, [rows, filter, query]);
 
-  if (loading) return <AdminLoader label="Loading feedback" />;
+  if (page.loading) return <AdminLoader label="Loading feedback" />;
+  if (countedAt === null) return <QueuePages name="reports" page={page} />;
 
   const openCount = rows.filter((r) => r.status !== "closed").length;
   const inProgress = rows.filter((r) => r.status === "triaged").length;
@@ -229,6 +223,9 @@ export function ReportsBody({ initialQuery = "" }: { initialQuery?: string }) {
         </div>
       )}
 
+      {page.nextCursor !== null && (
+        <p className="field-hint" role="status">{rows.length} reports loaded. Counts and filters cover these reports only.</p>
+      )}
       <AdminSummary countedAt={countedAt} items={[
         { label: "Open", value: openCount, hint: "Not marked done", ...(openCount > 0 ? { tone: "warn" as const } : {}) },
         { label: "In progress", value: inProgress, hint: "Being looked at" },
@@ -237,10 +234,11 @@ export function ReportsBody({ initialQuery = "" }: { initialQuery?: string }) {
       ]} />
 
       <div className="admin-toolbar">
-        <div className="admin-filters" role="group" aria-label="Filter feedback">
+        <div className="admin-filters admin-queue-filters" role="group" aria-label="Filter feedback">
           {FILTERS.map((option) => (
             <button
               key={option.id}
+              aria-pressed={filter === option.id}
               className={`btn btn-small ${filter === option.id ? "btn-primary" : "btn-outline"}`}
               onClick={() => setFilter(option.id)}
             >
@@ -262,8 +260,8 @@ export function ReportsBody({ initialQuery = "" }: { initialQuery?: string }) {
 
       {shown.length === 0 ? (
         <div className="empty">
-          <h3>{filter === "open" ? "Queue is clear" : "Nothing here"}</h3>
-          <p>Reports sent from Report a problem in the ADCode app appear here, newest first.</p>
+          <h3>{page.nextCursor !== null ? "No matches in loaded reports" : query.trim() ? "No matching reports" : filter === "open" ? "Queue is clear" : "Nothing here"}</h3>
+          <p>{page.nextCursor !== null ? "Load older reports to keep looking." : query.trim() ? "Try a different search or filter." : "Reports sent from Report a problem in the ADCode app appear here, newest first."}</p>
         </div>
       ) : (
         <div className="adm-stack-list">
@@ -399,6 +397,7 @@ export function ReportsBody({ initialQuery = "" }: { initialQuery?: string }) {
         })}
         </div>
       )}
+      <QueuePages name="reports" page={page} disabled={busy !== null} />
     </>
   );
 }

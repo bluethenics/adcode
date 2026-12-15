@@ -58,7 +58,7 @@ export function NoticesBody() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
+  const [confirmation, setConfirmation] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [previewTheme, setPreviewTheme] = useState<"dark" | "light">("dark");
 
@@ -70,7 +70,7 @@ export function NoticesBody() {
     setBody(template.body);
     setButtons(template.buttons.map((button) => ({ ...button })));
     setError(null);
-    setSent(false);
+    setConfirmation(null);
   };
 
   const load = useCallback(async () => {
@@ -90,6 +90,7 @@ export function NoticesBody() {
   const publish = async (event: React.FormEvent) => {
     event.preventDefault();
     if (busy) return;
+    setConfirmation(null);
 
     if (title.trim().length === 0 || body.trim().length === 0) {
       setError("A notice needs a headline and a sentence.");
@@ -107,7 +108,6 @@ export function NoticesBody() {
 
     setBusy(true);
     setError(null);
-    setSent(false);
 
     const result = await apiFetch<NoticeRow>({
       path: "/admin/notices",
@@ -120,24 +120,26 @@ export function NoticesBody() {
       },
     });
 
-    setBusy(false);
     if (!result.ok) {
+      setBusy(false);
       setError(MESSAGES[result.error]);
       return;
     }
 
-    setSent(true);
+    setConfirmation("Published. Connected apps will see the notice on their next check.");
     setTitle("");
     setBody("");
     setImageUrl("");
     setImageAlt("");
     setButtons([]);
-    void load();
+    await load();
+    setBusy(false);
   };
 
   const upload = async (file: File | undefined) => {
     if (file === undefined) return;
     setUploading(true);
+    setConfirmation(null);
     setError(null);
     try {
       const image = await toWebImage(file);
@@ -182,19 +184,24 @@ export function NoticesBody() {
     setButtons((current) => current.map((button, at) => (at === index ? { ...button, ...patch } : button)));
 
   const retract = async (noticeId: string) => {
+    if (busy) return;
     setBusy(true);
+    setConfirmation(null);
+    setError(null);
     const result = await apiFetch<NoticeRow>({
       path: `/admin/notices/${encodeURIComponent(noticeId)}/retract`,
       token: await token(),
       method: "POST",
     });
-    setBusy(false);
-
     if (!result.ok) {
+      setBusy(false);
       setError(MESSAGES[result.error]);
       return;
     }
-    void load();
+    setConfirmation("Retracted. New checks will no longer include this notice.");
+    setRows((current) => current.map((row) => row.noticeId === noticeId ? { ...row, active: false } : row));
+    await load();
+    setBusy(false);
   };
 
   if (loading) return <AdminLoader label="Loading notices" />;
@@ -206,10 +213,8 @@ export function NoticesBody() {
           {error}
         </div>
       )}
-      {sent && (
-        <div className="notice" data-tone="ok">
-          Published. Connected apps will see the notice on their next check.
-        </div>
+      {confirmation !== null && (
+        <div className="notice" data-tone="ok" role="status">{confirmation}</div>
       )}
 
       <HelpNote id="admin-notices">

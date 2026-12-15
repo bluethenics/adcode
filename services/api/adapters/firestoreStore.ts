@@ -1097,6 +1097,26 @@ export function createFirestoreStore(injected?: Firestore, injectedPayoutKey?: s
       await (await lazy()).collection("reports").doc(report.reportId).set(report);
     },
 
+    async adminOverview() {
+      const db = await lazy();
+      const [creatives, reports, advertisers, notices, pending] = await Promise.all([
+        db.collection("creatives").where("status", "==", "pending").count().get(),
+        db.collection("reports").where("status", "in", ["open", "triaged"]).count().get(),
+        db.collection("advertisers").count().get(),
+        db.collection("notices").where("active", "==", true).count().get(),
+        db.collection("withdrawals").where("status", "in", ["requested", "approved"]).select("amountMicros").get(),
+      ]);
+      const held = pending.docs.reduce((total, doc) => total + toMicros(doc.data()["amountMicros"]), 0n);
+      return {
+        creativesWaiting: creatives.data().count,
+        reportsOpen: reports.data().count,
+        advertisers: advertisers.data().count,
+        noticesActive: notices.data().count,
+        withdrawalsPending: pending.size,
+        pendingWithdrawalMicros: held.toString(),
+      };
+    },
+
     async listReports(page: Page): Promise<ReportPage> {
       const database = await lazy();
       let q = database.collection("reports").orderBy("createdAt", "desc").limit(page.limit + 1);

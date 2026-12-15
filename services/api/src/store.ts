@@ -558,6 +558,16 @@ export interface ReportPage {
   nextCursor: string | null;
 }
 
+export interface AdminOverview {
+  creativesWaiting: number;
+  withdrawalsPending: number;
+  /** Open and in-progress reports, matching the feedback queue. */
+  reportsOpen: number;
+  advertisers: number;
+  noticesActive: number;
+  pendingWithdrawalMicros: string;
+}
+
 export interface AuditRecord {
   adminUid: string;
   action: string;
@@ -904,6 +914,8 @@ export interface Store extends TagflowStore {
   /** Every user's, newest first. `status` null means all of them. */
   listWithdrawals(status: WithdrawalStatus | null, page: Page): Promise<WithdrawalPage>;
 
+  /** Totals for all matching records, independent of list pagination. */
+  adminOverview(): Promise<AdminOverview>;
   listUsers(page: Page): Promise<UserPage>;
   listAdvertisers(): Promise<AdvertiserRecord[]>;
 

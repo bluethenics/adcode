@@ -31,6 +31,7 @@ export default function AdminPage() {
   const data = useOverviewData();
   return (
     <AdminShell title="Overview" subtitle="Queues waiting on you, live ad delivery & API health, growth pulse, and AI status."
+      overview={data.failed || data.fromCache ? null : data.value}
       actions={<RefreshStamp asOf={data.asOf} refreshing={data.refreshing} fromCache={data.fromCache} onRefresh={() => void data.refresh()} />}>
       <Overview data={data} />
     </AdminShell>
@@ -48,16 +49,16 @@ interface OverviewBundle {
 
 function useOverviewData() {
   const { token } = useAuth();
-  const load = useCallback(async (): Promise<OverviewBundle | null> => {
+  const load = useCallback(async (signal: AbortSignal): Promise<OverviewBundle | null> => {
     const auth = await token();
     const [overview, growth, status, subscribers, adHealth] = await Promise.all([
-      apiFetch<AdminOverviewView>({ path: "/admin/overview", token: auth }),
-      apiFetch<unknown>({ path: "/admin/growth", token: auth }),
-      apiFetch<unknown>({ path: "/status", token: auth }),
-      apiFetch<Subscribers>({ path: "/admin/status/subscribers", token: auth }),
-      apiFetch<AdHealthReportView>({ path: "/admin/ad-health?hours=24", token: auth }),
+      apiFetch<AdminOverviewView>({ path: "/admin/overview", token: auth, signal }),
+      apiFetch<unknown>({ path: "/admin/growth", token: auth, signal }),
+      apiFetch<unknown>({ path: "/status", token: auth, signal }),
+      apiFetch<Subscribers>({ path: "/admin/status/subscribers", token: auth, signal }),
+      apiFetch<AdHealthReportView>({ path: "/admin/ad-health?hours=24", token: auth, signal }),
     ]);
-    if (!overview.ok && !growth.ok && !status.ok && !adHealth.ok) return null;
+    if (!overview.ok && !growth.ok && !status.ok && !subscribers.ok && !adHealth.ok) return null;
     return {
       overview: overview.ok ? overview.value : null,
       growth: growth.ok ? growth.value : null,
@@ -94,15 +95,18 @@ function Overview({ data }: { data: ReturnType<typeof useOverviewData> }) {
   const status = useMemo<StatusView | null>(() => bundle?.status == null ? null : parseStatusView(bundle.status), [bundle]);
   const subscribers = bundle?.subscribers ?? null;
   const adHealth = bundle?.adHealth ?? null;
-  const loaded = data.asOf !== null;
-  const asOf = data.asOf;
-  const load = data.refresh;
+  const loaded = data.asOf !== null || data.failed;
 
   return (
     <div className="adm-overview">
-      <Queues counts={counts} adHealth={adHealth} />
+      {data.failed && (
+        <div className="notice" data-tone="error" role="alert">
+          {bundle ? "Refresh failed. Showing the last available figures." : "Could not load the overview. Use Refresh to try again."}
+        </div>
+      )}
+      <Queues counts={counts} adHealth={adHealth} loaded={loaded} saved={bundle !== null && (data.fromCache || data.failed)} />
       <AdHealthOverviewCard adHealth={adHealth} loaded={loaded} />
-      <Pulse growth={growth} loaded={loaded} asOf={asOf} onRefresh={() => void load()} />
+      <Pulse growth={growth} loaded={loaded} />
       <div className="adm-split">
         <ModelHealth status={status} loaded={loaded} />
         <Alerts subscribers={subscribers} loaded={loaded} />
@@ -116,20 +120,30 @@ function Overview({ data }: { data: ReturnType<typeof useOverviewData> }) {
 
 /* ── Needs you ───────────────────────────────────────────────────────────── */
 
-function Queues({ counts, adHealth }: { counts: AdminOverviewView | null; adHealth: AdHealthReportView | null }) {
+function Queues({ counts, adHealth, loaded, saved }: {
+  counts: AdminOverviewView | null;
+  adHealth: AdHealthReportView | null;
+  loaded: boolean;
+  saved: boolean;
+}) {
   const adProblems = adHealth === null ? undefined : adHealth.overall.errorCount + adHealth.overall.warningCount;
   const queues = [
     { href: "/admin/ads", count: adProblems, label: "Ad traffic alerts", hint: adHealth === null ? "Live delivery & API" : adHealth.overall.summary, clear: "Ad delivery healthy" },
     { href: "/admin/review", count: counts?.creativesWaiting, label: "Creatives to review", hint: "Ads waiting before delivery", clear: "No ads waiting" },
-    { href: "/admin/money", count: counts?.withdrawalsPending, label: "Payouts to send", hint: counts === null ? "Withdrawals" : `${money(counts.pendingWithdrawalMicros)} held`, clear: "No withdrawals waiting" },
+    { href: "/admin/money", count: counts?.withdrawalsPending, label: "Pending payouts", hint: counts === null ? "Withdrawals" : `${money(counts.pendingWithdrawalMicros)} held`, clear: "No withdrawals waiting" },
     { href: "/admin/review?tab=feedback", count: counts?.reportsOpen, label: "Reports to answer", hint: "From inside ADCode", clear: "Inbox zero" },
   ];
   const waiting = queues.reduce((total, queue) => total + (queue.count ?? 0), 0);
+  const summary = !loaded ? "Counting…"
+    : saved ? "Saved counts"
+    : counts === null && adHealth === null ? "Counts unavailable"
+    : counts === null || adHealth === null ? "Partial counts"
+    : waiting === 0 ? "All clear" : `${number.format(waiting)} waiting`;
   return (
     <section className="adm-section" aria-labelledby="adm-queues-heading">
       <header className="adm-section-head">
         <h2 id="adm-queues-heading">Needs you</h2>
-        <span className="adm-section-meta">{counts === null ? "Counting…" : waiting === 0 ? "All clear" : `${number.format(waiting)} waiting`}</span>
+        <span className="adm-section-meta">{summary}</span>
       </header>
       <div className="adm-queues">
         {queues.map((queue) => {
@@ -140,15 +154,15 @@ function Queues({ counts, adHealth }: { counts: AdminOverviewView | null; adHeal
                 {queue.count === undefined ? "—" : big(queue.count)}
               </span>
               <span className="adm-queue-label">{queue.label}</span>
-              <span className="adm-queue-hint">{busy || queue.count === undefined ? queue.hint : queue.clear}</span>
+              <span className="adm-queue-hint">{busy || saved || queue.count === undefined ? queue.hint : queue.clear}</span>
               <span className="adm-queue-go" aria-hidden="true">{busy ? "Inspect" : "Open"} <Icon node={ArrowRight} /></span>
             </Link>
           );
         })}
-        <div className="adm-queue adm-queue-quiet">
-          <span className="adm-queue-label">Live in the app</span>
+        <div className="adm-queue-quiet">
+          <span className="adm-queue-label">{saved ? "Last reported" : "In ADCode"}</span>
           <span className="adm-queue-facts">
-            <Link href="/admin/content?tab=notices">{counts === null ? "— notices" : plural(counts.noticesActive, "notice", "notices")}</Link>
+            <Link href="/admin/content?tab=notices">{counts === null ? "— active notices" : plural(counts.noticesActive, "active notice", "active notices")}</Link>
             <Link href="/admin/ads?tab=advertisers">{counts === null ? "— advertisers" : plural(counts.advertisers, "advertiser", "advertisers")}</Link>
           </span>
         </div>
@@ -243,13 +257,15 @@ function Delta({ value }: { value: number | null }) {
   );
 }
 
-function Pulse({ growth, loaded, asOf }: { growth: Growth | null; loaded: boolean; asOf: number | null; onRefresh: () => void }) {
+function Pulse({ growth, loaded }: { growth: Growth | null; loaded: boolean }) {
   const daily = growth?.daily ?? [];
   const active = daily.map((day) => day.active), joined = daily.map((day) => day.joined), ads = daily.map((day) => day.adsShown);
+  const returning = daily.map((day) => day.returning);
+  const returnTrend = returning.every((n) => n !== null) ? returning : [];
   const kpis = growth === null ? [] : [
     { label: "Active, last 24 hours", value: growth.active1d, sub: `${number.format(growth.active7d)} in 7 days · ${number.format(growth.active30d)} in 30`, spark: active, delta: weekChange(active, "mean"), href: "/admin/growth" },
     { label: "New developers, 7 days", value: growth.joined7d, sub: `${number.format(growth.developers)} have used ADCode`, spark: joined, delta: weekChange(joined, "sum"), href: "/admin/growth" },
-    { label: "Came back, 7 days", value: growth.returning7d ?? growth.active7d, sub: growth.returning7d === null ? "Active in 7 days" : `Of ${number.format(growth.active7d)} active this week`, spark: daily.map((day) => day.returning ?? 0), delta: weekChange(daily.map((day) => day.returning ?? 0), "mean"), href: "/admin/retention" },
+    { label: "Came back, 7 days", value: growth.returning7d, sub: growth.returning7d === null ? "Return count unavailable" : `Of ${number.format(growth.active7d)} active this week`, spark: returnTrend, delta: weekChange(returnTrend, "mean"), href: "/admin/retention" },
     { label: "Ads shown, 7 days", value: growth.adsShown7d, sub: `${growth.networkAdsShown7d === null ? "" : `${number.format(growth.networkAdsShown7d)} from Zeekend · `}${number.format(growth.clicks)} clicks all time`, spark: ads, delta: weekChange(ads, "sum"), href: "/admin/analytics" },
   ];
   return (
@@ -257,7 +273,7 @@ function Pulse({ growth, loaded, asOf }: { growth: Growth | null; loaded: boolea
       <header className="adm-section-head">
         <h2 id="adm-pulse-heading">Pulse</h2>
         <span className="adm-section-meta">
-          {asOf === null ? "Loading…" : "Last 30 days"}
+          {growth ? "Last 30 days" : loaded ? "Unavailable" : "Loading…"}
         </span>
       </header>
       {growth === null ? (
@@ -267,9 +283,13 @@ function Pulse({ growth, loaded, asOf }: { growth: Growth | null; loaded: boolea
           {kpis.map((kpi) => (
             <Link key={kpi.label} href={kpi.href} className="adm-kpi">
               <span className="adm-kpi-label">{kpi.label}</span>
-              <strong className="adm-kpi-value" title={number.format(kpi.value)}>{big(kpi.value)}</strong>
-              <Delta value={kpi.delta} />
-              <Sparkline values={kpi.spark} label={`${kpi.label}, daily for the last ${String(kpi.spark.length)} days`} />
+              <strong className="adm-kpi-value" title={kpi.value === null ? undefined : number.format(kpi.value)}>{kpi.value === null ? "—" : big(kpi.value)}</strong>
+              {kpi.value !== null && kpi.spark.length > 0 && (
+                <>
+                  <Delta value={kpi.delta} />
+                  <Sparkline values={kpi.spark} label={`${kpi.label}, daily for the last ${String(kpi.spark.length)} days`} />
+                </>
+              )}
               <span className="adm-kpi-sub">{kpi.sub}</span>
             </Link>
           ))}

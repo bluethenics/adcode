@@ -9,6 +9,7 @@ import { handleLedger } from "./balance.ts";
 import { campaignView, type CampaignView } from "./advertisers.ts";
 import type { LedgerResponseBody } from "./contract.ts";
 import type {
+  AdminOverview,
   AdminRecord,
   AdvertiserRecord,
   Clock,
@@ -901,26 +902,7 @@ export async function handleRemoveAdmin(
   return { ok: true, admins: await deps.store.listAdmins() };
 }
 
-/**
- * What is waiting for an administrator, in one number each.
- *
- * The panel had no home: opening it landed you in the creative queue, which said nothing
- * about the three withdrawal requests or the eleven unread bug reports one page over. So
- * every queue that can block somebody else is counted here, and the overview is the first
- * screen rather than a queue that happens to be first alphabetically.
- *
- * Counts, not contents. This is read on every visit to the panel, and a screen that
- * fetches five full lists to render five integers is a screen people stop opening.
- */
-export interface AdminOverview {
-  creativesWaiting: number;
-  withdrawalsPending: number;
-  reportsOpen: number;
-  advertisers: number;
-  noticesActive: number;
-  /** Held across all accounts, so an unusual total is visible without opening the list. */
-  pendingWithdrawalMicros: string;
-}
+export type { AdminOverview } from "./store.ts";
 
 export async function handleOverview(deps: AdminDeps, adminUid: string): Promise<AdminOverview> {
   await deps.store.writeAudit({
@@ -930,25 +912,5 @@ export async function handleOverview(deps: AdminDeps, adminUid: string): Promise
     at: deps.clock.now(),
   });
 
-  const [creatives, withdrawals, reports, advertisers, notices] = await Promise.all([
-    deps.store.creativesByStatus("pending"),
-    deps.store.listWithdrawals(null, { limit: 200, cursor: null }),
-    deps.store.listReports({ limit: 200, cursor: null }),
-    deps.store.listAdvertisers(),
-    deps.store.listNotices({ activeOnly: true }),
-  ]);
-
-  const waiting = withdrawals.rows.filter(
-    (row) => row.status === "requested" || row.status === "approved",
-  );
-  const held = waiting.reduce((total, row) => total + row.amountMicros, 0n);
-
-  return {
-    creativesWaiting: creatives.length,
-    withdrawalsPending: waiting.length,
-    reportsOpen: reports.rows.filter((row) => row.status === "open").length,
-    advertisers: advertisers.length,
-    noticesActive: notices.length,
-    pendingWithdrawalMicros: held.toString(),
-  };
+  return deps.store.adminOverview();
 }
