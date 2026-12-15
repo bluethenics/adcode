@@ -26,7 +26,7 @@ import ThreadTerminalDrawer from "./ThreadTerminalDrawer";
 const fixture = vi.hoisted(() => ({
   statusByThreadId: new Map<string, "starting" | "running" | "exited">(),
   supportsConditionalWrites: true,
-  pendingSurfaces: [] as Array<() => void>,
+  pendingSurfaces: [] as Array<(onFocus?: () => void) => void>,
   typeIntoSurface: null as ((data: string) => void) | null,
   pressKey: null as ((event: KeyboardEvent) => boolean) | null,
   writes: [] as Array<{ threadId: string; data: string; expectedPid?: number }>,
@@ -87,10 +87,11 @@ const fixture = vi.hoisted(() => ({
 }));
 
 // Every other surface method is a no-op; `then` stays undefined so awaiting the surface resolves to it.
-const createFakeSurface = (): object =>
+const createFakeSurface = (onFocus?: () => void): object =>
   new Proxy(
     {
       input: document.createElement("textarea"),
+      focus: () => onFocus?.(),
       write: (data: string) => fixture.messages.push(data),
       resetAndWrite: (data: string) => fixture.resets.push(data),
       setSharedGrid: (grid: { cols: number; rows: number } | null) =>
@@ -112,10 +113,10 @@ vi.mock("~/terminal/ghostty/surface", () => ({
       new Promise((resolve) => {
         fixture.surfaceOptions.push(options);
         fixture.surfaceMounts.push(mount);
-        fixture.pendingSurfaces.push(() => {
+        fixture.pendingSurfaces.push((onFocus) => {
           fixture.typeIntoSurface = options.onData;
           fixture.pressKey = options.beforeKey ?? null;
-          resolve(createFakeSurface());
+          resolve(createFakeSurface(onFocus));
         });
       }),
   },
@@ -439,8 +440,11 @@ it("hands thread navigation shortcuts from a focused terminal back to the app", 
     />,
   );
   await act(async () => {
-    fixture.pendingSurfaces.shift()?.();
+    fixture.surfaceMounts[0]!.focus();
+    // Shells with focus reporting enabled receive a synchronous focus-in sequence on attach.
+    fixture.pendingSurfaces.shift()?.(() => fixture.typeIntoSurface?.("\x1b[I"));
   });
+  expect(fixture.writes.map(({ data }) => data)).toEqual(["\x1b[I"]);
   const terminalHandles = (key: string, code: string, shiftKey = true) =>
     fixture.surfaceOptions
       .at(-1)!

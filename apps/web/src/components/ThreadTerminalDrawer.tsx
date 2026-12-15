@@ -866,14 +866,6 @@ function TerminalSessionViewport({
           );
         }),
       );
-      if (
-        hasTerminalWriteAccess() &&
-        visibleRef.current &&
-        mount.contains(mount.ownerDocument.activeElement)
-      ) {
-        terminal.focus();
-      }
-
       const clearSelectionAction = () => {
         selectionActionRequestIdRef.current += 1;
       };
@@ -1261,6 +1253,15 @@ function TerminalSessionViewport({
 
       function handleData(data: string): void {
         void sendTerminalInput(data, m(msg("Terminal write failed")));
+      }
+
+      // With DEC focus reporting, focus() synchronously writes to the shell through onData.
+      if (
+        hasTerminalWriteAccess() &&
+        visibleRef.current &&
+        mount.contains(mount.ownerDocument.activeElement)
+      ) {
+        terminal.focus();
       }
 
       const themeObserver = new MutationObserver(() => {

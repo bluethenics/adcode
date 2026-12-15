@@ -22,17 +22,17 @@ if (!Number.isInteger(port) || port <= 0) {
   throw new Error(`VITE_DEV_SERVER_URL must include an explicit port: ${devServerUrl}`);
 }
 
+const desktopEntries = ["boot.cjs", "compileCache.cjs", "main.cjs", "preload.cjs"];
 const requiredFiles = [
-  "dist-electron/main.cjs",
+  ...desktopEntries.map((name) => `dist-electron/${name}`),
   "dist-electron/electron/WindowsForegroundFocusWorker.cjs",
-  "dist-electron/preload.cjs",
   "dist-electron/snapShot/GlobalShiftShortcutWorker.cjs",
   "dist-electron/snapShot/RegionSnapShotWorker.cjs",
   "dist-electron/snapShot/SnapShotAccessibilityWorker.cjs",
   "../server/dist/bin.mjs",
 ];
 const watchedDirectories = [
-  { directory: "dist-electron", files: new Set(["main.cjs", "preload.cjs"]) },
+  { directory: "dist-electron", files: new Set(desktopEntries) },
   {
     directory: "dist-electron/electron",
     files: new Set(["WindowsForegroundFocusWorker.cjs"]),
@@ -136,9 +136,10 @@ function startApp() {
     devSupervisedLaunchFlag,
     ...(remoteDebuggingPort ? [`--remote-debugging-port=${remoteDebuggingPort}`] : []),
   ];
+  // Electron reads the app version from package.json only when launched with the package directory.
   const launchArgs = devProtocolClient
     ? electronArgs
-    : [...electronArgs, `--t3code-dev-root=${desktopDir}`, "dist-electron/main.cjs"];
+    : [...electronArgs, `--t3code-dev-root=${desktopDir}`, desktopDir];
   const electronCommand = resolveElectronLaunchCommand(launchArgs);
   const app = NodeChildProcess.spawn(electronCommand.electronPath, electronCommand.args, {
     cwd: desktopDir,

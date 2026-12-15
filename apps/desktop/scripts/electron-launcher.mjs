@@ -127,16 +127,11 @@ function makeDevelopmentEnvironmentScript(environment) {
   ].join("\n");
 }
 
-function makeDevelopmentLauncherScript({
-  electronBinaryPath,
-  mainEntryPath,
-  desktopRoot,
-  environmentFilePath,
-}) {
+function makeDevelopmentLauncherScript({ electronBinaryPath, desktopRoot, environmentFilePath }) {
   return [
     "#!/bin/sh",
     `if [ -f ${shellSingleQuote(environmentFilePath)} ]; then . ${shellSingleQuote(environmentFilePath)}; fi`,
-    `exec ${shellSingleQuote(electronBinaryPath)} --t3code-dev-root=${shellSingleQuote(desktopRoot)} ${shellSingleQuote(mainEntryPath)} "$@"`,
+    `exec ${shellSingleQuote(electronBinaryPath)} --t3code-dev-root=${shellSingleQuote(desktopRoot)} ${shellSingleQuote(desktopRoot)} "$@"`,
     "",
   ].join("\n");
 }
@@ -158,7 +153,6 @@ function writeDevelopmentEnvironmentScript() {
 function writeDevelopmentLauncherScript(targetBinaryPath, electronBinaryPath) {
   const script = makeDevelopmentLauncherScript({
     electronBinaryPath,
-    mainEntryPath: NodePath.join(desktopDir, "dist-electron", "main.cjs"),
     desktopRoot: desktopDir,
     environmentFilePath: developmentEnvironmentFilePath,
   });
