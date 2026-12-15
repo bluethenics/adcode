@@ -1,9 +1,10 @@
+import { publicPages } from "@/lib/publicPages";
 import { FAQ } from "@/lib/schema";
 import { allPosts } from "@/lib/posts";
 import { docsBySection } from "@/lib/docs";
 import { landingIndex } from "@/lib/landings";
 import { allReleases } from "@/lib/releases";
-import { PARENT, SITE, SOURCE, WEB_VERSION_URL, url } from "@/lib/site";
+import { PARENT, SITE, SOURCE, WEB_VERSION_URL, url, ECONOMICS, formatMicros } from "@/lib/site";
 import { FREE_WEEKLY_TOKENS, PAYG_SUMMARY, creditAmount } from "@/lib/pricing";
 
 /**
@@ -23,6 +24,10 @@ export const revalidate = 60;
 export async function GET(): Promise<Response> {
   const posts = (await allPosts())
     .map((post) => `- [${post.title}](${url(`/docs/${post.slug}`)}): ${post.description}`)
+    .join("\n");
+
+  const resources = Object.values(publicPages)
+    .map((page) => `- [${page.title}](${url(page.path)}) — ${page.description}`)
     .join("\n");
 
   const faq = FAQ.map((item) => `### ${item.q}\n\n${item.a}`).join("\n\n");
@@ -48,6 +53,8 @@ export async function GET(): Promise<Response> {
    * X" and to know which page to read for the detail.
    */
   const docs = (await docsBySection())
+    .map((section) => ({ ...section, pages: section.pages.filter((page) => !page.authored) }))
+    .filter((section) => section.pages.length > 0)
     .map(
       (section) =>
         `### ${section.title}\n\n` +
@@ -59,7 +66,7 @@ export async function GET(): Promise<Response> {
 
   const releaseLines = (await allReleases())
     .slice(0, 10)
-    .map((release) => `- ${release.version} (${release.published}): ${release.title}`)
+    .map((release) => `- [${release.version}](${url(`/versions/${encodeURIComponent(release.version)}`)}) (${release.published}) — ${release.title}`)
     .join("\n");
 
   const text = `# ${SITE.name}
@@ -84,7 +91,7 @@ revenue to the developer using it.
 - Ad targeting: a fixed vocabulary of 45 generic tags for language, framework, tool, and
   platform. Source code, paths and project names are not used for ad targeting.
   AI requests and browser cloud workspaces process project data separately; see the privacy policy.
-- Revenue share: the developer receives 50% of the winning ad's clearing CPM.
+- Direct campaigns cost ${formatMicros(ECONOMICS.floorBlockMicros, 2)} per ${ECONOMICS.impressionsPerBlock} verified views. Developers receive ${ECONOMICS.revSharePercent}% of eligible revenue.
 - Earnings record: an append-only ledger. Entries are never edited or deleted; corrections
   are recorded as reversals that reference the original entry.
 
@@ -100,11 +107,14 @@ Website, ad server and classic editor (${SOURCE.websiteLicence}) ${SOURCE.websit
 
 ## Pages
 
+${resources}
+- [ADCode 3.1 release guide](${url("/docs/whats-new-3-1")}) — updates, notices, reports and migration from 2.9.
+- [Plans and credits](${url("/pricing")}) — compare free access, daily credits and pay as you go.
 - [Home](${url("/")}): what ADCode is and how earnings work.
 - [Open in your browser](${WEB_VERSION_URL}): start a private cloud workspace with no download.
-- [Download and releases](${url("/versions")}): downloads for Windows, macOS and Linux, and what changed in each release.
-- [Advertise](${url("/#advertise")}): targeting, pricing, and verification for advertisers.
-- [Documentation](${url("/docs")}): every feature, plus the explanations of how the system works.
+- [Download and releases](${url("/versions")}): Microsoft Store for Windows. GitHub for macOS, Linux and existing Windows Setup and Portable installs.
+- [Advertise](${url("/advertisers")}): targeting, pricing, and verification for advertisers.
+- [Documentation](${url("/docs")}) — ADCode 3.1 guides and a separate ADCode 2.9 classic reference.
 - [Full text for machines](${url("/llms-full.txt")}): the complete text of every page in one file.
 - [Status](${url("/status")}): live per-model uptime and error rates, with the incident log (machine-readable: ${url("/status/feed.xml")}).
 - [Privacy](${url("/privacy")}): what is collected and what is not.
@@ -114,11 +124,11 @@ Website, ad server and classic editor (${SOURCE.websiteLicence}) ${SOURCE.websit
 
 ${pages}
 
-## Documentation
+## ADCode 2.9 reference
 
 ${docs}
 
-## Posts
+## Guides and articles
 
 ${posts}
 

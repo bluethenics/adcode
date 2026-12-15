@@ -11,7 +11,7 @@ export const metadata: Metadata = pageMetadata({
   path: "/pricing",
   title: "Pricing: free code editor, AI plans and pay-as-you-go credits",
   socialTitle: "ADCode pricing: free editor, three AI plans, or credits in any amount",
-  description: "ADCode's editor and Tagflow AI are free. Builder, Pro and Max plans give fresh AI credits every day on every hosted model, or pay as you go with USD credits in any amount from $5.",
+  description: "Compare ADCode’s free editor, daily AI credits on Builder, Pro and Max, and pay-as-you-go USD credits starting at $5.",
 });
 
 export const revalidate = 60;

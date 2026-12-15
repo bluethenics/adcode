@@ -267,7 +267,7 @@ Three agents worked on the same four real coding tasks, 5 times each, with the s
 
 ## The result
 
-**Updated 19 November:** the run below is now eight tasks on two models - see [Broadened](#broadened-eight-tasks-and-a-second-model-19-november). The order did not change.
+**Updated 19 November:** the run below is now eight tasks on two models - see [Broadened](#doc-broadened-eight-tasks-and-a-second-model-19-november). The order did not change.
 
 - **Solved:** ADCode 20 of 20, OpenCode 20 of 20, Claude Code 20 of 20. With every agent solving every task, what separates them is time and money.
 - **Fastest to a passing test:** ADCode's median task took 20 seconds, against 40 for OpenCode and 36 for Claude Code. The model's own share was 19 s for ADCode, 24 s for OpenCode, 27 s for Claude Code; the harness itself took 0.5 seconds of ADCode's median task, against 11.4 for OpenCode and 5.5 for Claude Code.
@@ -461,7 +461,7 @@ const whatsNew262: Report = {
   surface: "docs",
   section: "How ADCode works",
   order: 29,
-  related: ["adcode-2-6-1-fewer-tokens", "adcode-vs-claude-code-codex-opencode-t3-code", "workbench-agent-flow", "workbench-solo-team", "workbench-mods"],
+  related: ["adcode-2-6-1-fewer-tokens", "adcode-vs-claude-code-codex-opencode-t3-code", "workbench-agent-flow", "workbench-team", "workbench-mods"],
   body: `
 ADCode 2.6.2 is about two kinds of team: the people you build with, and the AI agents you hand work to. It also fixes the things that most often stopped a first conversation from finishing. Every change below is in the app when you update - there is nothing to switch on unless the step says so.
 
@@ -476,7 +476,7 @@ Above Conversations in the Vibe sidebar there is now a switch: **Solo** and **Te
 5. With **AI replies** on - or by starting a message with **@ai** - the AI takes the message as a task and builds it right there: it reads the project, edits files and runs commands, and everyone sees the answer and who asked.
 6. Press **Invite** to copy a link for more people, and **Solo** to go back. A solo chat that was working kept going while you were away.
 
-What is different from before: a team chat used to be a separate panel with its own box. It is now the same chat you use alone - composer, model picker, tools and build cards - with the people, Invite and AI replies in a strip above it. [The full guide](/docs/workbench-solo-team) has every option.
+What is different from before: a team chat used to be a separate panel with its own box. It is now the same chat you use alone - composer, model picker, tools and build cards - with the people, Invite and AI replies in a strip above it. [The full guide](/docs/workbench-team) has every option.
 
 ## A team of agents: Agent flow
 
@@ -612,7 +612,7 @@ const teamPost: Report = {
   surface: "both",
   section: "How ADCode works",
   order: 31,
-  related: ["workbench-solo-team", "adcode-2-6-2-teams-and-agents", "adcode-2-6-3-reliable-agents-and-project-windows"],
+  related: ["workbench-team", "adcode-2-6-2-teams-and-agents", "adcode-2-6-3-reliable-agents-and-project-windows"],
   body: `
 Most AI coding tools are single-player. Each person's chat lives on their own machine, and "sharing" means pasting screenshots into another app. ADCode's **Team** works like a group chat with the AI in it - for a code project, with the project in front of it.
 
@@ -649,7 +649,7 @@ Before 2.6.3, a message typed in a team chat while you were switching between ch
 - The project owner can replace the invite link or archive the project from the **...** menu; anyone can leave.
 - Team chats are saved with the project's shared session, and they appear for everyone on the project.
 
-[The full Team guide](/docs/workbench-solo-team) covers every option.
+[The full Team guide](/docs/workbench-team) covers every option.
 `,
 };
 
@@ -657,7 +657,7 @@ const conversionPost: Report = {
   slug: "turn-ad-earnings-into-ai-credits",
   title: "Turn your ADCode ad earnings into AI credits in one click",
   description:
-    "The sponsored cards you see while you code earn you money. ADCode 2.6.3 lets you spend it on AI straight away: from $0.50, one dollar of earnings for one dollar of credits, no fee and no checkout.",
+    "ADCode 2.6.3 added one-to-one conversion of eligible sponsored earnings into AI credits, starting at $0.50. See how the original flow worked.",
   published: "2026-11-20",
   surface: "both",
   section: "How ADCode works",

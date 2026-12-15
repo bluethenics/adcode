@@ -1,39 +1,45 @@
 ---
 slug: adcode-3-usage-limits
 title: Usage and limits in ADCode 3
-description: The Usage page brings every coding agent together: tokens, estimated cost and, under Limits, how much of each plan window you have left.
+description: Check how much of a plan is left, compare accounts, see when allowances reset and understand the difference between token costs and subscription limits.
 section: ADCode 3
 published: 2026-12-14
+updated: 2026-12-15
 order: 4
-related: adcode-3-opencode-models, ai-usage, ai-cli-usage
+related: adcode-3-multiple-accounts, adcode-3-opencode-models, ai-usage, ai-cli-usage
 ---
 
 # Usage and limits in ADCode 3
 
-ADCode 3 runs several coding agents, each with its own plan and its own limits. The **Usage** page brings them together: token use and estimated cost, and under **Limits**, how much of each plan window you have, when it resets, and where to manage it.
+Before you start a long task, check whether the account you plan to use has room left. **Limits** shows the allowances your provider reports. **Tokens** and **Cost** show how much work your agents have already done.
 
-## What you get
+## Open Usage
 
-- **One glance per provider.** The top of Limits lists each provider: available, running low, partly limited or limited, and when it comes back. Click one to jump to its windows.
-- **Used or left, your choice.** Bars drain as you use your allowance, or fill up from 0% to 100% used if you prefer to read it that way.
-- **Pools per provider.** Two Claude Code sign-ins, or the same account on two computers, are added up into one pool per provider, so the number is the real one.
-- **A warning before you run out.** A window that would empty before it resets says so, for example "Empty in about 1h 20m at this pace".
-- **Manage usage links.** Where a provider has a usage page of its own, a Manage usage link opens it.
+1. Choose **Usage** in the sidebar. On desktop or web, press **Ctrl+U** (**Cmd+U** on Mac) when the terminal is out of focus.
+2. The first time you open Usage, choose which agents may share their local usage history with ADCode. Change this later under **Settings → Providers → Usage access** on the environment where each agent runs.
+3. Open **Limits** and choose a provider to jump to its plan windows. A provider can be partly limited if one model has reached its allowance while others still have room.
+4. Choose **Compact** for a quick view of what’s left and when it resets. Choose **Detailed** to compare individual accounts, see exact reset times and review upcoming resets.
 
-## How to use it, step by step
+If you prefer a bar that fills as you use the plan, turn on **Settings → General → Show usage consumed**. Turn it off to show what’s left.
 
-1. Click **Usage** in the sidebar, or press Ctrl+U (Cmd+U on a Mac).
-2. The first time, ADCode asks which agents it may read usage history for. Choose the ones you use; change this later in Settings, Providers, Usage access.
-3. Open **Limits**. Pick **Compact** for what is left and when it resets, or **Detailed** for exact reset times and per-account bars.
-4. To show bars as used instead of left, open **Settings**, then **General**, and turn on **Show usage consumed**.
-5. In a thread, type `/usage-limits` to see the current model's limits without running the agent.
+## Check which account has room
 
-## Why this beats the usual way
+Suppose your work account is empty for the next hour and your personal account still has capacity. The combined view can show room left for the provider. Open **Detailed** and check the account on the thread before you send your next request.
 
-Each agent shows its limits somewhere different, if at all: a website, a command, a status line. Here they sit side by side, pooled across your accounts, with a forecast and the reset time, so you can switch to an agent with room left before you hit a wall instead of after.
+ADCode groups distinct accounts by provider across connected environments. When it recognizes the same account on two computers, it counts that allowance once. The combined view does not move a thread to another login. See [how to choose an account for each chat](/docs/adcode-3-multiple-accounts).
 
-## Good to know
+## Read a forecast
 
-- Cost figures are estimates at API prices, not your subscription bill.
-- Plain API-key accounts usually report no plan limits, so they appear with usage only.
-- ADCode reads usage history only for the agents you allowed, and only on your computer.
+If recent use would empty a window before it resets, ADCode estimates how long you have left at that pace. The estimate can change as your activity changes, and it may be too early for a forecast just after a reset. Check the reset time before planning a long run. Where available, **Manage usage** opens the provider’s own usage page.
+
+In a thread, choose `/usage-limits` from the command suggestions when it’s available to see a snapshot for the selected model. If the command is missing, check **Usage → Limits** and the provider’s usage access. Some providers and API-key accounts report usage without a plan limit.
+
+## Check for a reset credit
+
+Some Codex and Claude accounts include reset credits. If **Banked resets** appears, check the account, the allowance it restores and the expiry before choosing **Use**. Review the confirmation and choose **Use credit** or **Cancel**. Availability depends on your provider and sign-in method. Claude resets are unavailable with macOS Keychain logins.
+
+## Estimate the cost of recent work
+
+On desktop or web, open **Usage** and press **T** for tokens, **C** for cost or **L** for limits. Choose a time range to compare recent work. **Cost** estimates what the recorded tokens would cost at API rates. Your subscription bill can be different.
+
+Paid [ADCode models in OpenCode](/docs/adcode-3-opencode-models) draw from your AI credits. Check those separately in [ADCode account](/docs/adcode-3-account-and-earnings).

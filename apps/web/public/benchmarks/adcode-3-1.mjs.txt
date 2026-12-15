@@ -1,0 +1,358 @@
+// Run from an ADCode desktop source checkout with its pinned Node and dependencies.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import { createRequire, registerHooks, stripTypeScriptTypes } from "node:module";
+import os from "node:os";
+import { isDeepStrictEqual } from "node:util";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const root = process.cwd();
+const revisions = {
+  "3.0.0": "17b9f9ea3236dfb8b75065f1778c3bb6efd62ecb",
+  "3.1.0": "a2feceddd5a3b35cdbfc58b1df9d92f03485a06c",
+};
+const files = {
+  resampler: "apps/web/src/speech/pcmResampler.ts",
+  voice: "packages/client-runtime/src/voice-input/controller.ts",
+  store: "packages/adcode-team/src/teamStore.ts",
+  team: "packages/adcode-team/src/teamOnGitHub.ts",
+  git: "packages/adcode-team/src/gitExec.ts",
+};
+const hashes = {};
+const git = (cwd, ...args) =>
+  execFileSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    windowsHide: true,
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+const modules = new Map();
+const target = (version, key) => {
+  const u = pathToFileURL(path.join(root, files[key]));
+  u.searchParams.set("release", version);
+  return u.href;
+};
+for (const [version, revision] of Object.entries(revisions)) {
+  hashes[version] = {};
+  for (const [key, file] of Object.entries(files)) {
+    const content = git(root, "show", revision + ":" + file);
+    hashes[version][file] = createHash("sha256").update(content).digest("hex");
+    modules.set(target(version, key), { version, content });
+  }
+}
+// The release modules get their original source and each other. The shared
+// runtime dependencies are identical for both sides of the measurement.
+registerHooks({
+  resolve(specifier, context, next) {
+    const current = modules.get(context.parentURL);
+    if (current && specifier.startsWith(".")) {
+      const u = new URL(specifier, context.parentURL);
+      u.searchParams.set("release", current.version);
+      if (modules.has(u.href)) return { shortCircuit: true, url: u.href };
+    }
+    return next(specifier, context);
+  },
+  load(url, context, next) {
+    const m = modules.get(url);
+    if (!m) return next(url, context);
+    return { shortCircuit: true, format: "module", source: stripTypeScriptTypes(m.content) };
+  },
+});
+function samples(Resampler) {
+  return [8000, 11025, 12000, 16000, 22050, 24000, 44100, 48000].map((rate) => {
+    const signal = Float32Array.from(
+      { length: rate },
+      (_, i) => 0.85 * Math.sin((2 * Math.PI * 440 * i) / rate),
+    );
+    let one;
+    try {
+      one = new Resampler(rate);
+    } catch (e) {
+      return { rate, accepted: false, reason: e.message };
+    }
+    const batched = new Resampler(rate);
+    const output = [...one.push(signal), ...one.flush()];
+    const pieces = [];
+    for (let offset = 0; offset < signal.length; offset += 128) {
+      pieces.push(...batched.push(signal.subarray(offset, offset + 128)));
+    }
+    pieces.push(...batched.flush());
+    const bounded = output.every((x) => Number.isFinite(x) && Math.abs(x) <= 1);
+    const identical = pieces.length === output.length && pieces.every((x, i) => x === output[i]);
+    assert.ok(bounded && identical && Math.abs(output.length - 16000) <= 64);
+    return { rate, accepted: true, outputSamples: output.length, bounded, identicalInBlocks: identical };
+  });
+}
+
+async function cancelChecks({ VoiceInputController, resetVoiceInputGlobalsForTests }) {
+  let cleanup = 0,
+    freshStart = 0,
+    repeated = 0;
+  const iterations = 25;
+  for (let i = 0; i < iterations; i++) {
+    resetVoiceInputGlobalsForTests();
+    const deletions = [];
+    let attempts = 0;
+    function recorder(ownerKey, releaseRecording = async () => {}) {
+      return new VoiceInputController({
+        recorder: {
+          uri: "file:///" + ownerKey + ".m4a",
+          prepareToRecordAsync: async () => {},
+          record: () => {},
+          stop: async () => {},
+        },
+        getTranscriber: () => ({
+          prepare: async () => ({
+            locale: "en-US",
+            transcribe: async () => {
+              attempts++;
+              throw Error("Simulated unavailability");
+            },
+          }),
+        }),
+        requestPermission: async () => ({ granted: true, canAskAgain: true }),
+        configureRecording: async () => {},
+        releaseRecording,
+        deleteRecording: (uri) => deletions.push(uri),
+        readDraft: () => ({ ownerKey, text: "", selection: { start: 0, end: 0 } }),
+        commitDraft: () => {
+          throw Error("Unexpected transcript");
+        },
+        onStateChange: () => {},
+        retryFailedRecording: true,
+      });
+    }
+    const one = recorder("one");
+    await one.start();
+    assert.equal(one.currentState.phase, "recording");
+    await one.stop();
+    assert.equal(one.currentState.phase, "error");
+    assert.equal(attempts, 1);
+    const gate = Promise.withResolvers();
+    const other = recorder("two", () => gate.promise);
+    await other.start();
+    assert.equal(other.currentState.phase, "recording");
+    other.cancel();
+    const retry = one.start();
+    assert.equal(one.currentState.phase, "preparing");
+    one.cancel();
+    gate.resolve();
+    await retry;
+    if (deletions.includes("file:///one.m4a")) cleanup++;
+    await one.start();
+    if (one.currentState.phase === "recording") freshStart++;
+    if (attempts > 1) repeated++;
+    one.cancel();
+  }
+  resetVoiceInputGlobalsForTests();
+  return {
+    iterations,
+    cleanupRequestedOnCancel: cleanup,
+    nextStartsRecording: freshStart,
+    retriedCancelledClip: repeated,
+  };
+}
+
+async function checkAccounts(tempHome) {
+  for (const file of [
+    "packages/client-runtime/src/providerAccounts.ts",
+    "apps/server/src/provider/Drivers/providerAccountHome.ts",
+    "packages/contracts/src/providerInstance.ts",
+  ]) {
+    const original = git(root, "show", revisions["3.1.0"] + ":" + file);
+    const checkout = fs.readFileSync(path.join(root, file), "utf8").replaceAll("\r\n", "\n");
+    assert.ok(original.replaceAll("\r\n", "\n") === checkout, "Use the 3.1 checkout for " + file);
+    hashes["3.1.0"][file] = createHash("sha256").update(original).digest("hex");
+  }
+  const moduleAt = (file) => import(pathToFileURL(path.resolve(root, file)).href);
+  const server = createRequire(path.join(root, "apps/server/package.json"));
+  const [Effect, Services, Host, accounts, provider] = await Promise.all([
+    moduleAt(server.resolve("effect/Effect")),
+    moduleAt(server.resolve("@effect/platform-node/NodeServices")),
+    moduleAt("packages/shared/src/HostProcess.ts"),
+    moduleAt("packages/client-runtime/src/providerAccounts.ts"),
+    moduleAt("apps/server/src/provider/Drivers/providerAccountHome.ts"),
+  ]);
+  const existing = {};
+  const homes = new Set();
+  let names = 0,
+    duplicateChecks = 0,
+    removedIds = 0,
+    replacements = 0;
+  const drivers = ["codex", "claudeAgent"];
+  fs.mkdirSync(tempHome);
+  const add = async (driver, name) => {
+    const draft = accounts.providerAccountDraft(driver, name, existing);
+    assert.ok(!draft.duplicate);
+    const uuid = "00000000-0000-4000-8000-" + String(++names).padStart(12, "0");
+    const { instanceId, instance } = accounts.createProviderAccount(driver, draft.displayName, uuid);
+    const home = instance.config.homePath;
+    assert.equal(home, "~/.adcode-studio/accounts/" + instanceId);
+    const target = path.join(tempHome, home.slice(2));
+    assert.ok(target.startsWith(tempHome + path.sep));
+    assert.ok(!fs.existsSync(target));
+    await Effect.runPromise(
+      provider
+        .prepareProviderAccount(driver, instanceId, home, true)
+        .pipe(
+          Effect.provideService(Host.HomeDirectory, tempHome),
+          Effect.provideService(Host.Environment, {}),
+          Effect.provide(Services.layer),
+        ),
+    );
+    assert.ok(fs.statSync(target).isDirectory());
+    assert.equal(fs.realpathSync(target), target);
+    assert.ok(!homes.has(target));
+    homes.add(target);
+    existing[instanceId] = instance;
+    return instanceId;
+  };
+  for (const driver of drivers) {
+    for (const name of ["Personal", "Studio", "Training", "Contract"]) {
+      await add(driver, name);
+      if (accounts.providerAccountDraft(driver, " " + name.toLowerCase() + " ", existing).duplicate)
+        duplicateChecks++;
+    }
+  }
+  const initial = homes.size;
+  for (const driver of drivers) {
+    const id = Object.keys(existing).find((key) => existing[key].driver === driver);
+    const before = existing[id].config.homePath;
+    delete existing[id];
+    if (accounts.unavailableNamedAccountDriver(id, undefined) === driver) removedIds++;
+    const replacement = await add(driver, "Personal");
+    if (existing[replacement].config.homePath !== before) replacements++;
+  }
+  assert.equal(initial, 8);
+  assert.equal(duplicateChecks, 8);
+  assert.equal(removedIds, 2);
+  assert.equal(replacements, 2);
+  return {
+    providers: drivers,
+    profiles: 8,
+    distinctInitialFolders: initial,
+    duplicatesFlagged: duplicateChecks,
+    removedProfileIdsRecognized: removedIds,
+    recreatedNamesWithNewFolder: replacements,
+  };
+}
+
+async function checkTeam(dir, store, team, exec, depth) {
+  const remote = path.join(dir, "repo.git");
+  const work = path.join(dir, "work");
+  fs.mkdirSync(dir);
+  git(dir, "init", "--quiet", "--bare", "--initial-branch=main", remote);
+  git(dir, "clone", "--quiet", remote, work);
+  git(work, "config", "user.name", "Example");
+  git(work, "config", "user.email", "person@example.invalid");
+  const nested = path.join(work, "packages", "widget");
+  fs.mkdirSync(nested, { recursive: true });
+  fs.writeFileSync(path.join(nested, "example.txt"), "Original content\n");
+  git(work, "add", "packages/widget/example.txt");
+  git(work, "commit", "--quiet", "-m", "Example");
+  git(work, "push", "--quiet", "origin", "HEAD:main");
+  const before = git(work, "rev-parse", "HEAD");
+  const first = { exec, root: work, remote: "origin" };
+  const testFolder = [work, path.dirname(nested), nested][depth];
+  const person = (name, n) =>
+    team.newTeamPerson(team.teamPersonId(name, name.toLowerCase() + "@example.invalid"), name, "main", n);
+  const config = { format: 1, createdAt: 1, createdBy: "Ana", bell: "b".repeat(32) };
+  await store.saveTeam(first, { person: person("Ana", 1), config, message: "Start team" });
+  await store.saveTeam(first, { person: person("Bo", 2), message: "Join team" });
+  const members = async () => {
+    const f = await store.fetchTeam(first);
+    assert.equal(f.kind, "team");
+    return store.readTeam(first, f.head);
+  };
+  const initial = await members();
+  const memberIds = (people) => people.map((p) => p.id).sort();
+  const expected = [person("Ana", 1), person("Bo", 2)];
+  assert.deepEqual(memberIds(initial.people), memberIds(expected));
+  assert.deepEqual(initial.config, config);
+  await store.saveTeam(
+    { ...first, root: testFolder },
+    { person: person("Bo", 3), message: "Update status" },
+  );
+  const after = await members();
+  const ana = after.people.find((p) => p.id === expected[0].id);
+  const bo = after.people.find((p) => p.id === expected[1].id);
+  assert.equal(bo?.at, 3);
+  if (ana) assert.deepEqual(ana, initial.people.find((p) => p.id === expected[0].id));
+  assert.deepEqual(memberIds(after.people), memberIds(ana ? expected : [expected[1]]));
+  const branchUnchanged =
+    git(work, "symbolic-ref", "--short", "HEAD").trim() === "main" &&
+    git(work, "rev-parse", "HEAD") === before &&
+    git(work, "rev-parse", "refs/heads/main") === before &&
+    git(remote, "rev-parse", "refs/heads/main") === before &&
+    git(work, "status", "--porcelain").trim() === "";
+  assert.ok(branchUnchanged);
+  return {
+    depth,
+    membersBefore: initial.people.length,
+    membersAfter: after.people.length,
+    namesAfter: after.people.map((p) => p.name).sort(),
+    updatedStatus: bo.at === 3,
+    originalSettings: isDeepStrictEqual(after.config, config),
+    branchUnchanged,
+  };
+}
+
+const report = {
+  node: process.versions.node,
+  os: process.platform,
+  arch: process.arch,
+  git: git(root, "--version").trim(),
+  revisions,
+  hashes,
+  results: {},
+};
+const temp = fs.realpathSync(os.tmpdir());
+const scratch = fs.mkdtempSync(path.join(temp, "adcode-comparison-"));
+try {
+  for (const k of Object.keys(process.env)) if (k.startsWith("GIT_")) delete process.env[k];
+  Object.assign(process.env, {
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CONFIG_GLOBAL: path.join(scratch, "empty-global"),
+    GIT_ALLOW_PROTOCOL: "file",
+    GIT_TERMINAL_PROMPT: "0",
+  });
+  for (const version of Object.keys(revisions)) {
+    const mod = (k) => import(target(version, k));
+    const { PcmResampler } = await mod("resampler");
+    const pcm = samples(PcmResampler);
+    console.log(version, "audio rates accepted", pcm.filter((r) => r.accepted).length, "of", pcm.length);
+    const cancelledRetry = await cancelChecks(await mod("voice"));
+    console.log(version, "voice retry", cancelledRetry);
+    const store = await mod("store");
+    const team = await mod("team");
+    const { nodeGitExec } = await mod("git");
+    const status = [];
+    for (const depth of [0, 1, 2]) {
+      const r = await checkTeam(path.join(scratch, version + "-" + depth), store, team, nodeGitExec, depth);
+      console.log(version, "team", depth, r.membersAfter, r.originalSettings, r.branchUnchanged);
+      status.push(r);
+    }
+    report.results[version] = { pcm, cancelledRetry, status };
+  }
+  report.accounts31 = await checkAccounts(path.join(scratch, "profiles"));
+  console.log("3.1.0 account check", report.accounts31);
+  const a = report.results["3.1.0"];
+  assert.ok(a.pcm.every((c) => c.accepted));
+  assert.equal(a.cancelledRetry.nextStartsRecording, a.cancelledRetry.iterations);
+  assert.equal(a.cancelledRetry.retriedCancelledClip, 0);
+  assert.equal(a.cancelledRetry.cleanupRequestedOnCancel, a.cancelledRetry.iterations);
+  assert.ok(a.status.every((c) => c.membersAfter === 2 && c.originalSettings && c.updatedStatus));
+  console.log("REPORT " + JSON.stringify(report));
+} finally {
+  const resolved = fs.realpathSync(scratch);
+  if (
+    resolved !== scratch ||
+    path.dirname(resolved) !== temp ||
+    !/^adcode-comparison-[A-Za-z0-9]+$/.test(path.basename(resolved))
+  )
+    throw Error("Unexpected temporary directory");
+  fs.rmSync(resolved, { force: true, recursive: true });
+}

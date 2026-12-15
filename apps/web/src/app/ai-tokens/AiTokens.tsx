@@ -15,6 +15,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { SignInCard } from "@/components/SignInCard";
 import { apiFetch, MESSAGES } from "@/lib/api";
 import type { PlanBilling, PlanId, PlanSpec } from "@adcode/api/src/aiPlans.ts";
+import { PACKS_ON_SALE } from "@adcode/api/src/paidTokens.ts";
 import { PLAN_SALES_OPEN, subscriptionBlocksCheckout, isPlanId } from "@adcode/api/src/aiPlans.ts";
 import { BillingSwitch, CodeRedeemer, InviteCard, PlanCards, planArrivalMessage, planName, planRequest, plansOnOffer } from "./Plans";
 import { ModelWallet } from "./ModelWallet";
@@ -30,7 +31,7 @@ export interface TokensView { enabled: boolean; accounting?: "cost-v1"; legacyUn
 interface TokenOrderView { orderId: string; packId: string; priceCents: number; tokens: number; status: "pending" | "paid" | "refunded" | "abandoned"; createdAt: number; paidAt: number | null }
 interface TokenLedgerView { id: string; delta: number; kind: "purchase" | "usage" | "refund" | "grant"; note: string; createdAt: number }
 interface TokenActivityView { tokens: TokensView; orders: TokenOrderView[]; ledger: TokenLedgerView[]; subscription?: { plan: PlanId; status: string; periodEnd: number; active?: boolean } | null }
-interface PaidOffer { enabled: boolean; freeWeeklyTokens: number; packs: TokenPack[]; plans?: PlanSpec[]; plansOnSale?: boolean; yearly?: boolean }
+interface PaidOffer { enabled: boolean; freeWeeklyTokens: number; packs: TokenPack[]; plans?: PlanSpec[]; plansOnSale?: boolean; plansReady?: boolean; yearly?: boolean }
 interface CheckoutReturn { order: string; plan: PlanId | null }
 
 const POLL_MS = 3_000;
@@ -181,7 +182,7 @@ export default function AiTokens() {
       const response = await fetch("/v1/ai/tagflow/config");
       if (!response.ok) throw new Error("unavailable");
       const body = await response.json() as { paid?: PaidOffer };
-      if (body.paid === undefined) throw new Error("missing-offer");
+      if (typeof body.paid?.enabled !== "boolean" || (body.paid.plans !== undefined && !Array.isArray(body.paid.plans))) throw new Error("missing-offer");
       setOffer(body.paid);
     } catch { setOfferError("Couldn't load plans and top-ups. Check your connection and try again."); }
   }, []);
@@ -271,10 +272,15 @@ export default function AiTokens() {
 
   const choosePlan = async (plan: PlanSpec, chosen: PlanBilling = billing): Promise<void> => {
     if (busy !== null) return;
+    if (chosen === "year" && (offer?.yearly !== true || plan.yearlyCents === undefined)) {
+      setBilling("month");
+      setError("Yearly billing is unavailable. Review the current price before choosing a plan.");
+      return;
+    }
     if (needsSignIn(plan.id)) return;
     if (!/^[A-Z]{2}$/.test(country)) { setError("Enter your country as a two-letter code, like US or DE."); return; }
     setBusy(plan.id); setError(null);
-    const yearly = chosen === "year" && offer?.yearly === true && plan.yearlyCents !== undefined;
+    const yearly = chosen === "year";
     try { const session = await planRequest<{ checkoutUrl: string }>("/ai/plans/checkout", await token(), { plan: plan.id, billingCountry: country, ...(yearly ? { billing: "year" } : {}) }); window.location.assign(session.checkoutUrl); }
     catch (error) { setError(error instanceof Error ? error.message : "Couldn't open subscription checkout. Try again."); }
     finally { setBusy(null); }
@@ -292,7 +298,7 @@ export default function AiTokens() {
 
   const checkoutBusy = authLoading || (user !== null && activity === null) ? "loading-account" : busy;
   // An older API omits plansOnSale; then this build's own switch decides.
-  const salesOpen = PLAN_SALES_OPEN && offer?.plansOnSale !== false;
+  const salesOpen = PLAN_SALES_OPEN && offer?.enabled === true && offer.plansOnSale !== false;
   const currentPlan = activity?.tokens.plan !== undefined && activity.tokens.plan !== null && activity.tokens.plan.endsAt > now ? activity.tokens.plan.id : null;
   const planChoices = salesOpen && offer?.plans !== undefined ? plansOnOffer(offer.plans, currentPlan) : [];
 
@@ -313,12 +319,16 @@ export default function AiTokens() {
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
     // A typed amount is the wallet's to open (ModelWallet reads the same link).
     if (intent.amount !== null) return;
-    if (!salesOpen) return;
     if (intent.plan !== null) {
-      const plan = offer.plans?.find((one) => one.id === intent.plan);
-      if (plan === undefined || subscribed || activity.tokens.plan?.id === plan.id) return;
+      if (!salesOpen || subscribed || currentPlan === intent.plan) return;
+      const plan = planChoices.find((one) => one.id === intent.plan);
+      if (plan === undefined) {
+        setError("This plan is no longer available. Review the current plans below.");
+        return;
+      }
+      if (intent.billing === "month" && offer.plansReady === false) return;
       void choosePlan(plan, intent.billing);
-    } else if (intent.pack !== null) {
+    } else if (intent.pack !== null && PACKS_ON_SALE && offer.enabled) {
       const pack = offer.packs.find((one) => one.id === intent.pack);
       if (pack !== undefined) void buy(pack);
     }
@@ -365,9 +375,17 @@ export default function AiTokens() {
             <span id="t-country-help" className="field-hint">Two letters, like US or IN. Prices in USD; tax is shown before you pay.</span>
           </div>}
 
-          {planChoices.length > 0 && <section id="plans" className="ai-plans-section" aria-labelledby="ai-plans-heading">
+          {offer === null ? (
+            <p id="plans" className="notice" role="status">
+              {offerError ?? "Loading plans…"}
+              {offerError !== null && <> <button type="button" className="btn btn-outline btn-small" onClick={() => void loadOffer()}>Try again</button></>}
+            </p>
+          ) : planChoices.length === 0 ? (
+            <p id="plans" className="notice" role="status">New subscriptions are temporarily unavailable.</p>
+          ) : <section id="plans" className="ai-plans-section" aria-labelledby="ai-plans-heading">
             <div className="ai-section-heading"><div><p className="ai-eyebrow">Plans</p><h2 id="ai-plans-heading">Fresh credits every day</h2><p className="ai-section-lead">Every plan covers every hosted model, premium ones included. Cancel any time; access stays until the period ends.</p></div>{offer?.yearly === true && <BillingSwitch billing={billing} onChange={setBilling} />}</div>
-            <PlanCards plans={planChoices} current={currentPlan} busy={checkoutBusy} subscribed={subscribed} selected={selectedPlan} billing={offer?.yearly === true ? billing : "month"} onChoose={(plan) => { if (subscribed) void managePlan(); else void choosePlan(plan); }} />
+            {offer.plansReady === false && <p className="notice" role="status">Some monthly plans may be unavailable. Check the price and billing period before continuing.</p>}
+            <PlanCards plans={planChoices} current={currentPlan} busy={checkoutBusy} subscribed={subscribed} selected={selectedPlan} billing={offer?.yearly === true ? billing : "month"} onChoose={(plan) => { if (subscribed) void managePlan(); else void choosePlan(plan, offer.yearly === true && plan.yearlyCents !== undefined ? billing : "month"); }} />
           </section>}
 
           <ModelWallet country={country} />

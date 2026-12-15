@@ -12,6 +12,8 @@ import {
   PARENT,
   SAME_AS,
   SITE,
+  SOURCE,
+  TEAM,
   WEB_VERSION_URL,
   url,
   formatMicros,
@@ -50,6 +52,7 @@ export function organisation(): Node {
      * and checkable - see `SAME_AS` for why nothing aspirational belongs in it.
      */
     logo: url("/icon.svg"),
+    founder: { "@type": "Person", name: TEAM.founder, image: url(TEAM.portrait) },
     sameAs: [...SAME_AS],
     /*
      * The edge that makes a subdomain legible.
@@ -125,9 +128,16 @@ export function softwareApplication(): Node {
     softwareVersion: APP_VERSION,
     downloadUrl: url("/versions"),
     installUrl: url("/versions"),
-    screenshot: url("/opengraph-image.png"),
-    image: url("/opengraph-image.png"),
-    softwareRequirements: "64-bit Windows 10 or 11, a Mac with Apple silicon or an Intel chip, or a 64-bit x86 Linux desktop.",
+    license: SOURCE.licenceUrl,
+    releaseNotes: url("/versions#releases"),
+    screenshot: url("/images/adcode3/editor-lsp.png"),
+    image: [
+      url("/opengraph-image.png"),
+      url("/images/adcode3/editor-lsp.png"),
+      url("/images/adcode3/git-blame.png"),
+      url("/images/adcode3/free-models-cards.png"),
+    ],
+    softwareRequirements: "64-bit Windows 10 or 11, a Mac with Apple silicon or an Intel chip, or an x86-64 Linux desktop with glibc 2.34 or later.",
     publisher: { "@id": url("/#organization") },
     isAccessibleForFree: true,
     featureList: [
@@ -252,17 +262,29 @@ export function techArticle(page: {
   section: string;
   published?: string;
   updated?: string;
+  images?: readonly string[];
+  wordCount?: number;
+  readingMinutes?: number;
 }): Node {
+  const images =
+    page.images !== undefined && page.images.length > 0 ? [...page.images] : [url("/opengraph-image.png")];
+
   return {
     "@context": "https://schema.org",
     "@type": "TechArticle",
     headline: page.title,
     description: page.description,
     articleSection: page.section,
-    // Google's Article guidance asks for an image; without one a result cannot carry a thumbnail.
-    image: [url("/opengraph-image.png")],
+    // Google's Article guidance asks for an image; page screenshots come first when present.
+    image: images,
+    ...(page.wordCount === undefined ? {} : { wordCount: page.wordCount }),
+    ...(page.readingMinutes === undefined ? {} : { timeRequired: `PT${page.readingMinutes}M` }),
     ...(page.published === undefined ? {} : { datePublished: page.published }),
     ...(page.updated === undefined ? {} : { dateModified: page.updated }),
+    speakable: {
+      "@type": "SpeakableSpecification",
+      cssSelector: [".dx-doc-head h1", ".dx-lede"],
+    },
     mainEntityOfPage: { "@type": "WebPage", "@id": url(`/docs/${page.slug}`) },
     publisher: { "@id": url("/#organization") },
     author: { "@id": url("/#organization") },
@@ -274,6 +296,36 @@ export function techArticle(page: {
       url: url("/docs"),
     },
     inLanguage: SITE.locale,
+  };
+}
+
+export function docsCollection(
+  sections: readonly {
+    pages: readonly { slug: string; title: string; description: string }[];
+  }[],
+): Node {
+  const flat = sections.flatMap((section) => section.pages);
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "@id": url("/docs#collection"),
+    url: url("/docs"),
+    name: `${SITE.name} documentation`,
+    description:
+      "Guides to installing and updating ADCode 3.1, running coding agents, reviewing Git changes, using AI credits and tracking earnings.",
+    isPartOf: { "@id": url("/#website") },
+    about: { "@id": url("/#app") },
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: flat.length,
+      itemListElement: flat.slice(0, 40).map((page, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: page.title,
+        description: page.description,
+        url: url(`/docs/${page.slug}`),
+      })),
+    },
   };
 }
 
@@ -301,6 +353,7 @@ export function changelog(
         name: SITE.name,
         applicationCategory: "DeveloperApplication",
         operatingSystem: "Windows, macOS, Linux",
+        url: url(`/versions/${encodeURIComponent(release.version)}`),
         softwareVersion: release.version,
         datePublished: release.published,
         releaseNotes: `${release.title}. ${release.body}`.slice(0, 900),
@@ -331,7 +384,7 @@ export const FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "How much can you earn using ADCode?",
-    a: `Advertisers bid in a second-price auction from ${formatMicros(ECONOMICS.floorBlockMicros, 2)} per 500 impressions. The developer receives ${ECONOMICS.revSharePercent}% of the winning ad's clearing price, so earnings vary with live demand. ADCode is a way to use a capable editor for free with some money coming back, not a promise of income.`,
+    a: `Advertisers pay a flat ${formatMicros(ECONOMICS.floorBlockMicros, 2)} per ${ECONOMICS.impressionsPerBlock} verified views. You receive ${ECONOMICS.revSharePercent}% of eligible ad revenue. Earnings depend on how many cards qualify and the demand for your audience. No amount is guaranteed.`,
   },
   {
     q: "Does ADCode read my source code?",

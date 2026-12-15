@@ -12,18 +12,7 @@ import { breadcrumbs, faqPage, landingArticle } from "@/lib/schema";
 import { SITE, WEB_VERSION_URL } from "@/lib/site";
 import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
 
-/**
- * One renderer for every landing page.
- *
- * The pages differ in what they say and not in how they are shaped, so a shared renderer
- * is what keeps the schema, the breadcrumbs, and the internal linking identical across
- * them. The alternative - a page file each - is how one page quietly ends up without its
- * FAQ markup while its questions are still on screen, which Google treats as a structured
- * data violation rather than an omission.
- *
- * Every question in `page.faq` is rendered *and* emitted as `FAQPage`. Neither happens
- * without the other, for the same reason `HomeFaq` and `faqPage()` read one array.
- */
+/** Keep the rendered questions and FAQPage data paired for every guide and comparison. */
 export function LandingArticle({ page }: { page: Landing }) {
   const related = relatedLandings(page);
   const path = landingPath(page);
@@ -60,6 +49,12 @@ export function LandingArticle({ page }: { page: Landing }) {
             <header className="docs-header">
               <h1>{page.heading}</h1>
               <p className="lede">{page.lede}</p>
+              <nav className="ac-guide-links" aria-label="Try ADCode">
+                {comparison && <a href="#comparison">Compare features</a>}
+                <Link href="/#product">Try the editor demo</Link>
+                <a href={WEB_VERSION_URL}>Open ADCode Web</a>
+                <Link href="/versions">Get the desktop app</Link>
+              </nav>
             </header>
 
             <div className="prose">
@@ -81,7 +76,7 @@ export function LandingArticle({ page }: { page: Landing }) {
             </div>
 
             {comparison !== undefined && (
-              <section className="landing-compare">
+              <section id="comparison" className="landing-compare">
                 <h2>{SITE.name} compared with {comparison.subject}</h2>
                 {/*
                   A real table, not a grid of divs. The row header is the aspect being

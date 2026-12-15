@@ -74,7 +74,7 @@ export interface Landing {
  */
 const perImpression = formatMicros(perImpressionMicros, 3);
 const floorBlock = formatMicros(ECONOMICS.floorBlockMicros, 2);
-const includedAiSummary = `Tagflow AI and other free included models share ${creditAmount(FREE_WEEKLY_TOKENS)} free credits a day. Heabsy and other partner models use paid credits: a USD wallet charged at each model's listed price, or included in Max. No API key is needed for included models; your own key or local desktop model is optional.`;
+const includedAiSummary = `Tagflow AI and other free included models share ${creditAmount(FREE_WEEKLY_TOKENS)} free credits a day. Paid models use a plan or USD credits. You can connect your own provider, or use a local model on desktop.`;
 
 /**
  * The comparison pages live under `/compare/`, the rest at the root.
@@ -100,7 +100,7 @@ export const LANDINGS: readonly Landing[] = [
       "Use ADCode in your browser or on Windows, macOS and Linux. Start with free AI, agents and Git, then pay only for the paid AI models you use.",
     heading: "A free AI code editor, funded without charging you",
     lede: `ADCode is a free AI code editor in your browser and on Windows, macOS and Linux. ${includedAiSummary} Sponsored cards help fund the editor, and you receive half of eligible ad revenue. This page explains what is included and where the limits apply.`,
-    updated: "2026-12-14",
+    updated: "2026-12-15",
     sections: [
       {
         heading: "What 'free' means here, precisely",
@@ -141,14 +141,14 @@ export const LANDINGS: readonly Landing[] = [
       {
         heading: "How it is funded, in numbers",
         body: [
-          `Advertisers bid in a second-price auction starting at ${floorBlock} per 500 impressions. The developer who saw the ad is credited ${String(ECONOMICS.revSharePercent)}% of the winning bid's clearing price - about ${perImpression} per impression at the floor, more when demand is higher.`,
+          `Advertisers pay ${floorBlock} per ${ECONOMICS.impressionsPerBlock} verified views. You receive ${ECONOMICS.revSharePercent}% of eligible ad revenue, or ${perImpression} per verified view at that rate.`,
           "Every credit is a row on an append-only ledger you can read in the editor and on the web. Entries are never edited or deleted; a correction is a separate reversal that references the original. That is a deliberate constraint on us, not a feature for you: it means the earnings figure cannot be quietly adjusted after the fact.",
         ],
       },
       {
         heading: "What it does not do",
         body: [
-          "Ad targeting uses a fixed vocabulary of 45 generic tags, such as `lang:rust` or `fw:react`, rather than your source code. AI requests and browser cloud workspaces are separate services; the privacy policy explains how they process project data.",
+          "Ad targeting uses 45 general tags, such as `lang:rust` or `fw:react`. Your source code stays out of the ad request. The privacy policy explains how AI requests and browser workspaces process project data.",
           "It does not run a marketplace with tens of thousands of extensions. If your work depends on a specific proprietary VS Code extension, that is a real reason to stay where you are, and the comparison page says so at more length.",
         ],
       },
@@ -181,7 +181,7 @@ export const LANDINGS: readonly Landing[] = [
     heading: "An online AI code editor, with nothing to install",
     lede:
       "ADCode runs in your browser at web.bluethenics.com. Describe what you want to build and AI agents work in a private cloud workspace, run commands and show a preview. Sign in to start with included partner models, without a download, API key or credit card.",
-    updated: "2026-12-14",
+    updated: "2026-12-15",
     sections: [
       {
         heading: "From an idea to a running project",
@@ -236,40 +236,40 @@ export const LANDINGS: readonly Landing[] = [
     slug: "earn-while-you-code",
     title: "Get paid to code: how much an ad-supported editor pays",
     description:
-      "An honest account of earning while you code in ADCode - the ad auction, the revenue share, the arithmetic on a real working month, and why it is not an income.",
-    heading: "Getting paid to code, and what that is actually worth",
-    lede: `ADCode credits you a share of what advertisers pay to reach you while you work. This page sets out how much that is, using the real rates rather than a best case: what one impression pays, what a normal working month adds up to, and why the honest description is "your editor and your AI subscription pay for themselves" rather than "a second income".`,
-    updated: "2026-09-02",
+      "See how ADCode verifies a sponsored card, what your share is worth and where to check the credits in your earnings ledger.",
+    heading: "How much can you earn in ADCode?",
+    lede: `When you turn on sponsored cards, ADCode credits you a share of eligible ad revenue. Every credit appears on your ledger. The number of paid views varies with advertiser demand and your settings.`,
+    updated: "2026-12-15",
     sections: [
       {
-        heading: "The mechanism, in one paragraph",
+        heading: "When a view counts",
         body: [
-          `A sponsored card appears in the corner of the editor at a cadence you set. Advertisers bid for the slot in a second-price auction - the winner pays the runner-up's price plus a step, not their own bid - with a floor of ${floorBlock} per 500 impressions. You are credited ${String(ECONOMICS.revSharePercent)}% of the clearing price, roughly ${perImpression} per impression at the floor.`,
+          `A card needs to stay on screen for four seconds in a focused editor. The server checks the receipt against the card it sent and credits eligible views. The flat campaign price is ${floorBlock} per ${ECONOMICS.impressionsPerBlock} verified views. Your share is ${ECONOMICS.revSharePercent}%.`,
         ],
       },
       {
-        heading: "What a real month comes to",
+        heading: "An example from the ledger",
         body: [
-          `At the standard cadence the editor shows about ${String(ECONOMICS.adsPerHourStandard)} cards an hour. Six hours of editor time a day, twenty working days, is around ${String(ECONOMICS.adsPerHourStandard * 6 * 20)} impressions a month. At the floor price that is a low single-digit dollar figure; when demand for your tags is higher, the clearing price rises and so does the credit.`,
-          "That is the number, and it is deliberately not dressed up. It will not replace a salary and it is not meant to. What it does cover, for most people, is the editor itself - which would otherwise be a subscription - and a meaningful share of the API spend on the AI features. The correct comparison is not to a job; it is to what you currently pay for the same tools.",
+          `At ${perImpression} per eligible view, ${ECONOMICS.impressionsPerBlock} eligible views would credit ${formatMicros(perImpressionMicros * ECONOMICS.impressionsPerBlock, 2)}. This is an example of the arithmetic. There is no guaranteed number of views per day or per month.`,
+          "To check what you actually earned, open Settings → ADCode account in the desktop app or sign in to the web dashboard with the same account.",
         ],
       },
       {
-        heading: "What moves the number",
+        heading: "What affects your total",
         body: [
-          "Three things, none of which involve gaming anything:",
+          "You can change how often cards appear. The other limits depend on the editor and on the campaigns running at the time.",
         ],
         points: [
-          "Hours with the editor open and active. Idle time is not counted, and the server, not the client, decides what counts.",
-          "The tags your work produces. A stack advertisers compete for clears above the floor; a niche one sits at it.",
-          "Your ad cadence setting. More cards means more impressions, and the cap the server enforces cannot be raised from the client.",
+          "Time with the editor active. A background window cannot count as a verified view.",
+          "Availability of active campaigns that match your technology tags and region.",
+          "The frequency you choose in Settings → ADCode account → Sponsored cards. Delivery limits still apply. Choose Off to stop cards.",
         ],
       },
       {
         heading: "Why the ledger is append-only",
         body: [
           "Every credit is a row you can read, in the editor and on the web dashboard. Rows are never edited and never deleted; a correction is written as a separate reversal that references the entry it reverses.",
-          "This is the part worth caring about. Any platform can display a balance, and a displayed balance is only as good as the promise not to quietly change it. An append-only ledger removes the ability rather than promising the restraint - if a figure was wrong, the correction is visible as its own row, with the original still sitting above it.",
+          "If an earlier entry needs correcting, a reversal points back to the original row. Both entries remain visible, so you can follow a change to your balance.",
         ],
       },
       {
@@ -282,7 +282,7 @@ export const LANDINGS: readonly Landing[] = [
     faq: [
       {
         q: "How much can you earn coding in ADCode?",
-        a: `Earnings depend on live advertiser demand. At the floor price of ${floorBlock} per 500 impressions, a developer is credited about ${perImpression} per impression, which over a normal working month comes to a low single-digit dollar figure. It is best understood as covering the cost of the editor and part of your AI provider spend, not as income.`,
+        a: `At ${floorBlock} per ${ECONOMICS.impressionsPerBlock} verified views the developer share is ${perImpression} per eligible view. The number of views depends on available campaigns and your settings.`,
       },
       {
         q: "Do I get paid for having the editor open without working?",
@@ -306,14 +306,14 @@ export const LANDINGS: readonly Landing[] = [
       "Compare ADCode and VS Code for coding agents, file editing, Git, extensions and the option to earn from sponsored cards.",
     heading: "ADCode vs Visual Studio Code",
     lede: "ADCode 3.1 brings together coding agents, Git worktrees, terminals and a file editor. If you depend on VS Code extensions, check which tools you need before moving a project.",
-    updated: "2026-10-17",
+    updated: "2026-12-15",
     comparison: {
       subject: "Visual Studio Code",
       rows: [
         {
           aspect: "Price",
           them: "Free. Funded by Microsoft as a strategic loss-leader.",
-          us: "Free. Developers receive half the clearing price of eligible verified ad views.",
+          us: "Free. Developers receive half of eligible revenue from verified ad views.",
         },
         {
           aspect: "Editing surface",
@@ -343,12 +343,12 @@ export const LANDINGS: readonly Landing[] = [
         {
           aspect: "Telemetry",
           them: "On by default; opt out in settings.",
-          us: "Ad targeting uses 45 generic tags, rather than source code, file paths or project names. AI and browser workspace processing are described separately in the privacy policy.",
+          us: "Ad targeting uses 45 generic tags. Ad requests exclude source code, file paths and project names. AI and browser workspace processing are described separately in the privacy policy.",
         },
         {
           aspect: "Earnings",
           them: "None.",
-          us: `About ${perImpression} per impression, on an append-only ledger you can audit.`,
+          us: `About ${perImpression} per eligible view, on an append-only ledger you can audit.`,
         },
       ],
       whenNotUs:
@@ -400,7 +400,7 @@ export const LANDINGS: readonly Landing[] = [
       "Compare Cursor with ADCode's included AI credits, optional provider keys and ad revenue share. See the costs, model choices and where Cursor wins.",
     heading: "ADCode vs Cursor",
     lede: `Cursor is an AI-first editor with a limited free plan and a monthly subscription that bundles a model allowance. ADCode's editor is free, with pay-as-you-go AI models, and shares eligible ad revenue with you. ${includedAiSummary} This page explains the tradeoffs.`,
-    updated: "2026-10-17",
+    updated: "2026-12-15",
     comparison: {
       subject: "Cursor",
       rows: [
@@ -437,7 +437,7 @@ export const LANDINGS: readonly Landing[] = [
         {
           aspect: "Earnings",
           them: "None.",
-          us: `About ${perImpression} per impression, credited on an append-only ledger.`,
+          us: `About ${perImpression} per eligible view, credited on an append-only ledger.`,
         },
         {
           aspect: "Interruptions",
@@ -494,7 +494,7 @@ export const LANDINGS: readonly Landing[] = [
       "Both pay developers to see ads while coding. Idlen is a VS Code extension; ADCode is a complete editor with an auditable ledger. Which suits which situation.",
     heading: "ADCode vs Idlen",
     lede: `Idlen and ADCode share one idea - that a developer should be paid a share of the advertising revenue they generate - and differ in almost every decision after it. Idlen is an extension you add to the editor you already use. ADCode is the editor. That difference decides which one suits you, and it does not always decide in our favour.`,
-    updated: "2026-12-14",
+    updated: "2026-12-15",
     comparison: {
       subject: "Idlen",
       rows: [
@@ -531,7 +531,7 @@ export const LANDINGS: readonly Landing[] = [
         {
           aspect: "Advertiser side",
           them: "Not publicly self-serve.",
-          us: "A self-serve auction with published floor prices and a public clearing history.",
+          us: `Self-service campaigns at ${floorBlock} per ${ECONOMICS.impressionsPerBlock} verified views.`,
         },
       ],
       whenNotUs:
@@ -549,7 +549,7 @@ export const LANDINGS: readonly Landing[] = [
         heading: "Where the difference is more than scope",
         body: [
           "Two places. The first is the earnings record. A balance shown in a panel is a number a vendor can change; an append-only ledger is one they cannot, because a correction has to be written as a visible reversal that references the original entry. When the entire proposition is 'we will pay you fairly', the difference between those two is the whole argument.",
-          "The second is the advertiser side. ADCode runs a self-serve auction with a published floor and a visible clearing history, so what you are paid is derived from a price you can look up rather than a rate you are told. A revenue share is only meaningful when the revenue it is a share of is visible.",
+          `ADCode charges a flat ${floorBlock} for ${ECONOMICS.impressionsPerBlock} verified views. Matching advertisers get equal priority. The earnings ledger records your share of eligible revenue.`,
         ],
       },
     ],
@@ -564,7 +564,7 @@ export const LANDINGS: readonly Landing[] = [
       },
       {
         q: "Which pays more, ADCode or Idlen?",
-        a: "It depends on live advertiser demand for your stack in each marketplace, so neither can honestly claim a fixed advantage. What ADCode publishes is the mechanism: a second-price auction with a stated floor, a 50% share of the clearing price, and every credit on a ledger you can audit.",
+        a: `Actual totals depend on which campaigns match your work. ADCode credits ${ECONOMICS.revSharePercent}% of eligible advertising revenue. You can check each credit on the ledger.`,
       },
     ],
     related: ["earn-while-you-code", "vscode", "free-ai-code-editor"],
@@ -576,7 +576,7 @@ export const LANDINGS: readonly Landing[] = [
       "Compare Windsurf, now Devin Desktop, with ADCode: included AI credits, optional provider keys and an ad-funded editor that shares revenue with you.",
     heading: "ADCode vs Windsurf, now Devin Desktop",
     lede: `Windsurf is now Devin Desktop. Cognition, which bought Windsurf in 2025, renamed the editor in June 2026: the IDE carries on, compatible with Windsurf and VS Code extensions, with an Agent Command Center in front of it and Devin Local in place of the Cascade agent. It is sold on plans with a usage allowance. ADCode's editor is free with pay-as-you-go AI models, and shares eligible ad revenue with you. ${includedAiSummary} This page says when each one is the right choice.`,
-    updated: "2026-10-17",
+    updated: "2026-12-15",
     comparison: {
       subject: "Devin Desktop (formerly Windsurf)",
       rows: [
@@ -608,7 +608,7 @@ export const LANDINGS: readonly Landing[] = [
         {
           aspect: "Earnings",
           them: "None.",
-          us: `About ${perImpression} per impression, credited on an append-only ledger.`,
+          us: `About ${perImpression} per eligible view, credited on an append-only ledger.`,
         },
         {
           aspect: "Interruptions",
@@ -675,7 +675,7 @@ export const LANDINGS: readonly Landing[] = [
       "Compare GitHub Copilot with ADCode: a free editor with included AI, pay-as-you-go AI models and provider keys, plus a share of eligible ad revenue.",
     heading: "ADCode vs GitHub Copilot",
     lede: `GitHub Copilot is an AI assistant you add to an editor you already use, with a free tier that has monthly limits and paid plans above it. ADCode is a free editor with pay-as-you-go AI models and a share of eligible ad revenue credited to you. ${includedAiSummary} The first keeps your existing editor; the second offers an integrated alternative.`,
-    updated: "2026-10-17",
+    updated: "2026-12-15",
     comparison: {
       subject: "GitHub Copilot",
       rows: [
@@ -712,7 +712,7 @@ export const LANDINGS: readonly Landing[] = [
         {
           aspect: "Earnings",
           them: "None.",
-          us: `About ${perImpression} per impression, credited on an append-only ledger.`,
+          us: `About ${perImpression} per eligible view, credited on an append-only ledger.`,
         },
       ],
       whenNotUs:

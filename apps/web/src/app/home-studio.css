@@ -1,0 +1,164 @@
+.studio-entry .ac-actions > a { margin-right: 0; }
+.studio-entry a svg, .closing-cta a svg { width: 1.12em; height: 1.12em; }
+.studio-alternate { margin-top: 6px; font-size: clamp(13px, 1.07vw, 16px); }
+.ac .studio-alternate .textbtn { color: var(--dim); font-weight: 470; }
+.ac .workbench-tour {
+  border-top: 0;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  gap: clamp(32px, 5vw, 80px);
+  align-items: center;
+}
+.studio-home .workbench-tour nav { margin-top: 2em; }
+.ac .workbench-tour .product-screens { margin: 0; min-width: 0; width: 100%; }
+.studio-home .product-screens .toggle button { padding-inline: 1em; }
+.ac.studio-home h3 {
+  font-size: clamp(21px, 1.9vw, 29px);
+  font-weight: 565;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+.funding dl { margin: 1.45em 0 1em; }
+.funding dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-block: 0.85em;
+}
+.funding dl div:last-child { border-bottom: 1px solid var(--line); }
+.funding dt, .funding dd strong { font-weight: 555; color: var(--fg); }
+.funding dd { margin: 0; font-variant-numeric: tabular-nums; color: var(--dim); }
+.funding .activity {
+  margin-top: clamp(28px, 3.7vw, 55px);
+  display: grid;
+  gap: 0.53em;
+  max-width: 42ch;
+  color: var(--dim);
+  font-size: clamp(14px, 1.09vw, 16px);
+}
+.activity:empty { display: none; }
+.activity .hero-dev-counter-live { display: flex; gap: 0.6em; align-items: center; font-weight: 500; }
+.hero-dev-counter-live i {
+  width: 0.54em;
+  height: 0.54em;
+  border-radius: 50%;
+  background: light-dark(#15764c, #6bdfad);
+}
+.activity [aria-busy="true"] i { background: var(--line); }
+.hero-dev-counter-value {
+  margin-block: 0.14em;
+  font-size: clamp(36px, 3.72vw, 57px);
+  line-height: 1.1;
+  font-weight: 555;
+  letter-spacing: -0.054em;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.hero-dev-counter-value[data-digits="medium"] { font-size: clamp(30px, 3vw, 46px); }
+.hero-dev-counter-value[data-digits="long"] { font-size: clamp(20px, 2.12vw, 34px); }
+.hero-dev-counter-blank { display: block; width: 4em; height: 1em; background: var(--low); border-radius: 5px; }
+.activity small { font-size: 0.95em; line-height: 1.5; }
+.studio-home .ad-options { display: flex; gap: 0.5em 2em; flex-wrap: wrap; }
+.ac .home-explore .adv-match { color: var(--fg); font-size: 0.96em; }
+.home-estimate {
+  padding: clamp(22px, 3vw, 44px);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: clamp(12px, 1.2vw, 18px);
+}
+.ac .home-estimate .toggle { width: 100%; margin: 1.4em 0; }
+.ac .home-estimate .toggle button { min-height: 42px; padding: 0 0.38em; }
+.home-estimate output { display: block; font-size: 1.1em; }
+.home-estimate output strong { font-variant-numeric: tabular-nums; font-weight: 600; }
+.ac .home-estimate p { margin: 0.42em 0 1.5em; font-size: max(14px, 0.91em); }
+.studio-home #faq > * { min-width: 0; overflow-wrap: anywhere; }
+.studio-home #faq h2 { margin-bottom: 0.5em; }
+.studio-home .answer-search details:first-child { border-top: 0; }
+.studio-home .answer-search details:first-child summary { padding-top: 0; }
+.studio-home .answer-search details p { margin: 0; }
+.studio-home .closing-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2rem;
+  padding: clamp(52px, 7.5vw, 112px) 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.studio-home .closing-cta h2 {
+  font-size: clamp(39px, 4.1vw, 64px);
+  letter-spacing: -0.06em;
+  line-height: 1.04;
+  font-weight: 565;
+}
+.studio-home .closing-cta p { margin-top: 1rem; color: var(--dim); max-width: 42ch; }
+.studio-home .closing-cta .hero-install { margin: 0; width: auto; max-width: 100%; }
+.studio-home .closing-cta .marketplace-hero-actions {
+  display: grid;
+  gap: 0.5em;
+  justify-content: stretch;
+  margin: 0;
+}
+.studio-home .closing-cta .marketplace-hero-actions a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  min-height: 3.22em;
+  border-radius: 0.55em;
+  font-size: clamp(15px, 1.17vw, 17px);
+  font-weight: 520;
+  padding: 0 1.34em;
+  background: none;
+  color: var(--fg);
+  border: 1px solid var(--line);
+}
+.ac .closing-cta .marketplace-hero-actions .marketplace-primary { background: var(--fg); color: var(--bg); }
+@media (hover: hover) {
+  .ac .studio-alternate .textbtn:hover { color: var(--fg); }
+  .ac .closing-cta .marketplace-hero-actions a:hover { opacity: 0.8; }
+}
+@media (max-width: 1040px) {
+  .studio-home .workbench-tour .product-screens .toggle button { padding-inline: 0.75em; }
+  .studio-home .workbench-tour .product-screens .textbtn span { display: none; }
+}
+@media (max-width: 860px) {
+  .ac .workbench-tour { grid-template-columns: minmax(0, 1fr); }
+  .studio-home .closing-cta { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 540px) {
+  .studio-home .closing-cta .hero-install { width: 100%; }
+  .studio-home .workbench-tour .product-screens .toggle button { padding-inline: 0.6em; }
+  .studio-home .home-estimate { padding: 20px 16px; }
+  .studio-home .home-estimate .toggle button { font-size: 14px; }
+  .studio-home .home-estimate .ac-btn { width: 100%; }
+}
+@media (max-width: 370px) {
+  .ac .studio-entry .ac-actions { gap: 14px; font-size: 13px; }
+  .ac .studio-entry .ac-btn { padding-inline: 0.8em; }
+  .studio-home .workbench-tour .product-screens .toggle button { font-size: 12px; padding-inline: 0.48em; }
+}
+#advertise .home-explore { padding-bottom: 1.5rem; }
+.quick-campaign {
+  width: calc(100% - var(--site-gutter) * 2);
+  max-width: 1220px;
+  margin-inline: auto;
+  padding-bottom: clamp(28px, 4vw, 56px);
+}
+.quick-campaign > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  list-style: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: clamp(14px, 1.2vw, 17px);
+  min-height: 44px;
+  letter-spacing: -0.018em;
+}
+.quick-campaign > summary::-webkit-details-marker { display: none; }
+.quick-campaign > summary svg { width: 1.1em; height: 1.1em; flex: none; }
+.quick-campaign[open] > summary svg { transform: rotate(45deg); }
+.quick-campaign .landing-bid-shell { margin: 1.25rem auto; max-width: 740px; }

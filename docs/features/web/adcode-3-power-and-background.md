@@ -4,35 +4,35 @@ title: Power and background in ADCode 3
 description: Keep agents running with the window closed, keep the computer awake while they work, and have it sleep or shut down by itself once they finish.
 section: ADCode 3
 published: 2026-12-14
+updated: 2026-12-15
 order: 7
 related: adcode-3-phone-remote, adcode-3-computer-use, adcode-3-updates
 ---
 
 # Power and background in ADCode 3
 
-Long agent runs should not depend on you sitting at the computer. ADCode 3 can keep working with its window closed, keep the computer awake while agents work, and put the computer to sleep or shut it down after the last agent finishes. These controls live in **Settings**, then **Labs**, under **Power & background**, with one everyday switch under **Maintenance**.
+If you want to close the ADCode window and check on a task from your phone, the app needs to keep running and the computer needs to stay awake. You can choose these separately.
 
-## What you get
+## Keep ADCode running with the window closed
 
-- Agents and phone connections keep running after you close the window.
-- No more coming back to find the computer went to sleep halfway through a task.
-- Start a long job before bed and let the computer sleep or shut down when it is done.
-- Every sleep or shutdown runs a countdown you can cancel.
+In the desktop app, open **Settings → Labs → Power & background** and turn on **Run in background (system tray)**. Closing the window hides ADCode to the tray. Your agents and remote connections can keep working. To stop the app completely, quit it from the tray menu.
 
-## How to use it, step by step
+## Choose when the computer stays awake
 
-1. **Keep awake only while agents work.** Open **Settings**, then **Maintenance**, and turn on **Keep awake while agents work** under Background activity. The computer stays awake during agent work and can sleep once agents finish. Closing a laptop lid still puts it to sleep.
-2. **Keep running with the window closed.** Open **Settings**, then **Labs**, and turn on **Run in background (system tray)**. Closing the window hides ADCode to the tray. Quit from the tray menu to stop it completely.
-3. **Stay awake the whole time ADCode runs.** In the same place, turn on **Keep working in the background**. This keeps the computer awake while ADCode is running, even with the screen off or locked. On Windows, or a Mac on battery, closing the lid may still follow your system's power settings.
-4. **Sleep or shut down when agents finish.** Turn on **PC sleep & shutdown controls**, then pick **Sleep PC** or **Shut down PC** under **After agents finish**. ADCode acts 60 seconds after all active agents finish, then sets the choice back to **Off** so it only happens once.
-5. **Do it now.** Under **Manual power actions**, press **Sleep PC** or **Shut down PC**. A 10-second countdown starts; press **Cancel scheduled** to stop it.
+- **Only while work is running.** Open **Settings → Maintenance → Background activity** and turn on **Keep awake while agents work**. The computer can sleep again after the work finishes. A pull request watch waiting for checks to finish can keep it awake too.
+- **As long as ADCode is running.** In **Settings → Labs → Power & background**, turn on **Keep working in the background**. The computer can stay awake with its screen off or locked. This can use more battery. Turn it off when you’re done.
 
-## Why this beats the usual way
+Closing a laptop lid can still put the computer to sleep, especially on Windows or a Mac on battery. Check your computer’s power settings before leaving a long task unattended. If you plan to [use ADCode Remote](/docs/adcode-3-phone-remote), test the connection while you’re still at the desk.
 
-Changing your system's power plan for one long job is easy to forget to undo, and a sleep timer does not know when the work is finished. ADCode knows when agents are busy, so it only keeps the computer awake for as long as it needs to and acts after the work is actually done.
+## Schedule sleep or shutdown after a task
 
-## Good to know
+1. Save work in other apps first. A shutdown closes them too. Check which computer you’re controlling, especially if you use [more than one environment](/docs/adcode-3-linked-environments).
+2. Open **Settings → Labs → Power & background** and turn on **PC sleep & shutdown controls**. If these controls are missing, select one supported computer in Settings. They aren’t available for a project or checkout alone.
+3. Under **After agents finish**, choose **Sleep PC** or **Shut down PC**. Select **Off** to clear the choice before the last agent finishes.
+4. When all active agents finish, a 60-second countdown starts. Choose **Cancel scheduled** to stop the action. After the action runs, **After agents finish** resets to **Off**.
 
-- Power & background is in Labs, so its options may change between versions.
-- A shutdown closes your other apps too. Save your work elsewhere before choosing **Shut down PC**.
-- To reach the computer from your phone while you are away, pair it with [phone remote control](/docs/adcode-3-phone-remote) and keep the computer awake.
+## Put a computer to sleep now
+
+Select one computer. Under **Manual power actions**, choose **Sleep PC** or **Shut down PC**. Check the name in the confirmation and choose **Cancel** if it’s the wrong machine. Confirming **Sleep in 10s** or **Shut down in 10s** starts a 10-second countdown. Choose **Cancel scheduled** during the countdown if you change your mind.
+
+A manual action can interrupt running work. A sleeping computer will be unreachable from your phone until it wakes.

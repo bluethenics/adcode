@@ -4,6 +4,7 @@ title: Notices, What's new, reports and Help improve ADCode
 description: How the ADCode team talks to you inside ADCode 3, how to report a problem or send an idea, and what the Help improve ADCode switch sends.
 section: ADCode 3
 published: 2026-12-14
+updated: 2026-12-15
 order: 9
 related: adcode-3-updates, adcode-3-moving-from-2-9, privacy-usage-stats
 ---
@@ -14,9 +15,9 @@ Read notices and release highlights in the app, report a problem, or tell the te
 
 ## What you get
 
-- **Messages from the ADCode team:** a card in the bottom-left corner of the app for things you should know, such as a known problem and its fix.
-- **What's new cards:** when a release has something worth announcing, a card tells you about it, with a link to the release notes. Cards show one at a time and stay until you close them.
-- **Report a problem or send feedback:** a short form that goes straight to the team.
+- **Messages from the ADCode team** appear in the bottom-left corner of the app. A notice might explain a known problem and its fix.
+- **What's new cards** highlight changes and link to the release notes. Cards show one at a time and stay until you close them.
+- **Report a problem or send feedback** opens a short form that goes straight to the team.
 - **Help improve ADCode** controls account-linked activity and reliability reporting. It starts on unless you previously turned it off.
 - **Check status** opens [model status](/status), where you can subscribe to outage alerts.
 
@@ -27,7 +28,7 @@ To hide release highlights, turn off **Settings → About → Tell me what chang
 ## How to use it, step by step
 
 1. **Close a notice or What's new card** with its close button once you have read it. It does not come back.
-2. **Report a problem or send an idea:** open **Settings**, then **ADCode account**, and press **Write to us** next to **Report a problem or send feedback**. You can also search the command palette for **Report a problem or send feedback**.
+2. To report a problem or send an idea, open **Settings → ADCode account** and choose **Write to us** next to **Report a problem or send feedback**. You can also search the command palette for **Report a problem or send feedback**.
 3. Choose the kind of report and add a short title. Describe what you did, what you expected and what happened instead.
 4. If you need help with an update or a missing model, choose **Review diagnostics**. You can copy the details or save a JSON file locally. Check **Include these diagnostics in my report** to add the exact text shown. Uncheck it or hide the preview to leave it out.
 5. Press **Send**. You can send feedback with both usage settings turned off.

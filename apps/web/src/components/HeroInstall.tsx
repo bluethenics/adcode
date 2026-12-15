@@ -45,7 +45,7 @@ export function HeroInstall({ source = "hero", advertise = true, tour, invite, s
     // The download panel changes height after detection, and a streamed page can miss the initial fragment.
     if (source !== "versions" || window.scrollY !== 0) return;
     const id = window.location.hash.slice(1);
-    if (id !== "downloads" && id !== "windows-setup" && id !== "portable" && !id.startsWith("release-")) return;
+    if (id !== "downloads" && id !== "windows-setup" && id !== "portable" && id !== "releases" && !/^v\d/.test(id) && !id.startsWith("release-")) return;
     const frame = requestAnimationFrame(() => {
       if (window.scrollY !== 0) return;
       const target = document.getElementById(id) ?? document.getElementById("release-history");

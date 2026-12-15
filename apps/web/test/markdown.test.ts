@@ -40,7 +40,7 @@ describe("indented code boxes", () => {
   it("makes installer blocks copyable even at the start of a document", () => {
     const html = renderMarkdown("    curl -fsSL https://example.com/install.sh | sh\n\nWindows\n\n    irm https://example.com/install.ps1 | iex");
     expect(html.match(/data-codebox-copy/g)).toHaveLength(2);
-    expect(html).toContain("<pre><code>curl -fsSL https://example.com/install.sh | sh</code></pre>");
+    expect(html).toContain("<pre tabindex=\"0\"><code>curl -fsSL https://example.com/install.sh | sh</code></pre>");
     expect(html).toContain("<p>Windows</p>");
   });
 
@@ -52,7 +52,7 @@ describe("indented code boxes", () => {
   });
 
   it("accepts a tab indent without turning paragraph continuations into code", () => {
-    expect(renderMarkdown("\tadcode open .")).toContain("<pre><code>adcode open .</code></pre>");
+    expect(renderMarkdown("\tadcode open .")).toContain("<pre tabindex=\"0\"><code>adcode open .</code></pre>");
     expect(renderMarkdown("A paragraph\n    continued on the next line")).toBe("<p>A paragraph continued on the next line</p>");
   });
 });

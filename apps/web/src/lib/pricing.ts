@@ -110,6 +110,8 @@ export interface PricingOffer {
   readonly packs: readonly PaidPack[];
   /** Null means the current sale configuration could not be checked. */
   readonly available: boolean | null;
+  /** Subscription sales can pause independently of one-time wallet purchases. */
+  readonly plansOnSale?: boolean;
   /** Yearly billing can be bought: every yearly plan product is configured. Missing means monthly only. */
   readonly yearly?: boolean;
   /** The included models offered right now; missing when the live list could not be read. */

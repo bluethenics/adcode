@@ -1,0 +1,138 @@
+.ac-download > .ac-wrap {
+  max-width: 1080px;
+  padding-block: clamp(18px, 2.7vw, 42px) clamp(36px, 5vw, 78px);
+}
+.ac-download .crumbs { margin: 0; padding: 0; color: var(--dim); font-size: 14px; }
+.ac-download .getpanel { display: block; padding-block: clamp(24px, 3.4vw, 50px); text-align: left; }
+.ac-download .getpanel h1 {
+  font-size: clamp(34px, 5.1vw, 70px);
+  line-height: 1.06;
+  letter-spacing: -0.056em;
+}
+.ac-download .getpanel > p { margin-top: 1em; color: var(--dim); }
+.ac-download .versions-install { padding: 0; margin: clamp(22px, 2.4vw, 36px) 0 0; text-align: left; }
+.ac-download .versions-install .hero-install {
+  display: grid;
+  justify-items: start;
+  gap: 0.72em;
+  width: 100%;
+  max-width: 45rem;
+  margin: 0;
+}
+.ac-download .marketplace-hero-actions {
+  display: flex;
+  justify-content: start;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+  max-width: 100%;
+}
+.ac-download .versions-install .install-cta, .ac-download .marketplace-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bg);
+  background: var(--fg);
+  border: 1px solid var(--fg);
+  border-radius: 0.65em;
+  padding: 0.8em 1.25em;
+  font-weight: 550;
+  font-size: clamp(15px, 1.2vw, 17px);
+  gap: 0.8em;
+  min-height: 3.4em;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  line-height: 1.25;
+  letter-spacing: -0.018em;
+}
+.ac-download .marketplace-secondary {
+  color: var(--fg);
+  background: transparent;
+  border-color: var(--line);
+}
+.ac-download .install-cta svg { width: 1.32em; height: 1.32em; }
+.ac-download .install-cta-label { display: grid; text-align: left; gap: 0.15em; }
+.ac-download .install-cta-label small { color: inherit; font-weight: 420; font-size: 0.79em; opacity: 0.84; }
+.ac-download .hero-install-note {
+  margin: 0;
+  max-width: 54ch;
+  text-align: left;
+  color: var(--dim);
+  font-size: clamp(14px, 1.1vw, 16px);
+  line-height: 1.65;
+}
+.ac-download .getpanel p a, .ac-download .hero-install .install-link-button,
+.ac-download .download-options a, .ac-download .install-next a {
+  display: inline;
+  color: var(--fg);
+  min-height: 0;
+  border-radius: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-color: var(--border-strong);
+  font: inherit;
+  letter-spacing: inherit;
+}
+.ac-download .getpanel .reader-next {
+  margin-top: 1.6em;
+  flex-direction: row;
+  gap: 0.72em 1.5em;
+  padding: 0;
+  border: none;
+}
+.ac-download .download-options {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: clamp(28px, 7.5vw, 110px);
+  border-top: 1px solid var(--line);
+  padding-block: clamp(36px, 5.4vw, 68px);
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.ac-download .download-options h2 { font-weight: 565; font-size: clamp(24px, 2.55vw, 34px); line-height: 1.14; }
+.ac-download .download-options p, .ac-download dd {
+  font-size: clamp(15px, 1.23vw, 17px);
+  margin: 0.83em 0 0;
+  color: var(--dim);
+  line-height: 1.6;
+}
+.ac-download .download-options dl { margin: 0; }
+.ac-download dt { font-weight: 555; line-height: 1.35; }
+.ac-download dd { margin-top: 0.32em; }
+.ac-download dl > div + div { border-top: 1px solid var(--line); margin-top: 1.2em; padding-top: 1.2em; }
+.ac-download .answer-search details { padding: 0; }
+.ac-download .answer-search details:first-child { border: none; }
+.ac-download .answer-search details:first-child summary { padding-top: 0; }
+.ac-download .answer-search details p { margin-top: 0; }
+.ac-download .install { color: var(--fg); background: var(--low); border: 1px solid var(--line); }
+.ac-download .install .install-copy, .ac-download .install .install-prompt { color: var(--fg); }
+.ac-download .install .install-text { white-space: pre-wrap; overflow-wrap: anywhere; color: inherit; }
+.ac-download #release-history {
+  border-top: 1px solid var(--line);
+  padding-block: clamp(36px, 5.4vw, 72px);
+}
+.ac-download .release-history { max-width: 100%; padding: 0; }
+.ac-download .release-history-head h2 { font-size: clamp(30px, 3.4vw, 48px); font-weight: 565; }
+.ac-download .release-history-head a { display: inline-flex; gap: 0.4em; align-items: center; }
+.ac-download .release-history-head a svg { width: 1em; height: 1em; }
+.ac-download .release-history p.release-empty {
+  font-size: 1em;
+  color: var(--dim);
+  padding: 1em 0 0;
+  text-align: left;
+}
+@media (hover: hover) {
+  .ac-download .getpanel a:hover, .ac-download .download-options a:hover { text-decoration-color: currentColor; }
+  .ac-download .install-cta:hover { opacity: 0.84; }
+}
+@media (max-width: 760px) {
+  .ac-download .download-options { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .ac-download .getpanel .marketplace-hero-actions { gap: 0.5em; }
+}
+@media (max-width: 480px) {
+  .ac-download .getpanel .marketplace-hero-actions { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
+  .ac-download .versions-install .install-cta, .ac-download .marketplace-secondary { padding-inline: 0.72em; }
+  .ac-download .getpanel .reader-next { align-items: flex-start; gap: 0.65em 1em; }
+  .ac-download .getpanel > p { max-width: 32ch; }
+}

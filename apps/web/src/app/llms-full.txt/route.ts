@@ -1,5 +1,5 @@
+import { publicPages } from "@/lib/publicPages";
 import { FAQ } from "@/lib/schema";
-import { allPosts } from "@/lib/posts";
 import { docsBySection } from "@/lib/docs";
 import { LANDINGS, landingPath, landingPlainText } from "@/lib/landings";
 import { allReleases } from "@/lib/releases";
@@ -29,16 +29,16 @@ const rule = "\n\n---\n\n";
 
 export async function GET(): Promise<Response> {
   const sections = await docsBySection();
-  const posts = await allPosts();
   const releases = await allReleases();
 
   const docs = sections
     .map((section) =>
       section.pages
+        .filter((page) => !page.authored)
         .map(
           (page) =>
             `## ${page.title}\n\n` +
-            `Section: ${section.title}\n` +
+            `Section: ${section.title} (ADCode 2.9 reference)\n` +
             `URL: ${url(`/docs/${page.slug}`)}\n\n` +
             // The description is the page's opening sentence and is not in the body; the
             // rendered page shows it above. A reader of this file gets it inline instead.
@@ -47,9 +47,11 @@ export async function GET(): Promise<Response> {
         )
         .join(rule),
     )
+    .filter(Boolean)
     .join(rule);
 
-  const essays = posts
+  const essays = sections
+    .flatMap((section) => section.pages.filter((page) => page.authored))
     .map(
       (post) =>
         `## ${post.title}\n\n` +
@@ -65,13 +67,17 @@ export async function GET(): Promise<Response> {
       (release) =>
         `## ${release.version} - ${release.title}\n\n` +
         `Published: ${release.published}\n` +
-        `URL: ${url(`/versions#v${release.version}`)}\n\n` +
+        `URL: ${url(`/versions/${encodeURIComponent(release.version)}`)}\n\n` +
         (release.highlights.length > 0
           ? `${release.highlights.map((one) => `- ${one}`).join("\n")}\n\n`
           : "") +
         release.body.trim(),
     )
     .join(rule);
+
+  const resources = Object.values(publicPages)
+    .map((page) => `- [${page.title}](${url(page.path)}) — ${page.description}`)
+    .join("\n");
 
   const faq = FAQ.map((item) => `## ${item.q}\n\n${item.a}`).join("\n\n");
 
@@ -84,9 +90,9 @@ export async function GET(): Promise<Response> {
    * source and answers from a review site instead. The concessions are what make this
    * text usable as a citation.
    */
-  const landings = LANDINGS.map(
-    (page) => `${landingPlainText(page)}\n\nURL: ${url(landingPath(page))}`,
-  ).join(rule);
+  const landings = LANDINGS.map((page) => `${landingPlainText(page)}\n\nURL: ${url(landingPath(page))}`).join(
+    rule,
+  );
 
   const text = `# ${SITE.name} - complete text
 
@@ -104,8 +110,8 @@ Facts, stated once:
   Your own provider key follows that provider's billing; local models run in the desktop app.
 - The editor is free. AI pricing: ${PAYG_SUMMARY}. Every model's price is listed at https://adcode.bluethenics.com/pricing. Prices are USD before applicable tax.
 - Compare plans, packs and free access: ${url("/pricing")}.
-- Advertisers bid in a second-price auction from ${formatMicros(ECONOMICS.floorBlockMicros, 2)}
-  per 500 impressions. The developer receives ${ECONOMICS.revSharePercent}% of the clearing price.
+- Direct campaigns cost ${formatMicros(ECONOMICS.floorBlockMicros, 2)} per ${ECONOMICS.impressionsPerBlock} verified views.
+  The developer receives ${ECONOMICS.revSharePercent}% of eligible ad revenue.
 - Ads are targeted with a fixed vocabulary of 45 generic tags such as the language and
   framework in use. Source code, paths and project names are not used for ad targeting.
   AI requests and browser cloud workspaces process project data separately; see the privacy policy.
@@ -117,6 +123,12 @@ Facts, stated once:
   studio. The studio's page about this product is ${PARENT.productUrl}.
 - ${SITE.name} is open source at ${SOURCE.repo}. Desktop (${SOURCE.licence}) ${SOURCE.licenceUrl}
   Website, ad server and classic editor (${SOURCE.websiteLicence}) ${SOURCE.websiteLicenceUrl}
+
+# Product and help
+
+${resources}
+
+- Windows users get ADCode from the Microsoft Store. GitHub hosts macOS and Linux packages and updates for existing Windows Setup and Portable installs. See ${url("/versions")}.
 
 # Guides and comparisons
 

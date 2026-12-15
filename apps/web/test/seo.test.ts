@@ -54,7 +54,10 @@ describe("structured data", () => {
 
     expect(node["softwareVersion"]).toMatch(/^\d+\.\d+\.\d+$/);
     expect(node["downloadUrl"]).toBe(url("/versions"));
-    expect(node["screenshot"]).toBe(url("/opengraph-image.png"));
+    expect(node["screenshot"]).toBe(url("/images/adcode3/editor-lsp.png"));
+    expect(node["image"]).toContain(node["screenshot"]);
+    expect(node["releaseNotes"]).toBe(url("/versions#releases"));
+    expect(node["license"]).toMatch(/github\.com\/bluethenics\/adcode\/blob\/main\/LICENSE$/);
     // A free product has to say so as data, or the price sits only in prose.
     expect(node["offers"]).toMatchObject({ price: "0", priceCurrency: "USD" });
   });

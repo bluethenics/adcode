@@ -79,22 +79,28 @@ describe("public documentation navigation", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline test")));
   });
 
-  it("offers Docs in the shared header and marks every docs article as current", () => {
+  it("offers Guides in the shared header and marks every docs article as current", () => {
     const markup = renderToStaticMarkup(<Nav />);
 
     expect(markup).toContain('href="/docs"');
     expect(markup).toContain('aria-current="page"');
-    expect(markup).toContain(">Docs</a>");
+    expect(markup).toContain(">Guides</a>");
   });
 
   it("renders the generated feature guide instead of redirecting readers home", async () => {
     const markup = await renderDocsIndex();
 
-    expect(markup).toContain("Every feature, explained");
+    expect(markup).toContain("Find a guide for your version");
+    const search = markup.indexOf('id="docs-search-input"');
+    expect(search).toBeGreaterThan(-1);
+    expect(markup.indexOf('aria-label="Getting started"')).toBeGreaterThan(search);
     expect(markup).toContain('href="/docs/workbench-all-features"');
     expect(markup).toContain("All Features");
     expect(markup).toContain('href="/docs/whats-new-3-1"');
     expect(markup).toContain("ADCode 2.9 reference");
+    for (const path of ["adcode-3-studio-guide", "adcode-3-moving-from-2-9", "adcode-in-your-browser", "design-with-an-agent"]) {
+      expect(markup).toContain(`href="/docs/${path}"`);
+    }
     expect(markup).toContain("Settings → About");
     expect(markup).not.toContain("adcode open .");
   });
@@ -185,12 +191,12 @@ describe("public documentation navigation", () => {
 
     expect(recent.length).toBe(4);
     expect(recent.every((page) => page.authored)).toBe(true);
-    // Pages published the same day are ordered by title.
+    // On the release day the hand-picked guide order keeps the release notes first.
     expect(recent.map((page) => page.slug)).toEqual([
       "whats-new-3-1",
-      "adcode-3-opencode-models",
-      "adcode-3-computer-use",
-      "adcode-3-phone-remote",
+      "adcode-3-studio-guide",
+      "multi-agent-worktrees-and-providers",
+      "built-in-editor-lsp-and-git-blame",
     ]);
   });
 
@@ -203,7 +209,7 @@ describe("public documentation navigation", () => {
     // inside the shelf itself rather than across the whole page.
     const shelf = markup.slice(markup.indexOf("New in the docs"));
     const first = shelf.indexOf("/docs/whats-new-3-1");
-    const second = shelf.indexOf("/docs/adcode-3-opencode-models");
+    const second = shelf.indexOf("/docs/adcode-3-studio-guide");
     expect(first).toBeGreaterThan(-1);
     expect(second).toBeGreaterThan(-1);
     expect(first).toBeLessThan(second);

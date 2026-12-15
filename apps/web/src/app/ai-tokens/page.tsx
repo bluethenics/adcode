@@ -14,10 +14,10 @@ export const metadata: Metadata = pageMetadata({
 
 export default function Page() {
   return (
-    <main className="ai-tokens">
+    <div className="ai-tokens">
       <AiTokensHeading />
       <AiTokens />
       <div className="wrap ai-tokens-adv"><AdvertiserCallout topic="tokens" /></div>
-    </main>
+    </div>
   );
 }

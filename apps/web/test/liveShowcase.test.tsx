@@ -16,13 +16,19 @@ const at = (markup: string, needle: string): number => {
   return index;
 };
 
-describe("the homepage shows agents at work and ends with the docs", () => {
-  it("puts the agents tour after the first steps, and the docs after everything else", async () => {
+describe("the homepage connects a working demo with the guides", () => {
+  it("lets a visitor try the sample, see the real editor, and pick a next task", async () => {
     const markup = renderToStaticMarkup(await Home());
-    expect(at(markup, 'id="how-it-works"')).toBeLessThan(at(markup, 'id="agents"'));
-    expect(at(markup, 'id="agents"')).toBeLessThan(at(markup, 'class="closing-cta'));
-    expect(at(markup, 'id="advertise"')).toBeLessThan(at(markup, 'id="docs"'));
-    expect(at(markup, 'class="marketplace-principles"')).toBeLessThan(at(markup, 'id="docs"'));
+    expect(at(markup, 'id="product"')).toBeLessThan(at(markup, 'class="product-screens"'));
+    expect(markup).toContain('aria-label="Interactive editor demo with sample data"');
+    expect(markup).toContain("Apply change");
+    expect(markup).toContain('src="/images/adcode3/editor-lsp.png"');
+    for (const slug of ["multi-agent-worktrees-and-providers", "built-in-editor-lsp-and-git-blame", "adcode-3-phone-remote", "whats-new-3-1"]) {
+      expect(markup).toContain(`href="/docs/${slug}"`);
+      expect(existsSync(new URL(`../../../docs/features/web/${slug}.md`, import.meta.url))).toBe(true);
+    }
+    expect(at(markup, 'id="advertise"')).toBeLessThan(at(markup, 'id="faq"'));
+    expect(at(markup, 'id="faq"')).toBeLessThan(at(markup, 'id="start-heading"'));
   });
 });
 

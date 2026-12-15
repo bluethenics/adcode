@@ -27,12 +27,13 @@ describe("countUpValue", () => {
 });
 
 describe("LiveImpressionsCounter", () => {
-  it("shows one large total with only the live-impressions label", () => {
+  it("identifies the activity total and distinguishes it from users and billed impressions", () => {
     const markup = renderToStaticMarkup(createElement(LiveImpressionsCounterView, { state: { status: "ready", total: 1_250_000 } }));
     expect(markup).toContain(">1,250,000<");
-    expect(markup).toContain("Live impressions");
-    expect(markup).toContain('aria-label="1,250,000 live impressions"');
-    expect(markup).not.toMatch(/developers|joined this week|accounts|AI usage|ads delivered|sessions|views/i);
+    expect(markup).toContain("Live activity");
+    expect(markup).toContain('aria-label="1,250,000 recorded activities"');
+    expect(markup).toContain("sessions, accepted edits and cards served");
+    expect(markup).not.toMatch(/developers|joined this week|users|AI usage|impressions|verified views/i);
   });
 
   it("keeps large totals in full and adjusts their size", () => {

@@ -1,100 +1,97 @@
 ---
 slug: whats-new-3-1
 title: "What's new in ADCode 3.1"
-description: "Learn how to upgrade, bring over your 2.9 chats and control ADCode from your phone. Explore automatic updates, multiple accounts, voice input, notices and Usage."
+description: "See how to upgrade, bring over 2.9 chats, dictate messages, use two Codex or Claude accounts, work with teammates and answer agents from your phone."
 section: Start here
 published: 2026-12-15
 order: 0
-related: installing-adcode, adcode-3-updates, adcode-3-moving-from-2-9, adcode-3-phone-remote, adcode-3-computer-use
+related: adcode-3-studio-guide, adcode-3-updates, adcode-3-moving-from-2-9, adcode-3-voice-input, adcode-3-multiple-accounts, adcode-3-1-benchmarks
 ---
 
 # What's new in ADCode 3.1
 
-ADCode 3.1 brings back desktop update checks, notices and account migration from 2.9. You can also switch between Claude Code or Codex accounts, dictate a message, check your remaining usage and follow a thread from your phone over Wi-Fi.
+ADCode 3.1 restores desktop update checks and notices. You can bring your account and saved chats over from 2.9. In a new thread, choose a work or personal login, dictate a request and review the agent’s next step from your phone.
+
+For a first project, take the [visual tour](/docs/adcode-3-studio-guide). To see what changed in testing, read the [3.1 benchmarks and how we measured them](/docs/adcode-3-1-benchmarks).
 
 ## Getting 3.1
 
-- **On Windows**, get ADCode from the [Microsoft Store](https://apps.microsoft.com/detail/9MSW2N027GJX). The Store manages updates for this edition.
-- **On macOS or Linux**, use the [download page](/versions) to get the right GitHub release file. Choose the disk image for your Mac chip or the AppImage or Debian package for 64-bit x86 Linux.
-- **If you already use Windows Setup 3.0**, [download Setup 3.1](/versions#windows-setup) once and install it over 3.0 to restore update checks. For [Portable](/versions#portable), close ADCode and replace the executable.
-- **On ADCode 2.9**, Windows Setup can offer the update automatically. On the same computer, 3.1 looks for your previous sign-in, pending card views, sponsored card choices and usage sharing opt-out. It keeps a 3.0 account that is already signed in or has earnings. To copy saved chats, choose the folders marked **ADCode 2.9** in **Settings → Projects → Import projects and their threads**. Find the chats under **Settled** in the sidebar. Read [Moving from 2.9](/docs/adcode-3-moving-from-2-9) for details about anonymous earnings and project folders.
+- **Windows.** For a new installation, use the [Microsoft Store](https://apps.microsoft.com/detail/9MSW2N027GJX). The Store manages updates for this edition.
+- **macOS.** Choose the [GitHub disk image](/versions) for Apple silicon or Intel. The app is unsigned. See [Installing ADCode](/docs/installing-adcode) if macOS cannot verify the developer.
+- **Linux.** [Download the AppImage or Debian package from GitHub](/versions). Both need an x86_64 processor and glibc 2.34 or later. The Debian package works on Debian and Ubuntu.
 
-ADCode is free to install. No credit card is required.
+Already using **Windows Setup** or **Portable**? Keep your existing edition. Setup 2.9 can offer the update automatically. Setup 3.0 needs a [one-time Setup 3.1 installation](/versions#windows-setup) to restore update checks. For [Portable](/versions#portable), close ADCode and replace the executable. Both editions continue to use GitHub.
+
+## Bring your 2.9 work with you
+
+On the same computer, ADCode looks for your previous sign-in, pending sponsored card views, card preferences and usage sharing choices. It keeps a 3.0 account that is already signed in or has earnings. If you earned money anonymously in both versions, keep both profiles and [check the migration guide](/docs/adcode-3-moving-from-2-9) before changing accounts.
+
+To copy saved chats, open **Settings → Projects → Import projects and their threads**. Choose the folders marked **ADCode 2.9** and finish the import. Look under **Settled** in the sidebar to read the conversations. The [2.9 guide](/docs/adcode-3-moving-from-2-9) also covers what stays behind, including classic editor tools and live editing rooms.
 
 ## Automatic updates
 
-Setup and Linux installations check GitHub at startup, after waking and about once an hour. New versions download in the background by default. Choose **Update** in the sidebar when you are ready to restart. Supported threads resume afterward.
-
-Change **Automatic updates** under **Settings → About** or choose **Check for Updates** there at any time. If you turned automatic updates off in 2.9, ADCode keeps that choice. Store and portable copies can remind you about a new release without running Setup. See [Updates in ADCode 3](/docs/adcode-3-updates).
+Windows Setup, AppImage and Debian installations check GitHub at startup, after waking and about once an hour. By default, updates download in the background. Choose **Update** in the sidebar when you’re ready to restart. Supported threads resume if **Continue threads after restarts** is on.
 
 ![Check for Updates, Automatic updates and release highlights in the Windows Setup edition of ADCode 3.1](/images/adcode3/updates-3-1.png)
 
-## Supported downloads
+Open **Settings → About** to change **Automatic updates** or choose **Check for Updates**. ADCode remembers if you turned automatic updates off in 2.9. Store and Portable copies offer **Update reminders**. On Mac, you may need to install the latest disk image manually. [Check how your edition updates](/docs/adcode-3-updates).
 
-- **macOS** downloads on GitHub include separate disk images for Apple silicon and Intel. The app is unsigned. Check the [Mac installation guide](/docs/installing-adcode) if macOS cannot verify the developer.
-- **Linux** downloads on GitHub include the AppImage and a .deb for Debian and Ubuntu. Both need an x86_64 processor and glibc 2.34 or later.
-- **Windows** users can install through the [Microsoft Store](https://apps.microsoft.com/detail/9MSW2N027GJX). Existing [Setup](/versions#windows-setup) and [Portable](/versions#portable) installations continue to use GitHub.
+## Dictate a message and review the draft
 
-Every download is on the [download page](/versions), and [Installing ADCode](/docs/installing-adcode) walks through each one.
+Press the microphone in the message box. Choose **Stop** to read and edit the transcript or press **Esc** to discard the recording. **Send** during recording submits the message after transcription. If transcription fails, use **Retry** when it appears to try the same recording again.
 
-## Your phone as a remote control
+In **Settings → Voice**, choose where your audio goes and add project names to **Your dictionary**. [Set up dictation, aliases and optional cleanup](/docs/adcode-3-voice-input).
 
-Type `/remote`, or open **Settings**, **Sharing & access**, choose **Same Wi-Fi only** and scan the QR code. Your phone opens a web app that follows your threads live, so you can answer an agent's question or approve a step while you are away from the desk. It works over the same Wi-Fi as your computer. Anywhere access, for use over mobile data, is not available yet. See [Control ADCode from your phone](/docs/adcode-3-phone-remote).
+## Choose an account and check its limits
 
-## Save a chat as Markdown or JSON
+Open **Settings → Providers → Add account** to keep two Codex or Claude Code logins connected. Give each a name and choose the account in the model picker when you start a thread. Saved threads keep their original account choice. [Add, rename or remove an account](/docs/adcode-3-multiple-accounts).
 
-Right-click a thread in the sidebar, open its menu, or search for **Export chat** in the command palette. Choose **Markdown** for a readable copy or **JSON** for the same conversation format as 2.9. The download includes your messages and the assistant's replies, including earlier messages outside the current view. Attachments, tool logs and workflow scripts stay out of the file. Check the messages for private information before sharing.
+Open **Usage → Limits → Detailed** to see which account has room left and when its allowance resets. **Tokens** and **Cost** help you compare recent work across agents. [Read the Usage page](/docs/adcode-3-usage-limits).
 
-To export a thread on a different computer, connect to its environment first. If the thread is too large, ADCode tells you it could not export it. Exporting creates a snapshot of the conversation. It does not transfer the working session or import an old chat into 3.1.
+## Keep related conversations together
 
-## Clean up code as you edit
+In **Settings → Labs**, try **Thread groups** to keep related work together across projects. **Thread pop-out windows** lets you move one thread onto a second screen. To ask about a reply without interrupting the main draft, select a passage and choose **Ask in side chat**. [Organize threads, follow subagents and manage suggested replies](/docs/adcode-3-organize-threads).
 
-To change repeated text in a file, place the cursor on a word. Press **Ctrl+D** (**Cmd+D** on Mac) and repeat to select more matches. Check the highlighted text, then type once to replace all selections. Press **Escape** to go back to one cursor or **Ctrl+Z** (**Cmd+Z** on Mac) to undo the edit.
+To pick up work on another computer, open **Settings → Environments → Linked environments**. Once the computers are linked, choose **Continue on another machine…** from an idle thread’s menu. [Check what moves with your code](/docs/adcode-3-linked-environments).
 
-Open **Settings → General → File editor** to enable **Format on save**, **Organize imports on save** or both. These options start off. When both are on, your project’s language server tidies imports first and may remove unused ones. It then formats the file. If the server is unavailable or you keep typing, ADCode keeps the text you wrote.
+## Work with teammates and check in from your phone
 
-For a single edit, use **Shift+Alt+F** to format or **Shift+Alt+O** to organize imports. The available actions depend on the language server installed on the computer that hosts your project.
+- **Team on GitHub.** Turn it on under **Settings → Labs** to invite collaborators, spot overlapping edits, turn a teammate’s note into a draft and sync a branch. People with repository access can read shared activity. [Set up Team and check what gets shared](/docs/adcode-3-team-on-github).
+- **ADCode Remote.** Type `/remote` on your computer and scan the pairing QR code on the same Wi-Fi. Check **Inbox** for approvals or switch from **Active** to **All** to find an idle thread. Pairing over mobile data is unavailable in 3.1. [Connect or disconnect your phone](/docs/adcode-3-phone-remote).
+- **Power & background.** Under **Settings → Labs**, keep ADCode running in the system tray or schedule sleep or shutdown after your agents finish. You can cancel the countdown. [Choose when the computer stays awake](/docs/adcode-3-power-and-background).
 
-## More than one Claude Code or Codex account
+## Edit files and save a conversation
 
-If you have more than one Claude or ChatGPT plan, add each one under **Settings**, **Providers**, **Add account**, give it a name, and pick which one a chat uses in the model picker. It works on your phone too. A chat stays on the account it started with, and if that account is removed or signed out, ADCode asks instead of quietly switching to another plan.
+Press **Ctrl+D** (**Cmd+D** on Mac) in a word, then repeat to select more matches. Type once to edit the selected text together. Under **Settings → General → File editor**, you can now enable **Organize imports on save** and **Format on save**. Both start off. [Try the editor shortcuts and review the changes](/docs/adcode-3-edit-and-save).
 
-## Voice input
+To keep an explanation or share a bug investigation, open the thread menu and choose **Export chat**. Select Markdown for a readable copy or JSON for the same conversation format as 2.9. [See what the export includes](/docs/adcode-3-export-chat).
 
-Press the microphone in the message box, or use the dictation shortcut, and speak. Recording and transcribing are easier to follow, a word list in **Settings**, **Voice** teaches it names and terms it gets wrong, and if a transcription fails you can retry it without losing your draft.
+## Let an agent check a Windows app
 
-## Computer use on Windows
+**Agent computer access** starts off. Under **Settings → Browser → Agent access**, you can allow an agent to inspect a window or take a screenshot. Start a new thread after enabling it. Clicking and typing also require **Full access**. A banner and a label under the pointer show when the agent has control. Move the mouse or type to take over. [Review permissions and screenshot privacy](/docs/adcode-3-computer-use).
 
-When you allow it, an agent can work in any desktop app on your Windows computer: read a window, take a screenshot, click, type and switch between apps. While it has control, a banner at the top of the screen and an **ADCode** label under the mouse pointer show you where it is working, and moving the mouse or typing hands control back to you. Turn it on in **Settings**, **Browser**, **Agent computer access**. See [Computer use on Windows](/docs/adcode-3-computer-use).
+## Find a feature and personalize the sidebar
 
-## Hearing from us, and us hearing from you
+Open **Settings → Feature guide** and expand a topic for instructions. Where **Open it** appears, it takes you to the relevant setting. You can also search Settings by feature name.
 
-- **Notices and What's new cards** appear in the corner of the app. Close one and it stays closed. Use **Settings → About → Tell me what changed** to hide release highlights while keeping team notices. On Store and portable copies, **Update reminders** controls prompts about new versions.
-- Open **Settings → ADCode account → Write to us** to report a problem or share an idea. ADCode adds its version and your operating system. You can review, copy or save a diagnostic summary and decide whether to include it.
-- **Help improve ADCode** controls the activity and error counts linked to your account. The separate **Share anonymous usage stats** setting lives under **About**. Neither includes your prompts, files or code.
-- **Check status** opens [model availability and email alerts](/status). **Open web app** takes you to a separate browser workspace. For your desktop threads on a phone, use ADCode Remote.
+With a built-in theme, try **Settings → Appearance → Environment identification**. Choose **Dev artwork** or **Nightly artwork** and press Buck, the mascot in the sidebar, to see a reaction. Choose **None** to hide the artwork. Changing the artwork leaves your update track alone.
 
-See [Notices, What's new, reports and Help improve ADCode](/docs/adcode-3-notices-and-reports).
+## Open a project from a terminal
 
-## In Labs
+With the installed desktop app running, check **Settings → About → adcode-studio command** and run `adcode-studio app .` in a project folder. The command is unavailable in Windows Portable. You can also inspect a thread’s model or check which settings your organization manages. [Use the desktop command, configure providers and check a policy](/docs/adcode-3-desktop-cli-and-policy).
 
-Two features you can try today under **Settings**, **Labs**:
+## Try a custom desktop interface
 
-- **Team on GitHub:** build one GitHub project with other people and their agents. One screen shows who is here, what each agent is working on, files two people are both changing, invites and branch sync. See [Team on GitHub in ADCode 3](/docs/adcode-3-team-on-github).
-- **Power & background:** keep ADCode running in the system tray, keep the computer awake while it works, and have it sleep or shut down after your agents finish, with a countdown you can cancel. See [Power and background in ADCode 3](/docs/adcode-3-power-and-background).
+If you build your own ADCode interface, save any drafts and choose **View → Use Custom Frontend…**. Select your build folder or development server. Choose **Trust and Use** only for code you trust with your conversations, connected computers and desktop permissions. To switch back, use **View → Restore Bundled Frontend**, even if the custom page won’t load.
 
-## A clearer Usage page
+## Use ADCode models and manage earnings
 
-The redesigned **Usage** page, in the sidebar or with Ctrl+U (Cmd+U on a Mac), brings every agent together: token use and estimated cost, and under **Limits**, how much of each plan window you have left and when it resets. See [Usage and limits in ADCode 3](/docs/adcode-3-usage-limits).
+In **Settings → ADCode account → OpenCode models**, choose **Add to OpenCode**. ADCode checks for OpenCode and can install its own copy. When you see **Ready**, choose a free model or use AI credits for a paid model. [Set up OpenCode or check the guidance for version 1.x](/docs/adcode-3-opencode-models).
 
-## ADCode's models in OpenCode
+Under **ADCode account**, you can turn sponsored cards off, change their frequency, turn eligible earnings into AI credits or request a withdrawal. Sign in to share an invite or add a code someone sent you. [Manage earnings, credits and invites](/docs/adcode-3-account-and-earnings).
 
-In **Settings → ADCode account → OpenCode models**, choose **Add to OpenCode**. ADCode checks for OpenCode and offers to download a private copy if you need one. Once it says **Ready**, pick a free model or use credits for a paid model. [See the setup steps and the note for OpenCode 1.x users](/docs/adcode-3-opencode-models).
+## Notices, release highlights and feedback
 
-## Earnings, credits and invites
+Team notices and **What’s new** cards appear in the app. Close a card when you’ve read it. Under **Settings → About**, turn off **Tell me what changed** to hide release highlights while keeping notices.
 
-Everything that pays you is in ADCode 3: sponsored cards, earnings you can turn into AI credits or withdraw, and Invite & earn. Sponsored cards in ADCode 3 come from ADCode's own advertisers only. Choose how often they appear, or turn them off, in **Settings**, **ADCode account**, **Sponsored cards**.
-
-## Thank you
-
-If something in 3.1 does not work the way you expect, use **Write to us** in the app and tell us. The team reads every report.
+To report a problem, open **Settings → ADCode account → Write to us**. Review the optional diagnostics before attaching them. You can send a report even if you turned off **Help improve ADCode** and **Share anonymous usage stats**. [Check what each setting shares](/docs/adcode-3-notices-and-reports) or [see model availability and subscribe to alerts](/status).

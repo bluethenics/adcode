@@ -1,10 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk, Manrope, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import { SITE, VERIFICATION } from "@/lib/site";
 import { ALTERNATE_TYPES, SHARE_IMAGE } from "@/lib/seo";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
-import { BuckGuide } from "@/components/buck/BuckGuide";
 import { JsonLd } from "@/components/JsonLd";
 import { AuthProvider } from "@/components/AuthProvider";
 import { CodeboxCopy } from "@/components/CodeboxCopy";
@@ -12,7 +11,7 @@ import { MOTION_SCRIPT, SiteMotion } from "@/components/ascii/SiteMotion";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { STALE_DEPLOY_SCRIPT } from "@/lib/staleDeploy";
-import { organisation, softwareApplication, webSite } from "@/lib/schema";
+import { organisation, webSite } from "@/lib/schema";
 import "./globals.css";
 import "./design-system.css";
 import "./redesign.css";
@@ -24,21 +23,10 @@ import "./site-system.css";
 import "./ascii.css";
 import "./advertise.css";
 
-/*
- * Space Grotesk gives headings their character, Manrope keeps body copy easy to read,
- * and Geist Mono carries code and numbers. Loading them once in the root layout makes
- * the same typography available throughout the website through the existing variables.
- *
- * next/font downloads and self-hosts the files at build time, so the browser makes no
- * request to Google. Omitting weight preserves each font's variable weight range.
- */
-const display = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-display",
-  display: "swap",
-});
+import "./studio.css";
+import "./reader.css";
 
-const body = Manrope({
+const body = Geist({
   subsets: ["latin"],
   variable: "--font-body",
   display: "swap",
@@ -59,12 +47,22 @@ export const metadata: Metadata = {
   description: SITE.description,
   applicationName: SITE.name,
   keywords: [
-    "ad supported IDE",
-    "code editor that pays",
-    "AI code editor",
-    "free IDE",
-    "developer earnings",
     "ADCode",
+    "ADCode 3.1",
+    "ADCode Studio",
+    "multi-agent coding studio",
+    "AI code editor",
+    "free AI code editor",
+    "Claude Code GUI",
+    "Codex GUI",
+    "OpenCode free models",
+    "Git worktree AI agents",
+    "code editor that pays",
+    "earn while you code",
+    "ad supported IDE",
+    "Team on GitHub",
+    "shared agent memory",
+    "developer earnings",
   ],
   authors: [{ name: SITE.name, url: SITE.origin }],
   /*
@@ -118,32 +116,34 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f7f7f4" }, { media: "(prefers-color-scheme: dark)", color: "#14120b" }],
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f8f8f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#161617" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
 
-/*
- * Async, so the newest version is fetched on the server and the bar is either correct on
- * first paint or absent. Fetching it in the browser would mean a bar that appears a beat
- * after the page settles, which is exactly the kind of movement a reader resents.
- */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable} ${mono.variable}`}>
-      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><script dangerouslySetInnerHTML={{ __html: STALE_DEPLOY_SCRIPT }} /><script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} /></head>
+    <html lang="en" suppressHydrationWarning className={`${body.variable} ${mono.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: STALE_DEPLOY_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
+      </head>
       <body>
         <JsonLd data={organisation()} />
         <JsonLd data={webSite()} />
-        <JsonLd data={softwareApplication()} />
-        <ThemeProvider><AuthProvider>
-          <CodeboxCopy />
-          <SiteMotion />
-          <Nav />
-          <main id="main">{children}</main>
-          <Footer />
-          <BuckGuide />
-        </AuthProvider></ThemeProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <CodeboxCopy />
+            <SiteMotion />
+            <Nav />
+            <main id="main">{children}</main>
+            <Footer />
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

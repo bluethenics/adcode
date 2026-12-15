@@ -15,6 +15,7 @@ import {
 } from "@/lib/api";
 import { signupRefBody } from "@/lib/invite";
 import { billingCountryCode, BILLING_COUNTRY_HINT } from "@/lib/billingCountry";
+import { FLOOR } from "@/lib/advertisers";
 import { campaignNumbers, formatUsdMicros } from "@/lib/campaignPricing";
 import { AdPreviewMark } from "./AdPreviewMark";
 import { trackWebsiteEvent, trackWebsiteEventOnce } from "@/lib/websiteAnalytics";
@@ -24,14 +25,16 @@ import { ArrowRight } from "lucide";
 const DEFAULT_LOGO =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 
-export function LandingBidBuilder() {
+export function LandingBidBuilder({ preset }: { preset?: { blocks: string; change: (value: string) => void } }) {
   const { user, token, loading } = useAuth();
   const [email, setEmail] = useState("");
   const [headline, setHeadline] = useState("");
   const [clickUrl, setClickUrl] = useState("");
   const [company, setCompany] = useState("");
   const [logo, setLogo] = useState<string | null>(null);
-  const [blocks, setBlocks] = useState("10");
+  const [ownBlocks, setOwnBlocks] = useState("10");
+  const blocks = preset?.blocks ?? ownBlocks;
+  const setBlocks = preset?.change ?? setOwnBlocks;
   const [country, setCountry] = useState("");
   const [audience, setAudience] = useState<"everywhere" | "selected">("everywhere");
   const [tags, setTags] = useState<string[]>([]);
@@ -53,7 +56,7 @@ export function LandingBidBuilder() {
   // afterwards always has its entry in the same session.
   const trackEntry = () => trackWebsiteEventOnce("landing-bid-entry", "advertise_click", "landing-form");
 
-  const numbers = useMemo(() => campaignNumbers("1.00", blocks), [blocks]);
+  const numbers = useMemo(() => campaignNumbers(FLOOR.block, blocks), [blocks]);
 
   useEffect(() => {
     if (email === "" && user?.email != null) setEmail(user.email);
@@ -69,7 +72,7 @@ export function LandingBidBuilder() {
       return "Use a complete https destination URL.";
     }
     if (!/^[A-Z]{2}$/.test(billingCountryCode(country))) return BILLING_COUNTRY_HINT;
-    if (numbers === null) return "Choose one or more 500-impression blocks ($1.00 each).";
+    if (numbers === null) return `Choose one or more blocks of ${FLOOR.views} verified views (${FLOOR.block} each).`;
     if (audience === "selected" && tags.length === 0) return "Select at least one developer context, or choose everyone.";
     return null;
   }, [audience, clickUrl, country, email, headline, numbers, tags.length]);
@@ -202,7 +205,7 @@ export function LandingBidBuilder() {
       <form className="landing-bid-form" onSubmit={submit} onFocusCapture={trackEntry} noValidate>
         <div className="bid-form-head">
           <div><span className="market-kicker">Create an ad</span><h2>Launch in one screen.</h2></div>
-          <p>Flat rate of $1.00 per 500 verified views. Every advertiser gets equal priority.</p>
+          <p>Flat rate of {FLOOR.block} per {FLOOR.views} verified views. Every advertiser gets equal priority.</p>
         </div>
 
         {error !== null && <div className="bid-notice" data-tone="error" role="alert">{error}</div>}
@@ -218,7 +221,7 @@ export function LandingBidBuilder() {
         <LogoDrop label="Brand icon (optional)" hint="PNG, JPEG, or WebP. Square works best." value={logo} onChange={setLogo} />
 
         <div className="bid-price-grid">
-          <div className="bid-field"><span>Flat price per block</span><div className="bid-money-input"><strong>$1.00</strong></div><small>One block = 500 verified impressions · Equal priority</small></div>
+          <div className="bid-field"><span>Flat price per block</span><div className="bid-money-input"><strong>{FLOOR.block}</strong></div><small>One block = {FLOOR.views} verified views · Equal priority</small></div>
           <label className="bid-field"><span>Number of blocks</span><input inputMode="numeric" value={blocks} onChange={(event) => setBlocks(event.target.value)} /><small>{numbers?.impressions.toLocaleString("en-US") ?? "—"} verified impressions</small></label>
         </div>
 

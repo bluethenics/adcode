@@ -15,6 +15,30 @@
 .prose .table-scroll thead th { color: var(--faint); font-size: 12px; font-weight: 650; white-space: nowrap; }
 .prose .table-scroll tbody th { min-width: 9em; }
 .prose .table-scroll tbody tr:last-child > * { border-bottom: 0; }
+.prose .codebox pre:focus-visible { outline: 2px solid var(--text); outline-offset: -3px; }
+@media (max-width: 680px) {
+  .dx-prose .table-scroll table:has(thead th:is(:nth-child(2), :nth-child(3)):last-child) {
+    min-width: 0;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .dx-prose .table-scroll table:has(thead th:is(:nth-child(2), :nth-child(3)):last-child) :is(th, td) {
+    min-width: 0;
+    padding: 10px 7px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    vertical-align: middle;
+  }
+  .dx-prose .table-scroll table:has(thead th:nth-child(2):last-child) :is(th, td):first-child {
+    min-width: 5em;
+    max-width: 42vw;
+    overflow-wrap: normal;
+  }
+  .dx-prose .table-scroll table:has(thead th:nth-child(3):last-child) :is(th, td):not(:first-child) {
+    min-width: 5.5em;
+    text-align: center;
+  }
+}
 :where(.prose, .release-body) :is(img, video, iframe) { max-width: 100%; }
 :where(.prose, .release-body) pre { max-width: 100%; overflow-x: auto; }
 

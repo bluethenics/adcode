@@ -38,6 +38,7 @@ export default function ProviderModelsPage() {
         <div>
           <p className="adv-eyebrow">AI models · <Link href="/providers">for model providers</Link></p>
           <h1 className="adv-hero-title">Put your AI models in ADCode</h1>
+          <div className="ac-links"><Link href="/pricing#models">Browse models and prices</Link><Link href="/docs/adcode-3-opencode-models">Free models for developers</Link></div>
           <p className="adv-hero-lede">Enter your endpoint, a key for ADCode and each model&apos;s limits and prices. An administrator tests and approves them, and they go live in the model picker without anything retyped.</p>
         </div>
         <ol className="providers-steps provider-models-after" aria-label="What happens after you submit">

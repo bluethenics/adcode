@@ -11,12 +11,12 @@
   width: min(640px, calc(100vw - 32px));
   padding: 10px 10px 10px 18px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  background: rgba(14, 16, 17, 0.82);
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), inset 0 1px rgba(255, 255, 255, 0.06);
+  border-radius: 18px;
+  background: rgba(22, 22, 23, 0.96);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2), inset 0 1px rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  color: var(--text, #e8ecec);
+  color: #fafaf8;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -54,7 +54,7 @@ body:has(.website-consent) .sticky-install[data-shown="true"] {
 
 .sticky-install-copy span {
   overflow: hidden;
-  color: var(--muted, #a4adaf);
+  color: #d5d5d5;
   font-size: 12.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -64,7 +64,7 @@ body:has(.website-consent) .sticky-install[data-shown="true"] {
   display: grid;
   flex: none;
   padding: 9px 18px;
-  border-radius: 999px;
+  border-radius: 10px;
   background: #fff;
   color: #050505;
   font-weight: 650;
@@ -91,20 +91,20 @@ body:has(.website-consent) .sticky-install[data-shown="true"] {
 
 .sticky-install-close {
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--muted, #a4adaf);
-  font-size: 18px;
+  color: #d5d5d5;
+  font-size: 22px;
   line-height: 1;
   cursor: pointer;
 }
 
 .sticky-install-close:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: var(--text, #e8ecec);
+  color: #fafaf8;
 }
 
 .sticky-install-cta:focus-visible,
@@ -123,6 +123,8 @@ body:has(.website-consent) .sticky-install[data-shown="true"] {
     border-radius: 18px 18px 0 0;
   }
 
+  .sticky-install { gap: 6px; }
+  .sticky-install-cta { padding-inline: 12px; }
   .sticky-install-copy span {
     display: none;
   }
@@ -139,3 +141,7 @@ body:has(.website-consent) .sticky-install[data-shown="true"] {
     transition-delay: 0s;
   }
 }
+
+html:has(.sticky-install[data-shown="true"]) { scroll-padding-bottom: 6.5rem; }
+html[data-motion="off"] .sticky-install,
+html[data-motion="off"] .sticky-install-cta { transition: none; }

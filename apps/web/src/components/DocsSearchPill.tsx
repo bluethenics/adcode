@@ -21,9 +21,21 @@ export function DocsSearchPill({ searchOnPage = false }: { searchOnPage?: boolea
     field?.scrollIntoView({ behavior: "auto", block: "center" });
   };
 
-  const content = <><Icon node={Search} className="dx-pill-icon" /><span>Search docs</span>{searchOnPage && <kbd>/</kbd>}</>;
+  const content = (
+    <>
+      <Icon node={Search} className="dx-pill-icon" />
+      <span>Search docs</span>
+      {searchOnPage && <kbd aria-hidden="true">/</kbd>}
+    </>
+  );
 
-  return searchOnPage
-    ? <button type="button" className="dx-pill" onClick={focusSearch} aria-label="Search documentation">{content}</button>
-    : <Link href="/docs#docs-search-input" className="dx-pill" aria-label="Search documentation">{content}</Link>;
+  return searchOnPage ? (
+    <button type="button" className="dx-pill" onClick={focusSearch} aria-keyshortcuts="/">
+      {content}
+    </button>
+  ) : (
+    <Link href="/docs#docs-search-input" className="dx-pill">
+      {content}
+    </Link>
+  );
 }

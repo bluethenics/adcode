@@ -31,7 +31,7 @@ export default function AdvertiserApiPage() {
     <>
       <JsonLd data={breadcrumbs([{ name: "Home", path: "/" }, { name: "Advertise", path: "/advertisers" }, { name: "API", path: "/advertisers/api" }])} />
       <div className="dx dx--solo">
-        <main className="dx-main dx-main--doc">
+        <div className="dx-main dx-main--doc">
           <article className="dx-article">
             <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Advertise", href: "/advertisers" }, { name: "API" }]} />
             <header className="dx-doc-head">
@@ -48,7 +48,7 @@ export default function AdvertiserApiPage() {
           <div className="dx-rail">
             <DocsToc items={outline} />
           </div>
-        </main>
+        </div>
       </div>
     </>
   );

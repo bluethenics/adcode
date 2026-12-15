@@ -53,7 +53,7 @@ export async function pricingOffer(): Promise<PricingOffer> {
     const models = offeredModels("models" in raw ? raw.models : undefined);
     const lists = paidAndFreeModels("models" in raw ? raw.models : undefined);
     const offer = parsePriceOffer("offer" in raw ? raw.offer : undefined);
-    return config === null || config.accounting !== "cost-v1" ? STANDARD_PRICING : { freeWeeklyTokens: config.freeWeeklyTokens, packs: config.packs, available: config.enabled, offer, yearly: paid["yearly"] === true, ...(models === undefined ? {} : { models }), ...(lists ?? {}) };
+    return config === null || config.accounting !== "cost-v1" ? STANDARD_PRICING : { freeWeeklyTokens: config.freeWeeklyTokens, packs: config.packs, available: config.enabled, plansOnSale: paid["plansOnSale"] !== false, offer, yearly: paid["yearly"] === true, ...(models === undefined ? {} : { models }), ...(lists ?? {}) };
   } catch {
     return STANDARD_PRICING;
   }

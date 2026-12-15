@@ -20,6 +20,7 @@ export interface ReleaseNote {
   critical: boolean;
   /** ISO day, for the URL-free `<time>` on the page. */
   published: string;
+  updated?: string;
   publishedAt: number;
 }
 
@@ -49,6 +50,7 @@ function fromApi(release: ApiRelease): ReleaseNote {
       : [],
     critical: release.critical === true,
     published: isoDay(at),
+    updated: isoDay(Math.max(at, release.updatedAt ?? at)),
     publishedAt: at,
   };
 }

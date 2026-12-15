@@ -121,7 +121,7 @@ export function WebsiteAnalytics() {
   return (
     <>
       {(choice === null || editing) && <aside className="website-consent" aria-label="Website analytics preference">
-        <p><strong>Help improve ADCode</strong><br />Allow anonymous visit, button, and page-speed measurements? We never record form contents. <a href="/privacy">Privacy details</a></p>
+        <p>Allow anonymous analytics for visits, clicks and page speed? <a href="/privacy">Privacy details</a></p>
         <div><button type="button" className="btn btn-small" onClick={() => choose("declined")}>Decline</button><button type="button" className="btn btn-small" onClick={() => choose("accepted")}>Allow analytics</button></div>
         {choice === "declined" && <small>Browser privacy signals are respected even if you select Allow.</small>}
       </aside>}

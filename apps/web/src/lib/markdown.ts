@@ -194,7 +194,7 @@ export function renderMarkdown(source: string): string {
     const label = escapeHtml(codeLabel(fence.language));
     const code = escapeHtml(fence.lines.join("\n").replace(/\n+$/, ""));
     out.push(
-      `<div class="codebox"><div class="codebox-bar"><span class="codebox-lang">${label}</span><button type="button" class="codebox-copy" data-codebox-copy>Copy</button></div><pre><code>${code}</code></pre></div>`,
+      `<div class="codebox"><div class="codebox-bar"><span class="codebox-lang">${label}</span><button type="button" class="codebox-copy" data-codebox-copy>Copy</button></div><pre tabindex="0"><code>${code}</code></pre></div>`,
     );
     fence = null;
   };

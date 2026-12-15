@@ -13,6 +13,7 @@
  * appears without a deploy.
  */
 import { readApi } from "./apiRead";
+import { ECONOMICS, formatMicros, perImpressionMicros } from "./site";
 import { WEB_DOCS } from "./webDocs";
 import { REPORTS_2026_11 } from "./reports202611";
 
@@ -49,6 +50,11 @@ interface PostSource {
 
 /** How long a published post may be stale on the public site. */
 const REVALIDATE_SECONDS = 60;
+
+const blockPrice = formatMicros(ECONOMICS.floorBlockMicros, 2);
+const blockViews = ECONOMICS.impressionsPerBlock;
+const developerShare = formatMicros(perImpressionMicros * blockViews, 2);
+const developerRate = formatMicros(perImpressionMicros, 3);
 
 const SOURCES: readonly PostSource[] = [
   ...WEB_DOCS.map((doc) => ({ ...doc, surface: "docs" as const })),
@@ -191,45 +197,34 @@ Open the earnings view in the editor, or the dashboard on the web. The rows you 
     slug: "what-an-ad-supported-editor-owes-you",
     title: "What an ad-supported editor owes you",
     description:
-      "Four commitments ADCode makes about when ads appear, what leaves your machine, and what you get paid - and how each one is enforced rather than promised.",
+      "When a sponsored card counts, how targeting works, where to find your earnings and how to turn cards off in ADCode 3.1.",
     published: "2026-08-18",
+    updated: "2026-12-15",
     surface: "docs",
     section: "How ADCode works",
     order: 0,
     body: `
-"Ad-supported" has earned its reputation. It usually means the product is worse on purpose, and that the thing being sold is you.
+You can try ADCode without deciding whether to see sponsored cards. Here is what happens if you leave them on, and where to turn them off.
 
-We think an ad-supported editor is defensible, but only if it commits to a few things and then actually enforces them. Here is what ADCode commits to.
+## 1. A card has to be visible to count
 
-## 1. Ads stay in the corner, and stay out of the way
+A sponsored card appears at the edge of the desktop window. You can keep typing or dismiss it. If you switch to another window before the card has been visible for four seconds, that time away cannot count toward a verified view.
 
-A sponsored card appears in the corner of the window while you work. It never takes focus, never covers the editor, and never blocks a keystroke - you can ignore it completely and it will leave on its own.
+## 2. Ad targeting uses general tags
 
-It does not appear during a debug session, when the window is not focused, in the first minute after launch, or twice in a row without a gap.
+The editor can match campaigns using a fixed list of 45 technology tags, such as **lang:rust**, **fw:react** and **tool:docker**. The ad request sends the tags, the theme and the number of cards requested. It leaves out file contents, paths and project names.
 
-That focus rule matters more than it sounds: an ad shown to an unfocused window is one nobody saw, so paying for it would be fraud against the advertiser and showing it would be noise for you. It is simply not served.
+This describes ad targeting. The AI provider you choose and the browser workspace process project data separately. Read [how targeting works](/docs/how-targeting-works-without-reading-your-code) and the [privacy policy](/privacy) for those distinctions.
 
-These rules are the ones actually evaluated, in a fixed order, in the editor's scheduler - nothing else gates a card, so the list above is the complete answer to "when do ads appear".
+## 3. You can check the numbers
 
-## 2. Your code stays on your machine
+Advertisers pay **${blockPrice} for ${blockViews} verified views**. ADCode credits you **${ECONOMICS.revSharePercent}%** of eligible advertising revenue. At that rate, one eligible view earns ${developerRate} and ${blockViews} would earn ${developerShare}. Available campaigns and your settings determine how many cards you see.
 
-Targeting uses a closed list of 45 generic tags - the language and framework currently open. \`lang:rust\`. \`fw:react\`. \`tool:docker\`. That is the entire vocabulary, and it cannot be extended by a server response.
+Check your balance in **Settings → ADCode account**. Open [your dashboard](/dashboard) to look up individual credits, or [follow one view through the ledger](/docs/how-you-get-paid-step-by-step).
 
-File contents, file paths, and project names never leave the machine. Not hashed, not truncated, not "anonymised". They are never sent.
+## 4. You control the frequency
 
-## 3. You get a real share, stated plainly
-
-Advertisers compete in a second-price auction starting at $1.00 per 500 impressions. You get 50% of the winning ad's clearing price, credited to your ledger when the receipt is verified.
-
-At the default cadence of six cards an hour, that is about **$0.024** for an hour of active editing.
-
-We would rather print that number than let you discover it. ADCode is a way to use a capable editor for free with some money coming back. It is not a way to earn a living, and any product in this category telling you otherwise is doing arithmetic it hopes you will not repeat.
-
-## 4. You can turn it down, or off
-
-Cadence is a setting: off, light, standard, or max. Off means no ads and no earnings, and the editor is otherwise identical - no nag screens, no reduced features, no countdown to a paywall.
-
-The server can make the limits *stricter* than your setting. It can never make them looser. A compromised or misconfigured server cannot be used to flood you with ads, because the client refuses any configuration more permissive than the one it shipped with.
+Open **Settings → ADCode account → Sponsored cards**. Choose **Off**, **Light**, **Standard** or **Max**. Limits can reduce how often cards appear. Choose **Off** to stop sponsored cards and new earnings from views. You can change it back in the same place.
 `,
   },
   {
@@ -321,100 +316,84 @@ For updates and anonymous usage settings, open **Settings → About**. For earni
     slug: "how-you-get-paid-step-by-step",
     title: "How you get paid, step by step",
     description:
-      "The complete journey of one advertising dollar: serve, view, receipt, ledger row, balance - with the exact numbers at every step.",
+      "Follow a sponsored card from a verified view to your balance, check an example calculation and change how often cards appear.",
     published: "2026-08-21",
+    updated: "2026-12-15",
     surface: "docs",
     section: "Earning and advertising",
     order: 0,
     body: `
-The earnings system sounds like marketing until you trace one real payment through it. Here is the whole path, with the arithmetic shown along the way.
+Suppose a campaign spends ${blockPrice} on ${blockViews} verified views. The developer share is ${ECONOMICS.revSharePercent}%, or ${developerShare} divided among the people who earned those views. Your account receives **${developerRate} per eligible view** at that rate.
 
-## The numbers up front
+## 1. The editor requests a card
 
-Advertisers set a maximum bid per 500 impressions and compete in a **second-price auction** with a **$1.00 per 500 impression floor**. You receive **50% of the clearing price** for each verified view. The exact amount varies with live demand and is recorded on your ledger.
+The editor asks for a card using technology tags, your theme and a count. The request leaves out filenames, paths and code. [See how ad targeting works](/docs/how-targeting-works-without-reading-your-code).
 
-## Step 1: the editor asks for a card
+## 2. The server matches a campaign
 
-Every so often - never while debugging, and never when your editor is not the window in front - the editor requests a card matching the generic tags of what you have open. That request contains tags like \`lang:rust\` and whether your theme is dark. No filenames, no code, no paths: those fields do not exist in the request.
+If a campaign matches and has budget left, the server can send a card and record which one it sent. Returning a card alone does not charge the advertiser.
 
-## Step 2: the server serves, and writes it down
+## 3. The app reports a view
 
-The server picks a campaign whose targeting matches, serves the card, and records the serve. This record is what makes verification possible later - a receipt that does not match a recorded serve earns nothing and bills nobody.
+A sponsored card must be visible for four seconds while the editor has focus. If you dismiss it sooner, it cannot earn a verified view. The server checks the receipt against its record of the card it sent.
 
-## Step 3: you see the card, and a receipt comes back
+## 4. The ledger records the credit
 
-The card sits in the corner for a few seconds. When the viewing conditions are verified, your editor sends a receipt referencing the serve. Matching receipts are what convert a served card into a paid impression - fabricated ones are worth exactly nothing, which removes any incentive to fabricate them.
+When a view qualifies, the advertiser pays for it and your share appears in the ledger. Corrections appear as separate entries, so you can trace changes to your balance.
 
-## Step 4: the ledger gets a row
+## 5. Check your balance
 
-The moment the receipt verifies, two things happen atomically: the advertiser's budget decreases, and your ledger gains a row crediting your half. The row carries the exact amount to six decimals and joins an append-only list - rows are never edited or deleted, only added to. Corrections arrive as new reversal rows that point at what they reversed, so nothing disappears quietly.
+Open **Settings → ADCode account** in the desktop app. To check the individual entries, sign in to [your dashboard](/dashboard) with the same account and open the ledger.
 
-Your balance is not an authority that happens to have history; it is the sum of the rows. If the cached total and the rows ever disagree, the rows win.
+## 6. Choose how often cards appear
 
-## Step 5: watch it happen
+Under **Settings → ADCode account → Sponsored cards**, choose **Off**, **Light**, **Standard** or **Max**. Choosing **Off** stops new sponsored views.
 
-Two windows show the same truth:
-
-- In the editor, the earnings view shows your balance and recent rows.
-- On the web, [your dashboard](/dashboard) shows available and lifetime totals plus the full ledger, paged through 25 rows at a time.
-
-Administrators can read your ledger under audit - and their reading writes its own audit row. There is no internal view with different numbers.
-
-## Step 6: control the trade-off
-
-Settings gives you the dial: Off, Light, Standard, or Max. Standard means at most one card per 30 minutes and eight a day, counted on your machine. The server may make limits stricter than your setting - it is structurally unable to loosen them. Turning ads off changes nothing else about the editor: same features, no nag screens.
-
-## What it adds up to
-
-ADCode is not a salary. It is a capable editor whose price is a few small cards an hour, refunded to you at half rate, on a ledger you can check line by line. Any product telling you more is doing arithmetic it hopes you will not repeat.
+How much you earn depends on campaign availability, time with the editor active and frequency limits. The example above describes the rate for eligible views. It cannot predict an hourly income.
 `,
   },
   {
     slug: "publish-your-first-campaign-in-ten-minutes",
-    title: "Publish your first campaign in ten minutes",
+    title: "Set up your first ADCode campaign",
     description:
-      "Pick an audience and regions, write the ad, set a budget, review it in place, fund it, go live - the whole advertiser flow, with what each step costs and when.",
+      "Choose an audience, preview your sponsored card, set a budget and follow the campaign through funding, review and delivery.",
     published: "2026-08-22",
-    updated: "2026-11-18",
+    updated: "2026-12-15",
     surface: "docs",
     section: "Earning and advertising",
     order: 1,
     body: `
-Advertising in ADCode buys verified attention from developers in their actual work environment - a small card in the corner of the editor, matched against what they currently have open. Here is the entire process, start to live.
+Try the [card preview](/advertisers) to see how a message fits in the editor. You can carry your draft into the campaign builder.
 
-## Step 1: open the builder
+## 1. Open the builder
 
-Go straight to [New campaign](/portal/campaigns/new). You do not need an account to start: the four steps are saved in your browser tab, and you sign in only on the last one, to launch. Your advertiser account is created then, named after your brand.
+Start a [new campaign](/portal/campaigns/new). You can try the four steps before signing in. Keep the same browser tab open to retain your draft.
 
-## Step 2: choose the audience
+## 2. Choose the audience
 
-Pick **Every developer**, or **Developers in your stack** and tick the languages (\`lang:rust\`), frameworks (\`fw:react\`), tools (\`tool:docker\`) and platforms (\`platform:backend\`) your product is for. There are 45 tags and that is all of them - targeting is based on what is open in the editor right now, not browsing history.
+Pick **Every developer** or **Developers in your stack**. For the latter, select the relevant languages, frameworks, tools and platforms. [See how the editor matches technology tags](/docs/how-targeting-works-without-reading-your-code).
 
-Then choose **Worldwide** or **Chosen countries**. Region shortcuts (North America, the European Union, India and South Asia, and more) select their countries in one click, and a search adds any other country, up to 60. The country comes from the connection at ADCode's edge for that one ad request and is never stored. Stack and region combine: a campaign for Rust in Germany serves only to Rust developers in Germany.
+Choose **Worldwide** or **Chosen countries**. Stack and region filters work together. If you select Rust and Germany, both must match for a developer to see your ad.
 
-## Step 3: write the ad
+## 3. Write the card
 
-Enter the https address people land on, your brand name and your logo, then one line of up to 80 characters and an optional supporting line. **Add another version** gives you up to three messages that share the budget and rotate. The live preview beside the form is the card at the size developers see it.
+Use an HTTPS destination, a recognizable brand and a short headline. Add a logo and a supporting line if you have one. Preview your card on light and dark backgrounds and check the link. You can try up to three versions within the same budget.
 
-## Step 4: set the budget
+## 4. Set the budget
 
-Choose a total budget from $1 and a maximum bid of at least $1.00 per 500 verified views. A second-price auction decides what winning views actually cost, and half of that clearing price goes to the developer. The panel beside the form shows how many verified views the budget buys: all blocks at your bid at one end, all at the floor at the other.
+The rate is **${blockPrice} per ${blockViews} verified views**. Active campaigns that match have equal priority. The estimate shows how many verified views your budget could cover. A narrower audience can take longer to reach. Click estimates depend on past results and can differ from actual clicks.
 
-## Step 5: review and launch
+## 5. Review and launch
 
-**Your campaign is ready** shows the brand, link, budget, audience and regions, the views and clicks the budget buys, and every version of the ad in the desktop app and the browser editor. **Edit** goes back; **Launch campaign** creates the campaign and its ads. Automated checks (https-only links, raster-only artwork, size and length limits) run on submit - there is no review queue, and abuse is removed after the fact.
+On **Your campaign is ready**, check the audience, regions, link, budget and previews. Choose **Change** beside an answer to edit it. Choose **Sign in to launch** if needed, or **Launch campaign** if you are already signed in.
 
-## Step 6: fund it and go live
+## 6. Check funding and approval
 
-If your balance already covers the budget, the campaign is live the moment you launch. Otherwise its page says **Waiting for credits** with a button for exactly the amount missing, which opens [Billing](/portal/billing) with that amount filled in. You pay the payment provider directly, and the campaign goes live by itself once the credits land. From that moment:
+If the available balance falls short, follow the funding prompt to [Billing](/portal/billing). Cards go through automated checks. A person also reviews a new advertiser’s first ads. Delivery can begin once the campaign has enough credits, the ads have cleared review and a matching placement is available.
 
-- Cards serve only into matching, focused, non-working moments - the same respect rules users get.
-- Every serve is recorded, and a view bills only when its receipt matches a record.
-- Views, clicks, click rate and spend update on the campaign page as receipts verify.
+## 7. Read the results
 
-## Step 7: read the results honestly
-
-Reporting is aggregate: impressions, clicks, and spend per campaign and creative. Because billing follows verified receipts, the numbers reflect attention that actually happened - if a card was served to nobody, it cost nobody anything.
+Open the campaign in [the portal](/portal) to compare verified views, clicks and spend. The platform charges for verified views. A request for a card by itself does not spend the budget.
 
 ## Moving credits between campaigns
 
@@ -435,7 +414,7 @@ What happens to your available balance depends on which campaigns are live, beca
 
 ## The short version
 
-Create the campaign (account included), target from 45 tags, pay per thousand real views, stop the moment the budget is gone. Half of every payment goes to the developer - which is exactly why they leave the cards switched on.
+Set a spending limit, check the card in both themes and follow its status in the portal. For a walkthrough of the placements, read the [advertiser guide](/advertisers/guide).
 `,
   },
   {

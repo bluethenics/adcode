@@ -21,14 +21,20 @@ describe("partners", () => {
     expect(markup).toContain('rel="noreferrer"');
   });
 
-  it("sits directly under the hero recording", async () => {
+  it("puts supported agents between the keyboard and demo, with pausable movement and one accessible list", async () => {
     const markup = renderToStaticMarkup(await Home());
-    const showcase = markup.indexOf('class="app-showcase"');
-    const partners = markup.indexOf('class="partners"');
-    expect(showcase).toBeGreaterThan(-1);
-    expect(partners).toBeGreaterThan(showcase);
-    // Nothing else between the end of the recording's figure and the partners row.
-    expect(markup.slice(markup.indexOf("</figure>", showcase), partners)).toBe("</figure><section ");
+    const strip = markup.indexOf('aria-labelledby="works-with"');
+    expect(markup.indexOf('aria-label="F1 Select Claude Code"')).toBeGreaterThan(-1);
+    expect(strip).toBeGreaterThan(markup.indexOf('aria-label="F1 Select Claude Code"'));
+    expect(markup.indexOf('id="product"')).toBeGreaterThan(strip);
+    const row = markup.slice(strip, markup.indexOf("</section>", strip));
+    expect(row).toContain('aria-label="Pause logo animation"');
+    expect(row.match(/aria-label="Supported coding agents"/g)).toHaveLength(1);
+    expect(row).toContain('class="copy" aria-hidden="true"');
+    const logos = [...row.matchAll(/src="(\/agents\/[a-z]+\.svg)"/g)].map((match) => match[1]!);
+    expect(new Set(logos).size).toBe(9);
+    expect(logos.slice(9)).toEqual(logos.slice(0, 9));
+    for (const src of new Set(logos)) expect(existsSync(publicFile(src)), src).toBe(true);
   });
 
   it("never points at a logo that is not committed, and links only over https", () => {

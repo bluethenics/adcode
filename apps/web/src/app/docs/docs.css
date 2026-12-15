@@ -625,6 +625,10 @@ body:has(.dx) .reading-progress span { background: var(--text); }
 }
 .dx .dx-prose a:hover { text-decoration-color: currentColor; }
 .dx .dx-prose :not(pre) > code {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+  line-height: 1.45;
   padding: .12em .42em;
   border: 1px solid var(--hairline);
   border-radius: 6px;

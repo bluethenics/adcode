@@ -99,13 +99,13 @@ You may attach an email address later, which is required before withdrawing mone
 
 ## Earnings
 
-When a sponsored card is shown to you and the resulting receipt is verified, your account is credited. The rate is the advertiser's clearing price multiplied by the published revenue share. Both figures are on this site and in the editor.
+When a sponsored card is shown to you and the resulting receipt is verified, your account is credited. The rate is the price per verified view multiplied by the published revenue share. Both figures are on this site and in the editor.
 
 A few things follow from that:
 
 - **Only verified views earn.** A receipt that does not match a card the server actually sent you earns nothing.
 - **Earnings can be reversed.** If a credit is found to be fraudulent or mistaken, a reversal is recorded against it. The original entry stays visible; we do not delete history.
-- **Rates can change.** If the clearing price or the revenue share changes, the change applies to views after the change, never retroactively to what you have already earned.
+- **Rates can change.** If the price per verified view or the revenue share changes, the change applies to views after the change, never retroactively to what you have already earned.
 - **Balances are an amount we owe you, not money held for you.** Until a withdrawal completes, your balance is a debt we owe, not funds segregated in your name. If we became insolvent you would be an ordinary creditor. We would rather say this plainly than have you assume otherwise.
 - **Earnings are not wages.** Using ADCode does not make you an employee, contractor, agent or partner of ours.
 
@@ -158,7 +158,7 @@ We review creatives before delivery and can refuse or remove one. If we remove a
 
 **You cover us for your creative.** If someone brings a claim against us because of a creative you supplied — an intellectual property claim, an advertising-standards complaint, a consumer claim about what it said — you will cover our reasonable costs and any award, provided we tell you about it promptly and let you take part in the defence.
 
-Delivery volumes and timing are not guaranteed. We serve what the auction and the available audience produce.
+Delivery volumes and timing are not guaranteed. Delivery depends on matching campaigns and the available audience.
 
 **Bonus credit.** While we run a first-deposit match, an advertiser's first deposit at or above the stated minimum receives the stated bonus as ad credit. It is given once per advertiser and once per person who owns advertiser accounts, so opening a second account does not earn a second match. Bonus credit buys verified views like credit you paid for, but it has no cash value: it is never refunded, withdrawn or transferred. If the deposit it matched is refunded or charged back, the unspent bonus is removed with it, and returned if a chargeback is decided in your favour. We can end or change the offer at any time, and a change does not affect bonus credit already given.
 

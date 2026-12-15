@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import type { Metadata } from "next";
 import { metadata as layoutMetadata } from "../src/app/layout";
 import { metadata as homeMetadata } from "../src/app/page";
@@ -31,7 +32,7 @@ import { url } from "../src/lib/site";
 // next/font is a build-time transform; outside the compiler the loaders are not functions.
 vi.mock("next/font/google", () => {
   const font = () => ({ variable: "", className: "", style: {} });
-  return { Space_Grotesk: font, Manrope: font, Geist_Mono: font };
+  return { Geist: font, Geist_Mono: font };
 });
 
 beforeEach(() => {
@@ -50,12 +51,19 @@ function expectCompleteHead(meta: Metadata, path: string): void {
   const og = meta.openGraph as Record<string, unknown> | undefined;
   expect(og?.["url"], `${path} og:url`).toBe(canonical);
   expect(og?.["title"], `${path} og:title`).toEqual(expect.any(String));
-  expect(og?.["images"], `${path} og:image`).toEqual([SHARE_IMAGE]);
+  const section = path.split("/")[1];
+  const specific = ["compare", "docs", "earn-while-you-code", "advertisers", "pricing", "providers", "ai-models"].includes(section ?? "");
+  const image = specific ? { ...SHARE_IMAGE, url: url(`/share/${section}.png`), alt: expect.stringMatching(/\S/) } : SHARE_IMAGE;
+  expect(og?.["images"], `${path} og:image`).toEqual([image]);
+  if (specific) {
+    const png = readFileSync(new URL(`../public/share/${section}.png`, import.meta.url));
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([SHARE_IMAGE.width, SHARE_IMAGE.height]);
+  }
 
   const twitter = meta.twitter as Record<string, unknown> | undefined;
   expect(twitter?.["card"], `${path} twitter:card`).toBe("summary_large_image");
   expect(twitter?.["images"], `${path} twitter:image`).toEqual([
-    { url: SHARE_IMAGE.url, alt: SHARE_IMAGE.alt },
+    { url: image.url, alt: image.alt },
   ]);
 
   const description = meta.description ?? "";

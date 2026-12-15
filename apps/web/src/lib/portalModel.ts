@@ -94,9 +94,8 @@ export interface ReachEstimate {
 /**
  * What a budget buys, from the real price rules.
  *
- * The second-price auction charges between the floor and your maximum bid for each 500-view
- * block, so the honest answer is a range: all blocks at your bid at one end, all at the
- * floor at the other. Clicks use your own click rate once you have views, else the
+ * The campaign builder passes the flat rate for both bounds. Keep the lower estimate
+ * for older drafts with a higher bid. Clicks use the advertiser's own rate or the
  * network's from `/v1/stats`; a rate outside 0-20% is not projected, because a figure that
  * odd says more about the data than about what a campaign will get.
  */

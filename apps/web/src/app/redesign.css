@@ -330,19 +330,6 @@ h1, h2, h3, h4 { font-family: var(--font-display), -apple-system, BlinkMacSystem
 .studio-hero .marketplace-hero-copy > p { margin-top: 18px; color: var(--muted); font-size: 14px; line-height: 1.7; }
 .studio-hero .hero-install { margin-top: 24px; gap: 8px; }
 .studio-hero .marketplace-hero-copy > small { margin-top: 12px; font-size: 11px; }
-.hero-dev-counter { --dev-bg: light-dark(#ffffff, #1d1b15); --dev-ink: light-dark(#26251e, #edece7); --dev-muted: light-dark(#65645d, #a8a69d); --dev-line: light-dark(#deded5, #343228); --dev-digit-bg: light-dark(#f0eee7, #2a2820); --dev-digit-border: light-dark(#deded5, transparent); --dev-shadow: light-dark(rgb(30 43 65 / .07), rgb(0 0 0 / .25)); --dev-up: light-dark(#14785a, #68d6b1); justify-self: end; width: 100%; max-width: 420px; min-width: 0; display: grid; gap: 18px; padding: 22px 26px 24px; border: 1px solid var(--dev-line); border-radius: 20px; background: var(--dev-bg); box-shadow: 0 12px 32px var(--dev-shadow); color: var(--dev-ink); }
-.hero-dev-counter-live { display: inline-flex; align-items: center; gap: 9px; color: var(--dev-muted); font-size: 13px; font-weight: 500; }
-.hero-dev-counter-live i { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--dev-up); }
-.hero-dev-counter-value { min-width: 0; color: var(--dev-ink); font-size: 64px; font-weight: 600; letter-spacing: -.055em; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.hero-dev-counter-value[data-digits="medium"] { font-size: 48px; }
-.hero-dev-counter-value[data-digits="long"] { font-size: 34px; }
-.hero-dev-counter-blank { display: block; width: 100%; height: 70px; border-radius: 10px; background: var(--dev-digit-bg); border: 1px solid var(--dev-digit-border); }
-@media (prefers-reduced-motion: no-preference) {
-  .hero-dev-counter-live i::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid var(--dev-up); opacity: 0; animation: hero-dev-counter-live 2.4s ease-out infinite; }
-  @keyframes hero-dev-counter-live { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(1.8); opacity: 0; } }
-}
-@media (max-width: 900px) { .hero-dev-counter { justify-self: start; } }
-@media (max-width: 480px) { .hero-dev-counter { padding: 18px 20px 20px; gap: 14px; } .hero-dev-counter-value { font-size: clamp(38px, 11vw, 54px); } .hero-dev-counter-value[data-digits="medium"] { font-size: clamp(27px, 8vw, 40px); } .hero-dev-counter-value[data-digits="long"] { font-size: clamp(20px, 6vw, 30px); } }
 .marketplace-primary, .marketplace-secondary { min-height: 43px; font-weight: 400; font-size: 14px; padding: 11px 20px; }
 .marketplace-secondary { border: 1px solid var(--hairline); background: transparent; }
 .showcase-stage { border: 0; border-radius: 5px; padding: clamp(20px, 4.5vw, 65px); background: var(--preview-ground); }

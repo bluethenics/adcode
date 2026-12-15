@@ -1,0 +1,242 @@
+{
+  "node": "26.14.0",
+  "os": "win32",
+  "arch": "x64",
+  "git": "git version 2.55.0.windows.5",
+  "revisions": {
+    "3.0.0": "17b9f9ea3236dfb8b75065f1778c3bb6efd62ecb",
+    "3.1.0": "a2feceddd5a3b35cdbfc58b1df9d92f03485a06c"
+  },
+  "hashes": {
+    "3.0.0": {
+      "apps/web/src/speech/pcmResampler.ts": "933981998febcd721175c8e83b56570fb7cb42a0bc6d2a967f244ce1cc0881f5",
+      "packages/client-runtime/src/voice-input/controller.ts": "e396c30f9f3f29106f973f422092fcc8ef5beaebec5b768e9552f531c37c1fa2",
+      "packages/adcode-team/src/teamStore.ts": "4d503b97dee07431a5f4252d220c23424304bac6d06a7a8aa4ac2cd6ab6fe6dd",
+      "packages/adcode-team/src/teamOnGitHub.ts": "3dede9cb99fbee466a4fe483d7462c521d76a86be6e3ac345d958d564ef715fb",
+      "packages/adcode-team/src/gitExec.ts": "91c246a05237e08901d98c6de4db2b9153acc879e08f72eb93a368fa1f5c47a8"
+    },
+    "3.1.0": {
+      "apps/web/src/speech/pcmResampler.ts": "72a24cd8871c1cf452182857dbf78f2c5b9b7167436f14805b6652b02ff12fa0",
+      "packages/client-runtime/src/voice-input/controller.ts": "8a0181577893522635ed8ac3d6ff59abfd92c1387cedc04b3001cbe4625ce92d",
+      "packages/adcode-team/src/teamStore.ts": "f1502324b1a1641ce819be9d6aac35140df34dbca58d1525f1c9a2fb995bb206",
+      "packages/adcode-team/src/teamOnGitHub.ts": "51d201fa381226e11ae6f49a0b7a05a099a5854e1253c01fb6d129aac0e9c143",
+      "packages/adcode-team/src/gitExec.ts": "bd2ad3cf3dca2fff7d33301566c89adb02cea22004833bd449f0d67524198010",
+      "packages/client-runtime/src/providerAccounts.ts": "c046be3835338d002c83e491f45afc2073dd51ce901eb1b600db2859ee3ccca2",
+      "apps/server/src/provider/Drivers/providerAccountHome.ts": "24066af1701599c48434e4d3de322f36503f9add2fc292ce1bddbd8764d00f65",
+      "packages/contracts/src/providerInstance.ts": "c759506f4811454ec40da4e533c918c8650b20f9c0757903eaa40f084241f0c7"
+    }
+  },
+  "results": {
+    "3.0.0": {
+      "pcm": [
+        {
+          "rate": 8000,
+          "accepted": false,
+          "reason": "Microphone sample rate must be at least 16 kHz."
+        },
+        {
+          "rate": 11025,
+          "accepted": false,
+          "reason": "Microphone sample rate must be at least 16 kHz."
+        },
+        {
+          "rate": 12000,
+          "accepted": false,
+          "reason": "Microphone sample rate must be at least 16 kHz."
+        },
+        {
+          "rate": 16000,
+          "accepted": true,
+          "outputSamples": 16000,
+          "bounded": true,
+          "identicalInBlocks": true
+        },
+        {
+          "rate": 22050,
+          "accepted": true,
+          "outputSamples": 16044,
+          "bounded": true,
+          "identicalInBlocks": true
+        },
+        {
+          "rate": 24000,
+          "accepted": true,
+          "outputSamples": 16041,
+          "bounded": true,
+          "identicalInBlocks": true
+        },
+        {
+          "rate": 44100,
+          "accepted": true,
+          "outputSamples": 16022,
+          "bounded": true,
+          "identicalInBlocks": true
+        },
+        {
+          "rate": 48000,
+          "accepted": true,
+          "outputSamples": 16020,
+          "bounded": true,
+          "identicalInBlocks": true
+        }
+      ],
+      "cancelledRetry": {
+        "iterations": 25,
+        "cleanupRequestedOnCancel": 0,
+        "nextStartsRecording": 0,
+        "retriedCancelledClip": 25
+      },
+      "status": [
+        {
+          "depth": 0,
+          "membersBefore": 2,
+          "membersAfter": 2,
+          "namesAfter": [
+            "Ana",
+            "Bo"
+          ],
+          "updatedStatus": true,
+          "originalSettings": true,
+          "branchUnchanged": true
+        },
+        {
+          "depth": 1,
+          "membersBefore": 2,
+          "membersAfter": 1,
+          "namesAfter": [
+            "Bo"
+          ],
+          "updatedStatus": true,
+          "originalSettings": false,
+          "branchUnchanged": true
+        },
+        {
+          "depth": 2,
+          "membersBefore": 2,
+          "membersAfter": 1,
+          "namesAfter": [
+            "Bo"
+          ],
+          "updatedStatus": true,
+          "originalSettings": false,
+          "branchUnchanged": true
+        }
+      ]
+    },
+    "3.1.0": {
+      "pcm": [
+        {
+          "rate": 8000,
+          "accepted": true,
+          "outputSamples": 15999,
+          "bounded": true,
+          "identicalInBlocks": true
+        },
+        {
+          "rate": 11025,
+          "accepted": true,
+          "outputSamples": 15999,
+          "bounded": true,
+          "identicalInBlocks": true
+        },
+        {
+          "rate": 12000,
+          "accepted": true,
+          "outputSamples": 15999,
+          "bounded": true,
+          "identicalInBlocks": true
+        },
+        {
+          "rate": 16000,
+          "accepted": true,
+          "outputSamples": 16000,
+          "bounded": true,
+          "identicalInBlocks": true
+        },
+        {
+          "rate": 22050,
+          "accepted": true,
+          "outputSamples": 16044,
+          "bounded": true,
+          "identicalInBlocks": true
+        },
+        {
+          "rate": 24000,
+          "accepted": true,
+          "outputSamples": 16041,
+          "bounded": true,
+          "identicalInBlocks": true
+        },
+        {
+          "rate": 44100,
+          "accepted": true,
+          "outputSamples": 16022,
+          "bounded": true,
+          "identicalInBlocks": true
+        },
+        {
+          "rate": 48000,
+          "accepted": true,
+          "outputSamples": 16020,
+          "bounded": true,
+          "identicalInBlocks": true
+        }
+      ],
+      "cancelledRetry": {
+        "iterations": 25,
+        "cleanupRequestedOnCancel": 25,
+        "nextStartsRecording": 25,
+        "retriedCancelledClip": 0
+      },
+      "status": [
+        {
+          "depth": 0,
+          "membersBefore": 2,
+          "membersAfter": 2,
+          "namesAfter": [
+            "Ana",
+            "Bo"
+          ],
+          "updatedStatus": true,
+          "originalSettings": true,
+          "branchUnchanged": true
+        },
+        {
+          "depth": 1,
+          "membersBefore": 2,
+          "membersAfter": 2,
+          "namesAfter": [
+            "Ana",
+            "Bo"
+          ],
+          "updatedStatus": true,
+          "originalSettings": true,
+          "branchUnchanged": true
+        },
+        {
+          "depth": 2,
+          "membersBefore": 2,
+          "membersAfter": 2,
+          "namesAfter": [
+            "Ana",
+            "Bo"
+          ],
+          "updatedStatus": true,
+          "originalSettings": true,
+          "branchUnchanged": true
+        }
+      ]
+    }
+  },
+  "accounts31": {
+    "providers": [
+      "codex",
+      "claudeAgent"
+    ],
+    "profiles": 8,
+    "distinctInitialFolders": 8,
+    "duplicatesFlagged": 8,
+    "removedProfileIdsRecognized": 2,
+    "recreatedNamesWithNewFolder": 2
+  }
+}

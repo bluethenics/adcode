@@ -2,22 +2,21 @@ import type { Metadata } from "next";
 import Link from "@/components/IntentLink";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { DocsSearch } from "@/components/DocsSearch";
-import { Buck } from "@/components/buck/Buck";
 import { DocsSidebar } from "@/components/DocsSidebar";
 import { JsonLd } from "@/components/JsonLd";
 import { docsBySection, recentDocs } from "@/lib/docs";
-import { breadcrumbs } from "@/lib/schema";
+import { breadcrumbs, docsCollection } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
 import { Icon } from "@/components/Icon";
-import { ArrowDown, ArrowRight } from "lucide";
+import { ArrowRight } from "lucide";
 import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
 
 export const metadata: Metadata = pageMetadata({
   path: "/docs",
-  title: { absolute: "ADCode docs - guides for the free AI code editor" },
-  socialTitle: "ADCode documentation",
+  title: { absolute: "ADCode 3.1 guides, release notes and help" },
+  socialTitle: "ADCode 3.1 documentation and user guides",
   description:
-    "Every ADCode feature explained in plain language - AI agents, chat, terminals, git, live preview and earnings: what each does, why you would use it, and how to start.",
+    "Learn to use ADCode 3.1 with screenshots. Install and update the editor, bring in 2.9 chats, run agents in Git worktrees and check AI credits or earnings.",
 });
 
 interface Props {
@@ -59,14 +58,13 @@ const formatDay = (isoDay: string): string =>
 export default async function DocsIndex({ searchParams }: Props) {
   const query = firstParam((await searchParams)["q"]).slice(0, 120);
   const sections = await docsBySection();
-  const total = sections.reduce((count, section) => count + section.pages.length, 0);
 
   /*
    * The shelf of newest writing, ahead of the reference. It is a first-class search
    * section rather than a separate block so it filters, counts, and clears with
    * everything else - a second list with its own rules would drift from the first.
    */
-  const fresh = await recentDocs(4);
+  const fresh = await recentDocs(7);
   const shelf =
     fresh.length === 0
       ? []
@@ -90,44 +88,17 @@ export default async function DocsIndex({ searchParams }: Props) {
           { name: "Documentation", path: "/docs" },
         ])}
       />
+      <JsonLd data={docsCollection(sections)} />
       <div className="dx">
         <DocsSidebar />
-        <main className="dx-main dx-main--index">
+        <div className="dx-main dx-main--index">
           <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Documentation" }]} />
-          <header className={query.trim() ? "dx-hero" : "dx-hero dx-hero--split"}>
-            <div className="dx-hero-copy">
-              <p className="dx-eyebrow">ADCode Docs <span>{total} pages</span></p>
-              <h1>Every feature, explained</h1>
-              <p className="dx-lede">
-                Set up an agent, open a project or bring your work over from an earlier version.
-              </p>
-              <p className="dx-source">The ADCode 2.9 reference covers the classic editor.</p>
-              <div className="dx-hero-actions">
-                <Link className="btn btn-primary" href="/versions">Install ADCode <Icon node={ArrowDown} /></Link>
-                <Link className="dx-text-link" href="/docs/whats-new-3-1">What&rsquo;s new in ADCode 3.1 <Icon node={ArrowRight} /></Link>
-              </div>
-              <p className="dx-launch">
-                <span>Check your version in</span>
-                <code>Settings → About</code>
-              </p>
-            </div>
-
-            {!query.trim() && (
-              <nav className="dx-start" aria-label="Getting started">
-                <div className="dx-start-head">
-                  <Buck mood="searching" size={56} interactive greet="greeting" label="Buck, reading the docs with you. Tap him." />
-                  <div>
-                    <h2>New here? Start with these</h2>
-                    <p>From your first launch to a working project.</p>
-                  </div>
-                </div>
-                <ol>
-                  <li><Link href="/docs/installing-adcode"><span className="dx-start-n">1</span><span><strong>Install or update ADCode</strong><small>Choose a download for your computer.</small></span><Icon node={ArrowRight} className="dx-start-arrow" /></Link></li>
-                  <li><Link href="/docs/getting-started-with-adcode"><span className="dx-start-n">2</span><span><strong>Open your first project</strong><small>Connect an agent and start a thread.</small></span><Icon node={ArrowRight} className="dx-start-arrow" /></Link></li>
-                  <li><Link href="/docs/adcode-3-moving-from-2-9"><span className="dx-start-n">3</span><span><strong>Coming from ADCode 2.9?</strong><small>Bring your account and chats with you.</small></span><Icon node={ArrowRight} className="dx-start-arrow" /></Link></li>
-                </ol>
-              </nav>
-            )}
+          <header className="dx-hero ac-guides-header">
+            <h1>ADCode guides</h1>
+            <p className="dx-lede">
+              Find a guide for your version. Check it in <strong>Settings → About</strong>.
+            </p>
+            <p className="dx-source">The ADCode 2.9 reference covers the classic editor.</p>
           </header>
 
           <DocsSearch
@@ -140,14 +111,43 @@ export default async function DocsIndex({ searchParams }: Props) {
                   slug,
                   title,
                   description,
-                  ...(authored ? {} : { edition: "ADCode 2.9" }),
+                  ...(!authored && { edition: "ADCode 2.9 reference" }),
                 })),
               })),
             ]}
-          />
+          >
+            <nav aria-label="Getting started" className="ac-guide-links">
+              <Link href="/docs/whats-new-3-1">
+                What’s new in 3.1 <Icon node={ArrowRight} />
+              </Link>
+              <Link href="/docs/installing-adcode">
+                Install or update <Icon node={ArrowRight} />
+              </Link>
+              <Link href="/docs/adcode-3-moving-from-2-9">
+                Move from 2.9 <Icon node={ArrowRight} />
+              </Link>
+              <Link href="/docs/adcode-3-studio-guide">
+                Tour the editor <Icon node={ArrowRight} />
+              </Link>
+              <Link href="/docs/adcode-in-your-browser">
+                Work in the browser <Icon node={ArrowRight} />
+              </Link>
+              <Link href="/docs/design-with-an-agent">
+                Design with an agent <Icon node={ArrowRight} />
+              </Link>
+              <Link href="/docs/multi-agent-worktrees-and-providers">
+                Run agents in parallel <Icon node={ArrowRight} />
+              </Link>
+            </nav>
+          </DocsSearch>
 
+          <nav className="reader-next" aria-label="Other help">
+            <Link href="/faq">Common questions</Link>
+            <Link href="/versions#releases">Version history</Link>
+            <Link href="/support">Contact support</Link>
+          </nav>
           <AdvertiserCallout topic="docs" />
-        </main>
+        </div>
       </div>
     </>
   );

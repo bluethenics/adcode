@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { allReleases } from "@/lib/releases";
 import { GITHUB_REPO, SITE, url } from "@/lib/site";
 import { InstallCommand } from "@/components/InstallCommand";
-import { Buck } from "@/components/buck/Buck";
+import { ReleaseIndex } from "@/components/ReleaseIndex";
 import { HeroInstall } from "@/components/HeroInstall";
 import { LINUX_DOWNLOADS, MAC_DOWNLOADS, MICROSOFT_STORE, WINDOWS_INSTALLER } from "@/lib/platform";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -10,11 +10,11 @@ import Link from "@/components/IntentLink";
 import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbs, changelog, faqPage, installHowTo } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
-import { renderMarkdown } from "@/lib/markdown";
 import { PAYG_SUMMARY } from "@/lib/pricing";
 import { Icon } from "@/components/Icon";
-import { ArrowUpRight } from "lucide";
-import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
+import { ArrowUpRight, Plus } from "lucide";
+import { AdvertiseLink } from "@/components/advertisers/AdvertiseLink";
+import "./download.css";
 
 /** Kept rendered, and re-rendered at most once a minute so admin-panel publishing shows up. */
 export const revalidate = 60;
@@ -67,7 +67,7 @@ const INSTALL_FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "Is ADCode free to download?",
-    a: `Yes. The editor is free, with no trial expiry. Sponsored cards help fund it, and half of eligible ad revenue is credited to you. AI pricing: ${PAYG_SUMMARY}. None of it is required to use the editor.`,
+    a: `Yes. The editor is free, with no trial expiry. Sponsored cards help fund it, and half of eligible ad revenue is credited to you. ${PAYG_SUMMARY}. You can use the editor without buying a plan.`,
   },
   {
     q: "Is it safe to install ADCode?",
@@ -87,7 +87,7 @@ export default async function VersionsPage() {
   const releases = await allReleases();
 
   return (
-    <section className="public-glass-page downloads-page">
+    <section className="ac ac-download">
       <JsonLd
         data={breadcrumbs([
           { name: "Home", path: "/" },
@@ -96,80 +96,118 @@ export default async function VersionsPage() {
       />
       <JsonLd data={installHowTo(STEPS)} />
       <JsonLd data={faqPage(INSTALL_FAQ)} />
-      {releases.length > 0 && <JsonLd data={changelog(releases.slice(0, 10))} />}
-      <div className="marketplace-wrap">
+      {releases.length > 0 && <JsonLd data={changelog(releases)} />}
+      <div className="ac-wrap">
         <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Download" }]} />
-        <header className="public-glass-hero">
-          <div className="download-heading">
-            <h1>Download ADCode</h1>
-            <Buck mood="greeting" size={64} interactive greet="dancing" hoverMood="proud" reactTo=".public-glass-hero" label="Buck, ready to be installed. Tap him." />
-          </div>
-          <p>Free to start without an account. <Link href="/docs/whats-new-3-1">What’s new in 3.1</Link></p>
+        <header className="getpanel">
+          <h1>Download ADCode</h1>
+          <p>
+            Free to start without an account. <Link href="/docs/whats-new-3-1">What’s new in 3.1</Link>
+          </p>
+          <section className="versions-install" aria-label="Download ADCode">
+            <HeroInstall source="versions" advertise={false} />
+          </section>
+          <nav className="reader-next" aria-label="Download and release information">
+            <a href="#downloads">All platforms</a>
+            <a href="#releases">Release history</a>
+            <Link href="/online-ai-code-editor">Use the browser editor</Link>
+          </nav>
         </header>
 
-        <section className="glass-card versions-install" aria-label="Download ADCode">
-          <HeroInstall source="versions" advertise={false} />
-        </section>
-
-        <section className="install-terminal glass-card" id="downloads" aria-label="Every download">
+        <section className="download-options" id="downloads" aria-label="Every download">
           <div>
-            <strong>Every download</strong>
-            <p>Use the Microsoft Store for Windows. Mac and Linux downloads come from the <a href={WINDOWS_INSTALLER(GITHUB_REPO).releaseUrl} rel="noreferrer">latest GitHub release</a>.</p>
+            <h2>Every download</h2>
+            <p>
+              Use the Microsoft Store for Windows. Mac and Linux downloads come from the{" "}
+              <a href={WINDOWS_INSTALLER(GITHUB_REPO).releaseUrl} rel="noreferrer">
+                latest GitHub release
+              </a>
+              .
+            </p>
           </div>
           <dl>
             <div>
               <dt>Windows 10 and 11, x64</dt>
-              <dd><a href={MICROSOFT_STORE.pageUrl} rel="noreferrer">Get ADCode from the Microsoft Store</a> · updates managed by the Store</dd>
+              <dd>
+                <a href={MICROSOFT_STORE.pageUrl} rel="noreferrer">
+                  Get ADCode from the Microsoft Store
+                </a>{" "}
+                · updates managed by the Store
+              </dd>
             </div>
             <div>
               <dt>macOS, Apple silicon (M1 and later)</dt>
-              <dd><a href={MAC_DOWNLOADS(GITHUB_REPO).appleSilicon}>ADCode-arm64.dmg</a></dd>
+              <dd>
+                <a href={MAC_DOWNLOADS(GITHUB_REPO).appleSilicon}>ADCode-arm64.dmg</a>
+              </dd>
             </div>
             <div>
               <dt>macOS, Intel</dt>
-              <dd><a href={MAC_DOWNLOADS(GITHUB_REPO).intel}>ADCode-x64.dmg</a></dd>
+              <dd>
+                <a href={MAC_DOWNLOADS(GITHUB_REPO).intel}>ADCode-x64.dmg</a>
+              </dd>
             </div>
             <div>
               <dt>Linux, x86_64 with glibc 2.34 or later</dt>
-              <dd><a href={LINUX_DOWNLOADS(GITHUB_REPO).appImage}>ADCode-x86_64.AppImage</a></dd>
+              <dd>
+                <a href={LINUX_DOWNLOADS(GITHUB_REPO).appImage}>ADCode-x86_64.AppImage</a>
+              </dd>
             </div>
             <div>
               <dt>Debian and Ubuntu, x86_64 with glibc 2.34 or later</dt>
-              <dd><a href={LINUX_DOWNLOADS(GITHUB_REPO).deb}>ADCode-amd64.deb</a></dd>
+              <dd>
+                <a href={LINUX_DOWNLOADS(GITHUB_REPO).deb}>ADCode-amd64.deb</a>
+              </dd>
             </div>
           </dl>
         </section>
 
-        <section className="install-terminal glass-card" aria-label="Existing Windows installations">
+        <section className="download-options" aria-label="Existing Windows installations">
           <div>
-            <strong>Already using Windows Setup or Portable?</strong>
-            <p>Keep using the same edition to update through GitHub. These files are unsigned. If you installed from the Store, use its Library to check for updates.</p>
+            <h2>Already using Windows Setup or Portable?</h2>
+            <p>
+              Keep using the same edition to update through GitHub. These files are unsigned. If you installed
+              from the Store, use its Library to check for updates.
+            </p>
           </div>
           <dl>
             <div>
               <dt id="windows-setup">Windows Setup</dt>
-              <dd><a href={WINDOWS_INSTALLER(GITHUB_REPO).url}>ADCode-Setup-x64.exe</a> · install over 3.0 once to restore automatic updates.</dd>
+              <dd>
+                <a href={WINDOWS_INSTALLER(GITHUB_REPO).url}>ADCode-Setup-x64.exe</a> · install over 3.0 once
+                to restore automatic updates.
+              </dd>
             </div>
             <div>
               <dt id="portable">Windows Portable</dt>
-              <dd><a href={WINDOWS_INSTALLER(GITHUB_REPO).portableUrl}>ADCode-Portable-x64.exe</a> · close ADCode and replace the previous file.</dd>
+              <dd>
+                <a href={WINDOWS_INSTALLER(GITHUB_REPO).portableUrl}>ADCode-Portable-x64.exe</a> · close
+                ADCode and replace the previous file.
+              </dd>
             </div>
           </dl>
         </section>
 
-        <section className="install-terminal glass-card" aria-label="Install from a terminal">
+        <section className="download-options" aria-label="Install from a terminal">
           <div>
-            <strong>Or install from a terminal</strong>
-            <p>These commands download Windows Setup or the Linux package from GitHub and verify the published checksum before installation. For the Windows Store edition, use the Store link above.</p>
+            <h2>Or install from a terminal</h2>
+            <p>
+              These commands download Windows Setup or the Linux package from GitHub and verify the published
+              checksum before installation. For the Windows Store edition, use the Store link above.
+            </p>
           </div>
           <dl>
             <div>
               <dt>Windows Setup, in PowerShell</dt>
-              <dd><InstallCommand command={WINDOWS_COMMAND} placement="versions-windows" /></dd>
+              <dd>
+                <InstallCommand command={WINDOWS_COMMAND} placement="versions-windows" />
+              </dd>
             </div>
             <div>
               <dt>Linux</dt>
-              <dd><InstallCommand command={LINUX_COMMAND} placement="versions-linux" /></dd>
+              <dd>
+                <InstallCommand command={LINUX_COMMAND} placement="versions-linux" />
+              </dd>
             </div>
             <div>
               <dt>macOS</dt>
@@ -178,10 +216,13 @@ export default async function VersionsPage() {
           </dl>
         </section>
 
-        <section className="install-terminal glass-card" aria-label="Uninstall ADCode">
+        <section className="download-options" aria-label="Uninstall ADCode">
           <div>
-            <strong>Uninstall ADCode</strong>
-            <p>Close ADCode first, then remove it the way you installed it. Your projects and your account are left alone.</p>
+            <h2>Uninstall ADCode</h2>
+            <p>
+              Close ADCode first, then remove it the way you installed it. Your projects and your account are
+              left alone.
+            </p>
           </div>
           <dl>
             <div>
@@ -194,59 +235,90 @@ export default async function VersionsPage() {
             </div>
             <div>
               <dt>Linux, from the Debian package</dt>
-              <dd><code>sudo apt remove adcode</code></dd>
+              <dd>
+                <code>sudo apt remove adcode</code>
+              </dd>
             </div>
             <div>
               <dt>Linux, AppImage installed by the command above</dt>
-              <dd><code>rm -- &quot;$HOME/.local/bin/adcode&quot;</code></dd>
+              <dd>
+                <code>rm -- &quot;$HOME/.local/bin/adcode&quot;</code>
+              </dd>
             </div>
           </dl>
         </section>
 
         {/* The same steps the HowTo data states, with the anchors its step URLs point at. */}
-        <section className="install-terminal glass-card" aria-labelledby="install-steps-heading">
+        <section className="download-options" aria-labelledby="install-steps-heading">
           <div>
-            <strong id="install-steps-heading">How to install {SITE.name}, step by step</strong>
-            <p>About two minutes, start to finish.</p>
+            <h2 id="install-steps-heading">How to install {SITE.name}, step by step</h2>
+            <p>
+              <Link href="/docs/adcode-3-moving-from-2-9">Moving from 2.9</Link> ·{" "}
+              <Link href="/docs/adcode-3-updates">Manage updates</Link>
+            </p>
           </div>
           <dl>
             {STEPS.map((step, index) => (
               <div key={step.name} id={`step-${String(index + 1)}`}>
-                <dt>Step {index + 1} · {step.name}</dt>
+                <dt>
+                  Step {index + 1} · {step.name}
+                </dt>
                 <dd>{step.text}</dd>
               </div>
             ))}
           </dl>
         </section>
 
-        <section className="landing-faq" aria-labelledby="install-faq-heading">
-          <h2 id="install-faq-heading">Install questions</h2>
-          <dl>
+        <section className="download-options" aria-labelledby="install-faq-heading">
+          <div>
+            <h2 id="install-faq-heading">Install questions</h2>
+            <p>
+              <Link href="/docs/adcode-3-studio-guide">First project guide</Link> ·{" "}
+              <Link href="/support">Get help</Link>
+            </p>
+          </div>
+          <div className="answer-search">
             {INSTALL_FAQ.map((item) => (
-              <div key={item.q}>
-                <dt>{item.q}</dt>
-                <dd>{item.a}</dd>
-              </div>
+              <details key={item.q}>
+                <summary>
+                  {item.q} <Icon node={Plus} />
+                </summary>
+                <p>{item.a}</p>
+              </details>
             ))}
-          </dl>
+          </div>
         </section>
-
-        <AdvertiserCallout topic="download" />
-
-        <section className="release-history" id="release-history">
-          <div className="release-history-head"><span className="glass-kicker">Release history</span><a href={`https://github.com/${GITHUB_REPO}/releases`} rel="noreferrer">View source releases <Icon node={ArrowUpRight} /></a></div>
-          {releases.length === 0 ? (
-            <div className="glass-card release-empty"><h2>No published notes yet</h2><p>The downloads above always fetch the latest published release. Release notes will appear here after they are published.</p></div>
-          ) : releases.map((release, index) => (
-            <article className="glass-card release-card" id={`release-${release.version}`} key={`${release.version}-${release.publishedAt}`}>
-              <div className="release-meta"><span>{index === 0 ? "Latest" : "Release"}</span><time dateTime={release.published}>{release.published}</time></div>
-              {/* Release notes are written in markdown in the admin panel; printed raw, a crawler indexed the `###`. */}
-              <div><h2>{release.version} · {release.title}</h2><div className="release-body" dangerouslySetInnerHTML={{ __html: renderMarkdown(release.body) }} />
-                {release.highlights.length > 0 && <ul>{release.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}</ul>}
-              </div>
-            </article>
-          ))}
-        </section>
+        <div id="release-history">
+          <section className="release-history" id="releases" aria-labelledby="release-title">
+            <div className="release-history-head">
+              <h2 id="release-title">Release history</h2>
+              <a href={`https://github.com/${GITHUB_REPO}/releases`} rel="noreferrer">
+                View source releases <Icon node={ArrowUpRight} />
+              </a>
+            </div>
+            {releases.length === 0 ? (
+              <p className="release-empty">
+                Release history is temporarily unavailable.{" "}
+                <a href={`https://github.com/${GITHUB_REPO}/releases`}>Read the notes on GitHub</a>.
+              </p>
+            ) : (
+              <ReleaseIndex
+                entries={releases.map(({ version, title, published, highlights }) => ({
+                  version,
+                  title,
+                  published,
+                  highlights,
+                }))}
+              />
+            )}
+          </section>
+        </div>
+        <nav className="reader-next" aria-label="Explore ADCode">
+          <Link href="/docs">Read the guides</Link>
+          <AdvertiseLink placement="versions" href="/advertisers">
+            Preview a sponsored card
+          </AdvertiseLink>
+        </nav>
       </div>
     </section>
   );

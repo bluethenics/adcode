@@ -63,7 +63,7 @@ describe("the advertiser page with the offer", () => {
     api(ON);
     const html = text(renderToStaticMarkup(await AdvertisersPage()));
     expect(html).toContain("First deposit matched. Add $50, get $50 more in ad credit.");
-    expect(html).toContain("25,000 more verified views at the floor bid");
+    expect(html).toContain("25,000 more verified views at the standard rate");
     expect(html).toContain("How does the first-deposit match work?");
     // The network figures still arrive beside it.
     expect(html).toContain("Reach 11,391 developers while they build.");

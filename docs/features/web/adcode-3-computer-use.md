@@ -1,44 +1,41 @@
 ---
 slug: adcode-3-computer-use
 title: Computer use on Windows
-description: Let an agent work in any desktop app on your Windows computer: read windows, take screenshots, click and type, with an ADCode label on the pointer.
+description: Let an agent inspect a Windows app, control when it may click or type, and take over again. Learn what screenshots can share with your model provider.
 section: ADCode 3
 published: 2026-12-14
+updated: 2026-12-15
 order: 5
 related: adcode-3-power-and-background, adcode-3-phone-remote, adcode-3-team-on-github
 ---
 
 # Computer use on Windows
 
-With computer use, an agent can work in any desktop app on the computer that runs ADCode: read a window, take a screenshot, click, type, scroll, drag, press keys, pick from lists, and open, switch between or close apps. It can check a desktop app you are building, step through an installer or fill in a settings dialog.
+If you’re testing a desktop app, an agent can inspect a window, take a screenshot and report what it sees. With additional permission it can click, type, scroll, switch apps and open or close windows. The computer running the agent must use Windows. You can follow the thread from another device.
 
-It is off by default, and it needs ADCode running on Windows.
+**Check what’s visible first.** Screenshots and window contents go to the agent’s model provider. Close unrelated windows and put private information away before you start. The setting applies to the whole computer.
 
-## What you get
+## Start with a read-only check
 
-- Agents can test work that lives outside a browser, in the real app, the way a person would.
-- You always see when an agent is acting: a banner at the top of the screen, and an **ADCode** label under the mouse pointer while the agent has control.
-- You can take over at any moment. Move the mouse or type, and the agent stops, looks again and waits for you.
-- It works with every agent that can use ADCode's tools, and you can follow along from the desktop app, the web app or your phone.
+1. On the computer running ADCode, open **Settings → Browser → Agent access**. Turn on **Agent computer access**. It starts off.
+2. Start a new thread. A session that is already running keeps its original setting.
+3. Leave **Full access** off for an inspection. Open the app you want to check. Ask the agent to read the window and describe which controls are visible.
+4. Review the answer. If you want the agent to interact with the app, choose **Full access** in the thread. For a simple test, ask it to open Notepad, type a three-line packing list and leave the document unsaved.
 
-## How to turn it on, step by step
+## Take back control
 
-1. Open **Settings**, then **Browser**, and turn on **Agent computer access** under **Agent access**.
-2. Start a new thread. The switch applies when an agent session starts.
-3. To let the agent click, type, or open and close apps, set the thread to **Full access**. In other threads agents can only look: read windows, take screenshots, and list open windows and installed apps.
-4. Ask for something, for example: "Open Notepad, write a three-line packing list, and tell me what you see."
+A banner appears at the top of the screen and an **ADCode** label appears under the pointer while the agent has control. Some actions can press a button or enter text without moving the pointer.
 
-## Why this beats the usual way
+Move the mouse or type to take over. The agent stops and waits for you. If you want it to finish the task, tell it when to resume. Only one thread can use the computer at a time.
 
-Most coding agents stop at the terminal and the browser, so anything with a window of its own has to be checked by hand. Here the agent can open the app and look, while a label under the pointer makes it obvious who is in control, and a nudge of the mouse hands control straight back to you.
+When you’re finished, stop any active work and turn off **Settings → Browser → Agent computer access** for future sessions. Agents act through your signed-in Windows session. Review requests carefully before allowing changes.
 
-## Limits worth knowing
+## If the agent can’t reach a window
 
-- Windows only for now. On a Mac or Linux, agents use ADCode's built-in browser instead (Settings, Browser).
-- Agents cannot use ADCode's own windows, apps running as administrator, the lock screen or Windows security prompts.
-- Only one thread uses the computer at a time; another thread is told to wait.
-- Agents are instructed to ask before they buy, send, delete or sign in to anything. They still act as you, so turn the switch off when you are not using it.
+- **The agent says access is off.** Check the selected environment and start a new thread after enabling access. A thread that can inspect windows but can’t click or type may lack **Full access**.
+- **The app runs as administrator.** ADCode cannot operate elevated windows, its own windows, the lock screen or Windows security prompts.
+- **The task is on a website.** Open **Browser** in the thread’s right panel or select a running development server. The built-in browser has its own **Settings → Browser → Agent browser access** control. It works on supported Mac and Linux environments too.
 
-## Privacy
+## What ADCode records
 
-Screenshots and window contents go to your agent's model provider, like any other tool result. With **Help improve ADCode** on, ADCode sends the team daily counts of the actions agents used and how each ended, never what was on screen, what was typed or which apps were used.
+With [Help improve ADCode](/docs/adcode-3-notices-and-reports) on, the ADCode team receives daily counts of browser and computer actions and their outcomes. Those counts leave out the apps you used, screen contents and typed text. This setting is separate from what you share with your agent’s model provider.

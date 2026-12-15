@@ -105,15 +105,17 @@ describe("landing page focus", () => {
     };
 
     // Before the product demonstration, visitors can install or open the real web app.
-    const hero = markup.slice(at('id="earn"'), at('class="app-showcase"'));
+    const hero = markup.slice(at('id="earn"'), at('id="desk"'));
     const links = [...hero.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)];
     expect(links.map(([, href]) => href)).toEqual([WEB_VERSION_URL, "/versions"]);
-    expect(links[0]?.[2]).toContain("Open ADCode in browser");
+    expect(links[0]?.[2]).toContain("Open in browser");
     expect(links[1]?.[2]).toContain("Get the desktop app");
 
-    // Advertising remains reachable after the developer's closing install action.
-    expect(at('class="hero-proof"')).toBeLessThan(at('class="closing-cta'));
-    expect(at('class="closing-cta')).toBeLessThan(at('id="advertise"'));
+    expect(at('id="desk"')).toBeLessThan(at('id="advertise"'));
+    expect(at('id="advertise"')).toBeLessThan(at('id="start-heading"'));
+    const closing = markup.slice(at('id="start-heading"'));
+    expect(closing).toContain(`href="${WEB_VERSION_URL}"`);
+    expect(closing).toContain('href="/versions"');
     expect(at('id="advertise"')).toBeLessThan(at('href="/advertisers"'));
   });
 });

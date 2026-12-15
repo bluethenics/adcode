@@ -62,7 +62,7 @@ export default function ContributePage() {
       <section className="adv-hero adv-wrap">
         <div className="adv-hero-copy">
           <p className="adv-eyebrow">Open source · MIT and Apache 2.0</p>
-          <h1 className="adv-hero-title">Help build the editor you use every day</h1>
+          <h1 className="adv-hero-title">Contribute to ADCode</h1>
           <p className="adv-hero-lede">The desktop app lives on <strong>main</strong>. For this website, the ad server and the classic editor, use <strong>website/main</strong> in the same repository.</p>
           <div className="adv-actions">
             <a className="adv-primary" href={COLLABORATE_URL} target="_blank" rel="noopener noreferrer">Ask to collaborate <Icon node={ArrowRight} /></a>
@@ -71,7 +71,7 @@ export default function ContributePage() {
         </div>
         <figure className="contribute-terminal" aria-label="Getting started from source">
           <figcaption>Your first run</figcaption>
-          <pre><code>{`git clone https://github.com/<you>/${REPO_NAME}.git\ncd ${REPO_NAME}\nvp i\nvp run dev:desktop`}</code></pre>
+          <pre tabIndex={0} role="region" aria-label="Desktop setup commands"><code>{`git clone https://github.com/<you>/${REPO_NAME}.git\ncd ${REPO_NAME}\nvp i\nvp run dev:desktop`}</code></pre>
         </figure>
       </section>
 

@@ -155,8 +155,6 @@ export const ECONOMICS = {
   floorCpmMicros: 2_000_000n,
   cpmMicros: 2_000_000n,
   revSharePercent: 50n,
-  /** Ads per hour at the default "standard" cadence: one every ten minutes. */
-  adsPerHourStandard: 6,
 } as const;
 
 /** CPM is retained at the API boundary; the marketplace quotes 500-impression blocks. */

@@ -87,11 +87,11 @@ export const ADVERTISER_FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "Does targeting read anyone's code?",
-    a: "No. The editor matches a small, fixed vocabulary of tags (such as lang:rust or fw:next) on the device. No source code, file names or personal data reach the ad server, so there is nothing about a developer to sell.",
+    a: "A direct campaign matches generic technology tags such as Rust or React. Advertisers do not receive source files, paths, project names or chat text from this matching.",
   },
   {
     q: "How fast can a campaign go live?",
-    a: "Minutes. Four short steps take your audience, your ad and your budget, then show you the ad in place before you launch. Cards pass automated checks (https links, image-only logos, length limits) on submit, so a funded campaign starts serving right away. You can pause it at any time.",
+    a: "Choose an audience, enter the card and destination, set a budget and review the campaign. Delivery depends on validation, funding and available matching views. You can pause the campaign in your workspace.",
   },
   {
     q: "Is there a minimum spend or a contract?",
@@ -99,7 +99,7 @@ export const ADVERTISER_FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "Can I see my ad before I pay anything?",
-    a: "Yes. Build the whole campaign without an account: audience, card and budget. The last step shows your card exactly as the desktop app and the browser editor draw it, with the views your budget buys. You sign in and pay only to launch it.",
+    a: "Yes. Edit the example brand and headline, preview the card in the editor and adjust the budget. Review the draft before continuing to the campaign builder, where you choose the destination and audience.",
   },
   {
     q: "How do I measure what it brings in?",

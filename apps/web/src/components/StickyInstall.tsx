@@ -14,7 +14,7 @@ const DISMISSED = "adcode.sticky-install.dismissed";
  * The install button that follows a reader down the home page.
  *
  * The hero and the closing section were the only ways to install, with the product tour,
- * the features and the advertiser builder between them. Once the hero's button has scrolled
+ * the features and the advertiser builder between them. After the interactive demo scrolls
  * away this bar offers the same install in one line; it steps aside from the closing section
  * on, where that section's own button takes over, and waits while the analytics question is
  * open (stickyInstall.css). × puts it away for the visit. Each click is recorded as the
@@ -35,7 +35,7 @@ export function StickyInstall({ webFirst = false }: { webFirst?: boolean }) {
       setDismissed(false);
     }
 
-    const hero = document.getElementById("earn");
+    const hero = document.getElementById("desk") ?? document.getElementById("earn");
     const closing = document.querySelector(".closing-cta");
     if (hero === null || typeof IntersectionObserver === "undefined") return;
     const heroWatch = new IntersectionObserver(([entry]) => setHeroGone(entry !== undefined && !entry.isIntersecting && entry.boundingClientRect.top < 0), { threshold: 0 });
@@ -65,7 +65,7 @@ export function StickyInstall({ webFirst = false }: { webFirst?: boolean }) {
     <aside className="sticky-install" data-shown={shown} aria-label={webFirst ? "Open ADCode in browser" : "Install ADCode"} aria-hidden={!shown}>
       <div className="sticky-install-copy">
         <strong>ADCode</strong>
-        <span>The free AI code editor that pays you to build.</span>
+        <span>Free AI, Git and a terminal in one workspace.</span>
       </div>
       <a
         className="sticky-install-cta"
@@ -82,8 +82,7 @@ export function StickyInstall({ webFirst = false }: { webFirst?: boolean }) {
               // Counted when the link went somewhere, not when the bar was tapped.
               if (outcome === "shared" || outcome === "copied") trackWebsiteEvent("send_to_desktop", 0, undefined, "sticky");
               if (outcome === "copied") setCopied(true);
-              // Neither share nor copy: the hero offers email and shows the link.
-              if (outcome === "failed") document.getElementById("earn")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              if (outcome === "failed") window.location.assign("/versions");
             });
           }
         }}

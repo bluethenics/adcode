@@ -1,41 +1,53 @@
 ---
 slug: adcode-3-team-on-github
-title: Team on GitHub in ADCode 3
-description: Build one GitHub project with other people and their agents. See who is here, what each agent is working on, which files it is changing and what it finished.
+title: Work with teammates and their agents on GitHub
+description: Set up Team in ADCode 3.1, invite collaborators through GitHub, spot overlapping edits, turn notes into drafts and sync the right branch.
 section: ADCode 3
 published: 2026-12-14
+updated: 2026-12-15
 order: 8
-related: adcode-3-power-and-background, adcode-3-phone-remote, github-in-adcode
+related: multi-agent-worktrees-and-providers, built-in-editor-lsp-and-git-blame, adcode-3-phone-remote, adcode-3-power-and-background, adcode-3-1-benchmarks
 ---
 
-# Team on GitHub in ADCode 3
+# Work with teammates and their agents on GitHub
 
-When several people point their agents at the same repository, agents end up editing the same files and nobody knows who is doing what. **Team on GitHub** shows everyone who is here, what each person's agent is working on, which files it is changing and what it finished. Agents steer clear of files a teammate's agent is already changing. It is a Labs feature in ADCode 3.
+Use **Team on GitHub** in Labs to coordinate agents working in the same repository. For example, one person can update the search box while another writes tests. Team shows which files each agent is changing and warns you if their work overlaps.
 
-## What you get
+## Before you join
 
-- A live list of teammates: who is working, who is here and who is away, with what each one last finished.
-- A warning when more than one agent is editing the same files.
-- Notes to the whole team or to one person. Open a note as a draft and review it before you send it to your agent.
-- **Sync** to commit your changes, bring in your teammates' work and push, in one step.
+Each person needs a local checkout with a GitHub remote, Git set up with their name and email, and permission to push to the repository. Check that you have the right project open in ADCode.
 
-## How to set it up, step by step
+**Check who can read the repository.** Team stores the first line of each request, short task summaries, changed filenames and notes on the repository’s `adcode-team` branch. Anyone who can read the repository can see this activity, including notes addressed to one person. On a public repository that can include people outside your team. Keep secrets and private details out of shared material.
 
-1. Open **Settings**, then **Labs**, turn on **Team on GitHub** and press **Open Team**. You can also open **Team** from the sidebar.
-2. Pick a project that is on GitHub. Git must know your name and email; if it does not, Team tells you.
-3. Press **Start team**, or **Join team** if a teammate already started one on that repository.
-4. Give teammates push access on GitHub, then press **Copy instructions** and send them the joining steps.
-5. Work as usual. When your agent starts a message, teammates see what it is working on; when it finishes, they see what it did. The team chip at the bottom of the sidebar shows who is working right now.
-6. Press **Sync code** to share your work. Check the branch before you confirm: ADCode commits local changes, pulls updates and pushes that branch.
-7. To stop, press **Leave**, or turn Team on GitHub off in Labs to stop sharing from this computer.
+## Start a team or join one
 
-## Why this beats the usual way
+1. Open **Settings → Labs**, turn on **Team on GitHub** and choose **Open Team**. You can return through **Team** in the sidebar.
+2. In **Project**, choose the GitHub checkout you intend to share. Confirm the repository before you join.
+3. Choose **Start team**. If a team already exists, choose **Join team**. If Git needs your name or the folder has no GitHub remote, fix that first and select **Check again**.
+4. Under **Invite your teammates**, use **Invite on GitHub** to manage repository access. After a teammate has push access, choose **Copy instructions** and send them the steps. Copying the instructions alone does not grant access.
+5. Ask your teammate to open their checkout and choose **Join team**. Refresh Team and check that you can both see each other.
 
-Chat threads and stand-ups tell you what people meant to do. Team shows what each agent is doing right now and which files it is touching, so two agents do not quietly rewrite the same lines. There is no new account or server: who can join is decided by who has push access on GitHub.
+## Avoid overlapping work
 
-## Good to know
+Look under **Team** before starting a task. **Working** shows a task in progress. **Here** and **Away** tell you when teammates were last active. **Activity** shows recent events, finished work and notes. Updates can take time to reach GitHub. If an agent stopped reporting, check with its owner before taking over.
 
-- Team keeps its activity and notes on an `adcode-team` branch of the repository. In a team you joined, the first line of each request, a line about what it finished and the changed file names go there. Anyone with read access to the repository can see them, including notes to one person, so keep secrets out of notes.
-- If you and a teammate changed the same lines, Sync stops without losing or pushing anything. Ask your agent to combine the changes, then Sync again.
-- Files that look like secrets are left out of a Sync, and Team tells you which ones.
-- Turning Team off stops sharing; your teams stay on GitHub, and turning it back on resumes the teams you already joined on this computer.
+When Team flags a file, compare the tasks. For the search example, ask one agent to work on the component and give the other the test file. The warning does not lock a file or reserve it. For work you run yourself, [separate Git worktrees](/docs/multi-agent-worktrees-and-providers) keep changes apart.
+
+## Send a note or turn one into a draft
+
+Type a short note, choose **Everyone** or a teammate and select **Post note**. If the selected teammate has left, choose a new recipient before posting. To act on a note, find it under **Activity** and choose **Open as draft**. Check the project and edit the request before you send it to your agent.
+
+## Sync a branch deliberately
+
+1. Review the changed files and run the project’s tests. Check for private files, credentials and edits you want to keep local. Sync can skip some filenames that look like secrets, but it cannot judge the contents of every file.
+2. Under **Sync code**, choose **Sync branch**. Read the repository and branch in the confirmation. Choose **Cancel** if either is wrong.
+3. Confirm **Sync branch** to commit your local changes, bring in updates from GitHub and push that branch. Check the result for files that were left out. If you switched branches while reviewing, refresh Team and check the new target before trying again.
+4. If you changed the same lines as someone else, Sync stops and names the files. A local commit may already exist. Review both versions, combine the edits, rerun the tests and sync again.
+
+For a repository that requires pull requests, sync a branch you are allowed to push and follow your team’s review process. Syncing your branch does not merge a pull request.
+
+If you open a folder inside a larger repository, check the repository name before syncing. The [3.1 benchmarks](/docs/adcode-3-1-benchmarks) show how we checked that Team kept member records and settings when a project opened below the repository root.
+
+## Stop sharing or leave
+
+Choose **Leave** to leave the selected team. To pause sharing for all your teams on this computer, turn off **Settings → Labs → Team on GitHub**. Turning it back on resumes sharing for teams you still belong to. Earlier history remains in Git. Manage repository permissions separately on GitHub.

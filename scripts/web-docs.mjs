@@ -99,9 +99,11 @@ ${docs
     description: ${JSON.stringify(doc.description)},
     section: ${JSON.stringify(doc.section)},
     published: ${JSON.stringify(doc.published)},
-    ${doc.updated === undefined ? "" : `updated: ${JSON.stringify(doc.updated)},\n    `}
-    ${doc.order === undefined ? "" : `order: ${doc.order},\n    `}
-    related: ${JSON.stringify(doc.related)},
+    ${[
+      doc.updated !== undefined && `updated: ${JSON.stringify(doc.updated)},`,
+      doc.order !== undefined && `order: ${doc.order},`,
+      `related: ${JSON.stringify(doc.related)},`,
+    ].filter(Boolean).join("\n    ")}
     body: ${JSON.stringify(doc.body)},
   },`,
   )

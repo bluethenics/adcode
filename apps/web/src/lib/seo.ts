@@ -22,7 +22,7 @@ export const SHARE_IMAGE = {
   url: url("/opengraph-image.png"),
   width: 1200,
   height: 630,
-  alt: `${SITE.name} - a free AI code editor that pays you to use it`,
+  alt: `${SITE.name} — Run coding agents side by side`,
   type: "image/png",
 } as const;
 
@@ -34,9 +34,31 @@ export const SHARE_IMAGE = {
  * advertised from nowhere.
  */
 export const ALTERNATE_TYPES = {
-  "text/plain": [{ url: url("/llms.txt"), title: `${SITE.name} for language models` }],
+  "text/plain": [
+    { url: url("/llms.txt"), title: `${SITE.name} for language models` },
+    { url: url("/llms-full.txt"), title: `${SITE.name} full documentation for language models` },
+  ],
   "application/rss+xml": [{ url: url("/feed.xml"), title: `${SITE.name} updates` }],
 };
+
+/**
+ * Extract absolute URLs of images referenced in a markdown document (`![alt](src)`).
+ * Used to populate TechArticle JSON-LD `image` arrays and sitemap image entries so
+ * search engines and multimodal AI crawlers index product screenshots and diagrams.
+ */
+export function extractMarkdownImages(markdown: string): string[] {
+  const seen = new Set<string>();
+  const matches = markdown.matchAll(/!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g);
+  for (const match of matches) {
+    const raw = (match[1] ?? "").trim();
+    if (raw.startsWith("/") && !raw.startsWith("//")) {
+      seen.add(url(raw));
+    } else if (raw.startsWith("https://")) {
+      seen.add(raw);
+    }
+  }
+  return [...seen];
+}
 
 /** What a result shows before it cuts a snippet off. */
 export const DESCRIPTION_LIMIT = 160;
@@ -90,11 +112,22 @@ interface PageMeta {
 
 export function pageMetadata(page: PageMeta): Metadata {
   const description = metaDescription(page.description);
-  const shownTitle =
-    typeof page.title === "string" ? `${page.title} - ${SITE.name}` : page.title.absolute;
+  const shownTitle = typeof page.title === "string" ? `${page.title} - ${SITE.name}` : page.title.absolute;
   const socialTitle = page.socialTitle ?? shownTitle;
   const canonical = url(page.path);
   const type = page.type ?? "website";
+  const section = page.path.split("/")[1];
+  const artwork: Record<string, string> = {
+    advertisers: "Advertise in ADCode",
+    pricing: "ADCode pricing",
+    docs: "ADCode guides",
+    compare: "Compare coding tools",
+    providers: "Model providers",
+    "ai-models": "Model providers",
+    "earn-while-you-code": "How developer earnings work",
+  };
+  const name = section ? artwork[section] : undefined;
+  const image = name ? { ...SHARE_IMAGE, url: url("/share/" + section + ".png"), alt: name } : SHARE_IMAGE;
 
   return {
     title: page.title,
@@ -107,7 +140,7 @@ export function pageMetadata(page: PageMeta): Metadata {
       url: canonical,
       title: socialTitle,
       description,
-      images: [SHARE_IMAGE],
+      images: [image],
       ...(type === "article"
         ? {
             ...(page.publishedTime === undefined ? {} : { publishedTime: page.publishedTime }),
@@ -120,7 +153,7 @@ export function pageMetadata(page: PageMeta): Metadata {
       card: "summary_large_image",
       title: socialTitle,
       description,
-      images: [{ url: SHARE_IMAGE.url, alt: SHARE_IMAGE.alt }],
+      images: [{ url: image.url, alt: image.alt }],
     },
   };
 }
@@ -157,5 +190,5 @@ export function docTitle(page: { title: string; authored: boolean }): { absolute
 export function docDescription(description: string): string {
   const clean = description.replace(/\s+/g, " ").trim();
   if (clean.length >= 90) return metaDescription(clean);
-  return metaDescription(`${clean} A feature of ${SITE.name}, the free AI code editor that pays you to use it.`);
+  return metaDescription(`${clean} See how to use this feature in ${SITE.name}, the free AI code editor.`);
 }

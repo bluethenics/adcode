@@ -4,8 +4,9 @@ title: ADCode's models in OpenCode
 description: Set up OpenCode in ADCode 3.1, choose a free model or spend credits, and check that the agent is ready.
 section: ADCode 3
 published: 2026-12-14
+updated: 2026-12-15
 order: 3
-related: adcode-3-usage-limits, ads-convert-earnings, free-ai-without-the-meter
+related: adcode-3-usage-limits, adcode-3-account-and-earnings, free-ai-without-the-meter
 ---
 
 # ADCode's models in OpenCode
@@ -29,6 +30,6 @@ If the agent cannot start, open **Settings → Providers** to check its status a
 
 ## Check your allowance
 
-ADCode shows today's usage under the model list. Free models have a daily allowance. Paid models draw from your AI credits and stop when the balance runs out. You can [convert sponsored card earnings to credits](/docs/ads-convert-earnings).
+ADCode shows today's usage under the model list. Free models have a daily allowance. Paid models draw from your AI credits and stop when the balance runs out. You can [convert sponsored card earnings to credits](/docs/adcode-3-account-and-earnings).
 
 Claude Code, Codex and the other agents keep their own sign-ins and plans. [Usage and limits](/docs/adcode-3-usage-limits) shows them together.

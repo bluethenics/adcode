@@ -28,9 +28,8 @@
 .mk-spec dt { color: var(--muted); font-size: 13.5px; }
 .mk-spec dd { margin: 0; font-size: 14.5px; line-height: 1.5; }
 
-.mk-card-figure { margin: 0; }
-.mk-card-frame { display: grid; place-items: center; min-height: 240px; padding: clamp(24px, 4vw, 48px); border: 1px solid var(--hairline); border-radius: 24px; background: radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--money) 9%, transparent), transparent 62%), var(--surface); }
-.mk-card-frame > * { max-width: 400px; }
+.mk-card-figure { margin: 0; min-width: 0; }
+.mk-card-frame { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; min-height: 240px; padding: clamp(12px, 4vw, 48px); border: 1px solid var(--hairline); border-radius: 24px; background: radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--money) 9%, transparent), transparent 62%), var(--surface); }
 .mk-card-figure figcaption { margin-top: 12px; color: var(--faint); font-size: 12.5px; text-align: center; }
 
 .mk-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }

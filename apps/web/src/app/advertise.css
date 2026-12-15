@@ -162,7 +162,6 @@ header.marketplace-nav .glass-portal-rail a.header-advertise[aria-current="page"
 
 /* ── /invite: bring an advertiser (app/invite/page.tsx) ─────────────────── */
 .invite-ads {
-  /* One column: the invite page is a reading column, too narrow to set the drawing beside the words. */
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px;
   margin: 28px 0 40px; padding: clamp(22px, 3.2vw, 34px);
   border: 1px solid color-mix(in srgb, var(--money) 30%, var(--hairline)); border-radius: var(--radius-panel, 24px);
@@ -173,9 +172,13 @@ header.marketplace-nav .glass-portal-rail a.header-advertise[aria-current="page"
 .invite-ads-copy > p:not(.invite-ads-kicker) { margin: 12px 0 0; color: var(--muted); line-height: 1.6; }
 .invite-ads .invite-ads-match { display: block; margin-top: 12px; color: var(--money); font-weight: 600; }
 .invite-ads .adv-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.invite-ads-flow { margin: 0; padding: 18px; overflow-x: auto; border: 1px solid var(--hairline); border-radius: 14px; background: color-mix(in srgb, var(--card) 60%, transparent); color: var(--faint); font: 12.5px/1.5 var(--ascii-font); white-space: pre; }
-.invite-ads-hot { color: var(--text); }
-.invite-ads-money { color: var(--money); font-weight: 600; }
+.invite-ads-example { padding-top: 20px; border-top: 1px solid var(--hairline); }
+.invite-ads-example h3 { margin: 0; font-size: 17px; line-height: 1.35; font-weight: 540; letter-spacing: -.02em; }
+.invite-ads-example dl { margin: 16px 0; }
+.invite-ads-example dl > div { display: flex; justify-content: space-between; gap: 14px; padding-block: 12px; border-bottom: 1px solid var(--hairline); font-size: 15px; }
+.invite-ads-example dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.invite-ads-example dl > div:last-child dd { color: var(--money); }
+.invite-ads-example p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
 
 /* ── The advertiser quote (components/advertisers/AdvertiserQuote.tsx) ────
    Words brighten one after another as the quote scrolls in, at reading pace. */

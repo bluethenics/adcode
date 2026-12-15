@@ -53,7 +53,7 @@ export default function ProvidersPage() {
       <section className="adv-hero adv-wrap">
         <div className="adv-hero-copy">
           <p className="adv-eyebrow">For model providers</p>
-          <h1 className="adv-hero-title">Your models, in the editor developers build with</h1>
+          <h1 className="adv-hero-title">Bring your models to ADCode</h1>
           <p className="adv-hero-lede">ADCode is a free AI code editor with a model picker people choose from every day. Apply to put your models in it, free and sponsored, as paid credits, or for people&apos;s own keys.</p>
           <div className="adv-actions">
             <a className="adv-primary" href="#apply">Apply in a minute <Icon node={ArrowRight} /></a>

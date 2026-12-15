@@ -12,7 +12,8 @@ import { outlineDoc } from "@/lib/docsToc";
 import { renderMarkdown } from "@/lib/markdown";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide";
 import { breadcrumbs, techArticle } from "@/lib/schema";
-import { docDescription, docTitle, pageMetadata } from "@/lib/seo";
+import { DesignGuide } from "@/components/DesignGuide";
+import { docDescription, docTitle, extractMarkdownImages, pageMetadata } from "@/lib/seo";
 import { AdvertiserCallout } from "@/components/advertisers/AdvertiserCallout";
 
 interface Props {
@@ -43,18 +44,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-/** Rough reading estimate so the hero meta line is honest, not decorative. */
-function readingMinutes(body: string): number {
-  const words = body.trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.round(words / 200));
-}
-
 export default async function DocPage({ params }: Props) {
   const { slug } = await params;
   const page = await getDoc(slug);
   if (page === null) notFound();
   const related = await relatedPages(page);
-  const minutes = readingMinutes(page.body);
+  const words = page.body.trim().split(/\s+/).filter(Boolean).length;
+  const minutes = Math.max(1, Math.round(words / 200));
+  const images = extractMarkdownImages(page.body);
 
   /*
    * Previous / next inside the same section, in sidebar order. A reference
@@ -73,7 +70,7 @@ export default async function DocPage({ params }: Props) {
   return (
     <>
       <ReadingProgress />
-      <JsonLd data={techArticle(page)} />
+      <JsonLd data={techArticle({ ...page, images, wordCount: words, readingMinutes: minutes })} />
       <JsonLd
         data={breadcrumbs([
           { name: "Home", path: "/" },
@@ -83,7 +80,7 @@ export default async function DocPage({ params }: Props) {
       />
       <div className="dx">
         <DocsSidebar currentDoc={page.slug} />
-        <main className="dx-main dx-main--doc">
+        <div className="dx-main dx-main--doc">
           <article className="dx-article">
             <Breadcrumbs
               items={[
@@ -109,6 +106,7 @@ export default async function DocPage({ params }: Props) {
                 )}
               </p>
             </header>
+            {page.slug === "design-with-an-agent" && <DesignGuide />}
             <div className="prose dx-prose" dangerouslySetInnerHTML={{ __html: html }} />
 
             {(previous !== undefined || next !== undefined) && (
@@ -154,7 +152,7 @@ export default async function DocPage({ params }: Props) {
           <div className="dx-rail">
             <DocsToc items={outline} />
           </div>
-        </main>
+        </div>
       </div>
     </>
   );

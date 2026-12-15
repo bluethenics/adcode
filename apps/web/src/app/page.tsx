@@ -1,152 +1,142 @@
-import { Icon } from "@/components/Icon";
-import { ArrowUpRight } from "lucide";
 import type { Metadata } from "next";
-import { StickyInstall } from "@/components/StickyInstall";
-import { LandingBidBuilder } from "@/components/LandingBidBuilder";
-import { LiveImpressionsCounter } from "@/components/LiveImpressionsCounter";
-import { AppShowcase } from "@/components/AppShowcase";
-import { ModeShowcase } from "@/components/ModeShowcase";
-import { LiveAgentsShowcase } from "@/components/LiveAgentsShowcase";
-import { Partners } from "@/components/Partners";
-import { DocsShowcase } from "@/components/DocsShowcase";
-import { AboutUs } from "@/components/AboutUs";
-import { HomeMotion } from "@/components/HomeMotion";
-import { HeroDotField } from "@/components/HeroDotField";
+import { ArrowRight, ArrowUpRight } from "lucide";
 import Link from "@/components/IntentLink";
-import { HomeFaq } from "@/components/HomeFaq";
-import { Buck } from "@/components/buck/Buck";
-import { HomeNewFeatures } from "@/components/HomeNewFeatures";
-import { FreePlan } from "@/components/FreePlan";
-import { JsonLd } from "@/components/JsonLd";
-import { FAQ, faqPage } from "@/lib/schema";
-import { comparisons, landingPath } from "@/lib/landings";
-import { pageMetadata } from "@/lib/seo";
-import { AsciiField } from "@/components/ascii/AsciiField";
-import { AsciiScene } from "@/components/ascii/AsciiScene";
 import { AdvertiseLink } from "@/components/advertisers/AdvertiseLink";
-import { EarlyAdvantage } from "@/components/advertisers/EarlyAdvantage";
 import { MatchOffer } from "@/components/advertisers/MatchOffer";
-import { SITE, SOURCE } from "@/lib/site";
 import { HomeCtas } from "@/components/HomeCtas";
+import { HomeEstimate } from "@/components/HomeEstimate";
+import { HomeFaq } from "@/components/HomeFaq";
+import { Icon } from "@/components/Icon";
+import { JsonLd } from "@/components/JsonLd";
+import { LiveImpressionsCounter } from "@/components/LiveImpressionsCounter";
+import { ProductScreens } from "@/components/ProductScreens";
+import { StickyInstall } from "@/components/StickyInstall";
+import { Studio } from "@/components/studio/Studio";
+import { FLOOR } from "@/lib/advertisers";
+import { PLANS_ON_SALE, price } from "@/lib/pricing";
+import { FAQ, faqPage, softwareApplication } from "@/lib/schema";
+import { pageMetadata } from "@/lib/seo";
+import { ECONOMICS, SITE } from "@/lib/site";
 import { readHeroLead } from "@/lib/siteHomeRead";
-import { AdvertiserQuote } from "@/components/advertisers/AdvertiserQuote";
+import "./home-studio.css";
 
 export const metadata: Metadata = pageMetadata({
   path: "/",
-  title: { absolute: SITE.name + " - a free AI code editor that pays you to use it" },
-  socialTitle: SITE.name + " - " + SITE.tagline,
-  description:
-    "A full IDE with AI agents, real terminals and git - free forever. An occasional sponsored card funds it, and half of that ad revenue is credited to you.",
+  title: { absolute: "ADCode — Free AI code editor for Claude Code, Codex and more" },
+  socialTitle: "Run coding agents side by side",
+  description: SITE.description,
 });
 
-/** The lead button is an admin choice (Admin > Analytics > Conversion), read at most once a minute. */
+// The browser or desktop lead is chosen in Admin → Analytics → Conversion.
 export const revalidate = 60;
 
 export default async function Home() {
   const lead = await readHeroLead();
   return (
-    <div className="marketplace-home home-redesign">
+    <>
+      <JsonLd data={softwareApplication()} />
       <JsonLd data={faqPage(FAQ)} />
-      <HomeMotion />
-      <a className="skip-link" href="#marketplace-main">Skip to content</a>
-      <section className="marketplace-hero studio-hero" id="earn">
-        <div className="marketplace-wrap" id="marketplace-main">
-          <div className="studio-hero-top">
-            <HeroDotField />
-            <div className="marketplace-hero-copy">
-              <p className="home-hero-label">ADCode 3 · Free coding agent studio</p>
-              <h1>Your next idea.<br /><span>Built with free AI.</span></h1>
-              <p>One fast workspace for Claude Code, Codex, OpenCode, Cursor, Antigravity, and free built-in models — with a built-in editor, Git, and terminal. Sponsored cards fund it, and you receive half of eligible ad revenue.</p>
-              <HomeCtas place="hero" lead={lead} />
-              <ul className="hero-proof" aria-label="Start building online"><li>Free AI included</li><li>No download needed</li><li>No credit card</li></ul>
-            </div>
+      <Studio lead={lead} />
+      <div className="ac studio-home">
+        <section className="ac-wrap home-explore workbench-tour" aria-labelledby="product-explained">
+          <div>
+            <h2 id="product-explained">From a prompt to a pull request.</h2>
+            <p>
+              Start two tasks on separate branches. Open the changed files, trace a line back to its commit
+              and run your tests in the built-in terminal. You choose what to merge.
+            </p>
+            <Link className="textbtn" href="/product">
+              Take the product tour <Icon node={ArrowRight} />
+            </Link>
+            <nav aria-label="Try a workflow">
+              <Link href="/docs/multi-agent-worktrees-and-providers">
+                Run agents in separate worktrees <Icon node={ArrowUpRight} />
+              </Link>
+              <Link href="/docs/built-in-editor-lsp-and-git-blame">
+                Review and test a change <Icon node={ArrowUpRight} />
+              </Link>
+              <Link href="/docs/adcode-3-phone-remote">
+                Follow a thread from your phone <Icon node={ArrowUpRight} />
+              </Link>
+            </nav>
           </div>
-          <AppShowcase />
-          <Partners />
-        </div>
-      </section>
-      <ModeShowcase />
-      <HomeNewFeatures />
-      <FreePlan />
-      <section className="home-share marketplace-wrap" aria-labelledby="share-heading" data-home-reveal>
-        <div className="home-share-copy">
-          <p className="marketplace-eyebrow">A fairer exchange</p>
-          <h2 id="share-heading">Your attention.<br /><span>Your share.</span></h2>
-          <p>An occasional sponsored card keeps ADCode free. You receive half of eligible ad revenue, with a clear record of every credit.</p>
-          <Link className="home-text-link" href="/earn-while-you-code">How earnings work <Icon node={ArrowUpRight} /></Link>
-          <figure className="ascii-panel home-share-flow">
-            <AsciiScene scene="flow" label="A coin travels from an advertiser, through ADCode, to the developer who saw the card: half of every verified view is credited to the developer." />
-          </figure>
-        </div>
-        <div className="home-share-panel">
-          <Buck mood="idle" size={64} interactive greet="earning" hoverMood="earning" reactTo=".home-share-panel" label="Buck, with the coin you earn. Tap him." className="home-share-buck" />
-          <span className="home-share-caption">Built around a simple split</span>
-          <strong className="home-share-amount">50<span>%</span></strong>
-          <span className="home-share-label">of eligible ad revenue goes to you.</span>
-          <div className="home-share-bar" aria-hidden="true"><span /><span /></div>
-          <p>The other half keeps ADCode running. Earnings depend on eligible views and advertiser demand.</p>
-          <LiveImpressionsCounter />
-        </div>
-      </section>
-      <details className="home-agent-details marketplace-wrap">
-        <summary><span><span className="marketplace-eyebrow">Explore at your own pace</span><strong>See multi-agent workflows in action.</strong></span><span className="home-details-toggle" aria-hidden="true">+</span></summary>
-        <LiveAgentsShowcase />
-      </details>
-      <AboutUs />
-      <HomeFaq />
-      <section className="closing-cta marketplace-wrap" data-home-reveal>
-        <AsciiField />
-        <Buck mood="greeting" size={96} interactive greet="dancing" hoverMood="proud" reactTo=".closing-cta" label="Buck, cheering you on. Tap him." />
-        <p className="marketplace-eyebrow">Your next chapter</p>
-        <h2>Make something<br /><span>you&apos;ve been imagining.</span></h2>
-        <p>A full editor. Free AI. Space to see what you can do.</p>
-        <HomeCtas place="closing" lead={lead} />
-      </section>
-      <section className="marketplace-bid" id="advertise">
-        <div className="marketplace-wrap">
-          <div className="home-advertiser-intro" data-home-reveal>
-            <header>
-              <p className="marketplace-eyebrow">Advertise on ADCode</p>
-              <h2>Good tools meet<br />the right people.</h2>
-              <p>Reach developers as they build. Start from <strong>$1 per 500 verified impressions.</strong></p>
-              <MatchOffer />
-              {/* What brings a company to buy, in the order it asks: can I afford to try, will the right people see it, will they really see it, how fast. */}
-              <ul className="home-adv-points">
-                <li>No minimum spend and no contract</li>
-                <li>Target the languages, tools and countries you sell to</li>
-                <li>Billed only after four seconds on screen in a focused editor</li>
-                <li>Self-serve, live in about five minutes</li>
-              </ul>
-              <AdvertiserQuote variant="compact" className="home-adv-quote" />
-              <div className="home-adv-actions">
-                <Link className="home-link-button home-link-button-strong" href="/advertisers">Start advertising <Icon node={ArrowUpRight} /></Link>
-                <AdvertiseLink placement="home-media-kit" className="home-text-link" href="/advertisers/media-kit">Read the media kit <Icon node={ArrowUpRight} /></AdvertiseLink>
-              </div>
-            </header>
-            <figure className="ascii-panel home-adv-stage">
-              <AsciiScene scene="stage" label="An animation of the ADCode editor: code is typed, a sponsored card slides into the corner, stays on screen for four seconds, and is counted as one verified view." />
-              <figcaption>Where your card appears, and when it bills. Example brand.</figcaption>
-            </figure>
+          <ProductScreens />
+        </section>
+        <section id="free" className="ac-wrap home-explore funding" aria-labelledby="share-heading">
+          <div>
+            <h2 id="share-heading">Your attention. Your share.</h2>
+            <p>
+              The editor is free. Turn on sponsored cards and receive {String(ECONOMICS.revSharePercent)}% of
+              eligible ad revenue. Check each credit in your dashboard or turn cards off in Settings.
+            </p>
+            <Link className="textbtn" href="/earn-while-you-code">
+              How earnings work <Icon node={ArrowUpRight} />
+            </Link>
+            <LiveImpressionsCounter />
           </div>
-          <EarlyAdvantage />
-          {/* Open from the start: the bid builder answers "what would it cost me", which is the question that brings an advertiser this far. */}
-          <details className="home-campaign-details" open>
-            <summary><span><strong>Create your first campaign</strong><span>Pick your budget and preview your ad.</span></span><span className="home-details-toggle" aria-hidden="true">+</span></summary>
-            <LandingBidBuilder />
-            <section className="marketplace-principles" aria-label="How ADCode advertising works"><div className="marketplace-wrap"><p><span>01</span><strong>Verified attention</strong><small>Only a real, eligible view can bill.</small></p><p><span>02</span><strong>Equal priority, flat rate</strong><small>$1 per 500 verified views ($2 CPM) — no bidding wars.</small></p><p><span>03</span><strong>Checked on submit</strong><small>Automated checks run before a card can serve.</small></p></div></section>
-          </details>
-          <p className="home-adv-refer">Not your budget? <Link href="/invite">Introduce a company that sells to developers</Link> and earn 5% of what it spends for a year.</p>
+          <div>
+            <h3>Free AI included</h3>
+            <p>
+              Sign in to use Tagflow AI without an API key. Connect your own provider or use a local model.
+              External providers may charge separately.
+            </p>
+            <dl aria-label="Optional monthly AI plans">
+              {PLANS_ON_SALE.map((plan) => (
+                <div key={plan.name}>
+                  <dt>{plan.name}</dt>
+                  <dd>
+                    <strong>{price(plan.priceCents)}</strong> / month
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <Link className="textbtn" href="/pricing">
+              Compare plans and pay-as-you-go credits <Icon node={ArrowRight} />
+            </Link>
+          </div>
+        </section>
+      </div>
+      <HomeEstimate>
+        <div>
+          <h2 id="advertise-heading">Reach developers in their editor.</h2>
+          <p>
+            Choose languages, tools and countries. A sponsored card counts after four seconds in a focused
+            editor. Every campaign pays {FLOOR.block} per {FLOOR.views} verified views.
+          </p>
+          <MatchOffer />
+          <div className="ad-options">
+            <AdvertiseLink placement="home-ad-preview" className="textbtn" href="/advertisers">
+              Advertise on ADCode <Icon node={ArrowRight} />
+            </AdvertiseLink>
+            <AdvertiseLink placement="home-media-kit" className="textbtn" href="/advertisers/media-kit">
+              Media kit <Icon node={ArrowUpRight} />
+            </AdvertiseLink>
+          </div>
         </div>
-      </section>
-      <section className="home-resources marketplace-wrap" aria-labelledby="resources-heading">
-        <div className="home-resources-intro"><div><p className="marketplace-eyebrow">When you need a hand</p><h2 id="resources-heading">A guide for the next step.</h2></div><Link className="home-text-link" href="/docs">Open the docs <Icon node={ArrowUpRight} /></Link></div>
-        <details className="home-resource-details"><summary>Explore guides, comparisons, and source code <span className="home-details-toggle" aria-hidden="true">+</span></summary>
-          <DocsShowcase />
-          <div className="home-comparisons"><p>Compare your editor</p><nav aria-label="Editor comparisons">{comparisons().map((page) => <Link className="home-text-link" key={page.slug} href={landingPath(page)}>{page.comparison?.subject.replace(/ \(formerly .*\)$/, "")} <Icon node={ArrowUpRight} /></Link>)}</nav></div>
-          <div className="home-source-links"><Link className="home-text-link" href="/free-ai-code-editor">Explore the free editor <Icon node={ArrowUpRight} /></Link><a className="home-text-link" href={SOURCE.repo} target="_blank" rel="noopener noreferrer">View on GitHub <Icon node={ArrowUpRight} /></a><Link className="home-text-link" href="/contribute">Contribute to ADCode <Icon node={ArrowUpRight} /></Link></div>
-        </details>
-      </section>
-      <StickyInstall webFirst />
-    </div>
+      </HomeEstimate>
+      <div className="ac studio-home">
+        <HomeFaq />
+        <section className="ac-wrap closing-cta" aria-labelledby="start-heading">
+          <div>
+            <h2 id="start-heading">
+              Your next idea.
+              <br />
+              Built with free AI.
+            </h2>
+            <p>Start in your browser or download ADCode for Windows, macOS and Linux.</p>
+          </div>
+          <HomeCtas place="closing" lead={lead} />
+        </section>
+        <aside className="ac-wrap home-publisher">
+          <span>
+            ADCode is built by <Link href="/about">Bluethenics</Link>.
+          </span>
+          <Link href="/docs/whats-new-3-1">
+            What’s new in 3.1 <Icon node={ArrowRight} />
+          </Link>
+        </aside>
+      </div>
+      <StickyInstall webFirst={lead === "browser"} />
+    </>
   );
 }

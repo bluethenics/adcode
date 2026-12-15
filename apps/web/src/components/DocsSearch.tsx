@@ -2,7 +2,7 @@
 
 import Link from "@/components/IntentLink";
 import { ArrowUpRight, Search } from "lucide";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./Icon";
 
 export interface DocsSearchSection {
@@ -20,6 +20,7 @@ export interface DocsSearchSection {
 interface Props {
   sections: DocsSearchSection[];
   initialQuery?: string;
+  children?: ReactNode;
 }
 
 const normalize = (value: string): string => value.trim().toLowerCase();
@@ -34,31 +35,28 @@ export function docsSearchKeyAction(input: {
   return null;
 }
 
-export function DocsSearch({ sections, initialQuery = "" }: Props) {
+export function DocsSearch({ sections, initialQuery = "", children }: Props) {
   const [query, setQuery] = useState(initialQuery);
   const inputRef = useRef<HTMLInputElement>(null);
-  const filteredSections = useMemo(
-    () => {
-      const terms = normalize(query).split(/\s+/).filter(Boolean);
-      return sections
-        .map((section) => ({
-          ...section,
-          pages: section.pages.filter((page) => {
-            const searchable = normalize(
-              `${section.title} ${page.title} ${page.description} ${page.edition ?? ""}`,
-            );
-            return terms.every((term) => searchable.includes(term));
-          }),
-        }))
-        .filter((section) => section.pages.length > 0);
-    },
-    [query, sections],
-  );
-  // Distinct pages, not rows: the "New in the docs" shelf repeats pages that also sit in
-  // their own section, and counting both made the index say 119 under a heading of 115.
-  const resultCount = new Set(
-    filteredSections.flatMap((section) => section.pages.map((page) => page.slug)),
-  ).size;
+  const { filteredSections, resultCount } = useMemo(() => {
+    const terms = normalize(query).split(/\s+/).filter(Boolean);
+    const seen = new Set<string>();
+    const filteredSections = sections
+      .map((section) => ({
+        ...section,
+        pages: section.pages.filter((page) => {
+          const searchable = normalize(
+            `${section.title} ${page.title} ${page.description} ${page.edition ?? ""}`,
+          );
+          if (!terms.every((term) => searchable.includes(term))) return false;
+          if (terms.length && seen.has(page.slug)) return false;
+          seen.add(page.slug);
+          return true;
+        }),
+      }))
+      .filter((section) => section.pages.length > 0);
+    return { filteredSections, resultCount: seen.size };
+  }, [query, sections]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -122,12 +120,18 @@ export function DocsSearch({ sections, initialQuery = "" }: Props) {
         </p>
       </div>
 
+      {!query.trim() && children}
+
       <div className="dx-groups" id="docs-search-results">
         {filteredSections.length > 0 ? (
           filteredSections.map((section, sectionIndex) => (
             <section
               key={section.title}
-              className={sectionIndex === 0 && section.pages.some((page) => page.meta !== undefined) ? "dx-group dx-group-fresh" : "dx-group"}
+              className={
+                sectionIndex === 0 && section.pages.some((page) => page.meta !== undefined)
+                  ? "dx-group dx-group-fresh"
+                  : "dx-group"
+              }
             >
               <header className="dx-group-head">
                 <h2>{section.title}</h2>
@@ -135,23 +139,15 @@ export function DocsSearch({ sections, initialQuery = "" }: Props) {
               </header>
               <ul className="dx-cards">
                 {section.pages.map((page, index) => (
-                  <li
-                    key={page.slug}
-                    className="dx-item"
-                    style={{ ["--i" as string]: Math.min(index, 8) }}
-                  >
+                  <li key={page.slug} className="dx-item" style={{ ["--i" as string]: Math.min(index, 8) }}>
                     <Link href={`/docs/${page.slug}`} className="dx-card">
                       <span className="dx-card-title">
                         {page.title}
                         <Icon node={ArrowUpRight} className="dx-card-arrow" />
                       </span>
                       <span className="dx-card-text">{page.description}</span>
-                      {page.edition !== undefined && (
-                        <span className="dx-card-meta">{page.edition}</span>
-                      )}
-                      {page.meta !== undefined && (
-                        <time className="dx-card-meta">{page.meta}</time>
-                      )}
+                      {page.edition !== undefined && <span className="dx-card-meta">{page.edition}</span>}
+                      {page.meta !== undefined && <time className="dx-card-meta">{page.meta}</time>}
                     </Link>
                   </li>
                 ))}
@@ -162,7 +158,9 @@ export function DocsSearch({ sections, initialQuery = "" }: Props) {
           <div className="dx-empty">
             <strong>No documentation found</strong>
             <p>Try a feature name or describe what you want to do.</p>
-            <button type="button" onClick={() => setQuery("")}>Show all pages</button>
+            <button type="button" onClick={() => setQuery("")}>
+              Show all pages
+            </button>
           </div>
         )}
       </div>

@@ -95,19 +95,19 @@ function bodyFromSeed(seed: (typeof DOC_SEED)[number]): string {
   const guide = DOC_GUIDES[seed.slug];
   const parts: string[] = [];
 
-  parts.push("## When you would want it", "", seed.why, "");
+  parts.push("## When to use it", "", seed.why, "");
 
   parts.push("## Where to find it", "");
   for (const route of userFacingAccess(seed.access)) parts.push(`- ${route}`);
   parts.push("");
 
   if (guide?.benefits !== undefined && guide.benefits.length > 0) {
-    parts.push("## What you get out of it", "");
+    parts.push("## What it does", "");
     for (const benefit of guide.benefits) parts.push(`- ${benefit}`);
     parts.push("");
   }
 
-  parts.push("## How to use it, step by step", "");
+  parts.push("## Getting started", "");
   const { note, steps } =
     guide?.steps !== undefined && guide.steps.length > 0
       ? { note: null, steps: [...guide.steps] }
@@ -126,7 +126,7 @@ function bodyFromSeed(seed: (typeof DOC_SEED)[number]): string {
 
   const comparison = guide?.betterThan ?? SECTION_COMPARISONS[seed.section];
   if (comparison !== undefined) {
-    parts.push("## Why this beats the usual way", "", comparison, "");
+    parts.push("## How it compares", "", comparison, "");
   }
 
   if (seed.shortcut !== undefined) {
@@ -203,7 +203,7 @@ export async function recentDocs(limit = 4): Promise<Array<DocPage & { published
         page.authored && page.published !== undefined,
     )
     .sort(
-      (a, b) => b.published.localeCompare(a.published) || a.title.localeCompare(b.title),
+      (a, b) => b.published.localeCompare(a.published) || a.order - b.order || a.title.localeCompare(b.title),
     )
     .slice(0, Math.max(0, limit));
 }

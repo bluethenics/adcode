@@ -4,8 +4,9 @@ title: Moving from ADCode 2.9 to ADCode 3
 description: Find out which account, earnings and settings ADCode 3.1 can bring over, and what to save before upgrading.
 section: ADCode 3
 published: 2026-12-14
+updated: 2026-12-15
 order: 2
-related: installing-adcode, adcode-3-updates, account-sign-in
+related: installing-adcode, adcode-3-updates, adcode-3-account-and-earnings, adcode-3-edit-and-save
 ---
 
 # Moving from ADCode 2.9 to ADCode 3
@@ -14,10 +15,10 @@ ADCode 3.1 looks for your 2.9 profile on the same computer and leaves the origin
 
 ## What stays behind, and what comes back
 
-- **Comes with you:** the 2.9 sign-in and its pending sponsored card views when 3.1 can read that profile. ADCode also copies sponsored card preferences if you have not set them in 3.0, and keeps usage sharing off if you disabled it in 2.9.
-- **Comes back:** your earnings, AI credits and invite rewards. They live on your ADCode account, not on your computer, so they are there as soon as you are signed in.
-- **Your choice.** You can copy saved conversations for individual projects from the same computer. API keys and the old editor layout stay in 2.9.
-- **Untouched:** your project folders and Git repositories. Nothing in them changes.
+- If ADCode can read the 2.9 profile, it brings over **your sign-in and pending sponsored card views**. It copies card preferences unless you’ve already set them in 3.0. If you turned off **Help improve ADCode**, both it and **Share anonymous usage stats** start off in 3.1.
+- Sign in to the same ADCode account to see **earnings, AI credits and invite rewards**.
+- You choose which **saved conversations** to copy from projects on this computer. API keys and the old editor layout stay in 2.9.
+- Importing a conversation leaves **your project folders and Git repositories** untouched.
 
 ## What you get
 
@@ -29,7 +30,7 @@ ADCode 3.1 looks for your 2.9 profile on the same computer and leaves the origin
 
 1. Keep the same Windows edition. Setup 2.9 can offer an update automatically. For a manual update or Setup 3.0, use [Windows Setup](/versions#windows-setup). For Store installations, use the [Microsoft Store](https://apps.microsoft.com/detail/9MSW2N027GJX). For [Portable](/versions#portable), close ADCode and replace the executable.
 2. Open **Settings → ADCode account**. If your linked 2.9 account is missing, sign in with the same Google, GitHub or email account. If you earned money anonymously in both versions, keep both profiles and contact [support](/support) before changing accounts.
-3. Check **Earnings & credits** on the same page: your balance is there.
+3. Check your [earnings and credits](/docs/adcode-3-account-and-earnings) on the same page.
 4. Open **Settings → Projects → Import projects and their threads → Open** in the installed app. During setup, **Find my projects** opens the same list.
 5. Choose your local environment. Check the folders marked **ADCode 2.9** that you want to copy. Set up an agent if needed, then choose **Import … and start**.
 6. Open **Settled** at the bottom of the sidebar and choose a conversation to read it.
@@ -46,8 +47,8 @@ Check your card settings under **ADCode account**. The desktop’s **Help improv
 
 ## Before you retire your 2.9 setup
 
-Keep your 2.9 profile if you rely on any of these tools. The 3.1 desktop does not include the classic plugin marketplace, live editing rooms, race mode, file claims or code mode. You can give parallel threads separate Git worktrees. For collaborators on the same repository, [Team on GitHub](/docs/adcode-3-team-on-github) can warn you when two agents edit the same file.
+Keep your 2.9 profile if you rely on any of these tools. The 3.1 desktop does not include the classic plugin marketplace, live editing rooms, race mode, file claims, design taste or code mode. You can give parallel threads separate Git worktrees. For collaborators on the same repository, [Team on GitHub](/docs/adcode-3-team-on-github) can warn you when two agents edit the same file.
 
-The 3.1 file editor has different controls. The classic debugger and minimap are unavailable. To edit repeated text together, put the cursor in a word and press **Ctrl+D** (**Cmd+D** on Mac). Repeat until the matches you want are selected, then type. **Format on save** and **Organize imports on save** start off. Turn them on under **Settings → General → File editor** if your language server supports them.
+The 3.1 file editor has different controls. The classic debugger, minimap, file templates and CSS inspection tools are unavailable. [File history](/docs/built-in-editor-lsp-and-git-blame) comes from Git, so keep a copy of any earlier local snapshots you still need. To edit repeated text together, put the cursor in a word and press **Ctrl+D** (**Cmd+D** on Mac). Repeat until the matches you want are selected, then type. **Format on save** and **Organize imports on save** start off. See [how to enable cleanup on save](/docs/adcode-3-edit-and-save) if your language server supports these actions.
 
 Sponsored cards in ADCode 3 come from ADCode advertisers. Choose how often they appear under **Settings → ADCode account → Sponsored cards**. See [what’s new in 3.1](/docs/whats-new-3-1) for the rest of the changes.

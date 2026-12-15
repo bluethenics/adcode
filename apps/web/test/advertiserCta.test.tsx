@@ -30,6 +30,9 @@ describe("advertisers have a real way in from the hero", () => {
     expect(advertiserSection).toContain('href="/advertisers"');
     expect(advertiserSection).toContain("Create your first campaign");
     expect(advertiserSection).toMatch(/<form\b[\s\S]*?<button\b[^>]*type="submit"/);
-    expect(advertiserSection).toContain("$1 per 500 verified impressions");
+    expect(advertiserSection).toContain("$1 per 500 verified views");
+    expect(advertiserSection).toContain('href="/portal/campaigns/new"');
+    expect(advertiserSection).toContain("12,500");
+    expect(advertiserSection).toContain("Choose a budget");
   });
 });

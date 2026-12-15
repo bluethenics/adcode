@@ -1,14 +1,28 @@
-# Adcode visual system
+# ADCode design guide
 
-The supplied references define the visual direction: navy-black backgrounds, layered
-slate controls, blue primary actions, rounded panels, subtle highlights and shadows,
-system typography, and visible keyboard focus. The welcome view uses compact launch
-cards and the “Code. Build. Earn.” identity. Existing navigation and tools retain their
-workflows; the weather and other sample widgets live only in the component gallery.
+## Start with one task
 
-Open [the interactive gallery](design-system.html) in a browser to review components,
-switch themes and density, and exercise keyboard controls. It loads the desktop's
-actual stylesheets; it is not a separately styled mockup.
+Give each page one clear next action. The editor page lets people try a change before they install. The advertiser page lets them type a card and estimate views before they open a campaign. The [interactive design guide](https://adcode.bluethenics.com/docs/ai-design-taste) turns a task and an audience into a short brief.
+
+## Website
+
+- Use the ADCode SVG on a neutral canvas. Keep the metal key pad and orange Run key for the interactive agent demo. Use a simple primary button elsewhere.
+- Set headings and body text in Geist. Reserve Geist Mono for code, diffs and aligned data. Keep body copy readable at phone size and allow headings to wrap.
+- Use one primary action per decision. Place pricing, eligibility and required steps beside it. Put longer explanations and exceptions in disclosures.
+- Use real release and billing data. Identify examples, estimates and sponsorship explicitly. Keep visible answers, search metadata and structured data consistent.
+- Reuse the site tokens in [studio.css](../apps/web/src/app/studio.css). Check light and dark themes, keyboard focus and long translations. Scope component classes so existing page styles cannot change a control’s dimensions.
+
+## Interaction and motion
+
+A hover can reveal a cue. Every action must also work by touch and keyboard. Give selection, progress, cancellation, failure and completion distinct states. Keep text input when a request fails. Use a status message for a copy result and a field-level explanation for invalid input.
+
+Animate a state change once, typically in 150–250 ms. Prefer opacity and transforms. Give demonstrations a play control, pause them when hidden and leave a stable end state. Respect the motion preference and the site’s pause control. A visitor should be able to complete the task without waiting for motion.
+
+Check at 320, 390, 768 and 1440 pixels and 200% zoom. Tab through the full task, test Escape, then repeat with reduced motion. Check loading, empty, offline and signed-out states. Confirm that the action you can see matches what happens next.
+
+## Desktop gallery
+
+The desktop editor uses its own denser component system. Open [the interactive gallery](design-system.html) to switch theme and density and test keyboard behavior against the desktop stylesheets.
 
 ## Repository inventory
 

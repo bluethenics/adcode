@@ -10,12 +10,11 @@ import { AdvertiseLink } from "@/components/advertisers/AdvertiseLink";
 import { NetworkBand } from "@/components/advertisers/NetworkStats";
 import { PrintButton } from "@/components/advertisers/PrintButton";
 import { MatchOffer } from "@/components/advertisers/MatchOffer";
-import { AdvertiserQuote } from "@/components/advertisers/AdvertiserQuote";
 import { readAdvertiserOffer, readNetworkStats } from "@/lib/advertiserReads";
 import { FLOOR, TARGET_GROUPS, budgetExamples } from "@/lib/advertisers";
 import { breadcrumbs } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
-import { ECONOMICS, TEAM, url } from "@/lib/site";
+import { TEAM, url } from "@/lib/site";
 import "../advertisers.css";
 import "./media-kit.css";
 
@@ -42,7 +41,7 @@ const GLANCE: readonly { term: string; detail: string }[] = [
   { term: "Minimum spend", detail: "$1. No contract and no setup fee" },
   { term: "Delivery", detail: "Equal priority for every active advertiser — no bidding" },
   { term: "A billed view", detail: "Four seconds on screen in a focused editor, with a receipt the server checks" },
-  { term: "Frequency", detail: `At most ${ECONOMICS.adsPerHourStandard} cards an hour per developer at the default setting` },
+  { term: "Frequency", detail: "Frequency depends on each developer’s settings, delivery limits and available campaigns." },
   { term: "Placements", detail: "The desktop app on Windows, macOS and Linux, and the browser editor" },
   { term: "Launch", detail: "Self-serve, in about five minutes" },
   { term: "Review", detail: "A person checks a new advertiser's first ads, usually within a day" },
@@ -101,7 +100,6 @@ export default async function MediaKitPage() {
           ))}
         </dl>
         <MatchOffer initial={offer} variant="panel" className="mk-match" />
-        <AdvertiserQuote variant="compact" className="mk-quote" />
       </section>
 
       <section className="mk-section adv-wrap" aria-labelledby="mk-audience-title">

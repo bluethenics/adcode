@@ -9,9 +9,9 @@ import { PRIVACY_UPDATED } from "@/lib/legal";
 export const metadata: Metadata = pageMetadata({
   path: "/privacy",
   title: "Privacy",
-  socialTitle: "ADCode privacy: what the editor collects, and what it never sends",
+  socialTitle: "ADCode privacy, data sharing and your settings",
   description:
-    "What ADCode collects, what its ad service never receives, and what a selected AI provider may receive. Written against what the code actually does.",
+    "See what ADCode 3.1 sends for AI, sponsored cards and usage reports, how older versions differ and where to change your settings.",
 });
 
 const UPDATED = PRIVACY_UPDATED.iso;
@@ -36,74 +36,56 @@ This explains what ADCode collects, what it does not, and why. It covers the ADC
 
 ## The short version
 
-- ADCode's **advertising, earnings, and analytics services never receive file contents, file paths, or project names.**
-- AI features may send source text and prompts to the provider you select. ADCode explains and limits that separate path below.
-- Ads are targeted using a fixed list of **45 generic tags** describing the language or framework you have open.
-- **Sponsored cards under AI replies are on unless you turn them off** (since ADCode 2.5.1, which tells you once when it turns them on). While on, your message and the assistant's reply under which the card appears go to our ad partner, Zeekend, to choose that card. The same applies to a card under the computer's reply on Phone link. See below.
-- **Sponsored notifications from our ad partner are on unless you turn them off** (since ADCode 2.5.1). While on, only the names of the languages and frameworks you have open go to Zeekend, to choose a notification when no ADCode advertiser has one. See below.
-- **Zeekend is our only ad partner.** We no longer send anything to Imprezia.
-- You are identified by an **anonymous account created automatically**, with no email, name, or password, unless you choose to add one.
-- We do not sell personal data. There are no third-party advertising trackers in the editor or on this site, except inside a sponsored card under an AI reply or a partner notification, both described below, and both off as soon as you turn them off.
+- **In ADCode 3.1 for desktop, sponsored cards use general project tags.** ADCode does not send your prompts, replies, source code, filenames or project names to choose these cards. Turn them off in **Settings → ADCode account → Sponsored cards**.
+- **Older versions and the classic web editor work differently.** If sponsored cards under AI replies are on, ad partners may receive your message and the assistant's reply, including any code they contain. See [cards under AI replies](#sponsored-cards).
+- **Dictation** uses the [transcription destination you select](#voice-input). Enabling cleanup can send draft text to a separate model.
+- **Team on GitHub** shares activity and notes with everyone who can read the repository. See [what teammates can see](#team-access).
+- **AI requests** may include prompts, files or source text. Which provider receives them depends on the route you choose.
+- **An anonymous account** is created automatically. You can choose to add an email address or sign in.
+- We do not sell personal data. You can change [usage reporting](#usage-statistics) separately from sponsored cards.
 
 ## What the editor sends
 
-### To serve an ad
+### Sponsored cards in ADCode 3.1 for desktop {#desktop-cards}
 
-A request contains three things: the tags for what you have open, whether your theme is light or dark, and how many cards to return.
+Cards start on at the Standard frequency for a new installation. In **Settings → ADCode account**, switch off **Sponsored cards** or select **Off** under **How often**. You can turn cards back on there. Turning them off leaves your editing and AI features available.
 
-When no direct campaign fills the card, ADCode's server may ask an ad network our administrators connected for one. That network then receives the same generic tags and a daily one-way code that cannot be traced back to you - never your code, prompts, or account.
+The desktop checks names of files at the top of your project locally. It picks general tags from a fixed list, such as \`lang:rust\`, \`fw:react\` or \`tool:docker\`. It sends ADCode those tags, your theme and the number of cards requested. An account token authenticates the request. ADCode can use the country reported by Cloudflare for this request to select a campaign. This country can reflect a VPN or proxy.
 
-### Sponsored cards under AI replies (on unless you turn them off) {#sponsored-cards}
+ADCode serves a campaign booked directly with us, one of ADCode's own cards or no card. The 3.1 desktop does not ask an external ad network to fill an empty slot. It does not use the chat cards or partner notifications described below.
 
-**Settings → Ads → Sponsored cards under AI replies** is on by default since ADCode 2.5.1, which shows a one-time notice with a Turn off button when it turns it on. Turning it off stops everything in this section at once. If you switched sponsored messages off altogether, it stays off.
+A receipt tells ADCode which card you saw, when it appeared, how long it was visible, whether you clicked or dismissed it and which theme was active. We use these records to verify views and calculate earnings. Switching off cards stops new cards. Receipts already waiting to be sent can still be processed.
 
-When it is on, after the assistant finishes a reply in the desktop app or the web version, ADCode shows at most one sponsored card for that exchange, just above the message box. Each finished reply is offered to a partner once; nothing is resent, and nothing is ever asked in your name that you did not write. With Phone link on, a card chosen the same way can appear under the computer's reply on your phone.
+If you follow a link, the destination site receives your browser request, including your IP address. For campaigns that measure conversions, ADCode can add a random click ID to the link so the advertiser can report what happened after a click.
 
-Each card comes from one of our ad partners, never more than one. Our administrators decide how cards are divided between partners. **Our ad partner today is Imprezia.** Zeekend, which chose cards until 25 November 2026, is switched off in our settings and receives nothing while it stays off; we will update this page before any partner is switched on.
+### Cards in older desktop versions
 
-For the card above the message box, **Imprezia** shows a small banner and receives:
+Older versions can also request a card using general tags. If no direct campaign matches, our server may ask configured ad networks for a card. They can receive the tags, including an approximate country, the theme and a request ID. The request does not contain your conversation or account ID. A network can also receive a reference to its card and an event ID to verify a view or click.
 
-- **an identifier for the conversation** that is a one-way code of ADCode's, not your account and not the conversation's own id, and the name of the place the banner goes;
-- **the size of the card's frame and the kind of device** (desktop, tablet or phone);
-- **your IP address and your browser's user-agent string**, which our server passes on so Imprezia can place the ad in your country and check it is shown to a person.
+### Cards under AI replies in older versions and the classic web editor {#sponsored-cards}
 
-For a card under an AI reply, Imprezia also receives **your message and the assistant's reply**. A reply can contain code, and that code is included.
+**Settings → Ads → Sponsored cards under AI replies** controls these cards. They are on by default in the 2.x editor from 2.5.1. The editor shows a notice when it enables them. Switching off sponsored messages altogether also stops these cards. This applies to a card under the computer's reply when using the older Phone link.
 
-Imprezia may pass what it receives to the advertisers and ad exchanges that bid to fill the card, under its own privacy policy. Its code does not run its advertising-identity sync on ADCode's card page, which has no consent banner, so no advertising ID is set there.
+The editor can show one card for a reply. Which partners it asks depends on the placement and the connections our administrators have enabled. If the first partner has no card, another may receive the same exchange. Your message and the reply can both contain code or other private information.
 
-**Gravity** (turned off on 3 December 2026; while it is off, ADCode never contacts Gravity and it receives nothing) could fill the same card. When you send a message, our server asks Gravity for a card at the same time as the assistant starts answering, and Gravity receives:
+- **Zeekend** can receive the message, reply, a conversation identifier derived by ADCode, the turn number, the placement and the available width. A request from the card page also gives Zeekend your IP address and browser information.
+- **Imprezia** can receive the message, reply, a derived conversation identifier, the placement, device and frame information, your IP address and the browser's user-agent string. Our server relays the request and adds ADCode's key. Imprezia may pass information to advertisers and exchanges that bid for the card.
+- **Gravity** was turned off on 3 December 2026. While enabled, it could receive your message, the previous reply, derived account and conversation identifiers, the device type, operating system, IP address and user-agent string. Its code displayed the card and counted views and clicks.
+- **ADtention** can show a sponsored line while the assistant is working. The editor uses your message and top-level filenames locally to pick a category such as web or data. The server sends the category, publisher ID and a one-time number to ADtention. This request excludes your message, files, account and IP address. ADCode counts clicks and the link opens through ADtention.
 
-- **your message and the assistant's previous reply** (the last two messages of the conversation; a reply can contain code, and that code is included);
-- **an identifier for the conversation and one for your account**, each a one-way code of ADCode's, never the conversation's own id or your account;
-- **the kind of device and its operating system** (for example a Windows desktop), and **your IP address and the app's user-agent string**, which our server passes on so Gravity can place the ad in your country and check it is shown to a person.
+Partner code runs inside a separate card page to display cards and measure views and clicks. For earnings, the app reports the card ID to ADCode with your account. We can use the country Cloudflare reports for your connection to choose the rate. We keep the rate with the payment. Daily limits can apply across partners.
 
-While a Gravity card is on screen, no other sponsored card or notification is. Gravity's own code draws the card on ADCode's card page and counts its views and clicks. Gravity's requests go through our server, which adds ADCode's key and keeps no copy of the message or the reply.
+### Sponsored notifications in older versions {#partner-notifications}
 
-**ADtention** (live from 3 December 2026) can show one line of text labelled Sponsored in the row that says the assistant is working. The app picks one category word for it, such as web, devops or data, **on your computer**, from your message and the names of your project's top-level files. Only that word goes to our server, which asks ADtention with ADCode's publisher id; ADtention receives the word, ADCode's publisher id and a one-time number, and **never your message, your files, your account or your IP address**. When you click the line, our server is told that a line was clicked, to count it; the click itself goes through ADtention's link.
-
-Nothing else from your project is sent: no other files, file paths, or project names. The card is a separate page from adcode.bluethenics.com, shown inside the editor (or the Phone link page) but walled off from it, so no partner or anyone it works with can reach your files or the rest of the editor. The partner's own code loads inside that card to count views and clicks. Imprezia's requests go through our server, which adds ADCode's key and keeps no copy of the message or the reply.
-
-Each partner card you are shown credits your ADCode earnings at a rate that can depend on the country your connection comes from (Earnings shows yours), up to a daily number of cards counted across all partners. To pay you, the app tells our server which card was shown (the partner's id for it) along with your anonymous account. Our server reads the country that request comes from, as Cloudflare reports it, only to choose the rate; the rate is recorded with the payment, the country is not.
-
-### Sponsored notifications from our ad partners {#partner-notifications}
-
-**Settings → Ads → Sponsored notifications from ADCode's ad partner** is still in Settings, but no partner is asked for a notification. ADCode 2.6.6 and later ask for none at all. Versions 2.6.1 to 2.6.5 still send a short question naming the languages you have open to ADCode's card page, which turns it away, so nothing reaches a partner. Notifications from ADCode's own advertisers are unchanged.
-
-Tags come from a closed vocabulary compiled into the editor — values like \`lang:rust\`, \`fw:react\`, \`tool:docker\`, \`platform:backend\`. There are 45 of them. The server cannot add to the list, and any tag the editor does not recognise is never sent.
-
-There is no field in this request for a filename, a path, a repository, a symbol, or a line of code.
-
-### To record that you saw an ad
-
-A receipt contains an identifier for the card, how long it was on screen, whether you clicked or dismissed it, and your theme. This is what your earnings are calculated from.
+ADCode 2.6.6 and later do not request partner notifications. Versions 2.6.1 through 2.6.5 can still send a short question naming open languages to ADCode's card page, which rejects that request. Earlier versions supported partner notifications under **Settings → Ads**. This is separate from messages from ADCode's own advertisers.
 
 ### Invites
 
-When you open Invite & earn, the editor asks the service for your invite code, and the service makes one for your account the first time. The code is random and says nothing about you.
+Opening **Invite and earn** asks ADCode for your invite code. The service creates a random one for your account the first time.
 
-When ADCode first opens, and when you open Invite & earn on a new account, the editor looks at your clipboard once, on your computer, for an ADCode invite: exactly the line an invite page copies (\`ADCode invite:\` and a code) or an ADCode invite link. If the clipboard holds anything else, nothing is sent and nothing is kept. If it holds an invite, only the code is sent, to connect your account to whoever invited you.
+**In ADCode 3.1 for desktop**, paste a code or link into **Were you invited?** and choose **Add**. The app sends the code to ADCode with your authenticated request. It does not scan your clipboard for invites or send a list of previous accounts. Choosing **Copy link** writes your own link to the clipboard.
 
-With a claim, the editor also sends the identifiers of other ADCode accounts this computer has used, so that resetting the editor cannot be used to invite yourself. It keeps that list on your computer.
+**In the 2.9 editor**, the app looks at the clipboard locally on first launch and when you open **Invite & earn** with a new account. If it finds an ADCode invite, it sends the code to connect the accounts. It ignores other clipboard contents. A claim can include identifiers of ADCode accounts previously used on that computer to prevent self-referrals.
 
 ### When you send feedback
 
@@ -131,6 +113,20 @@ ADCode 3 has its own switch, **Settings → About → Share anonymous usage stat
 
 These stats **never include** prompts, replies, code, file or folder names, paths, project names or your account. Our service keeps only daily totals per agent, model and feature, plus which hashed install identifiers were active on a day, so administrators can count installs without knowing whose they are. Install-days are deleted after 400 days and daily totals after two years. Turning the switch off stops sending at once. Setting the \`DO_NOT_TRACK\` environment variable, or \`ADCODE_TELEMETRY_ENABLED=false\`, also turns it off.
 
+### Dictation in ADCode 3.1 {#voice-input}
+
+Check **Settings → Voice → Transcribe with** before you record. A local model processes audio on the computer where it runs. Selecting a connected computer sends audio to that host over your authenticated connection. With a cloud transcription service, the selected environment forwards the recording to the provider. Some services also receive dictionary terms to help recognize names. Words you add to a shared environment or project dictionary are available to other people who use it.
+
+If transcription fails, the desktop can keep the recording for **Retry**. Dismissing the error discards that copy. **Clean up transcripts** starts off. If you turn it on, the cleanup model receives the transcript and nearby draft text, even when you transcribed locally. Cleanup does not receive the audio.
+
+Choose **Stop** to review the draft before sending it. Pressing **Send** while recording submits the result once transcription finishes. [Set up dictation or turn it off](/docs/adcode-3-voice-input).
+
+### Team and connected devices in ADCode 3.1 {#team-access}
+
+When you enable **Team on GitHub** and join a project, ADCode writes team activity to the repository's \`adcode-team\` branch. This can include your display name, the first line of a request, a short task summary, changed filenames and notes. **Anyone who can read the repository can see this material**, including notes addressed to one teammate. A public repository may be readable by anyone. [Review what you share before joining](/docs/adcode-3-team-on-github).
+
+A paired browser or phone connects to the host you authorize. Keep the pairing code private. Remove a device in **Settings → Sharing & access → Authorized clients** to revoke its connection. A provider login you add in **Settings → Providers** belongs to the selected environment. Check the computer and account before [starting a thread with a provider](/docs/adcode-3-multiple-accounts).
+
 ### AI features
 
 Heabsy-hosted routes include both models served on Heabsy hardware and partner-hosted models, labelled “Heabsy partner” in the model picker. Partner-hosted models do not carry Heabsy’s own-hardware zero-retention guarantee and may process data outside the EEA. Choose a model whose provider terms fit your data.
@@ -139,7 +135,7 @@ You choose included AI when available, a provider using your own API key, or a l
 
 With your own key, AI traffic goes directly from the desktop app to the selected provider. With included AI, prompts, source context and tool results pass through ADCode's dedicated AI relay to the provider identified on the selected model (Tagflow AI, Heabsy, OpenAI, Gemini, Groq, OpenRouter, or another provider named on that model), under that provider's terms and privacy policy. This route uses a server-side provider key and requires a verified account. The relay stores daily request and token counts, estimated spending, reservations for active requests, and allowance settings by account so it can enforce shared limits. Administrators can view those counts and change allowances. It does not store prompts or replies in the server database, and AI content is not used by the advertising pipeline.
 
-When you share a GitHub project live, project file content, cursors, participant display names and guest AI file-tool requests pass through ADCode’s encrypted collaboration relay to the host and invited teammates. The host keeps the project files and controls read or edit access. Sessions expire after 24 hours and end when the host disconnects. The relay stores session credentials and expiry, and does not persist source files or log message bodies. GitHub credentials are not included in invitations. Fixed app events, such as opening the Discord invite, joining a shared project, waiting for an AI retry or cancelling a task, are recorded as names, times and counts without project content.
+When you use live GitHub project sharing in the classic editor, project file content, cursors, participant display names and guest AI file-tool requests pass through ADCode’s encrypted collaboration relay to the host and invited teammates. The host keeps the project files and controls read or edit access. Sessions expire after 24 hours and end when the host disconnects. The relay stores session credentials and expiry, and does not persist source files or log message bodies. GitHub credentials are not included in invitations. Fixed app events, such as opening the Discord invite, joining a shared project, waiting for an AI retry or cancelling a task, are recorded as names, times and counts without project content.
 
 For included AI reporting, the relay also records the account identifier, request identifier, model and provider revision, request times, token counts, estimated cost, workload type, response speed, generated tool-call counts, outcome and a fixed error category. It does not record tool arguments, file paths or raw provider errors. Administrators use this metadata to prepare aggregate reports on demand, usage, reliability and performance for model providers. Those reports exclude account identifiers and conversation content.
 
@@ -153,7 +149,7 @@ ADCode keeps task sandboxes, rollback checkpoints, schedules, and operational tr
 
 ## Identity
 
-On first launch the editor creates an **anonymous account** through Firebase Authentication. It has no email address, no name, and no password. Its only purpose is to have somewhere to credit your earnings.
+When the editor needs an account and you have no existing sign-in, it creates an **anonymous account** through Firebase Authentication. It starts without an email address, name or password. ADCode uses this account to credit earnings and, when the relevant settings are on, record activity and retention events. A 3.1 upgrade can keep an existing account.
 
 If you later choose to withdraw money, you can attach an email address to that same account — an address the provider has confirmed, which is a condition of being paid. Your existing balance carries over because it is the same account, not a new one.
 
@@ -218,17 +214,15 @@ When ADCode asks you to verify your email before using free AI, ADCode sends a v
 
 ## Sharing
 
-We share personal data for advertising only through sponsored cards under AI replies and sponsored notifications from our ad partner, while those are on. Then Zeekend receives what those sections list, to choose and measure those cards. With both off, we share personal data with nobody for advertising purposes.
+ADCode 3.1 desktop uses the [direct card service](#desktop-cards). Advertisers see campaign totals such as views and clicks. A visit to their site can also include the click ID described above. The [older chat card service](#sponsored-cards) can share conversation content with enabled partners. Turn off the relevant card setting on each device or editor you use.
 
-Advertisers receive **aggregate** reporting: how many times their campaign was served, viewed, and clicked. They never receive your identifier, your tags, or anything that identifies you individually.
-
-Zeekend is our only ad partner. It receives the exchange described above only while sponsored cards under AI replies are on, and your open languages and frameworks only while its sponsored notifications are on. We no longer send anything to Imprezia, which was our ad partner before November 2026. We use Google Cloud and Firebase to run the service, Dodo Payments to take payment from advertisers, and Wise to send withdrawals. Each receives only what it needs to do its part — Wise receives your payout details and the amount, and nothing about how you earned it.
+We use Google Cloud and Firebase to run the service, Dodo Payments to take payments from advertisers, and Wise to send withdrawals. Wise receives payout details and the amount.
 
 ## Your choices
 
-- **Turn ads off.** Settings has a cadence control with an off position. The editor is otherwise identical, with no reduced features and no prompts to turn it back on.
+- **In 3.1 desktop**, turn off **Sponsored cards** in **Settings → ADCode account**.
+- **In 2.x or the classic web editor**, turn off **Sponsored cards under AI replies** in **Settings → Ads** to keep conversations out of partner requests. Choose **Off** for the ad frequency to stop sponsored messages.
 - **Turn off usage statistics and retention signals.** In 3.1, turn off **Help improve ADCode** in **Settings → ADCode account** and **Share anonymous usage stats** in **Settings → About**. In 2.9, find **Help improve ADCode** in **Settings → Privacy**.
-- **Keep your AI conversations out of ads.** Turn off Sponsored cards under AI replies in Settings → Ads, or press Turn off on the notice ADCode shows once. It stops at once.
 - **Delete your account yourself.** In the desktop app choose Delete account… on the account button; on the website, Delete account at the end of your account page; in the web version, the Delete account tab of Your account. It shows what you would lose first and asks you to type DELETE (and to sign in again if your last sign-in is more than five minutes old). What happens is described under [Deleting your account](#deleting-your-account).
 - **Ask for your data or its deletion.** Write to adcode.support@gmail.com - for a copy of your data, or to delete an account you can no longer sign in to (a banned account is deleted this way too).
 

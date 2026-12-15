@@ -104,6 +104,17 @@ describe("public pricing and existing checkout", () => {
   it("explains a paused sale", () => {
     const html = renderToStaticMarkup(<PricingContent offer={{ ...STANDARD_PRICING, available: false }} />);
     expect(html).toContain("Purchases are temporarily paused");
+    expect(html).not.toContain("go=1");
+  });
+
+  it("keeps wallet credits available while subscription checkouts are paused", async () => {
+    vi.mocked(readApi).mockResolvedValue(Response.json({
+      paid: { enabled: true, plansOnSale: false, yearly: true, providers: ["custom-heabsy"], freeWeeklyTokens: 1_540_000, accounting: "cost-v1", packs: [{ id: "starter", priceCents: 300, tokens: 16_500_000 }] },
+    }));
+    const html = renderToStaticMarkup(<PricingContent offer={await pricingOffer()} />);
+    expect(html).toContain("New subscriptions are temporarily paused");
+    expect(html).toContain("Buy credits without a subscription");
+    expect(html).not.toContain("/ai-tokens?plan=");
   });
 
   it("falls back safely instead of rendering malformed or unsafe advertised products", async () => {
