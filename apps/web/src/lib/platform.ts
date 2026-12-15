@@ -63,7 +63,7 @@ export const WINDOWS_INSTALLER = (repo: string) =>
     releaseUrl: `https://github.com/${repo}/releases/latest`,
   }) as const;
 
-/** Both macOS disk images. Neither is signed by Apple, so the first open needs Open Anyway. */
+/** Apple silicon and Intel disk images for the unsigned macOS build. */
 export const MAC_DOWNLOADS = (repo: string) => ({
   appleSilicon: latestAsset(repo, "ADCode-arm64.dmg"),
   intel: latestAsset(repo, "ADCode-x64.dmg"),
@@ -78,9 +78,9 @@ export const LINUX_DOWNLOADS = (repo: string) => ({
 /**
  * How this platform should install, which is not the same question as what it can run.
  *
- * - `store` - Windows. One button, the Setup installer from GitHub, with the Microsoft Store
- *   beside it (the route keeps its old name). The terminal command stays available too.
- * - `download` - Linux. The AppImage, which runs on any distribution, with the .deb beside it.
+ * - `store` - Windows. Open the Microsoft Store. Existing Setup and Portable installs
+ *   continue to use the GitHub assets.
+ * - `download` - Linux. The x86_64 AppImage with the .deb beside it.
  * - `mac` - macOS. The disk image for the chip the browser suggests, with the other one beside
  *   it, because a browser on a current Intel Mac looks exactly like one on Apple silicon.
  * - `send` - a phone or tablet. ADCode is a desktop app; the useful thing to offer someone

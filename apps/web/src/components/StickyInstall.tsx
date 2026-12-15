@@ -74,6 +74,7 @@ export function StickyInstall({ webFirst = false }: { webFirst?: boolean }) {
         tabIndex={shown ? 0 : -1}
         onClick={(event) => {
           if (webFirst) { trackWebsiteEvent("web_app_open", 0, undefined, "sticky"); return; }
+          if (action.kind === "store") trackWebsiteEvent("download_click", 0, undefined, "sticky-store");
           if (action.kind === "download") trackWebsiteEvent("download_click", 0, undefined, "sticky");
           if (action.kind === "send") {
             event.preventDefault();

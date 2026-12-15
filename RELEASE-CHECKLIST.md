@@ -1,5 +1,20 @@
 # ADCode release checklist
 
+## Desktop 3.x and the website
+
+The 3.x desktop app and this website have separate source trees. Tag the tested **desktop** commit. The workflow in this website checkout builds the classic desktop app and cannot produce the 3.x release.
+
+1. Record both commit IDs. Give the owner a private packaged build to test, including the upgrade from the last release. Wait for explicit release approval before pushing a tag, submitting a package, updating the live website or sending announcements.
+2. Check that the version matches `apps/server/package.json` in the desktop checkout. Use its `.github/workflows/release-desktop-adcode.yml` and a new stable tag. Verify the draft points at the tested commit. Never rerun against a public release to replace its files.
+3. Test both macOS disk images and both update archives (arm64 and x64), the merged `latest-mac.yml`, the x86_64 AppImage, the amd64 Debian package and `latest-linux.yml`. Check the Linux runtime requirements against the download page. Verify update hashes, file sizes and installed versions against the actual draft assets.
+4. Keep `ADCode-Setup-x64.exe`, its `.blockmap`, `latest.yml` and `ADCode-Portable-x64.exe` on GitHub for existing Windows users. Test an upgrade from 2.9, the one-time manual Setup upgrade from 3.0 and Portable replacement. Check both update preferences with test profiles.
+5. Submit the private `ADCode-x64.appx` to the existing [Microsoft Store listing](https://apps.microsoft.com/detail/9MSW2N027GJX) through Partner Center. Verify the identity, publisher and version against the installed Store edition. Keep the package out of GitHub and the GitHub updater out of the Store edition. Check Store delivery and update behavior on Windows.
+6. Coordinate publication of the certified Store version and the GitHub release. Verify each file through its public download link. Deploy the verified website and compatible API separately. Check the Store-first Windows flow, the existing Setup and Portable links, both Mac choices, both Linux packages and the release article. Publish the matching admin release highlights once, after downloads work. Check the admin version totals and notice delivery before calling the rollout complete.
+
+## Classic desktop releases only
+
+The remaining steps apply to the legacy desktop workflow. Keep classic sources while the website, CLI or relay still depend on them.
+
 Give this file to an AI agent together with the intended source branch/commit, target version, release scope, and publication authorization. Work through the boxes in order and record evidence for each one. A passing build or a pushed tag is **not** a published release.
 
 Current sources of truth: [desktop workflow](.github/workflows/release.yml), [package configuration](electron-builder.yml), [installer asset check](scripts/check-release-assets.mjs), [Windows installer](apps/web/public/install.ps1), [Linux installer](apps/web/public/install.sh), and [deployment setup](SETUP.md). Re-read them before each release; older notes under `docs/` may describe earlier deployment paths.

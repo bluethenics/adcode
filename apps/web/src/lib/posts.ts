@@ -59,7 +59,7 @@ const SOURCES: readonly PostSource[] = [
     description:
       "Download ADCode for Windows, macOS or Linux, or install it with one terminal command, and how it updates, what happens when you come from 2.9, and how to remove it.",
     published: "2026-08-30",
-    updated: "2026-12-14",
+    updated: "2026-12-15",
     surface: "docs",
     section: "Start here",
     order: 0,
@@ -69,25 +69,25 @@ ADCode is free and needs no account to start. This page is the whole of installi
 
 ## Windows
 
-On the [download page](/versions), choose **Download for Windows**. Open \`ADCode-Setup-x64.exe\` to install ADCode for your account. You can also run Setup over an older installation.
+Get ADCode by bluethenics from the [Microsoft Store](https://apps.microsoft.com/detail/9MSW2N027GJX). Choose **Install**, then open ADCode from the Start menu. The Store handles updates.
 
 To run ADCode without Setup, download [ADCode Portable](/versions#portable). Open \`ADCode-Portable-x64.exe\` directly. Your settings, account and chats still use this computer's profile. Copying the executable to another computer does not move your data.
 
-The direct downloads are unsigned, so Windows may show a publisher warning. For a signed package with updates managed by the **Microsoft Store**, use the [Store page](https://apps.microsoft.com/detail/9MSW2N027GJX).
+If you already use [Windows Setup](/versions#windows-setup), open \`ADCode-Setup-x64.exe\` to update your existing installation. Setup and Portable come from GitHub and are unsigned. Windows can show a publisher warning for those files.
 
 ## macOS
 
-There are two disk images on the [download page](/versions): one for Macs with **Apple silicon** (M1 and later) and one for **Intel** Macs. Not sure which you have? Open the Apple menu, then About This Mac, and look at Chip or Processor.
+The [download page](/versions) links to both disk images on GitHub. Choose **Apple silicon** (M1 and later) or **Intel**. To check your Mac, open the Apple menu, then About This Mac, and look for Chip or Processor.
 
 1. Open the disk image and drag ADCode into Applications.
-2. Open ADCode. This build is not yet signed by Apple, so the first time macOS stops it.
-3. Open System Settings, then Privacy & Security, scroll down to the message about ADCode, and choose **Open Anyway**. On older macOS you can instead right-click ADCode in Applications and choose **Open**.
+2. Open ADCode. The Mac build is unsigned, so macOS may say it cannot verify the developer.
+3. Check that you downloaded the disk image from ADCode’s official GitHub release. Only if you trust the file, go to **System Settings → Privacy & Security** and choose **Open Anyway** for ADCode.
 
-You only do this once. ADCode opens normally after that.
+If macOS says the app is damaged or contains malware, stop and [contact support](/support). [Apple’s guide](https://support.apple.com/en-us/102445) explains the different alerts.
 
 ## Linux
 
-The [download page](/versions) has an **AppImage** for 64-bit x86 Linux and a **.deb** for Debian and Ubuntu.
+Both [Linux packages](/versions) on GitHub need a 64-bit x86 processor and glibc 2.34 or later. Choose the **AppImage** or, on Debian and Ubuntu, the **.deb**.
 
 - **AppImage:** make it executable (\`chmod +x ADCode-x86_64.AppImage\`) and run it.
 - **.deb:** open it with your software installer, or run \`sudo apt install ./ADCode-amd64.deb\`.
@@ -100,7 +100,7 @@ There is no arm64 Linux build yet.
 
     curl -fsSL https://adcode.bluethenics.com/install.sh | sh
 
-**Windows**, in PowerShell
+**Windows Setup from GitHub**, in PowerShell
 
     irm https://adcode.bluethenics.com/install.ps1 | iex
 
@@ -112,7 +112,7 @@ Windows Setup, AppImage and .deb installations check for new releases and downlo
 
 The Store manages Store installations. To update ADCode Portable, close it and replace the portable executable. If a Mac update fails, replace ADCode in Applications using the new disk image. See [Updates in ADCode 3](/docs/adcode-3-updates).
 
-**On ADCode 3.0?** Windows Setup 3.0 shipped without an update feed. Download 3.1 from the [download page](/versions) once and install it over 3.0.
+**On Windows Setup 3.0?** That build shipped without an update feed. [Download Setup 3.1](/versions#windows-setup) once and install it over 3.0.
 
 ## Coming from ADCode 2.9
 
@@ -137,7 +137,7 @@ Your projects and your ADCode account are left alone.
 
 **The checksum did not match**: nothing was installed, and this is worth telling us about at [support](/support). It means the file you received was not the file that was published.
 
-**macOS says ADCode cannot be opened**: follow the Open Anyway step above. It appears once, after the first try to open the app.
+**macOS says it cannot verify the developer.** Follow the Mac instructions above and check the source of the download first.
 
 ## One thing to know about ads
 

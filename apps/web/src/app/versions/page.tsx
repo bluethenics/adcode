@@ -6,6 +6,7 @@ import { Buck } from "@/components/buck/Buck";
 import { HeroInstall } from "@/components/HeroInstall";
 import { LINUX_DOWNLOADS, MAC_DOWNLOADS, MICROSOFT_STORE, WINDOWS_INSTALLER } from "@/lib/platform";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import Link from "@/components/IntentLink";
 import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbs, changelog, faqPage, installHowTo } from "@/lib/schema";
 import { pageMetadata } from "@/lib/seo";
@@ -31,22 +32,22 @@ export const metadata: Metadata = pageMetadata({
   title: { absolute: `Download ${SITE.name} for Windows, macOS and Linux - free AI code editor` },
   socialTitle: `Download ${SITE.name}`,
   description:
-    "Download ADCode for Windows (Setup, portable or Microsoft Store), macOS (Apple silicon or Intel) or Linux (AppImage or .deb). Read release notes and update instructions.",
+    "Get ADCode for Windows from the Microsoft Store and download macOS or Linux packages from GitHub. Find updates for existing Windows Setup and Portable installs.",
 });
 
 /** The install, as steps. Printed on the page and serialised as `HowTo` from this one list. */
 const STEPS: readonly { name: string; text: string }[] = [
   {
     name: "Download ADCode",
-    text: "On Windows, choose Setup, the portable file or the Microsoft Store. On a Mac, choose the disk image for Apple silicon or Intel. On Linux, download the AppImage or the .deb for Debian and Ubuntu.",
+    text: "Get ADCode for Windows from the Microsoft Store. On GitHub, choose the macOS disk image for Apple silicon or Intel, or the Linux AppImage or Debian package.",
   },
   {
     name: "Run the installer",
-    text: `On Windows, open ADCode-Setup-x64.exe for a per-user install or run ADCode-Portable-x64.exe directly. On a Mac, open the disk image and drag ADCode into Applications. On Linux, open the .deb with your software installer, or make the AppImage executable and run it. To install from a terminal, run ${WINDOWS_COMMAND} on Windows or ${LINUX_COMMAND} on Linux.`,
+    text: "On Windows, choose Install in the Microsoft Store. On a Mac, open the disk image and drag ADCode into Applications. On Linux, open the .deb with your software installer or make the AppImage executable and run it.",
   },
   {
     name: "Start ADCode",
-    text: "Launch ADCode from the Start menu on Windows, from Applications on a Mac, or from your applications menu on Linux. Apple has not signed the Mac build, so the first time macOS stops it: open System Settings, then Privacy & Security, and choose Open Anyway. Then add a project folder and pick a coding agent, or the free models through OpenCode.",
+    text: "Launch ADCode from the Start menu on Windows, from Applications on a Mac, or from your applications menu on Linux. If macOS blocks the unsigned app, see the Mac instructions below. Add a project folder and pick a coding agent or the free models available through OpenCode.",
   },
 ];
 
@@ -58,7 +59,7 @@ const STEPS: readonly { name: string; text: string }[] = [
 const INSTALL_FAQ: readonly { q: string; a: string }[] = [
   {
     q: "What do I need to run ADCode?",
-    a: "64-bit Windows 10 or 11, a Mac with Apple silicon or an Intel chip, or a 64-bit x86 Linux desktop. Linux has an AppImage that runs on any distribution and a .deb for Debian and Ubuntu. There is no arm64 Linux build yet.",
+    a: "Use 64-bit Windows 10 or 11, a Mac with Apple silicon or an Intel chip, or a Linux desktop with an x86_64 processor and glibc 2.34 or later. Linux users can choose an AppImage or a .deb for Debian and Ubuntu. There is no arm64 Linux build yet.",
   },
   {
     q: "I use ADCode 2.9. What happens to my settings and chats?",
@@ -70,24 +71,23 @@ const INSTALL_FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "Is it safe to install ADCode?",
-    a: "The direct downloads come from ADCode's public GitHub releases. Windows Setup, the portable file and the Mac disk images lack a verified publisher signature. If you prefer a signed Windows package, use the Microsoft Store. You can read the terminal installation scripts at /install.ps1 or /install.sh. Both check the download against the release checksum before installation.",
+    a: "For Windows, use ADCode by bluethenics on the Microsoft Store. Mac and Linux downloads come from ADCode's public GitHub releases. Windows Setup, Portable and Mac disk images lack a verified publisher signature. The terminal installers check the download against the release checksum before installation.",
   },
   {
     q: "How does ADCode update?",
-    a: "Windows Setup 3.0 needs one manual download of 3.1. From 3.1, Setup, AppImage and .deb installations check for updates and download them in the background by default. You choose when to install. Change Automatic updates under Settings → About. The Microsoft Store manages its own installs. To update ADCode Portable, close it and replace the portable file. If a Mac update fails, replace ADCode in Applications using the latest disk image.",
+    a: "The Microsoft Store updates its own installations. Windows Setup 3.0 needs one manual download of Setup 3.1. From 3.1, Setup, AppImage and .deb installations check for updates and download them by default. You choose when to install. Use Settings → About to change this. Close Portable before replacing its file. If a Mac update fails, replace ADCode in Applications using the latest disk image.",
   },
   {
     q: "Why does my Mac say it cannot open ADCode?",
-    a: "The Mac build is not yet signed by Apple, so macOS stops it the first time. Open System Settings, then Privacy & Security, and choose Open Anyway next to the message about ADCode. On older macOS you can instead right-click ADCode in Applications and choose Open. You only do this once.",
+    a: "The Mac build is unsigned. If macOS cannot verify the developer, confirm you downloaded the correct disk image from the official ADCode GitHub release. Only if you trust the file, open System Settings → Privacy & Security and choose Open Anyway for ADCode. If macOS reports malware or damage, stop and contact support.",
   },
 ];
 
 export default async function VersionsPage() {
   const releases = await allReleases();
-  const latest = releases[0] ?? null;
 
   return (
-    <section className="public-glass-page">
+    <section className="public-glass-page downloads-page">
       <JsonLd
         data={breadcrumbs([
           { name: "Home", path: "/" },
@@ -100,35 +100,26 @@ export default async function VersionsPage() {
       <div className="marketplace-wrap">
         <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Download" }]} />
         <header className="public-glass-hero">
-          <Buck mood="greeting" size={80} interactive greet="dancing" hoverMood="proud" reactTo=".public-glass-hero" label="Buck, ready to be installed. Tap him." />
-          <span className="glass-kicker">ADCode desktop · free AI code editor</span>
-          <h1>Download ADCode</h1>
-          <p>Start for free without an account. Choose Setup, the portable file or the Microsoft Store on Windows. Mac downloads support Apple silicon and Intel. Linux downloads include an AppImage and a .deb.</p>
-          {latest !== null && <small>Latest release · {latest.version} · <time dateTime={latest.published}>{latest.published}</time></small>}
+          <div className="download-heading">
+            <h1>Download ADCode</h1>
+            <Buck mood="greeting" size={64} interactive greet="dancing" hoverMood="proud" reactTo=".public-glass-hero" label="Buck, ready to be installed. Tap him." />
+          </div>
+          <p>Free to start without an account. <Link href="/docs/whats-new-3-1">What’s new in 3.1</Link></p>
         </header>
 
         <section className="glass-card versions-install" aria-label="Download ADCode">
-          <strong>Get ADCode for this computer</strong>
           <HeroInstall source="versions" advertise={false} />
         </section>
 
-        <section className="install-terminal glass-card" aria-label="Every download">
+        <section className="install-terminal glass-card" id="downloads" aria-label="Every download">
           <div>
             <strong>Every download</strong>
-            <p>The button above picks the right one for this computer. These are all of them.</p>
+            <p>Use the Microsoft Store for Windows. Mac and Linux downloads come from the <a href={WINDOWS_INSTALLER(GITHUB_REPO).releaseUrl} rel="noreferrer">latest GitHub release</a>.</p>
           </div>
           <dl>
             <div>
-              <dt>Windows 10 and 11</dt>
-              <dd><a href={WINDOWS_INSTALLER(GITHUB_REPO).url}>ADCode-Setup-x64.exe</a> · <a href={WINDOWS_INSTALLER(GITHUB_REPO).releaseUrl} rel="noreferrer">Release page</a></dd>
-            </div>
-            <div>
-              <dt id="portable">Windows, portable</dt>
-              <dd><a href={WINDOWS_INSTALLER(GITHUB_REPO).portableUrl}>ADCode-Portable-x64.exe</a> · runs without Setup. Replace this file to update.</dd>
-            </div>
-            <div>
-              <dt>Windows, Microsoft Store</dt>
-              <dd><a href={MICROSOFT_STORE.pageUrl} rel="noreferrer">ADCode on the Microsoft Store</a> · signed by Microsoft and updated by the Store</dd>
+              <dt>Windows 10 and 11, x64</dt>
+              <dd><a href={MICROSOFT_STORE.pageUrl} rel="noreferrer">Get ADCode from the Microsoft Store</a> · updates managed by the Store</dd>
             </div>
             <div>
               <dt>macOS, Apple silicon (M1 and later)</dt>
@@ -139,32 +130,41 @@ export default async function VersionsPage() {
               <dd><a href={MAC_DOWNLOADS(GITHUB_REPO).intel}>ADCode-x64.dmg</a></dd>
             </div>
             <div>
-              <dt>Linux, any distribution</dt>
+              <dt>Linux, x86_64 with glibc 2.34 or later</dt>
               <dd><a href={LINUX_DOWNLOADS(GITHUB_REPO).appImage}>ADCode-x86_64.AppImage</a></dd>
             </div>
             <div>
-              <dt>Linux, Debian and Ubuntu</dt>
+              <dt>Debian and Ubuntu, x86_64 with glibc 2.34 or later</dt>
               <dd><a href={LINUX_DOWNLOADS(GITHUB_REPO).deb}>ADCode-amd64.deb</a></dd>
             </div>
           </dl>
         </section>
 
-        {/*
-          The terminal install, for people who prefer it.
-          A file fetched by Invoke-WebRequest or curl carries no Mark of the Web, so
-          Windows SmartScreen does not interpose the "Windows protected your PC" dialog
-          that an unsigned installer otherwise earns. Combined with a per-user install,
-          which needs no elevation, this is a clean install today on builds that are not
-          code-signed.
-        */}
-        <section className="install-terminal glass-card" aria-label="Install from a terminal">
+        <section className="install-terminal glass-card" aria-label="Existing Windows installations">
           <div>
-            <strong>Or install from a terminal</strong>
-            <p>One command per platform. Each verifies the download against its published checksum before installing it.</p>
+            <strong>Already using Windows Setup or Portable?</strong>
+            <p>Keep using the same edition to update through GitHub. These files are unsigned. If you installed from the Store, use its Library to check for updates.</p>
           </div>
           <dl>
             <div>
-              <dt>Windows, in PowerShell</dt>
+              <dt id="windows-setup">Windows Setup</dt>
+              <dd><a href={WINDOWS_INSTALLER(GITHUB_REPO).url}>ADCode-Setup-x64.exe</a> · install over 3.0 once to restore automatic updates.</dd>
+            </div>
+            <div>
+              <dt id="portable">Windows Portable</dt>
+              <dd><a href={WINDOWS_INSTALLER(GITHUB_REPO).portableUrl}>ADCode-Portable-x64.exe</a> · close ADCode and replace the previous file.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="install-terminal glass-card" aria-label="Install from a terminal">
+          <div>
+            <strong>Or install from a terminal</strong>
+            <p>These commands download Windows Setup or the Linux package from GitHub and verify the published checksum before installation. For the Windows Store edition, use the Store link above.</p>
+          </div>
+          <dl>
+            <div>
+              <dt>Windows Setup, in PowerShell</dt>
               <dd><InstallCommand command={WINDOWS_COMMAND} placement="versions-windows" /></dd>
             </div>
             <div>

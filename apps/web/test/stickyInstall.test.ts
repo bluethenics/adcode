@@ -9,13 +9,13 @@ import { stickyInstallAction } from "../src/lib/stickyInstall";
  * away a slim bar offers the same install, routed for the machine the reader is on.
  */
 describe("stickyInstallAction", () => {
-  it("gives Windows the Setup installer", () => {
+  it("sends Windows users to the Microsoft Store", () => {
     const action = stickyInstallAction("windows", "bluethenics/adcode");
-    expect(action).toMatchObject({ kind: "download", label: "Download for Windows" });
-    expect(action?.href).toBe("https://github.com/bluethenics/adcode/releases/latest/download/ADCode-Setup-x64.exe");
+    expect(action).toMatchObject({ kind: "store", label: "Get it from Microsoft Store" });
+    expect(action?.href).toBe("https://apps.microsoft.com/detail/9MSW2N027GJX");
   });
 
-  it("gives Linux the AppImage, which runs on any distribution", () => {
+  it("gives Linux the x86_64 AppImage from GitHub", () => {
     expect(stickyInstallAction("linux", "bluethenics/adcode")).toMatchObject({
       kind: "download",
       href: "https://github.com/bluethenics/adcode/releases/latest/download/ADCode-x86_64.AppImage",

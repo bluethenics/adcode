@@ -14,9 +14,12 @@ ADCode 3.1 brings back desktop update checks, notices and account migration from
 
 ## Getting 3.1
 
-- **On ADCode 3.0** from Windows Setup, download 3.1 once from the [download page](/versions) and install it over 3.0. Setup 3.0 shipped without an update feed. If you installed from the Microsoft Store, use the Store to update.
+- **On Windows**, get ADCode from the [Microsoft Store](https://apps.microsoft.com/detail/9MSW2N027GJX). The Store manages updates for this edition.
+- **On macOS or Linux**, use the [download page](/versions) to get the right GitHub release file. Choose the disk image for your Mac chip or the AppImage or Debian package for 64-bit x86 Linux.
+- **If you already use Windows Setup 3.0**, [download Setup 3.1](/versions#windows-setup) once and install it over 3.0 to restore update checks. For [Portable](/versions#portable), close ADCode and replace the executable.
 - **On ADCode 2.9**, Windows Setup can offer the update automatically. On the same computer, 3.1 looks for your previous sign-in, pending card views, sponsored card choices and usage sharing opt-out. It keeps a 3.0 account that is already signed in or has earnings. To copy saved chats, choose the folders marked **ADCode 2.9** in **Settings → Projects → Import projects and their threads**. Find the chats under **Settled** in the sidebar. Read [Moving from 2.9](/docs/adcode-3-moving-from-2-9) for details about anonymous earnings and project folders.
-- **New to ADCode:** pick your system on the [download page](/versions). It is free, with no credit card.
+
+ADCode is free to install. No credit card is required.
 
 ## Automatic updates
 
@@ -26,11 +29,11 @@ Change **Automatic updates** under **Settings → About** or choose **Check for 
 
 ![Check for Updates, Automatic updates and release highlights in the Windows Setup edition of ADCode 3.1](/images/adcode3/updates-3-1.png)
 
-## macOS, Linux and the Microsoft Store
+## Supported downloads
 
-- **macOS:** disk images for Apple silicon and for Intel Macs. The app is not yet signed by Apple, so the first time you open it, right-click ADCode in Applications and choose **Open**, or allow it under **System Settings**, **Privacy & Security**, **Open Anyway**. After that it opens normally.
-- **Linux:** an AppImage that runs on most distributions, plus a .deb for Debian and Ubuntu.
-- **Windows:** use Setup, [run the portable file](/versions#portable) without installing, or use the Microsoft Store for Store-managed updates.
+- **macOS** downloads on GitHub include separate disk images for Apple silicon and Intel. The app is unsigned. Check the [Mac installation guide](/docs/installing-adcode) if macOS cannot verify the developer.
+- **Linux** downloads on GitHub include the AppImage and a .deb for Debian and Ubuntu. Both need an x86_64 processor and glibc 2.34 or later.
+- **Windows** users can install through the [Microsoft Store](https://apps.microsoft.com/detail/9MSW2N027GJX). Existing [Setup](/versions#windows-setup) and [Portable](/versions#portable) installations continue to use GitHub.
 
 Every download is on the [download page](/versions), and [Installing ADCode](/docs/installing-adcode) walks through each one.
 

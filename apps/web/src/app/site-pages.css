@@ -115,6 +115,19 @@
 .public-glass-page .marketplace-hero-actions { min-width: 0; max-width: 100%; }
 .public-glass-page :is(.marketplace-primary, .marketplace-secondary) { border-radius: 9px; white-space: normal; }
 .public-glass-page .hero-install-note { line-height: 1.8; }
+.downloads-page { padding-top: clamp(22px, 4vw, 54px); }
+.downloads-page .crumbs { margin-bottom: 18px; }
+.downloads-page .public-glass-hero { margin-bottom: 24px; }
+.download-heading { display: flex; align-items: center; gap: clamp(8px, 1.6vw, 22px); }
+.download-heading h1 { margin: 0; font-size: clamp(26px, 7.8vw, 72px); }
+.downloads-page .public-glass-hero p { margin-top: 10px; line-height: 1.6; }
+.downloads-page .public-glass-hero a { color: var(--text); text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
+.downloads-page .versions-install .hero-install { margin: 0; gap: 14px; }
+.downloads-page .hero-install-note { font-size: 13px; line-height: 1.65; }
+@media (min-width: 860px) {
+  .downloads-page .versions-install .hero-install { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 28px; }
+  .downloads-page .versions-install .hero-install > :not(.marketplace-hero-actions, .hero-install-note) { grid-column: 1 / -1; }
+}
 .install-terminal { padding: clamp(20px, 3vw, 32px); gap: 24px; }
 .install-terminal dl { gap: 22px; }
 .install-terminal dd { font-size: 14px; line-height: 1.8; overflow-wrap: anywhere; }

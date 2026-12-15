@@ -2,7 +2,7 @@
 
 import Link from "@/components/IntentLink";
 import { useEffect, useState } from "react";
-import { detectPlatform, installCommand, installRoute, LINUX_DOWNLOADS, MAC_DOWNLOADS, MICROSOFT_STORE, WINDOWS_INSTALLER, type Platform } from "@/lib/platform";
+import { detectPlatform, installCommand, installRoute, LINUX_DOWNLOADS, MAC_DOWNLOADS, MICROSOFT_STORE, type Platform } from "@/lib/platform";
 import { installLinkFor, SEND_SUBJECT, SEND_TEXT, sendInstallLink } from "@/lib/sendToDesktop";
 import { GITHUB_REPO, SITE } from "@/lib/site";
 import { trackWebsiteEvent } from "@/lib/websiteAnalytics";
@@ -11,8 +11,8 @@ import { Icon } from "@/components/Icon";
 import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Check, Copy } from "lucide";
 
 /**
- * Puts the invite on the clipboard as the download starts, where the editor's welcome
- * looks for it. Fire and forget: a blocked clipboard must never block the download, and
+ * Copies the invite when the visitor chooses an installer or opens the Store.
+ * Clipboard access can fail without interrupting the installation, and
  * the page shows the code to paste either way.
  */
 function carryInvite(invite: string | undefined): void {
@@ -27,11 +27,8 @@ function carryInvite(invite: string | undefined): void {
 /**
  * The one thing the page asks a visitor to do, chosen for the machine they are on.
  *
- * - **Windows** gets one button: the Setup installer, with the Microsoft Store beside it. Setup
- *   is not code-signed yet, so the steps say what SmartScreen will show. After the click the
- *   button turns into the steps that remain, because a download that finished in a tray nobody
- *   looked at is where installs are lost.
- * - **Linux** gets the AppImage, which runs on any distribution, and the .deb beside it.
+ * - **Windows** opens the Store. Existing Setup and Portable installs keep their own update paths.
+ * - **Linux** offers both x86_64 downloads, with the AppImage first.
  * - **macOS** gets the disk image for the chip the browser suggests and the other beside it,
  *   then how to open an app Apple has not signed.
  * - **Phones** - most of the visitors a post brings - cannot run a desktop editor, so they
@@ -48,7 +45,7 @@ export function HeroInstall({ source = "hero", advertise = true, tour, invite, s
     // The download panel changes height after detection, and a streamed page can miss the initial fragment.
     if (source !== "versions" || window.scrollY !== 0) return;
     const id = window.location.hash.slice(1);
-    if (id !== "portable" && !id.startsWith("release-")) return;
+    if (id !== "downloads" && id !== "windows-setup" && id !== "portable" && !id.startsWith("release-")) return;
     const frame = requestAnimationFrame(() => {
       if (window.scrollY !== 0) return;
       const target = document.getElementById(id) ?? document.getElementById("release-history");
@@ -88,8 +85,8 @@ export function HeroInstall({ source = "hero", advertise = true, tour, invite, s
   return (
     <div className="hero-install">
       <div className="marketplace-hero-actions">
-        <Link href="/versions" className="marketplace-primary install-cta">
-          Download ADCode <Icon node={ArrowDown} />
+        <Link href={source === "versions" ? "#downloads" : "/versions"} className="marketplace-primary install-cta">
+          {source === "versions" ? "Choose your platform" : "Download ADCode"} <Icon node={ArrowDown} />
         </Link>
         {secondary}
       </div>
@@ -118,53 +115,39 @@ function WindowsLogo() {
 }
 
 function WindowsInstall({ source, secondary, advertiseNote, invite, compact }: { source: string; secondary: React.ReactNode; advertiseNote: React.ReactNode; invite: string | undefined; compact: boolean }) {
-  const [started, setStarted] = useState(false);
   const [terminal, setTerminal] = useState(false);
-  const installer = WINDOWS_INSTALLER(GITHUB_REPO);
 
   return (
-    <div className="hero-install" data-started={started}>
+    <div className="hero-install">
       <div className="marketplace-hero-actions">
         <a
-          href={installer.url}
+          href={MICROSOFT_STORE.pageUrl}
+          target="_blank"
+          rel="noreferrer"
           className="marketplace-primary install-cta"
           data-tracked
           onClick={() => {
             carryInvite(invite);
-            trackWebsiteEvent("download_click", 0, undefined, source);
-            setStarted(true);
+            trackWebsiteEvent("download_click", 0, undefined, `${source}-store`);
           }}
         >
           <WindowsLogo />
           <span className="install-cta-label">
-            Download for Windows
+            Get it from Microsoft Store
             <small>Free · Windows 10 &amp; 11 · x64</small>
           </span>
         </a>
         {secondary}
       </div>
-
-      {started ? (
-        <ol className="install-next" aria-live="polite">
-          <li><span><strong>Open ADCode-Setup-x64.exe</strong> from your browser&apos;s downloads. Windows may warn about an unknown publisher: choose <strong>More info</strong>, then <strong>Run anyway</strong>.</span></li>
-          <li><span><strong>Coming from 2.9?</strong> ADCode checks for your account and preferences on this computer. Choose which <a href="/docs/adcode-3-moving-from-2-9">projects and chats to copy</a> in Settings.</span></li>
-          <li><span><strong>Open ADCode {installer.version}.</strong> Check for updates or change automatic downloads under <strong>Settings → About</strong>.</span></li>
-          <li className="install-next-fallback">
-            Download didn&apos;t start? <a href={installer.releaseUrl} target="_blank" rel="noreferrer">Open the release page</a>.
-          </li>
-        </ol>
-      ) : (
-        <p className="hero-install-note">
-          {compact ? "Windows 10 & 11 · x64." : "Windows 10 and 11. Windows may ask you to confirm the download."}{" "}
-          Or get it from the{" "}
-          <a href={MICROSOFT_STORE.pageUrl} target="_blank" rel="noreferrer" data-tracked onClick={() => trackWebsiteEvent("download_click", 0, undefined, `${source}-store`)}>Microsoft Store</a>.{" "}
-          <button type="button" className="install-link-button" aria-expanded={terminal} onClick={() => setTerminal((open) => !open)}>
-            {terminal ? "Hide the terminal command" : "Prefer a terminal?"}
-          </button>
-        </p>
-      )}
-
-      {terminal && !started && <TerminalCommand platform="windows" source={source} />}
+      <p className="hero-install-note">
+        {!compact && "The Store installs ADCode and keeps it up to date. "}
+        Already using <a href="/versions#windows-setup">Windows Setup</a> or <a href="/versions#portable">Portable</a>?{" "}
+        {!compact && "Use the matching GitHub download. "}
+        <button type="button" className="install-link-button" aria-expanded={terminal} onClick={() => setTerminal((open) => !open)}>
+          {terminal ? "Hide the command" : "Setup in PowerShell"}
+        </button>
+      </p>
+      {terminal && <TerminalCommand platform="windows" source={source} />}
       {advertiseNote}
     </div>
   );
@@ -188,7 +171,7 @@ function LinuxInstall({ source, secondary, advertiseNote, invite }: { source: st
         >
           <span className="install-cta-label">
             Download for Linux
-            <small>Free · AppImage · x86_64</small>
+            <small>GitHub · AppImage · x86_64</small>
           </span>
         </a>
         {secondary}
@@ -232,7 +215,7 @@ function MacInstall({ source, intel, secondary, advertiseNote, invite }: { sourc
         >
           <span className="install-cta-label">
             Download for Mac
-            <small>Free · {primary.chip}</small>
+            <small>GitHub · {primary.chip}</small>
           </span>
         </a>
         {secondary}
@@ -240,13 +223,13 @@ function MacInstall({ source, intel, secondary, advertiseNote, invite }: { sourc
       {started ? (
         <ol className="install-next" aria-live="polite">
           <li><span><strong>Open the disk image</strong> and drag ADCode into Applications.</span></li>
-          <li><span><strong>Open ADCode once.</strong> Apple has not signed this build, so macOS stops it. Open <strong>System Settings</strong>, then <strong>Privacy &amp; Security</strong>, and choose <strong>Open Anyway</strong>. On older macOS, right-click ADCode and choose <strong>Open</strong>.</span></li>
-          <li><span><strong>That is the only time.</strong> ADCode opens normally after that.</span></li>
+          <li><span><strong>Open ADCode.</strong> If macOS cannot verify the developer, check that the disk image came from the official ADCode release on GitHub.</span></li>
+          <li><span>Only if you trust the file, go to <strong>System Settings → Privacy &amp; Security</strong> and choose <strong>Open Anyway</strong> for ADCode. <a href="https://support.apple.com/en-us/102445" rel="noreferrer">Read Apple’s guidance</a>.</span></li>
         </ol>
       ) : (
         <p className="hero-install-note">
-          On a Mac with an {other.chip} chip? <a href={other.href} data-tracked onClick={() => trackWebsiteEvent("download_click", 0, undefined, `${source}-mac`)}>Download the {other.chip} version</a>.
-          Apple has not signed these builds, so the first open needs <strong>Open Anyway</strong> in Privacy &amp; Security.
+          <a href={other.href} data-tracked onClick={() => trackWebsiteEvent("download_click", 0, undefined, `${source}-mac`)}>Download for {other.chip}</a> instead.{" "}
+          These builds are unsigned. macOS may ask you to confirm before opening ADCode.
         </p>
       )}
       {advertiseNote}

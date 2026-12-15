@@ -14,13 +14,13 @@ Starting with ADCode 3.1, Windows Setup, AppImage and Debian installations check
 
 ## On ADCode 3.0? Do this once
 
-The Windows Setup build of 3.0 shipped without an update feed. Download 3.1 from the [download page](/versions) and install it over 3.0. Your 3.0 data stays where it is. If you installed from the Microsoft Store, use the Store to update.
+The Windows Setup build of 3.0 shipped without an update feed. [Download Windows Setup 3.1](/versions#windows-setup) and install it over 3.0. After that, Setup checks GitHub automatically unless you turn updates off. For a Store installation, update through the [Microsoft Store](https://apps.microsoft.com/detail/9MSW2N027GJX).
 
 ## Choose when to check
 
 ![ADCode 3.1 on Windows with Automatic updates and Tell me what changed enabled in Settings, About](/images/adcode3/updates-3-1.png)
 
-Open **Settings → About**. Turn off **Automatic updates** to stop future background checks and downloads. **Check for Updates** still works whenever you need it. Turn the switch back on to resume scheduled checks. A 2.9 preference to leave automatic updates off carries over on the same computer.
+Open **Settings → About**. Turn off **Automatic updates** to stop future background checks and downloads. **Check for Updates** still works whenever you need it. After a successful check, the same button can read **Up to Date**. Select it to check again. Turn the switch back on to resume scheduled checks. A 2.9 preference to leave automatic updates off carries over on the same computer.
 
 If your organization manages updates or another service handles installation, you may see a message in place of the switch.
 
@@ -35,11 +35,11 @@ On Microsoft Store and portable copies, **Update reminders** controls the prompt
 
 ## Which installs update this way
 
-- **Windows, from Setup** (`ADCode-Setup-x64.exe`): updates itself.
-- **Windows, from the Microsoft Store**: the Store updates it. A release reminder can take you to the Store to check. A new release may take time to reach your device.
-- **Windows, portable**: follow the release reminder or open [portable downloads](/versions#portable). Close ADCode, then replace `ADCode-Portable-x64.exe` with the new file. You can keep using the same local profile.
-- **macOS** (Apple silicon or Intel disk image): ADCode looks for new versions, but the Mac app is not yet signed by Apple, so installing an update by itself may not work. If an update does not finish, download the new disk image from the [download page](/versions) and replace ADCode in Applications.
-- **Linux**: the AppImage and the .deb update themselves. A copy unpacked any other way cannot, and ADCode says so.
+- **Windows Store installations** get updates through the [Microsoft Store](https://apps.microsoft.com/detail/9MSW2N027GJX). A release reminder can take you there. The Store may take longer to publish a release than GitHub.
+- **Windows Setup** (`ADCode-Setup-x64.exe`) checks GitHub. For a manual update, use the [Setup download](/versions#windows-setup).
+- **Windows Portable** uses [portable downloads from GitHub](/versions#portable). Follow the reminder or download the file yourself. Close ADCode, then replace `ADCode-Portable-x64.exe`. Your local profile stays on the computer.
+- **macOS** checks for releases on GitHub. The Mac app is unsigned, so automatic installation may fail. If that happens, get the [disk image for Apple silicon or Intel](/versions) and replace ADCode in Applications.
+- **Linux AppImage and Debian packages** use GitHub for updates. A copy unpacked another way can require a [manual download](/versions).
 
 ## If an update does not arrive
 

@@ -351,7 +351,7 @@ export const FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "What platforms does ADCode run on?",
-    a: "Use ADCode in your browser at web.bluethenics.com or install the desktop app on Windows, macOS or Linux. Windows offers Setup, portable and Microsoft Store versions. Mac downloads support Apple silicon and Intel. Linux has an AppImage and a .deb. See the download page for update instructions for each version.",
+    a: "Use ADCode in your browser at web.bluethenics.com or install the desktop app. Get ADCode for Windows from the Microsoft Store. Mac and Linux downloads come from GitHub. Existing Windows Setup and Portable installations can still use GitHub releases. The download page lists both Mac chips, the Linux AppImage and the .deb.",
   },
 ];
 
@@ -437,7 +437,7 @@ export function installHowTo(
     "@context": "https://schema.org",
     "@type": "HowTo",
     name: `How to install ${SITE.name}`,
-    description: `Install ${SITE.name} on Windows from the Microsoft Store, or on Linux from a .deb or AppImage.`,
+    description: `Install ${SITE.name} on Windows from the Microsoft Store or download the macOS and Linux packages from GitHub.`,
     totalTime: "PT2M",
     supply: [],
     tool: [{ "@type": "HowToTool", name: "A Windows 10, Windows 11 or x86_64 Linux computer" }],

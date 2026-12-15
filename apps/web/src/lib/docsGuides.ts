@@ -3594,7 +3594,7 @@ export const DOC_GUIDES: Readonly<Record<string, DocGuide>> = {
         title: "In ADCode 3",
         items: [
           "Windows Setup 3.1 and Linux installations check for updates automatically by default. The Microsoft Store handles its own updates. Replace the portable file manually. See [Updates in ADCode 3](/docs/adcode-3-updates).",
-          "Windows Setup 3.0 shipped without an update feed. Download 3.1 once from the [download page](/versions) and install it over 3.0.",
+          "Windows Setup 3.0 shipped without an update feed. [Download Setup 3.1](/versions#windows-setup) once and install it over 3.0.",
         ],
       },
     ],

@@ -27,7 +27,7 @@ ADCode 3.1 looks for your 2.9 profile on the same computer and leaves the origin
 
 ## How to move, step by step
 
-1. On Windows, 2.9 Setup can offer the update automatically. Use the Microsoft Store for Store installations. For a manual update or a 3.0 Setup installation, use the [download page](/versions).
+1. Keep the same Windows edition. Setup 2.9 can offer an update automatically. For a manual update or Setup 3.0, use [Windows Setup](/versions#windows-setup). For Store installations, use the [Microsoft Store](https://apps.microsoft.com/detail/9MSW2N027GJX). For [Portable](/versions#portable), close ADCode and replace the executable.
 2. Open **Settings → ADCode account**. If your linked 2.9 account is missing, sign in with the same Google, GitHub or email account. If you earned money anonymously in both versions, keep both profiles and contact [support](/support) before changing accounts.
 3. Check **Earnings & credits** on the same page: your balance is there.
 4. Open **Settings → Projects → Import projects and their threads → Open** in the installed app. During setup, **Find my projects** opens the same list.
