@@ -1,5 +1,5 @@
 /**
- * POST /v1/serve.
+ * POST /v1/serve and /v1/serve/direct.
  *
  * Every returned creative also writes a `serves` record. That record is the only reason
  * a later receipt can be believed (spec §9), so the write is not optional bookkeeping -
@@ -39,6 +39,7 @@ function servedLogoUrl(
 }
 
 export interface ServeDeps extends AdNetworkRuntime {
+  firstPartyOnly?: boolean;
   store: Store;
   clock: Clock;
   ids: IdGen;

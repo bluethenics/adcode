@@ -50,13 +50,15 @@ const ZEEKEND_DEFAULT: AdNetworkConfig = { id: "zeekend", name: "Zeekend", provi
 const validKey = (key: unknown): key is string => typeof key === "string" && key.trim().length > 0 && key.length <= 8192 && !/[\r\n]/.test(key);
 
 /** External demand fills an otherwise empty slot; direct campaigns and test serves always keep priority. */
-export async function serveAdNetwork(deps: AdNetworkDeps, uid: string, body: ServeRequestBody, ttlMs: number): Promise<ServeResponseBody> {
+export async function serveAdNetwork(deps: AdNetworkDeps & { firstPartyOnly?: boolean }, uid: string, body: ServeRequestBody, ttlMs: number): Promise<ServeResponseBody> {
   const port = deps.store.adNetworks;
   if (!port) return { creatives: [] };
   try {
     const all = await port.list();
-    const external = await serveExternal(deps, port, all, uid, body, ttlMs);
-    if (external.creatives.length > 0) return external;
+    if (!deps.firstPartyOnly) {
+      const external = await serveExternal(deps, port, all, uid, body, ttlMs);
+      if (external.creatives.length > 0) return external;
+    }
     return await serveHouse(deps, port, all, uid, ttlMs);
   } catch { /* Additive migration may not yet be applied; ordinary ads continue. */ }
   return { creatives: [] };

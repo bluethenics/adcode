@@ -109,6 +109,26 @@ describe("zeekend go live", () => {
   });
 });
 describe("external inventory and earnings", () => {
+  it("keeps direct requests on ADCode even when an external provider would fill the slot", async () => {
+    await enable();
+    const api = createFetchHandler({ ...deps(), verifier, adNetworks: deps() });
+    const serve = (path: string, token: string) => api(new Request(`https://api.example.com/v1/${path}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify(request),
+    }));
+    const empty = await serve("serve/direct", "alice");
+    expect(empty.status).toBe(200);
+    expect(await empty.json()).toEqual({ creatives: [] });
+    await store.adNetworks!.put({
+      id: "house", name: "ADCode", provider: "house", enabled: true, priority: 90, viewPayoutMicros: "200", clickPayoutMicros: "0",
+      house: { advertiser: "ADCode", headline: "Invite a friend", body: "Share ADCode.", clickUrl: "https://adcode.bluethenics.com/invite", logoLight: "https://adcode.bluethenics.com/images/adcode-house.png", logoDark: "https://adcode.bluethenics.com/images/adcode-house.png" },
+    }, "admin", now);
+    expect(await (await serve("serve/direct", "bob")).json()).toMatchObject({ creatives: [{ headline: "Invite a friend" }] });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(await (await serve("serve", "carol")).json()).toMatchObject({ creatives: [{ headline: "Try this tool" }] });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
   it("serves a normalized creative with an owned delivery and pays a provider-confirmed view once", async () => {
     await enable();
     const served = await handleServe(deps(), "alice", request); const creative = served.creatives[0]!;

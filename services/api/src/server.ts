@@ -2554,7 +2554,7 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       return;
     }
 
-    if (path === "/v1/serve" && req.method === "POST") {
+    if ((path === "/v1/serve" || path === "/v1/serve/direct") && req.method === "POST") {
       let raw: unknown;
       try {
         raw = JSON.parse(await readBody(req));
@@ -2576,7 +2576,11 @@ export function createRequestHandler(options: ApiOptions = {}): RequestHandler {
       const country = edgeCountry(req);
       const region = country === null ? null : regionTag(country);
       const tags = region === null ? body.tags : [...body.tags, region];
-      send(res, 200, await handleServe({ store, clock, ids, ...options.adNetworks, assetOrigin: requestOrigin(req), trackClick: trackClick(siteOrigin) }, auth.uid, { ...body, tags }, config), cors);
+      send(res, 200, await handleServe({
+        store, clock, ids, ...options.adNetworks,
+        firstPartyOnly: path === "/v1/serve/direct",
+        assetOrigin: requestOrigin(req), trackClick: trackClick(siteOrigin),
+      }, auth.uid, { ...body, tags }, config), cors);
       return;
     }
 
