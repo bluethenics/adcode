@@ -5,7 +5,7 @@
   "git": "git version 2.55.0.windows.5",
   "revisions": {
     "3.0.0": "17b9f9ea3236dfb8b75065f1778c3bb6efd62ecb",
-    "3.1.0": "a2feceddd5a3b35cdbfc58b1df9d92f03485a06c"
+    "3.1.0": "633f799672ff50ba74035b406dad6f2e7a4813b1"
   },
   "hashes": {
     "3.0.0": {
@@ -16,8 +16,9 @@
       "packages/adcode-team/src/gitExec.ts": "91c246a05237e08901d98c6de4db2b9153acc879e08f72eb93a368fa1f5c47a8"
     },
     "3.1.0": {
+      "apps/web/src/speech/liveTranscript.ts": "14d52404129592deb6abff778665aeaebba0f164d8abdc1391fec2555e8e4e66",
       "apps/web/src/speech/pcmResampler.ts": "72a24cd8871c1cf452182857dbf78f2c5b9b7167436f14805b6652b02ff12fa0",
-      "packages/client-runtime/src/voice-input/controller.ts": "8a0181577893522635ed8ac3d6ff59abfd92c1387cedc04b3001cbe4625ce92d",
+      "packages/client-runtime/src/voice-input/controller.ts": "e8d0f18c43ab69b692baeac319aa9f8bdf14ec1814210c36120a40d65bf71f75",
       "packages/adcode-team/src/teamStore.ts": "f1502324b1a1641ce819be9d6aac35140df34dbca58d1525f1c9a2fb995bb206",
       "packages/adcode-team/src/teamOnGitHub.ts": "51d201fa381226e11ae6f49a0b7a05a099a5854e1253c01fb6d129aac0e9c143",
       "packages/adcode-team/src/gitExec.ts": "bd2ad3cf3dca2fff7d33301566c89adb02cea22004833bd449f0d67524198010",
@@ -227,6 +228,103 @@
         }
       ]
     }
+  },
+  "liveEdits31": {
+    "cases": 15,
+    "inserted": 14,
+    "cleanups": 0,
+    "checked": [
+      {
+        "preview": "Please open the file",
+        "correction": "Please close the file",
+        "final": "Please open the file and review the latest changes.",
+        "draft": "Please close the file and review the latest changes."
+      },
+      {
+        "preview": "Please open the file",
+        "correction": "Please open the repo",
+        "final": "Please open the pile and check.",
+        "draft": "Please open the repo and check."
+      },
+      {
+        "preview": "Please open the file",
+        "correction": "",
+        "final": "Please open the file and check",
+        "draft": "and check"
+      },
+      {
+        "preview": "Please open the file",
+        "correction": "",
+        "final": "Please open the file.",
+        "draft": null
+      },
+      {
+        "preview": "Hello hello world",
+        "correction": "Hi hello world",
+        "final": "Hello hello world again",
+        "draft": "Hi hello world again"
+      },
+      {
+        "preview": "打开文档",
+        "correction": "打开页面",
+        "final": "打开文档然后检查。",
+        "draft": "打开页面然后检查。"
+      },
+      {
+        "preview": "مرحبا يا علي",
+        "correction": "مرحبا يا حسن",
+        "final": "مرحبا يا علي كيف حالك",
+        "draft": "مرحبا يا حسن كيف حالك"
+      },
+      {
+        "preview": "please op",
+        "correction": "please open",
+        "final": "please open the file",
+        "draft": "please open the file"
+      },
+      {
+        "preview": "hello world",
+        "correction": "hello planet",
+        "final": "hello, world. Next one",
+        "draft": "hello planet. Next one"
+      },
+      {
+        "preview": "the data base test",
+        "correction": "the server test",
+        "final": "the database test is OK",
+        "draft": "the server test is OK"
+      },
+      {
+        "preview": "Open foo dot ts",
+        "correction": "Open foo.ts",
+        "final": "Open foo.ts and run the test.",
+        "draft": "Open foo.ts and run the test."
+      },
+      {
+        "preview": "get hub",
+        "correction": "GitHub",
+        "final": "GitHub repository",
+        "draft": "GitHub repository"
+      },
+      {
+        "preview": "Hold on",
+        "correction": "Hold on.",
+        "final": "Hold on! Then go",
+        "draft": "Hold on. Then go"
+      },
+      {
+        "preview": "show the file",
+        "correction": "show",
+        "final": "Show the file and go",
+        "draft": "show and go"
+      },
+      {
+        "preview": "查找文档",
+        "correction": "查找文章",
+        "final": "查找文章然后说",
+        "draft": "查找文章然后说"
+      }
+    ]
   },
   "accounts31": {
     "providers": [

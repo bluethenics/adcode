@@ -12,9 +12,10 @@ import { pathToFileURL } from "node:url";
 const root = process.cwd();
 const revisions = {
   "3.0.0": "17b9f9ea3236dfb8b75065f1778c3bb6efd62ecb",
-  "3.1.0": "a2feceddd5a3b35cdbfc58b1df9d92f03485a06c",
+  "3.1.0": "633f799672ff50ba74035b406dad6f2e7a4813b1",
 };
 const files = {
+  edits: "apps/web/src/speech/liveTranscript.ts",
   resampler: "apps/web/src/speech/pcmResampler.ts",
   voice: "packages/client-runtime/src/voice-input/controller.ts",
   store: "packages/adcode-team/src/teamStore.ts",
@@ -38,6 +39,7 @@ const target = (version, key) => {
 for (const [version, revision] of Object.entries(revisions)) {
   hashes[version] = {};
   for (const [key, file] of Object.entries(files)) {
+    if (key === "edits" && version === "3.0.0") continue;
     const content = git(root, "show", revision + ":" + file);
     hashes[version][file] = createHash("sha256").update(content).digest("hex");
     modules.set(target(version, key), { version, content });
@@ -300,6 +302,73 @@ async function checkTeam(dir, store, team, exec, depth) {
   };
 }
 
+async function checkLiveEdits() {
+  const { editLiveTranscript } = await import(target("3.1.0", "edits"));
+  const { VoiceInputController, resetVoiceInputGlobalsForTests } = await import(target("3.1.0", "voice"));
+  const scenarios = [
+    ["Please open the file","Please close the file","Please open the file and review the latest changes.","Please close the file and review the latest changes."],
+    ["Please open the file","Please open the repo","Please open the pile and check.","Please open the repo and check."],
+    ["Please open the file","","Please open the file and check","and check"],
+    ["Please open the file","","Please open the file.",""],
+    ["Hello hello world","Hi hello world","Hello hello world again","Hi hello world again"],
+    ["打开文档","打开页面","打开文档然后检查。","打开页面然后检查。"],
+    ["مرحبا يا علي","مرحبا يا حسن","مرحبا يا علي كيف حالك","مرحبا يا حسن كيف حالك"],
+    ["please op","please open","please open the file","please open the file"],
+    ["hello world","hello planet","hello, world. Next one","hello planet. Next one"],
+    ["the data base test","the server test","the database test is OK","the server test is OK"],
+    ["Open foo dot ts","Open foo.ts","Open foo.ts and run the test.","Open foo.ts and run the test."],
+    ["get hub","GitHub","GitHub repository","GitHub repository"],
+    ["Hold on","Hold on.","Hold on! Then go","Hold on. Then go"],
+    ["show the file","show","Show the file and go","show and go"],
+    ["查找文档","查找文章","查找文章然后说","查找文章然后说"],
+  ];
+  const checked = [];
+  let cleanups = 0;
+  let inserted = 0;
+  for (const [preview, correction, final, expected] of scenarios) {
+    const apply = editLiveTranscript(preview, correction);
+    assert.equal(apply(preview), correction);
+    resetVoiceInputGlobalsForTests();
+    const drafts = [];
+    const input = new VoiceInputController({
+      recorder: {
+        uri: "file:///simulated-recording",
+        prepareToRecordAsync: async () => {},
+        record: () => {},
+        stop: async () => {},
+      },
+      getTranscriber: () => ({
+        prepare: async () => ({
+          locale: "auto",
+          streaming: { feed() {}, finish: async () => final },
+          transcribe: async () => { throw Error("Unexpected second transcription"); },
+        }),
+      }),
+      requestPermission: async () => ({ granted: true, canAskAgain: true }),
+      configureRecording: async () => {},
+      releaseRecording: async () => {},
+      deleteRecording() {},
+      applyTranscriptEdits: apply,
+      postProcess: () => { cleanups++; return null; },
+      readDraft: () => ({ ownerKey: "chat", text: "", selection: { start: 0, end: 0 } }),
+      commitDraft: (text) => drafts.push(text),
+      onStateChange() {},
+    });
+    await input.start();
+    assert.equal(input.currentState.phase, "recording");
+    assert.equal(drafts.length, 0);
+    await input.stop();
+    assert.equal(input.currentState.phase, "idle");
+    assert.deepEqual(drafts, expected ? [expected] : []);
+    inserted += drafts.length;
+    checked.push({ preview, correction, final, draft: drafts[0] ?? null });
+    input.dispose();
+  }
+  assert.equal(cleanups, 0);
+  assert.equal(inserted, 14);
+  return { cases: checked.length, inserted, cleanups, checked };
+}
+
 const report = {
   node: process.versions.node,
   os: process.platform,
@@ -337,6 +406,7 @@ try {
     }
     report.results[version] = { pcm, cancelledRetry, status };
   }
+  report.liveEdits31 = await checkLiveEdits();
   report.accounts31 = await checkAccounts(path.join(scratch, "profiles"));
   console.log("3.1.0 account check", report.accounts31);
   const a = report.results["3.1.0"];

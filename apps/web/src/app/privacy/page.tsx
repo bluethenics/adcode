@@ -117,7 +117,9 @@ These stats **never include** prompts, replies, code, file or folder names, path
 
 Check **Settings → Voice → Transcribe with** before you record. A local model processes audio on the computer where it runs. Selecting a connected computer sends audio to that host over your authenticated connection. With a cloud transcription service, the selected environment forwards the recording to the provider. Some services also receive dictionary terms to help recognize names. Words you add to a shared environment or project dictionary are available to other people who use it.
 
-If transcription fails, the desktop can keep the recording for **Retry**. Dismissing the error discards that copy. **Clean up transcripts** starts off. If you turn it on, the cleanup model receives the transcript and nearby draft text, even when you transcribed locally. Cleanup does not receive the audio.
+With **Streaming transcription**, supported models show words in chat while you speak. Your selected speech destination stays the same. Editing a word in the live transcript skips automatic cleanup for that recording. **Esc** discards the recording and your corrections.
+
+If transcription fails, the desktop can keep the recording for **Retry**. Dismissing the error discards that copy. **Clean up transcripts** starts off. If you turn it on, the cleanup model receives the transcript and nearby draft text for recordings you leave unedited, even when you transcribed locally. Cleanup does not receive the audio.
 
 Choose **Stop** to review the draft before sending it. Pressing **Send** while recording submits the result once transcription finishes. [Set up dictation or turn it off](/docs/adcode-3-voice-input).
 

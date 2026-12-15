@@ -32,7 +32,7 @@ ADCode 3.1 looks for your 2.9 profile on the same computer and leaves the origin
 2. Open **Settings → ADCode account**. If your linked 2.9 account is missing, sign in with the same Google, GitHub or email account. If you earned money anonymously in both versions, keep both profiles and contact [support](/support) before changing accounts.
 3. Check your [earnings and credits](/docs/adcode-3-account-and-earnings) on the same page.
 4. Open **Settings → Projects → Import projects and their threads → Open** in the installed app. During setup, **Find my projects** opens the same list.
-5. Choose your local environment. Check the folders marked **ADCode 2.9** that you want to copy. Set up an agent if needed, then choose **Import … and start**.
+5. Choose your local environment. Select the folders marked **ADCode 2.9** that you want to copy. They start unchecked. Choose **Import … and start** if your agent is ready. If that button is disabled because you haven’t connected an agent, choose **Start without an agent**. It still copies your selection.
 6. Open **Settled** at the bottom of the sidebar and choose a conversation to read it.
 
 ## Which chats can I copy?

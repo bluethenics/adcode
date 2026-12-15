@@ -30,6 +30,16 @@ The three new cases were 8, 11.025 and 12 kHz. Both versions accepted 16, 22.05,
 
 We generated one second of a 440 Hz tone at each rate. We fed it to the converter in one buffer and then in blocks of 128 samples. Both paths had to produce identical samples, all within the allowed range. We included the end of the filter response and allowed up to 64 samples either side of 16,000. Physical microphones, permissions and Bluetooth connections still need device testing.
 
+## Correcting a live transcript in 3.1
+
+We tested 15 pairs of initial and final transcripts, with an edit in between. For example, we changed “the data base test” to “the server test.” When the final transcript came back as “the database test is OK,” the draft read “the server test is OK.”
+
+In 14 cases, ADCode inserted the expected text once. In the remaining case, we deleted the whole transcript and the draft stayed empty. None of the 15 recordings requested automatic cleanup.
+
+We included repeated words, punctuation changes and examples in Arabic and Chinese. We also typed `foo.ts` over “foo dot ts” before the final transcript caught up. The draft kept the filename and the words that followed it.
+
+This check runs the editing and draft code with supplied text. It measures how ADCode handles corrections. It doesn’t measure microphone latency or how well a model recognizes an accent. [Try editing a word while you speak](/docs/adcode-3-voice-input).
+
 ## Cancelling a transcription retry
 
 We made a transcription fail, then held a second recorder open while it was releasing the microphone. We asked the first recorder to retry, cancelled while it was waiting, let the second recorder finish and pressed record again.
@@ -64,8 +74,8 @@ We then removed one profile per provider. ADCode recognized both old IDs as unav
 
 [Open the raw results and source hashes](/benchmarks/adcode-3-1.json) or [read the comparison script](/benchmarks/adcode-3-1.mjs.txt). We ran the checks on Windows x64 with Node.js 26.14.0 and Git 2.55.0.windows.5. A second run produced the same counts.
 
-1. You need access to both source revisions. Use a desktop checkout at `a2feceddd5a3` with its dependencies installed and the 3.0.0 commit `17b9f9ea3236` in its Git history. The results file gives both full commit IDs.
+1. You need access to both source revisions. Use a desktop checkout at `633f799672ff` with its dependencies installed and the 3.0.0 commit `17b9f9ea3236` in its Git history. The results file gives both full commit IDs.
 2. Save the script as `compare-adcode.mjs` in the checkout root. Read it before running it. It creates temporary Git repositories and profile folders, then removes its temporary directory.
 3. Run `node compare-adcode.mjs` there. Compare the last line, starting with `REPORT`, with the results file.
 
-The script loads the voice and Team modules from each Git revision with the same installed dependencies. The account check uses the 3.1 checkout. You can also [review all the changes in 3.1](/docs/whats-new-3-1).
+The script loads the voice and Team modules from each Git revision with the same installed dependencies. The correction and account checks cover 3.1 only. You can also [review all the changes in 3.1](/docs/whats-new-3-1).

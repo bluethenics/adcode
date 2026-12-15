@@ -36,9 +36,9 @@ Windows Setup, AppImage and Debian installations check GitHub at startup, after 
 
 Open **Settings → About** to change **Automatic updates** or choose **Check for Updates**. ADCode remembers if you turned automatic updates off in 2.9. Store and Portable copies offer **Update reminders**. On Mac, you may need to install the latest disk image manually. [Check how your edition updates](/docs/adcode-3-updates).
 
-## Dictate a message and review the draft
+## Correct a word while you’re still speaking
 
-Press the microphone in the message box. Choose **Stop** to read and edit the transcript or press **Esc** to discard the recording. **Send** during recording submits the message after transcription. If transcription fails, use **Retry** when it appears to try the same recording again.
+Press the microphone in chat. With a supported model and **Streaming transcription** on, words appear as you speak. Click a word and fix it while the microphone stays on. ADCode keeps the correction as you continue. **Stop** adds the result to your draft for review. **Esc** discards the recording. **Send** during recording submits the message after transcription.
 
 In **Settings → Voice**, choose where your audio goes and add project names to **Your dictionary**. [Set up dictation, aliases and optional cleanup](/docs/adcode-3-voice-input).
 

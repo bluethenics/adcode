@@ -1,7 +1,7 @@
 ---
 slug: adcode-3-voice-input
 title: Dictate a message in ADCode 3.1
-description: Choose where ADCode transcribes your voice, teach it project names and retry a failed recording. Learn when your words become a draft and when they get sent.
+description: See words appear in chat, fix a mistake without stopping the microphone and choose where ADCode transcribes your voice. Learn how to review or discard a recording.
 section: ADCode 3
 published: 2026-12-15
 order: 13
@@ -10,7 +10,7 @@ related: adcode-3-multiple-accounts, adcode-3-phone-remote, adcode-3-notices-and
 
 # Dictate a message in ADCode 3.1
 
-Try this in a thread with an empty message box. Say “Find the test for the empty search page and explain what it covers.” Stop recording, check the words and send the message when you’re ready.
+Say “Please open the file.” When those words appear in chat, replace “open” with “inspect” and keep speaking. Add “and review the latest changes.” Choose **Stop** and read the full request before sending it.
 
 ## Choose where your audio goes
 
@@ -22,13 +22,20 @@ Open **Settings → Voice → Transcribe with** before you dictate. The destinat
 
 In a remote browser, choose a destination first. The browser needs HTTPS or localhost for microphone access. A phone paired over a local HTTP address may let you send typed messages while microphone access is unavailable.
 
-## Record, review or cancel
+## Correct words while the microphone stays on
+
+In desktop or web chat, use a speech model on your computer or a connected environment. Leave **Settings → Voice → Advanced → Recognition → Streaming transcription** on. A streaming model such as Parakeet can send words as it recognizes them. Models such as Whisper preview short sections of speech. The delay depends on your computer, model and connection.
 
 1. Click in the message box. Press the microphone or tap **Ctrl+Shift+D** (**Cmd+Shift+D** on Mac). Allow microphone access if prompted. On first use, a model download may need to finish before you can speak.
-2. Look for **Recording**, the waveform and the timer. If you switch threads while speaking, use the floating recording control to return to the original draft.
-3. Choose **Stop** or tap the shortcut again. While **Transcribing** is visible, wait for the text to appear. Check filenames, commands and anything you want the agent to leave alone.
-4. Edit the draft, then choose **Send**. If you press **Send** during recording, ADCode finishes transcription and submits the result automatically.
-5. To discard a recording, press **Esc** while recording. Your earlier draft stays in place.
+2. Start speaking when the timer appears. The waveform gives way to your words. If the message box already contains text, the live transcript appears just above it.
+3. Click or tap a word beside the pencil icon and type your correction. Keep talking. ADCode keeps your wording through the last word you edited and updates the rest as you speak. If you switch threads, the floating recording control takes you back to the original draft.
+4. Choose **Stop** or tap the shortcut again. ADCode inserts the result at your original cursor or selection. Check filenames and commands, then choose **Send** when you’re ready.
+
+![The recording timer is running while the live transcript shows “Please inspect the file and review the latest changes.” The pencil marks the editable text.](/images/adcode3/live-dictation.png)
+
+**Esc** discards the recording and its corrections. Your earlier draft stays in place. **Send** during recording finishes transcription and submits the result automatically.
+
+Cloud providers and **On this Mac** with Apple Speech return text after you stop. Choosing a different destination changes where you send audio. You can review and edit the finished draft on any destination.
 
 If you prefer to hold the shortcut while speaking, open **Settings → Voice → Advanced → Microphone → Dictation shortcut**. **Hold** stops on release. **Toggle** starts and stops on separate taps. **Auto** supports both. Put focus back in the message box first. The default shortcut splits the terminal when the terminal has focus.
 
@@ -42,7 +49,7 @@ Use **Advanced → Dictionary** for a project or shared environment. Other peopl
 
 **Clean up transcripts** starts off. Turning it on sends the transcript and nearby draft text to the cleanup model, which can fix punctuation or spoken corrections. The cleanup step does not receive the audio. This setting matters even if you transcribe locally.
 
-While **Cleaning up** is visible, press **Skip** to insert the raw transcript. Turn cleanup off under **Settings → Voice** to stop using it for later drafts.
+If you edit the live words, ADCode skips automatic cleanup for that recording so the cleanup model cannot rewrite your correction. For other recordings, press **Skip** while **Cleaning up** is visible to insert the raw transcript. Turn cleanup off under **Settings → Voice** to stop using it for later drafts.
 
 ## Dictate a review comment
 
@@ -53,7 +60,8 @@ You can also use the microphone in a file annotation, a comment on a change or a
 - **Transcription failed.** When **Retry** appears, it uses the same recording. Choose it before dismissing the error. Dismissing the error discards the recording held for retry. If you see **Record again**, start a fresh recording.
 - **No speech heard** or **Mic blocked**. Check the app or browser permission. Open **Advanced → Microphone**, select the intended input and use **Test microphone** to listen locally.
 - **The wrong words appear.** Check **Language**. Use **Test model** to read the raw result before changing your dictionary or cleanup settings.
-- **The computer slows down during dictation.** If the model supports it, turn off **Streaming transcription** in **Advanced → Recognition** to process speech after you stop.
+- **You see the timer but no words.** Check your destination and **Advanced → Recognition → Streaming transcription**. Some models need a longer phrase. A slow model can pause previews and finish after you stop. If you use a connected computer, check its ADCode version too.
+- **The computer slows down during dictation.** Turn off **Streaming transcription** in **Advanced → Recognition** to reduce processing while recording.
 
 To remove the microphone and disable the dictation shortcut on this device, select **Off** under **Transcribe with**. Choose a destination again to bring them back.
 
