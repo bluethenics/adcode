@@ -11,6 +11,7 @@ export interface ElectronAppMetadata {
   readonly appVersion: string;
   readonly appPath: string;
   readonly isPackaged: boolean;
+  readonly isWindowsStore?: boolean;
   readonly resourcesPath: string;
   readonly runningUnderArm64Translation: boolean;
 }
@@ -136,6 +137,7 @@ export const make = ElectronApp.of({
       appVersion,
       appPath,
       isPackaged: Electron.app.isPackaged,
+      isWindowsStore: process.windowsStore === true,
       resourcesPath: process.resourcesPath,
       runningUnderArm64Translation: Electron.app.runningUnderARM64Translation === true,
     };

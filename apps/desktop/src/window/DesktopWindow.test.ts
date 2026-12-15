@@ -1,4 +1,4 @@
-import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as NodePath from "@effect/platform-node/NodePath";
 import { assert, describe, it } from "@effect/vitest";
 import { DesktopSnapShotId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
@@ -215,7 +215,7 @@ const layerDesktopEnvironmentFor = (platform: NodeJS.Platform) =>
   DesktopEnvironment.layer({ ...environmentInput, platform }).pipe(
     Layer.provide(
       Layer.mergeAll(
-        NodeServices.layer,
+        NodePath.layerPosix,
         DesktopConfig.layerTest({
           ADCODE_PORT: "3773",
           VITE_DEV_SERVER_URL: "http://127.0.0.1:5733",
@@ -292,6 +292,7 @@ function layerTest(input: {
     setCustomFrontend: () => Effect.die("unexpected custom frontend change"),
     setLocalEnvironmentEnabled: () => Effect.die("unexpected local environment toggle"),
     setRunInBackground: () => Effect.die("unexpected run in background toggle"),
+    setUpdatePreference: () => Effect.die("unexpected automatic updates toggle"),
     applyWslWindowsFallback: Effect.die("unexpected WSL Windows fallback"),
     applyWslWindowsFallbackInMemory: Effect.die("unexpected WSL Windows fallback"),
   } satisfies DesktopAppSettings.DesktopAppSettings["Service"]);

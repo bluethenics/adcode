@@ -10,6 +10,7 @@ import {
   dailyCap,
   parseNotices,
   pickAnnouncement,
+  pickExternalUpdate,
   releaseVersions,
   retentionEvent,
   sessionStart,
@@ -37,6 +38,8 @@ type Call = (
 ) => Promise<{ status: number; json: unknown } | null>;
 
 export interface EngagementDeps {
+  readonly externalUpdates?: () => AdcodeAnnouncement["updateVia"];
+  readonly usageAllowed?: boolean;
   /** `<userData>/adcode`; the state file lives in its `engagement` folder. */
   readonly dir: string;
   readonly call: Call;
@@ -66,9 +69,14 @@ interface State {
   events: RetentionEvent[];
   outcomes: ModelOutcomeItem[];
   helpImprove: boolean;
+  /** Server batches can arrive after the user has turned sharing off and back on. */
+  sharingSince: number;
+  quietUntil: number;
+  holdAdsUntil: number;
   dismissedNotices: string[];
-  /** Null until the first release poll, which writes off everything already published. */
+  /** Null until the first release poll, which skips notes older than the installed version. */
   seenReleases: string[] | null;
+  dismissedExternalUpdate?: string;
   /** Per day, how many of each name and code were kept, so a busy day cannot flood the queue. */
   eventCounts: Record<string, number>;
   eventCountsDay: string;
@@ -77,6 +85,9 @@ interface State {
 }
 
 const SAMPLE_MS = 60_000;
+const DAY_MS = 86_400_000;
+const FIRST_RUN_QUIET_MS = 30 * 60_000;
+const FIRST_ANSWER_WAIT_MS = 15 * 60_000;
 const IDLE_LIMIT_S = 300;
 const FIRST_FLUSH_MS = 30_000;
 const FLUSH_MS = 5 * 60_000;
@@ -102,6 +113,9 @@ const fresh = (): State => ({
   events: [],
   outcomes: [],
   helpImprove: true,
+  sharingSince: 0,
+  quietUntil: 0,
+  holdAdsUntil: 0,
   dismissedNotices: [],
   seenReleases: null,
   eventCounts: {},
@@ -117,35 +131,73 @@ export function createEngagement(deps: EngagementDeps) {
   const folder = NodePath.join(deps.dir, "engagement");
   const file = NodePath.join(folder, "state.json");
   let state = fresh();
+  const sharing = () => deps.usageAllowed !== false && state.helpImprove;
+  const settings = (): AdcodeInsightSettings =>
+    deps.usageAllowed === false
+      ? { helpImprove: false, locked: true }
+      : { helpImprove: state.helpImprove };
   let newInstall = false;
   // Until the file is read, a save would write the defaults over a saved opt-out.
   let loaded = false;
+  let focusedSince: number | null = null;
   const early: Array<() => void> = [];
   const timers: ReturnType<typeof setInterval>[] = [];
   const noticeLinks = new Map<string, readonly string[]>();
   let notices: readonly AdcodeNotice[] = [];
   let announcement: AdcodeAnnouncement | null = null;
+  let pendingAnnouncement: ReturnType<typeof setTimeout> | undefined;
   let flushing = false;
   let lastReportAt = Number.NEGATIVE_INFINITY;
 
   function load(): void {
     try {
-      const parsed = JSON.parse(NodeFS.readFileSync(file, "utf8")) as Partial<State>;
-      state = { ...fresh(), ...parsed };
-    } catch {
-      // A missing or broken file is a fresh start. The ads folder tells a new install from an
-      // existing one, so updating to this build does not count every user as a first launch.
-      newInstall = !NodeFS.existsSync(NodePath.join(deps.dir, "ads"));
+      const parsed = JSON.parse(NodeFS.readFileSync(file, "utf8")) as Partial<State> | null;
+      const saved = { ...fresh(), ...parsed, helpImprove: parsed?.helpImprove === true };
+      if (
+        !Array.isArray(saved.events) ||
+        !Array.isArray(saved.outcomes) ||
+        !Array.isArray(saved.dismissedNotices) ||
+        (saved.seenReleases !== null && !Array.isArray(saved.seenReleases)) ||
+        !saved.activity ||
+        typeof saved.activity !== "object" ||
+        !saved.eventCounts ||
+        typeof saved.eventCounts !== "object" ||
+        !Number.isFinite(saved.sharingSince) ||
+        (saved.session !== null &&
+          (!Number.isFinite(saved.session?.startedAt) || !Number.isFinite(saved.session?.beatAt)))
+      ) {
+        state.helpImprove = false;
+        return;
+      }
+      state = saved;
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+        newInstall = !NodeFS.existsSync(NodePath.join(deps.dir, "ads"));
+      } else {
+        // A damaged or unreadable file may have held an opt-out.
+        state.helpImprove = false;
+      }
     }
   }
 
   function save(): void {
     try {
       NodeFS.mkdirSync(folder, { recursive: true });
-      NodeFS.writeFileSync(file, JSON.stringify(state));
+      const temporary = `${file}.${process.pid}.tmp`;
+      NodeFS.writeFileSync(temporary, JSON.stringify(state));
+      NodeFS.renameSync(temporary, file);
     } catch {
       // Lost counts are a smaller problem than a crash.
     }
+  }
+
+  function discardUsage(): void {
+    focusedSince = null;
+    state.activity = {};
+    state.events = [];
+    state.outcomes = [];
+    state.session = null;
+    state.eventCounts = {};
   }
 
   function bumpDay(at: number, change: Partial<ActivityDay>): void {
@@ -158,7 +210,7 @@ export function createEngagement(deps: EngagementDeps) {
   }
 
   function record(event: RetentionEvent): void {
-    if (!state.helpImprove) return;
+    if (!sharing()) return;
     state.events.push(event);
     if (state.events.length > MAX_QUEUED_EVENTS)
       state.events.splice(0, state.events.length - MAX_QUEUED_EVENTS);
@@ -167,7 +219,7 @@ export function createEngagement(deps: EngagementDeps) {
   /** Up to `dailyCap` of each name and code per UTC day, counted on the day it was noticed. */
   function recordCapped(name: unknown, at: number, code?: unknown, ms?: unknown): void {
     const event = retentionEvent(name, at, code, ms);
-    if (event === null || !state.helpImprove) return;
+    if (event === null || !sharing()) return;
     const day = utcDay(Date.now());
     if (state.eventCountsDay !== day) {
       state.eventCountsDay = day;
@@ -192,19 +244,29 @@ export function createEngagement(deps: EngagementDeps) {
     save();
   }
 
-  function sample(): void {
-    if (!deps.focused()) return;
+  // Settle elapsed focus on blur and before each flush. Delayed timers after sleep cannot
+  // establish how long the user was active, so discard a missed interval.
+  function accountFocus(focused: boolean, now: number): boolean {
+    const start = focusedSince;
+    focusedSince = focused && sharing() ? now : null;
+    if (start === null || !sharing() || now <= start || now - start > 2 * SAMPLE_MS) return false;
     let idle = 0;
     try {
       idle = deps.idleSeconds();
     } catch {
       // Unknown idle time counts as active; a focused window is the stronger signal.
     }
-    if (idle >= IDLE_LIMIT_S) return;
-    const now = Date.now();
-    bumpDay(now, { activeMs: SAMPLE_MS });
-    recordCapped("day_active", now);
-    save();
+    const end = now - Math.max(0, idle - IDLE_LIMIT_S) * 1_000;
+    if (end <= start) return false;
+    const midnight = Math.floor((end - 1) / DAY_MS) * DAY_MS;
+    if (start < midnight) bumpDay(start, { activeMs: midnight - start });
+    bumpDay(end - 1, { activeMs: end - Math.max(start, midnight) });
+    recordCapped("day_active", end - 1);
+    return true;
+  }
+
+  function sample(): void {
+    if (sharing() && accountFocus(deps.focused(), Date.now())) save();
   }
 
   /**
@@ -225,7 +287,7 @@ export function createEngagement(deps: EngagementDeps) {
     }
     for (const name of files) {
       const file = NodePath.join(dir, name);
-      if (state.helpImprove) {
+      if (sharing()) {
         let raw: unknown = null;
         try {
           raw = JSON.parse(NodeFS.readFileSync(file, "utf8"));
@@ -236,7 +298,7 @@ export function createEngagement(deps: EngagementDeps) {
           if (typeof item !== "object" || item === null) continue;
           const { name: eventName, at, code, ms } = item as Record<string, unknown>;
           if (typeof eventName !== "string" || !SERVER_EVENTS.has(eventName)) continue;
-          if (typeof at !== "number") continue;
+          if (typeof at !== "number" || at < state.sharingSince) continue;
           recordCapped(eventName, at, code, ms);
         }
       }
@@ -253,37 +315,41 @@ export function createEngagement(deps: EngagementDeps) {
     flushing = true;
     try {
       drainServerEvents();
-      const oldest = utcDay(Date.now() - KEEP_DAYS * 86_400_000);
-      for (const day of Object.keys(state.activity).sort()) {
-        const value = state.activity[day];
+      const now = Date.now();
+      if (sharing()) accountFocus(deps.focused(), now);
+      const oldest = utcDay(now - KEEP_DAYS * DAY_MS);
+      const { activity, events, outcomes } = state;
+      for (const day of Object.keys(activity).sort()) {
+        const value = activity[day];
         if (value === undefined) continue;
         if (day < oldest || (value.activeMs === 0 && value.sessions === 0)) {
           delete state.activity[day];
           continue;
         }
         const answer = await deps.call("POST", "/activity", activityBody(day, value));
+        if (state.activity !== activity) return;
         if (retryLater(answer)) break;
         // Delivered, or refused for good: either way this much is settled. Anything counted while
         // the request was out stays for the next flush, because the service adds rows up.
-        const now = state.activity[day] ?? value;
+        const queued = state.activity[day] ?? value;
         const left = {
-          activeMs: Math.max(0, now.activeMs - value.activeMs),
-          sessions: Math.max(0, now.sessions - value.sessions),
+          activeMs: Math.max(0, queued.activeMs - value.activeMs),
+          sessions: Math.max(0, queued.sessions - value.sessions),
         };
         if (left.activeMs === 0 && left.sessions === 0) delete state.activity[day];
         else state.activity[day] = left;
       }
-      while (state.events.length > 0) {
-        const batch = state.events.slice(0, RETENTION_BATCH);
+      while (state.events === events && events.length > 0) {
+        const batch = events.slice(0, RETENTION_BATCH);
         const answer = await deps.call("POST", "/milestones", { events: batch });
         if (retryLater(answer)) break;
-        state.events.splice(0, batch.length);
+        events.splice(0, batch.length);
       }
-      while (state.outcomes.length > 0) {
-        const batch = state.outcomes.slice(0, MODEL_OUTCOME_BATCH);
+      while (state.outcomes === outcomes && outcomes.length > 0) {
+        const batch = outcomes.slice(0, MODEL_OUTCOME_BATCH);
         const answer = await deps.call("POST", "/model-outcomes", { outcomes: batch });
         if (retryLater(answer)) break;
-        state.outcomes.splice(0, batch.length);
+        outcomes.splice(0, batch.length);
       }
       await sendAgentActions();
     } finally {
@@ -307,13 +373,14 @@ export function createEngagement(deps: EngagementDeps) {
     }
     const now = Date.now();
     const settled = utcDay(now - DAY_SETTLED_MS);
-    const oldest = utcDay(now - APP_USAGE_LIMITS.daysBack * 86_400_000);
+    const oldest = utcDay(now - APP_USAGE_LIMITS.daysBack * DAY_MS);
     for (const name of files.sort()) {
       const day = DAY_FILE.exec(name)?.[1];
       if (day === undefined || day >= settled) continue;
       const file = NodePath.join(dir, name);
       let report: ReturnType<typeof appUsageReport> = null;
-      if (state.helpImprove && day >= oldest) {
+      // The server aggregates a whole UTC day. A partial day may include opted-out actions.
+      if (sharing() && day >= oldest && day > utcDay(state.sharingSince)) {
         try {
           report = appUsageReport(day, JSON.parse(NodeFS.readFileSync(file, "utf8")));
         } catch {
@@ -339,7 +406,10 @@ export function createEngagement(deps: EngagementDeps) {
     if (answer === null || answer.status !== 200) return;
     const valid = parseNotices((answer.json as { notices?: unknown } | null)?.notices);
     const dismissed = new Set(state.dismissedNotices);
-    const shown = valid.filter((one) => !dismissed.has(one.notice.noticeId));
+    const quiet = Date.now() < state.quietUntil;
+    const shown = valid.filter(
+      ({ notice }) => !dismissed.has(notice.noticeId) && (!quiet || notice.severity === "warning"),
+    );
     noticeLinks.clear();
     for (const { notice, links } of shown) noticeLinks.set(notice.noticeId, links);
     notices = shown.map((one) => one.notice);
@@ -355,8 +425,24 @@ export function createEngagement(deps: EngagementDeps) {
       state.seenReleases = releaseVersions(list, deps.appVersion);
       save();
     }
-    announcement = pickAnnouncement(list, deps.appVersion, new Set(state.seenReleases));
-    deps.emit({ type: "announcement", payload: announcement });
+    const via = deps.externalUpdates?.();
+    const update = via
+      ? pickExternalUpdate(list, deps.appVersion, via, state.dismissedExternalUpdate)
+      : null;
+    const next = update ?? pickAnnouncement(list, deps.appVersion, new Set(state.seenReleases));
+    clearTimeout(pendingAnnouncement);
+    const show = () => {
+      if (!timers.length) return;
+      // Wait for a pause in typing before introducing a new card over the current window.
+      if (next && !next.critical && !announcement && deps.focused() && deps.idleSeconds() < 5) {
+        pendingAnnouncement = setTimeout(show, 5_000);
+        pendingAnnouncement.unref();
+        return;
+      }
+      announcement = next;
+      deps.emit({ type: "announcement", payload: announcement });
+    };
+    show();
   }
 
   function every(first: number, period: number, run: () => Promise<void>): void {
@@ -397,17 +483,25 @@ export function createEngagement(deps: EngagementDeps) {
     start(): void {
       load();
       loaded = true;
+      if (!sharing()) discardUsage();
       const now = Date.now();
+      if (newInstall) {
+        state.quietUntil = now + FIRST_RUN_QUIET_MS;
+        state.holdAdsUntil = now + FIRST_ANSWER_WAIT_MS;
+      }
       const previous = state.session;
       if (previous !== null && !previous.ended) {
         const ms = Math.max(0, previous.beatAt - previous.startedAt);
         const unclean = retentionEvent("session_end", previous.beatAt, "unclean", ms);
         if (unclean !== null) record(unclean);
       }
-      state.session = { startedAt: now, beatAt: now, ended: false };
-      if (newInstall) record({ name: "first_launch", at: now });
-      record(sessionStart(deps.appVersion, now));
-      bumpDay(now, { sessions: 1 });
+      if (sharing()) {
+        focusedSince = deps.focused() ? now : null;
+        state.session = { startedAt: now, beatAt: now, ended: false };
+        if (newInstall) record({ name: "first_launch", at: now });
+        record(sessionStart(deps.appVersion, now));
+        bumpDay(now, { sessions: 1 });
+      }
       for (const run of early.splice(0)) run();
       save();
       const sampler = setInterval(sample, SAMPLE_MS);
@@ -417,24 +511,31 @@ export function createEngagement(deps: EngagementDeps) {
       timers.push(sampler, heartbeat);
       every(FIRST_FLUSH_MS, FLUSH_MS, flush);
       every(NOTICE_FIRST_MS, NOTICE_EVERY_MS, pollNotices);
-      every(RELEASE_FIRST_MS, RELEASE_EVERY_MS, pollReleases);
+      every(Math.max(RELEASE_FIRST_MS, state.quietUntil - now), RELEASE_EVERY_MS, pollReleases);
+    },
+    windowFocus(focused: boolean): void {
+      if (loaded && sharing() && timers.length > 0) accountFocus(focused, Date.now());
     },
     stop(): void {
       // Before `start` there is no loaded state, and saving the defaults would erase it.
       if (timers.length === 0) return;
       for (const timer of timers) clearTimeout(timer);
+      clearTimeout(pendingAnnouncement);
       timers.length = 0;
       const now = Date.now();
-      const ms = state.session === null ? undefined : now - state.session.startedAt;
-      const end = retentionEvent("session_end", now, "quit", ms);
-      if (end !== null) record(end);
-      if (state.session !== null) state.session = { ...state.session, beatAt: now, ended: true };
+      accountFocus(false, now);
+      if (state.session !== null) {
+        const end = retentionEvent("session_end", now, "quit", now - state.session.startedAt);
+        if (end !== null) record(end);
+        state.session = { ...state.session, beatAt: now, ended: true };
+      }
       // Written synchronously: the app exits before a request could finish, and the next launch
       // sends what is on disk.
       save();
     },
     flush,
     report,
+    holdAds: () => !loaded || Date.now() < state.holdAdsUntil,
     signedIn(method: string): void {
       whenLoaded(() => {
         record(signedIn(method, Date.now()));
@@ -444,6 +545,7 @@ export function createEngagement(deps: EngagementDeps) {
     rendererEvent(name: unknown): void {
       if (typeof name !== "string" || !RENDERER_EVENTS.has(name)) return;
       whenLoaded(() => {
+        if (name === "ai_turn_ok") state.holdAdsUntil = 0;
         recordCapped(name, Date.now());
         save();
       });
@@ -458,7 +560,7 @@ export function createEngagement(deps: EngagementDeps) {
     },
     /** How one request through the model gateway ended; flushed with everything else. */
     modelOutcome(item: ModelOutcomeItem | null): void {
-      if (item === null || !loaded || !state.helpImprove) return;
+      if (item === null || !loaded || !sharing()) return;
       state.outcomes.push(item);
       if (state.outcomes.length > MAX_QUEUED_OUTCOMES)
         state.outcomes.splice(0, state.outcomes.length - MAX_QUEUED_OUTCOMES);
@@ -482,25 +584,33 @@ export function createEngagement(deps: EngagementDeps) {
       return true;
     },
     dismissAnnouncement(version: unknown): void {
-      if (typeof version !== "string") return;
-      state.seenReleases = [...new Set([...(state.seenReleases ?? []), version])].slice(-200);
-      if (announcement?.version === version) announcement = null;
+      if (typeof version !== "string" || announcement?.version !== version) return;
+      if (announcement.updateVia) {
+        state.dismissedExternalUpdate = version;
+      } else {
+        state.seenReleases = [...new Set([...(state.seenReleases ?? []), version])].slice(-200);
+      }
+      announcement = null;
       save();
       deps.emit({ type: "announcement", payload: announcement });
     },
-    settings: (): AdcodeInsightSettings => ({ helpImprove: state.helpImprove }),
+    settings,
     configure(patch: unknown): AdcodeInsightSettings {
       const value = (patch as { helpImprove?: unknown } | null)?.helpImprove;
-      if (typeof value === "boolean" && loaded) {
+      if (
+        typeof value === "boolean" &&
+        loaded &&
+        deps.usageAllowed !== false &&
+        value !== state.helpImprove
+      ) {
         state.helpImprove = value;
-        // Off means nothing more leaves, including what was waiting.
-        if (!value) {
-          state.events = [];
-          state.outcomes = [];
-        }
+        if (value) {
+          state.sharingSince = Date.now();
+          focusedSince = deps.focused() ? state.sharingSince : null;
+        } else discardUsage();
         save();
       }
-      return { helpImprove: state.helpImprove };
+      return settings();
     },
   };
 }

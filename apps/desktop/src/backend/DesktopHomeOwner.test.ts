@@ -4,13 +4,17 @@ import * as NodeSqlite from "node:sqlite";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as TestClock from "effect/testing/TestClock";
+import { vi } from "vite-plus/test";
 
 import * as DesktopConfig from "../app/DesktopConfig.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -22,7 +26,10 @@ const withTempHome = <A, E>(
   ) => Effect.Effect<
     A,
     E,
-    DesktopEnvironment.DesktopEnvironment | FileSystem.FileSystem | Path.Path
+    | DesktopEnvironment.DesktopEnvironment
+    | FileSystem.FileSystem
+    | Path.Path
+    | ChildProcessSpawner.ChildProcessSpawner
   >,
 ) =>
   Effect.gen(function* () {
@@ -98,6 +105,49 @@ const spawnSshLaunchedOwner = (userdata: string) =>
     (child) => Effect.sync(() => child.kill("SIGKILL")),
   );
 
+const observeTermination = (owner: NodeChildProcess.ChildProcess) =>
+  Effect.gen(function* () {
+    // Windows reports an exit code for process.kill, so observe the signal at the call site.
+    const kill = yield* Effect.acquireRelease(
+      Effect.sync(() => vi.spyOn(process, "kill")),
+      (spy) => Effect.sync(() => spy.mockRestore()),
+    );
+    return Effect.gen(function* () {
+      if (owner.exitCode === null && owner.signalCode === null) {
+        yield* Effect.promise(() => new Promise((resolve) => owner.once("exit", resolve)));
+      }
+      assert.isTrue(
+        kill.mock.calls.some(([pid, signal]) => pid === owner.pid && signal === "SIGTERM"),
+      );
+      if (HostProcess.Platform.defaultValue() === "win32") assert.strictEqual(owner.exitCode, 1);
+      else assert.strictEqual(owner.signalCode, "SIGTERM");
+    });
+  });
+
+// A Windows test runner has no POSIX ps. Report the real fixture child's command line only.
+const withProcessListing = (owner: NodeChildProcess.ChildProcess, exitCode = 0) =>
+  Effect.updateService(ChildProcessSpawner.ChildProcessSpawner, (spawner) =>
+    HostProcess.Platform.defaultValue() !== "win32" && exitCode === 0
+      ? spawner
+      : ChildProcessSpawner.make((command) => {
+          if (command._tag !== "StandardCommand") return Effect.die("Expected ps");
+          assert.equal(command.command, "ps");
+          assert.deepEqual(command.args, ["-ww", "-o", "args=", "-p", String(owner.pid)]);
+          return spawner.spawn(
+            ChildProcess.make(
+              process.execPath,
+              [
+                "-e",
+                "console.log(process.argv[1]); process.exitCode = Number(process.argv[2])",
+                owner.spawnargs.join(" "),
+                String(exitCode),
+              ],
+              command.options,
+            ),
+          );
+        }),
+  );
+
 describe("DesktopHomeOwner.reclaimHomeFromSshServer", () => {
   it.live("stops only a same-or-older server launched over SSH and holds the launch lock", () =>
     withTempHome((userdata) =>
@@ -105,6 +155,7 @@ describe("DesktopHomeOwner.reclaimHomeFromSshServer", () => {
         const fs = yield* FileSystem.FileSystem;
         const home = userdata.slice(0, -"/userdata".length);
         const owner = yield* spawnSshLaunchedOwner(userdata);
+        const assertTerminated = yield* observeTermination(owner);
         const writeRuntime = (serverVersion: string) =>
           fs.writeFileString(
             `${userdata}/server-runtime.json`,
@@ -121,9 +172,15 @@ describe("DesktopHomeOwner.reclaimHomeFromSshServer", () => {
         assert.isNull(owner.exitCode ?? owner.signalCode);
 
         yield* writeRuntime("0.0.0");
-        const launchLock = `${home}/ssh-launch/.launch.lock`;
+        // A failed lookup cannot authorize terminating a PID, even if ps printed a matching line.
+        assert.isFalse(
+          yield* DesktopHomeOwner.reclaimHomeFromSshServer().pipe(withProcessListing(owner, 1)),
+        );
+        assert.isNull(owner.exitCode ?? owner.signalCode);
+        const launchLock = (yield* Path.Path).join(home, "ssh-launch", ".launch.lock");
         const lockRemoved = yield* Deferred.make<void>();
         const reclaimed = yield* DesktopHomeOwner.reclaimHomeFromSshServer().pipe(
+          withProcessListing(owner),
           Effect.provideService(FileSystem.FileSystem, {
             ...fs,
             remove: (path, options) =>
@@ -137,10 +194,7 @@ describe("DesktopHomeOwner.reclaimHomeFromSshServer", () => {
           }),
         );
         assert.isTrue(reclaimed);
-        if (owner.signalCode === null) {
-          yield* Effect.promise(() => new Promise((resolve) => owner.once("exit", resolve)));
-        }
-        assert.strictEqual(owner.signalCode, "SIGTERM");
+        yield* assertTerminated;
         assert.strictEqual(yield* fs.readFileString(launchLock), `${process.pid}\n`);
 
         const backend = new NodeSqlite.DatabaseSync(`${userdata}/server-owner.sqlite`);
@@ -159,8 +213,9 @@ describe("DesktopHomeOwner.awaitHomeAvailable", () => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const home = userdata.slice(0, -"/userdata".length);
-        const runtimePath = `${userdata}/server-runtime.json`;
+        const runtimePath = (yield* Path.Path).join(userdata, "server-runtime.json");
         const owner = yield* spawnSshLaunchedOwner(userdata);
+        const assertTerminated = yield* observeTermination(owner);
         yield* fs.makeDirectory(`${home}/ssh-launch/key`, { recursive: true });
         yield* fs.writeFileString(`${home}/ssh-launch/key/managed`, "managed\n");
         yield* fs.writeFileString(`${home}/ssh-launch/key/pid`, `${owner.pid}\n`);
@@ -173,6 +228,7 @@ describe("DesktopHomeOwner.awaitHomeAvailable", () => {
 
         // The server writes its runtime metadata only after the first reclaim attempt found none.
         const available = yield* DesktopHomeOwner.awaitHomeAvailable().pipe(
+          withProcessListing(owner),
           Effect.provideService(FileSystem.FileSystem, {
             ...fs,
             readFileString: (file, encoding) =>
@@ -186,10 +242,7 @@ describe("DesktopHomeOwner.awaitHomeAvailable", () => {
           }),
         );
         assert.isTrue(available);
-        if (owner.signalCode === null) {
-          yield* Effect.promise(() => new Promise((resolve) => owner.once("exit", resolve)));
-        }
-        assert.strictEqual(owner.signalCode, "SIGTERM");
+        yield* assertTerminated;
       }).pipe(Effect.scoped),
     ),
   );

@@ -3027,10 +3027,12 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       };
     }
     buildConfig.deb = {
+      // Keep the 2.x package identity so dpkg upgrades the existing /opt/ADCode installation.
+      packageName: "adcode",
       // FPM runs outside the staged app directory, so source paths must be absolute.
       fpm: [
         `${path.join(repoRoot, "apps/desktop/resources/linux/app.adcode.studio.metainfo.xml")}=/usr/share/metainfo/app.adcode.studio.metainfo.xml`,
-        `${path.join(repoRoot, "LICENSE")}=/usr/share/doc/adcode-studio/copyright`,
+        `${path.join(repoRoot, "LICENSE")}=/usr/share/doc/adcode/copyright`,
       ],
       // Debian 13 and Ubuntu 24.04 use 64-bit-time names; retain old-name fallbacks.
       depends: [
@@ -3077,6 +3079,9 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       };
     }
     buildConfig.win = winConfig;
+    if (target === "portable") {
+      buildConfig.portable = { artifactName: "ADCode-Portable-${arch}.${ext}" };
+    }
     if (target === "appx") {
       // The Microsoft Store package. The identity has to match the reservation in Partner Center
       // exactly, so it comes from the environment and the build refuses to guess.

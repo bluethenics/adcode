@@ -119,6 +119,29 @@ describe("ADCode gateway bridge", () => {
     expect(response.status).toBe(401);
   });
 
+  it("refreshes model details on demand and preserves the last usable config on failure", async () => {
+    const initial = await gateway.openCodeConfig();
+    refusal = {
+      status: 200,
+      body: {
+        ...MODELS,
+        models: MODELS.models.map((model) => ({ ...model, contextWindow: 4096 })),
+      },
+    };
+    expect(await gateway.openCodeConfig()).toEqual(initial);
+    const updated = await gateway.openCodeConfig(true);
+    expect(updated?.json).toContain('"context":4096');
+    expect(updated?.fingerprint).not.toBe(initial?.fingerprint);
+    for (const status of [503, 200]) {
+      refusal = { status, body: { message: "Try again" } };
+      expect(await gateway.openCodeConfig(true)).toBeNull();
+      expect(await gateway.openCodeConfig()).toEqual(updated);
+    }
+    refusal = { status: 200, body: { available: false } };
+    expect(await gateway.openCodeConfig(true)).toBeNull();
+    expect((await gateway.status()).available).toBe(false);
+  });
+
   it("lists the cloud's models", async () => {
     const { baseURL, apiKey } = await configured();
     const response = await fetch(`${baseURL}/models`, {
@@ -195,6 +218,9 @@ describe("ADCode gateway bridge", () => {
     expect(parsed.provider.adcode.models["free-1"]?.limit.context).toBe(1000);
     expect(
       buildOpenCodeConfig({ port: 1235, key: "k".repeat(32), models: MODELS.models }).fingerprint,
+    ).not.toBe(config.fingerprint);
+    expect(
+      buildOpenCodeConfig({ port: 1234, key: "z".repeat(32), models: MODELS.models }).fingerprint,
     ).not.toBe(config.fingerprint);
   });
 });

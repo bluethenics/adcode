@@ -7,6 +7,7 @@ import {
 import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "./i18n/messages";
+import { downloadFile } from "./lib/downloadFile";
 
 export function buildCollapsedProposedPlanPreviewMarkdown(
   planMarkdown: string,
@@ -104,13 +105,5 @@ export function normalizePlanMarkdownForExport(planMarkdown: string): string {
 }
 
 export function downloadPlanAsTextFile(filename: string, contents: string): void {
-  const blob = new Blob([contents], { type: "text/markdown;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  window.setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 0);
+  downloadFile(new File([contents], filename, { type: "text/markdown;charset=utf-8" }));
 }

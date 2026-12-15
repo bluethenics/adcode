@@ -479,7 +479,13 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
           JSON.stringify({ entries: [{ path: "/tmp/shared-skills" }] }),
         );
 
-        yield* prepareAntigravityProfile({ profileDirectory, userHome });
+        const prepare = prepareAntigravityProfile({
+          profileDirectory,
+          userHome,
+          platform: "linux",
+          runtimeExecutablePath: "node",
+        });
+        yield* prepare;
         expect(yield* fs.readLink(path.join(profileDirectory, "AGENTS.md"))).toBe(
           path.join(userGemini, "AGENTS.md"),
         );
@@ -494,7 +500,7 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
         yield* fs.remove(path.join(userGemini, "config", "skills.json"));
         yield* fs.remove(path.join(profileDirectory, "GEMINI.md"));
         yield* fs.writeFileString(path.join(profileDirectory, "GEMINI.md"), "profile's own rule");
-        yield* prepareAntigravityProfile({ profileDirectory, userHome });
+        yield* prepare;
         expect(yield* fs.exists(path.join(profileDirectory, "AGENTS.md"))).toBe(false);
         expect(yield* fs.exists(path.join(profileDirectory, "config", "skills.json"))).toBe(false);
         expect(yield* fs.readFileString(path.join(profileDirectory, "GEMINI.md"))).toBe(

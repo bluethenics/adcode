@@ -5,6 +5,7 @@ import {
   CircleCheckIcon,
   ClockIcon,
   CopyIcon,
+  DownloadIcon,
   FolderIcon,
   FolderPlusIcon,
   GitBranchIcon,
@@ -41,6 +42,7 @@ const ICONS: Record<string, LucideIcon> = {
   "circle-check": CircleCheckIcon,
   clock: ClockIcon,
   copy: CopyIcon,
+  download: DownloadIcon,
   folder: FolderIcon,
   "folder-plus": FolderPlusIcon,
   "git-branch": GitBranchIcon,
@@ -62,6 +64,9 @@ const ICONS: Record<string, LucideIcon> = {
 const SKIPPED: ReadonlySet<ThreadActionMenuId> = new Set(["rename", "project-settings"]);
 
 const SEARCH_TERMS: Partial<Record<ThreadActionMenuId, ReadonlyArray<string>>> = {
+  "export-chat": ["save", "download", "conversation", "transcript"],
+  "export-markdown": ["export chat", "download", "save"],
+  "export-json": ["export chat", "download", "save"],
   popout: ["popout", "pop out", "detach", "window", "new window", "main window"],
 };
 

@@ -94,6 +94,26 @@ describe("the three-part impression rule", () => {
     expect(receipts).toHaveLength(0);
   });
 
+  it("counts from the first paint, excluding delivery time and subsequent repaints", () => {
+    renderer.present(creative, "light");
+    clock.advance(MIN_DWELL_MS);
+    renderer.onPainted();
+    clock.advance(MIN_DWELL_MS - 1);
+    renderer.dismiss();
+    expect(receipts).toHaveLength(0);
+
+    renderer.present(creative, "light");
+    clock.advance(1_500);
+    const firstPaint = clock.now();
+    renderer.onPainted();
+    clock.advance(MIN_DWELL_MS - 1);
+    renderer.onThemeChange("dark");
+    renderer.onPainted();
+    clock.advance(1);
+    renderer.dismiss();
+    expect(receipts).toMatchObject([{ shownAt: firstPaint, dwellMs: MIN_DWELL_MS }]);
+  });
+
   it("reports nothing when dwell falls one millisecond short", () => {
     renderer.present(creative, "dark");
     renderer.onPainted();

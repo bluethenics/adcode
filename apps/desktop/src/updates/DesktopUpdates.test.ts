@@ -35,6 +35,78 @@ const nextPublishedState = (emit: () => void) =>
   });
 
 describe("DesktopUpdates", () => {
+  it.effect("does not download Setup from a Windows portable build even with a feed", () => {
+    const harness = makeHarness({
+      platform: "win32",
+      env: { PORTABLE_EXECUTABLE_DIR: "C:\\Portable" },
+    });
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        yield* TestClock.adjust("1 hour");
+        const state = yield* updates.getState;
+        assert.equal(state.status, "disabled");
+        assert.include(state.message ?? "", "Portable");
+        assert.equal((yield* encodeUpdateState(state)).externalUpdateVia, "portable");
+        assert.isTrue(state.automaticUpdates);
+        assert.isTrue(state.showReleaseNotes);
+        const settings = yield* DesktopAppSettings.DesktopAppSettings;
+        yield* settings.setUpdatePreference("automaticUpdates", false);
+        assert.isFalse((yield* updates.getState).automaticUpdates);
+        assert.isTrue((yield* updates.getState).showReleaseNotes);
+        yield* updates.check("web-ui");
+        assert.equal(harness.checkCount(), 0);
+        assert.equal(harness.downloadCount(), 0);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect("leaves a Store installation without a bundled feed to the Microsoft Store", () => {
+    const harness = makeHarness({
+      platform: "win32",
+      isWindowsStore: true,
+      env: { ADCODE_DESKTOP_MOCK_UPDATES: "false" },
+    });
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        yield* TestClock.adjust("1 hour");
+        const state = yield* updates.getState;
+        assert.equal(state.status, "disabled");
+        assert.include(state.message ?? "", "Microsoft Store");
+        assert.equal((yield* encodeUpdateState(state)).externalUpdateVia, "store");
+        assert.isTrue(state.automaticUpdates);
+        assert.equal(harness.checkCount(), 0);
+        assert.equal(harness.downloadCount(), 0);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect(
+    "downloads an automatic offer once and waits for confirmation before installing",
+    () => {
+      const offer = { version: "1.2.4" };
+      const harness = makeHarness({
+        checkForUpdates: Effect.sync(() => harness.emit("update-available", offer)),
+        downloadUpdate: Effect.sync(() => harness.emit("update-downloaded", offer)),
+      });
+      return Effect.scoped(
+        Effect.gen(function* () {
+          const updates = yield* DesktopUpdates.DesktopUpdates;
+          yield* updates.configure;
+          yield* TestClock.adjust("15 seconds");
+          assert.equal(harness.downloadCount(), 1);
+          assert.equal((yield* updates.getState).downloadedVersion, offer.version);
+          yield* TestClock.adjust("1 hour");
+          assert.equal(harness.downloadCount(), 1);
+          assert.equal(harness.quitAndInstalls(), 0);
+        }),
+      ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+    },
+  );
+
   it.effect("updates Linux .deb installs and leaves other non-AppImage installs off", () =>
     Effect.gen(function* () {
       const linuxState = (packageType: string | undefined) =>
@@ -166,6 +238,28 @@ describe("DesktopUpdates", () => {
         harness.emit("resume");
         yield* TestClock.adjust("15 seconds");
         assert.equal(harness.checkCount(), 3);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect("honors the background update preference without blocking a manual check", () => {
+    const harness = makeHarness();
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const settings = yield* DesktopAppSettings.DesktopAppSettings;
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* settings.setUpdatePreference("automaticUpdates", false);
+        yield* updates.configure;
+        assert.isFalse((yield* updates.getState).automaticUpdates);
+        yield* TestClock.adjust("1 hour");
+        assert.equal(harness.checkCount(), 0);
+        yield* updates.check("web-ui");
+        assert.equal(harness.checkCount(), 1);
+        yield* settings.setUpdatePreference("automaticUpdates", true);
+        assert.isTrue((yield* updates.getState).automaticUpdates);
+        harness.emit("resume");
+        yield* TestClock.adjust("15 seconds");
+        assert.equal(harness.checkCount(), 2);
       }),
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });

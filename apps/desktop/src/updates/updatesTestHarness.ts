@@ -1,4 +1,5 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodePath from "@effect/platform-node/NodePath";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import type { DesktopUpdateState } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
@@ -37,6 +38,7 @@ export interface UpdatesHarnessOptions {
   readonly backendInstances?: ReadonlyArray<DesktopBackendPool.DesktopBackendInstance>;
   readonly env?: Record<string, string | undefined>;
   readonly platform?: NodeJS.Platform;
+  readonly isWindowsStore?: boolean;
   readonly packageType?: string | undefined;
   readonly installRecord?: string | undefined;
   readonly policy?: DesktopUpdatePolicy.UpdatePolicy;
@@ -196,12 +198,13 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
     appVersion: options.appVersion ?? "1.2.3",
     appPath: "/repo",
     isPackaged: true,
+    isWindowsStore: options.isWindowsStore ?? false,
     resourcesPath: "/missing/resources",
     runningUnderArm64Translation: false,
   }).pipe(
     Layer.provide(
       Layer.mergeAll(
-        NodeServices.layer,
+        NodePath.layerPosix,
         DesktopConfig.layerTest({
           ADCODE_HOME: `/tmp/t3-desktop-updates-test-${process.pid}`,
           ADCODE_DESKTOP_MOCK_UPDATES: "true",
@@ -248,6 +251,7 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
           setCustomFrontend: () => Effect.die("unexpected custom frontend change"),
           setLocalEnvironmentEnabled: () => Effect.die("unexpected local environment toggle"),
           setRunInBackground: () => Effect.die("unexpected run in background toggle"),
+          setUpdatePreference: () => Effect.die("unexpected automatic updates toggle"),
           setWslOnly: () => Effect.die("unexpected WSL-only toggle"),
           applyWslWindowsFallback: Effect.die("unexpected WSL Windows fallback"),
           applyWslWindowsFallbackInMemory: Effect.die("unexpected WSL Windows fallback"),

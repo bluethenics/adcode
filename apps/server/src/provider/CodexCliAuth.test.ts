@@ -2,6 +2,7 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import { ProviderInstanceId, type ProviderAuthState } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -31,11 +32,14 @@ const makeHarness = Effect.fn("CodexCliAuth.test.makeHarness")(function* (
   const path = yield* Path.Path;
   const dir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-codex-login-" });
   const log = path.join(dir, "requests.jsonl");
-  const binaryPath = path.join(dir, "codex");
+  const windows = yield* HostProcess.isWindows;
+  const binaryPath = path.join(dir, windows ? "codex.cmd" : "codex");
   const peer = path.join(import.meta.dirname, "testFixtures", "codexLoginMockPeer.mjs");
   yield* fileSystem.writeFileString(
     binaryPath,
-    `#!/bin/sh\nexec "${process.execPath}" "${peer}" "$@"\n`,
+    windows
+      ? `@"${process.execPath}" "${peer}" %*\r\n`
+      : `#!/bin/sh\nexec "${process.execPath}" "${peer}" "$@"\n`,
   );
   yield* fileSystem.chmod(binaryPath, 0o755);
   let changed = 0;

@@ -20,6 +20,7 @@ import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as NodeStream from "@effect/platform-node/NodeStream";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -38,6 +39,7 @@ import { repositoryPathFromRemoteUrl } from "@t3tools/source-control-core/server
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
+import * as LegacyAdcodeSessions from "./LegacyAdcodeSessions.ts";
 import { CLAUDE_COMPACTION_TITLE } from "../orchestration-v2/Adapters/claudePreparedCompaction.ts";
 import * as ProviderSessionRuntime from "../persistence/ProviderSessionRuntime.ts";
 import { resolveCodexHomeLayout } from "../provider/Drivers/CodexHomeLayout.ts";
@@ -240,6 +242,7 @@ export interface AgentSessionThread {
 }
 
 export type AgentSessionRecentThread =
+  | { readonly _tag: "SavedChat"; readonly thread: LegacyAdcodeSessions.SavedChat }
   | {
       readonly _tag: "Importable";
       readonly thread: AgentSessionThread;
@@ -258,6 +261,7 @@ export class AgentSessionScanner extends Context.Service<
     readonly recentThreads: (
       workspaceRoot: string,
       completedSources?: ReadonlyArray<AgentSessionImportSource>,
+      includeAdcodeHistory?: boolean,
     ) => Stream.Stream<AgentSessionRecentThread, AgentSessionScanError>;
   }
 >()("adcode-studio/project/AgentSessionScanner") {}
@@ -1045,6 +1049,10 @@ export const make = Effect.gen(function* () {
   const isWindows = platform === "win32";
   const foldWorktreeCase = isWindows;
   const hostEnvironment = yield* HostProcess.Environment;
+  const legacy = yield* LegacyAdcodeSessions.make(
+    hostEnvironment.ADCODE_LEGACY_PROFILE,
+    isWindows,
+  ).pipe(Effect.provide(NodeCrypto.layerDigest));
   const homeDir = yield* HostProcess.HomeDirectory;
   // `/private/tmp` is what macOS reports for sessions started in `/tmp`.
   const excludedProjectRoots = new Set(
@@ -2141,13 +2149,16 @@ export const make = Effect.gen(function* () {
 
   const scan: AgentSessionScanner["Service"]["scan"] = Effect.gen(function* () {
     cachedCandidates = yield* collectCandidates();
-    const { candidates: raw, truncated } = cachedCandidates;
+    const saved = yield* legacy.projects();
+    const raw = [...cachedCandidates.candidates, ...saved.candidates];
+    const truncated = cachedCandidates.truncated || saved.truncated;
 
     const merged = new Map<
       string,
       {
         path: string;
         sources: Array<AgentSessionSource>;
+        hasAdcodeHistory: boolean;
         threadCount: number;
         lastActiveAtMs: number | null;
         git: AgentSessionProjectGit | null;
@@ -2163,21 +2174,28 @@ export const make = Effect.gen(function* () {
     for (const candidate of raw) {
       const expanded = expandHomePath(candidate.cwd.trim(), homeDir);
       if (!path.isAbsolute(expanded)) continue;
-      const project = directoryProjects.get(path.resolve(expanded));
+      const directory = path.resolve(expanded);
+      const project = directoryProjects.get(directory);
       if (project === undefined || project === null) continue;
 
-      const existing = merged.get(project.key);
+      // A 2.9 chat belongs to the exact folder whose path was hashed, including a linked checkout.
+      const separate = candidate.source === "adcode" && project.worktreeGitDir !== null;
+      const key = separate ? yield* directoryIdentity(directory) : project.key;
+      const existing = merged.get(key);
       if (!existing) {
-        merged.set(project.key, {
-          path: project.path,
-          sources: [candidate.source],
+        merged.set(key, {
+          path: separate ? directory : project.path,
+          sources: candidate.source === "adcode" ? [] : [candidate.source],
+          hasAdcodeHistory: candidate.source === "adcode",
           threadCount: candidate.threadCount,
           lastActiveAtMs: candidate.lastActiveAtMs,
           git: project.git,
         });
         continue;
       }
-      if (!existing.sources.includes(candidate.source)) {
+      if (candidate.source === "adcode") {
+        existing.hasAdcodeHistory = true;
+      } else if (!existing.sources.includes(candidate.source)) {
         existing.sources.push(candidate.source);
       }
       existing.threadCount += candidate.threadCount;
@@ -2213,6 +2231,7 @@ export const make = Effect.gen(function* () {
         title: path.basename(candidatePath) || candidatePath,
         ...(importedProject === undefined ? {} : { projectId: importedProject.id }),
         sources: entry.sources,
+        ...(entry.hasAdcodeHistory ? { hasAdcodeHistory: true } : {}),
         threadCount: entry.threadCount,
         lastActiveAt:
           entry.lastActiveAtMs === null
@@ -2568,7 +2587,11 @@ export const make = Effect.gen(function* () {
   const recentThreads: AgentSessionScanner["Service"]["recentThreads"] = (
     workspaceRoot,
     completedSources = [],
-  ) => Stream.unwrap(prepareRecentThreads(workspaceRoot, completedSources));
+    includeAdcodeHistory = false,
+  ) => {
+    const recent = Stream.unwrap(prepareRecentThreads(workspaceRoot, completedSources));
+    return includeAdcodeHistory ? Stream.concat(recent, legacy.threads(workspaceRoot)) : recent;
+  };
 
   return AgentSessionScanner.of({ scan, recentThreads });
 });

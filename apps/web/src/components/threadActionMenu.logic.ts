@@ -34,6 +34,9 @@ export type ThreadActionMenuId =
   | "copy-branch"
   | "copy-thread"
   | "copy-thread-id"
+  | "export-chat"
+  | "export-markdown"
+  | "export-json"
   | "archive"
   | "delete";
 
@@ -176,6 +179,9 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
     "copy-branch",
     "copy-thread",
     "copy-thread-id",
+    "export-chat",
+    "export-markdown",
+    "export-json",
   ].includes(action);
 }
 
@@ -283,6 +289,17 @@ function snoozeChildren(
       separatorBefore: presets.length > 0,
     },
   ];
+}
+
+function exportMenu(resolve: MessageResolver): ContextMenuItem<ThreadActionMenuId> {
+  return {
+    id: "export-chat",
+    label: resolve(msg("Export chat")),
+    children: [
+      { id: "export-markdown", label: resolve(msg("Markdown (.md)")) },
+      { id: "export-json", label: resolve(msg("JSON (.json)")) },
+    ],
+  };
 }
 
 /** Thread identifiers first, then workspace details. */
@@ -511,6 +528,7 @@ export function buildSidebarThreadMenuItems(
         label: resolve(msg({ context: "submenu of things to copy" })`Copy`),
         children: copyChildren(state.branch, resolve).map(({ icon: _icon, ...child }) => child),
       },
+      exportMenu(resolve),
     ],
     [
       {
@@ -685,6 +703,7 @@ export function buildThreadActionMenuItems(
       separatorBefore: true,
       children: copyChildren(state.branch, resolve),
     },
+    { ...exportMenu(resolve), icon: "download" },
     { id: "project-settings", label: resolve(msg("Project settings")), icon: "settings" },
     {
       id: "archive",

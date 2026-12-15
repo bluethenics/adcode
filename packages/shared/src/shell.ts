@@ -66,6 +66,11 @@ function escapeWindowsShellArg(arg: string): string {
   return escaped.replace(WINDOWS_SHELL_META_CHARS, "^$1");
 }
 
+/** Node requires the complete command line in one string when spawning a Windows batch file. */
+export function windowsBatchCommand(executable: string, args: ReadonlyArray<string>): string {
+  return [executable, ...args].map(escapeWindowsShellArg).join(" ");
+}
+
 export interface ResolvedSpawnCommand {
   readonly command: string;
   readonly args: ReadonlyArray<string>;
@@ -1392,7 +1397,7 @@ export const resolveSpawnCommand = Effect.fnUntraced(function* (
 
   // Build the escaped command line without separate args to avoid Node DEP0190 with shell:true.
   return {
-    command: [resolvedCommand, ...args].map(escapeWindowsShellArg).join(" "),
+    command: windowsBatchCommand(resolvedCommand, args),
     args: [],
     shell: true,
   };

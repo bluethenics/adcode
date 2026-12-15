@@ -106,6 +106,11 @@ export const DesktopUpdateStatusSchema = Schema.Literals([
 export const DesktopRuntimeArchSchema = Schema.Literals(["arm64", "x64", "other"]);
 export const DesktopThemeSchema = Schema.Literals(["light", "dark", "system"]);
 export const DesktopUpdateChannelSchema = Schema.Literals(["latest", "nightly"]);
+export const DesktopUpdatePreferenceSchema = Schema.Literals([
+  "automaticUpdates",
+  "showReleaseNotes",
+]);
+export type DesktopUpdatePreference = typeof DesktopUpdatePreferenceSchema.Type;
 export const DesktopAppStageLabelSchema = Schema.Literals(["Alpha", "Beta", "Dev", "Nightly"]);
 
 export interface DesktopAppBranding {
@@ -278,6 +283,10 @@ export interface DesktopRuntimeInfo {
 }
 
 export interface DesktopUpdateState {
+  /** Absent when this install does not let the user control background checks. */
+  automaticUpdates?: boolean;
+  externalUpdateVia?: "store" | "portable";
+  showReleaseNotes?: boolean;
   enabled: boolean;
   status: DesktopUpdateStatus;
   channel: DesktopUpdateChannel;
@@ -326,6 +335,9 @@ export const DesktopUpdateReleaseNoteSchema = Schema.Struct({
 
 export const DesktopUpdateStateSchema = Schema.Struct({
   enabled: Schema.Boolean,
+  automaticUpdates: Schema.optionalKey(Schema.Boolean),
+  externalUpdateVia: Schema.optionalKey(Schema.Literals(["store", "portable"])),
+  showReleaseNotes: Schema.optionalKey(Schema.Boolean),
   status: DesktopUpdateStatusSchema,
   channel: DesktopUpdateChannelSchema,
   currentVersion: Schema.String,
@@ -1263,6 +1275,7 @@ export interface DesktopBridge {
   ) => () => void;
   getWindowZoomFactor: () => number;
   getUpdateState: () => Promise<DesktopUpdateState>;
+  setUpdatePreference?: (preference: DesktopUpdatePreference, enabled: boolean) => Promise<void>;
   /** `minimumVersion` is a track switch's checked release; nothing older is offered after. */
   setUpdateChannel: (
     channel: DesktopUpdateChannel,

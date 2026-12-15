@@ -7,6 +7,7 @@ import { usePrimaryCloudLinkState } from "~/cloud/cloudLinkState";
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
 import { isElectron } from "~/env";
 import { isLocalEnvironmentDisabled } from "~/localEnvironment";
+import { useDesktopUpdateState } from "~/state/desktopUpdate";
 import { desktopWslStateAtom } from "~/state/desktopWslState";
 import { useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
 import { usePeerLinkHosts } from "~/state/peerLinks";
@@ -18,6 +19,7 @@ import { isProviderSettingsEnvironmentAvailable } from "./ProviderSettingsPanel.
 import {
   filterAvailableSettingsSearchItems,
   getThreadAutoSettlementSearchAvailability,
+  hasUpdateTrackTarget,
 } from "./settingsSearch";
 
 /** Any environment whose server enables secret providers; gates the Secrets page, nav and search. */
@@ -46,6 +48,7 @@ export function useHasMcpGatewayEnvironment() {
 
 export function useAvailableSettingsSearchItems() {
   const { environments } = useEnvironments();
+  const updates = useDesktopUpdateState();
   // Explicit booleans keep flags out of the filter cache so environment updates do not rebuild the list.
   const hasEnvironment =
     environments.some((environment) => environment.serverConfig !== null) === true;
@@ -104,6 +107,15 @@ export function useAvailableSettingsSearchItems() {
     isWslSettingsRowVisible({ state: desktopWsl.data, error: desktopWsl.error }) === true;
 
   return filterAvailableSettingsSearchItems({
+    updateCheck:
+      updates?.automaticUpdates === undefined
+        ? undefined
+        : updates.enabled
+          ? "automatic"
+          : "reminder",
+    hasReleaseHighlights: updates?.showReleaseNotes !== undefined,
+    hasUpdateTrackTarget: hasUpdateTrackTarget(updates, environments),
+    isPortable: updates?.externalUpdateVia === "portable",
     localEnvironmentDisabled,
     hasCloudPublicConfig: cloudPublicConfig,
     hasEnvironment,

@@ -91,7 +91,7 @@ const debug = (message: string, detail?: unknown): void => {
 };
 
 /** How long until the tick should run again: when the next slot opens, never past a regular tick. */
-export function nextTickDelay(now: number, nextSlotAt: number, tickMs: number): number {
+function nextTickDelay(now: number, nextSlotAt: number, tickMs: number): number {
   const opening = nextSlotAt > now ? nextSlotAt : Number.POSITIVE_INFINITY;
   return Math.max(MIN_TICK_DELAY_MS, Math.min(tickMs, Math.min(opening, now + tickMs) - now));
 }
@@ -108,6 +108,7 @@ export interface AdcodeRuntime {
   start(): Promise<void>;
   stop(): void;
   handle(method: string, args: readonly unknown[]): Promise<unknown>;
+  setCardHost(webContentsId: number | null): void;
   windowFocus(focused: boolean): void;
   /** A retention moment the desktop shell saw; dropped while Help improve ADCode is off. */
   retention(name: RetentionEventName, code?: string): void;
@@ -119,6 +120,8 @@ export function createAdcodeRuntime(
     readonly platform: string;
     readonly agentActionsDir: string;
     readonly legacyImport: LegacyImport;
+    readonly usageAllowed: boolean;
+    readonly externalUpdates: () => "store" | "portable" | undefined;
     readonly serverEventsDir: string;
   },
 ): AdcodeRuntime {
@@ -145,6 +148,8 @@ export function createAdcodeRuntime(
   const auth = (): FirebaseAuth | null => backendAccount({ http, clock, store });
   const engagement = createEngagement({
     dir,
+    usageAllowed: host.usageAllowed,
+    externalUpdates: host.externalUpdates,
     call: (method, path, body) => referralCall(method, path, body),
     fetchPublic: async (path) => {
       try {
@@ -196,7 +201,8 @@ export function createAdcodeRuntime(
 
   // ── ads ─────────────────────────────────────────────────────────────────────────────────
   let windowFocused = focusedWindow() !== null;
-  let rendererReady = false;
+  let cardHostId: number | null = null;
+  const cardHostReady = () => cardHostId !== null && focusedWindow()?.webContents.id === cardHostId;
   let themeKind: ThemeKind = "dark";
   let workspaceFilenames: string[] = [];
   let workspaceKey = "";
@@ -357,10 +363,10 @@ export function createAdcodeRuntime(
         : { settleMs: Number(process.env["ADCODE_SETTLE_MS"]) }),
     },
     ide: {
-      windowFocused: () => windowFocused && rendererReady && focusedWindow() !== null,
+      windowFocused: () => windowFocused && cardHostReady(),
       debugActive: () => false,
       doNotDisturb: () => false,
-      newcomer: () => false,
+      newcomer: engagement.holdAds,
       themeKind: () => themeKind,
       languageIds: () => [],
       filenames: () => workspaceFilenames,
@@ -991,22 +997,6 @@ export function createAdcodeRuntime(
         void pushEarnings();
         return null;
       }
-      case "ads.ready": {
-        const wasReady = rendererReady;
-        rendererReady = args[0] === true;
-        if (rendererReady && !wasReady && !stopped && windowFocused && focusedWindow() !== null) {
-          if (clock.now() >= service.nextSlotAt()) {
-            void service
-              .tick()
-              .then(() => pushEarnings())
-              .catch((error: unknown) => debug("ready tick failed", String(error)))
-              .finally(schedule);
-          } else {
-            schedule();
-          }
-        }
-        return null;
-      }
       case "ads.theme":
         themeKind = args[0] === "light" ? "light" : "dark";
         service.onThemeChange(themeKind);
@@ -1032,8 +1022,7 @@ export function createAdcodeRuntime(
         } else if (
           !stopped &&
           windowFocused &&
-          rendererReady &&
-          focusedWindow() !== null &&
+          cardHostReady() &&
           clock.now() >= service.nextSlotAt()
         ) {
           void service
@@ -1051,7 +1040,7 @@ export function createAdcodeRuntime(
       case "gateway.allowance":
         return gateway.allowance();
       case "gateway.openCodeConfig":
-        return gateway.openCodeConfig();
+        return gateway.openCodeConfig(args[0] === true);
       case "referrals.get":
         return referrals();
       case "referrals.claim":
@@ -1098,16 +1087,31 @@ export function createAdcodeRuntime(
   return {
     handle,
     retention: (name, code) => engagement.retention(name, code),
+    setCardHost(webContentsId) {
+      if (webContentsId === cardHostId) return;
+      cardHostId = webContentsId;
+      if (liveCreativeId !== null) {
+        service.dismiss();
+        void pushEarnings();
+      }
+      if (stopped || !windowFocused || !cardHostReady()) return;
+      if (clock.now() < service.nextSlotAt()) return schedule();
+      void service
+        .tick()
+        .then(() => pushEarnings())
+        .catch((error: unknown) => debug("ready tick failed", String(error)))
+        .finally(schedule);
+    },
     windowFocus(focused: boolean): void {
       const wasFocused = windowFocused;
       windowFocused = focused;
+      if (focused !== wasFocused) engagement.windowFocus(focused);
       service.onFocusChange(focused);
       if (
         focused &&
         !wasFocused &&
         !stopped &&
-        rendererReady &&
-        focusedWindow() !== null &&
+        cardHostReady() &&
         clock.now() >= service.nextSlotAt()
       ) {
         void service

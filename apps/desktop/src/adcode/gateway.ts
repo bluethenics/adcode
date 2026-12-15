@@ -86,7 +86,7 @@ export interface Gateway {
   stop(): void;
   status(): Promise<AdcodeGatewayStatus>;
   allowance(): Promise<AdcodeGatewayAllowance | null>;
-  openCodeConfig(): Promise<AdcodeOpenCodeConfig | null>;
+  openCodeConfig(forceRefresh?: boolean): Promise<AdcodeOpenCodeConfig | null>;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -146,10 +146,7 @@ export function buildOpenCodeConfig(input: {
       },
     },
   });
-  const fingerprint = NodeCrypto.createHash("sha256")
-    .update(`v4|${input.port}|${input.models.map((model) => model.id).join(",")}`)
-    .digest("hex")
-    .slice(0, 16);
+  const fingerprint = NodeCrypto.createHash("sha256").update(json).digest("hex").slice(0, 16);
   return { json, fingerprint };
 }
 
@@ -163,7 +160,7 @@ export function createGateway(deps: {
   let saved: Saved | null = null;
   let listeningPort: number | null = null;
   let offered: { models: AdcodeGatewayModel[]; defaultModel: string; at: number } | null = null;
-  let refreshing: Promise<void> | null = null;
+  let refreshing: Promise<boolean> | null = null;
 
   async function loadSaved(): Promise<Saved> {
     if (saved !== null) return saved;
@@ -196,19 +193,27 @@ export function createGateway(deps: {
     }
   }
 
-  function refresh(): Promise<void> {
+  function refresh(forceRefresh = false): Promise<boolean> {
     if (refreshing !== null) return refreshing;
-    if (offered !== null && Date.now() - offered.at < CONFIG_TTL_MS) return Promise.resolve();
+    if (!forceRefresh && offered !== null && Date.now() - offered.at < CONFIG_TTL_MS) {
+      return Promise.resolve(true);
+    }
     refreshing = (async () => {
       try {
         const response = await fetch(`${apiBaseUrl()}/ai/tagflow/config`, {
           signal: AbortSignal.timeout(10_000),
         });
-        if (!response.ok) return;
-        const parsed = parseModels(await response.json().catch(() => null));
-        offered = parsed === null ? null : { ...parsed, at: Date.now() };
+        if (!response.ok) return false;
+        const body: unknown = await response.json();
+        const parsed = parseModels(body);
+        if (!parsed) {
+          if (isRecord(body) && body.available === false) offered = null;
+          return false;
+        }
+        offered = { ...parsed, at: Date.now() };
+        return true;
       } catch {
-        // Offline: the last list stays, and the cloud checks availability on every request anyway.
+        return false;
       }
     })().finally(() => {
       refreshing = null;
@@ -415,8 +420,9 @@ export function createGateway(deps: {
         return null;
       }
     },
-    async openCodeConfig(): Promise<AdcodeOpenCodeConfig | null> {
-      await refresh();
+    async openCodeConfig(forceRefresh = false): Promise<AdcodeOpenCodeConfig | null> {
+      const refreshed = await refresh(forceRefresh);
+      if (forceRefresh && !refreshed) return null;
       const current = await loadSaved();
       if (offered === null || listeningPort === null) return null;
       return buildOpenCodeConfig({ port: listeningPort, key: current.key, models: offered.models });

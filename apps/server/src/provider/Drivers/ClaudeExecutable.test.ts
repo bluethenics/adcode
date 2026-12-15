@@ -100,7 +100,8 @@ describe("claudeProgramReader", () => {
     const fileSystem = yield* FileSystem.FileSystem;
     const root = yield* fileSystem.makeTempDirectoryScoped({ prefix: "claude-program-" });
     const bin = NodePath.join(root, "bin");
-    const link = NodePath.join(bin, "claude");
+    const executable = (yield* HostProcess.isWindows) ? "claude.exe" : "claude";
+    const link = NodePath.join(bin, executable);
     const version = (name: string) => {
       const file = NodePath.join(root, "versions", name);
       NodeFS.mkdirSync(NodePath.dirname(file), { recursive: true });

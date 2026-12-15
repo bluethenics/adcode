@@ -9,6 +9,7 @@ import {
   ProviderSetupError,
   type ProviderSetupInput,
 } from "@t3tools/contracts";
+import { OpenCodeSettings } from "@t3tools/provider-opencode/settings";
 import { resolveCommandPath } from "@t3tools/shared/shell";
 import type { VendorCliInstallDriver } from "@t3tools/shared/vendorCliInstall";
 import * as Context from "effect/Context";
@@ -21,6 +22,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
 import * as CodexInstallation from "./CodexInstallation.ts";
+import * as OpenCodeInstallation from "./OpenCodeInstallation.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as AntigravityInstallation from "./AntigravityInstallation.ts";
 import { deriveProviderInstanceConfigMap } from "./ProviderInstanceRegistryHydration.ts";
@@ -35,10 +37,12 @@ import {
 const ANTIGRAVITY = ProviderDriverKind.make("antigravity");
 const CODEX = ProviderDriverKind.make("codex");
 const CLAUDE = ProviderDriverKind.make("claudeAgent");
+const OPENCODE = ProviderDriverKind.make("opencode");
 const hasBinaryPath = Schema.is(Schema.Struct({ binaryPath: Schema.String }));
 const decodeCodexSettings = Schema.decodeUnknownEffect(CodexSettings);
 const decodeAntigravitySettings = Schema.decodeUnknownEffect(AntigravitySettings);
 const decodeClaudeSettings = Schema.decodeUnknownEffect(ClaudeSettings);
+const decodeOpenCodeSettings = Schema.decodeUnknownEffect(OpenCodeSettings);
 const isTerminal = (state: ProviderInstallState) =>
   state.phase === "succeeded" || state.phase === "failed" || state.phase === "cancelled";
 
@@ -81,6 +85,7 @@ interface InstallRoute {
 const make = Effect.fn("makeProviderInstallation")(function* () {
   const antigravityInstallation = yield* AntigravityInstallation.AntigravityInstallation;
   const codexInstallation = yield* CodexInstallation.CodexInstallation;
+  const openCode = yield* OpenCodeInstallation.make();
   const vendorInstallation = yield* VendorCliInstallation.VendorCliInstallation;
   const instances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
   const providers = yield* ProviderRegistry.ProviderRegistry;
@@ -123,8 +128,15 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
       installation.remove(protectedPaths).pipe(Effect.andThen(installation.state)),
   });
 
-  const vendorRoute = (driver: VendorCliInstallDriver, env: NodeJS.ProcessEnv): InstallRoute => ({
-    start: vendorInstallation.start({ driver, env }),
+  const vendorRoute = (
+    driver: VendorCliInstallDriver | "opencode",
+    env: NodeJS.ProcessEnv,
+  ): InstallRoute => ({
+    start: vendorInstallation.start(
+      driver === "opencode"
+        ? { driver, env: openCode.environment(env), install: openCode.install }
+        : { driver, env },
+    ),
     cancel: (operationId) => vendorInstallation.cancel(driver, operationId),
     changes: vendorInstallation.changes(driver),
     checkForUpdate: Effect.void,
@@ -201,7 +213,7 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
   ) {
     const instance = yield* instances.getInstance(instanceId);
     const driver = instance?.driverKind;
-    if (driver !== ANTIGRAVITY && driver !== CODEX && driver !== CLAUDE) {
+    if (driver !== ANTIGRAVITY && driver !== CODEX && driver !== CLAUDE && driver !== OPENCODE) {
       return yield* new ProviderSetupError({
         instanceId,
         operation,
@@ -223,10 +235,25 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
         detail:
           "This instance uses a custom executable. Clear its binary path to manage installation in ADCode.",
       });
+    const instanceEnv = yield* mergeProviderInstanceEnvironment(entry?.environment);
+    if (driver === OPENCODE) {
+      const config = yield* decodeOpenCodeSettings(entry?.config ?? {}).pipe(
+        Effect.mapError(invalidConfig),
+      );
+      if (refuseCustomExecutable && config.serverUrl) {
+        return yield* new ProviderSetupError({
+          instanceId,
+          operation,
+          detail: "Install OpenCode on the external server.",
+        });
+      }
+      if (refuseCustomExecutable && config.binaryPath && config.binaryPath !== "opencode") {
+        return yield* customExecutable();
+      }
+      return { driver, route: vendorRoute("opencode", instanceEnv) };
+    }
     // The vendor scripts install into these folders, so their verify step must look there too.
-    const env = yield* withVendorCliInstallPath(
-      yield* mergeProviderInstanceEnvironment(entry?.environment),
-    );
+    const env = yield* withVendorCliInstallPath(instanceEnv);
     if (driver === CODEX) {
       const config = yield* decodeCodexSettings(entry?.config ?? {}).pipe(
         Effect.mapError(invalidConfig),
@@ -314,6 +341,7 @@ const make = Effect.fn("makeProviderInstallation")(function* () {
   for (const [vendorDriver, driver] of [
     ["claudeAgent", CLAUDE],
     ["codex", CODEX],
+    ["opencode", OPENCODE],
   ] as const) {
     yield* vendorInstallation.changes(vendorDriver).pipe(
       succeededOnce,

@@ -131,7 +131,9 @@ export function createAdRenderer(deps: AdRendererDeps): AdRenderer {
     },
 
     onPainted(): void {
-      if (live !== null) live.painted = true;
+      if (live === null || live.painted) return;
+      live.shownAt = deps.clock.now();
+      live.painted = true;
     },
 
     onFocusChange(focused: boolean): void {

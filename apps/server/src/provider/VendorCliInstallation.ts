@@ -27,6 +27,8 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
+type InstallDriver = VendorCliInstallDriver | "opencode";
+
 export class VendorCliInstallationError extends Schema.TaggedError<VendorCliInstallationError>()(
   "VendorCliInstallationError",
   {
@@ -55,14 +57,21 @@ export interface VendorCliFallback {
   readonly cancel: (operationId: string) => Effect.Effect<unknown, { readonly detail: string }>;
 }
 
-export interface VendorCliInstallInput {
-  readonly driver: VendorCliInstallDriver;
+export type VendorCliInstallInput = (
+  | { readonly driver: VendorCliInstallDriver }
+  | {
+      readonly driver: "opencode";
+      readonly install: (
+        report: (patch: Partial<ProviderInstallState>) => Effect.Effect<void>,
+      ) => Effect.Effect<void, VendorCliInstallationError>;
+    }
+) & {
   /** The provider instance's environment, with the vendor install folders on PATH. */
   readonly env: NodeJS.ProcessEnv;
   /** Finds a usable CLI, or fails. It runs before the script too, so a usable CLI is never reinstalled. */
   readonly verify?: Effect.Effect<VendorCliExecutable, VendorCliInstallationError>;
   readonly fallback?: VendorCliFallback;
-}
+};
 
 export class VendorCliInstallation extends Context.Service<
   VendorCliInstallation,
@@ -71,18 +80,19 @@ export class VendorCliInstallation extends Context.Service<
       input: VendorCliInstallInput,
     ) => Effect.Effect<ProviderInstallState, VendorCliInstallationError>;
     readonly cancel: (
-      driver: VendorCliInstallDriver,
+      driver: InstallDriver,
       operationId: string,
     ) => Effect.Effect<ProviderInstallState, VendorCliInstallationError>;
-    readonly state: (driver: VendorCliInstallDriver) => Effect.Effect<ProviderInstallState>;
-    readonly changes: (driver: VendorCliInstallDriver) => Stream.Stream<ProviderInstallState>;
+    readonly state: (driver: InstallDriver) => Effect.Effect<ProviderInstallState>;
+    readonly changes: (driver: InstallDriver) => Stream.Stream<ProviderInstallState>;
   }
 >()("adcode-studio/provider/VendorCliInstallation") {}
 
-const DISPLAY_NAMES: Record<VendorCliInstallDriver, string> = {
+const DISPLAY_NAMES: Record<InstallDriver, string> = {
   claudeAgent: "Claude Code",
   codex: "Codex",
   antigravity: "Antigravity",
+  opencode: "OpenCode",
 };
 const SCRIPT_TIMEOUT = "15 minutes";
 const VERSION_TIMEOUT = "30 seconds";
@@ -144,7 +154,7 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
   const scriptCommand = options.scriptCommand ?? defaultScriptCommand;
   const gate = yield* Semaphore.make(1);
 
-  const idle = (driver: VendorCliInstallDriver): ProviderInstallState => ({
+  const idle = (driver: InstallDriver): ProviderInstallState => ({
     driver: ProviderDriverKind.make(driver),
     operationId: null,
     phase: "idle",
@@ -159,21 +169,17 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
     claudeAgent: yield* SubscriptionRef.make(idle("claudeAgent")),
     codex: yield* SubscriptionRef.make(idle("codex")),
     antigravity: yield* SubscriptionRef.make(idle("antigravity")),
-  } satisfies Record<VendorCliInstallDriver, SubscriptionRef.SubscriptionRef<ProviderInstallState>>;
+    opencode: yield* SubscriptionRef.make(idle("opencode")),
+  } satisfies Record<InstallDriver, SubscriptionRef.SubscriptionRef<ProviderInstallState>>;
   // The one install running per driver. While it runs, its operation is the driver's state.
   const running = new Map<
-    VendorCliInstallDriver,
+    InstallDriver,
     { operationId: string; env: NodeJS.ProcessEnv; fiber: Fiber.Fiber<void> }
   >();
   // Watches the fallback after an operation that had one, so a later change to it supersedes the result.
-  const followers = new Map<VendorCliInstallDriver, Fiber.Fiber<void>>();
+  const followers = new Map<InstallDriver, Fiber.Fiber<void>>();
 
-  const failure = (
-    driver: VendorCliInstallDriver,
-    operation: string,
-    detail: string,
-    cause?: unknown,
-  ) =>
+  const failure = (driver: InstallDriver, operation: string, detail: string, cause?: unknown) =>
     new VendorCliInstallationError({
       driver,
       operation,
@@ -183,13 +189,16 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
 
   /** Default check: the CLI resolves by name on the instance's PATH and prints a version. */
   const probeBinary = Effect.fn("VendorCliInstallation.probeBinary")(function* (
-    driver: VendorCliInstallDriver,
+    driver: InstallDriver,
     env: NodeJS.ProcessEnv,
   ) {
     const name = DISPLAY_NAMES[driver];
     const missing = () =>
       failure(driver, "verify", `The ${name} installer finished, but ADCode cannot find the CLI.`);
-    const executablePath = yield* resolveCommandPath(vendorCliBinary(driver), { env }).pipe(
+    const executablePath = yield* resolveCommandPath(
+      driver === "opencode" ? "opencode" : vendorCliBinary(driver),
+      { env },
+    ).pipe(
       Effect.provideService(FileSystem.FileSystem, fileSystem),
       Effect.provideService(Path.Path, path),
     );
@@ -384,7 +393,11 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
           const existing = yield* verify.pipe(Effect.option);
           if (Option.isSome(existing)) return yield* succeed(existing.value);
           yield* update({ phase: "downloading", message: `Running the ${name} installer.` });
-          const script = yield* runScript(driver, input.env).pipe(Effect.result);
+          const script = yield* (
+            input.driver === "opencode"
+              ? input.install(update).pipe(Effect.as(0))
+              : runScript(input.driver, input.env)
+          ).pipe(Effect.result);
           const scriptFailure =
             script._tag === "Failure"
               ? script.failure
@@ -460,7 +473,7 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
   });
 
   const cancel = Effect.fn("VendorCliInstallation.cancel")(function* (
-    driver: VendorCliInstallDriver,
+    driver: InstallDriver,
     operationId: string,
   ) {
     const state = states[driver];

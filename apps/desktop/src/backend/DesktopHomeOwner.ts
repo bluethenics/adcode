@@ -1,7 +1,4 @@
-// oxlint-disable effecttsgo/node-builtin-import -- Probes the server's native SQLite ownership lock and an SSH-launched server's command line.
-import * as NodeChildProcess from "node:child_process";
 import * as NodeSqlite from "node:sqlite";
-import * as NodeUtil from "node:util";
 
 import { compareSemverVersions } from "@t3tools/shared/semver";
 import * as Clock from "effect/Clock";
@@ -12,6 +9,9 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import { msg } from "gt-i18n";
 
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -26,8 +26,6 @@ const HomeOwnerRuntimeState = Schema.Struct({
   serverVersion: Schema.optional(Schema.String),
 });
 export type HomeOwner = typeof HomeOwnerRuntimeState.Type;
-
-const execFile = NodeUtil.promisify(NodeChildProcess.execFile);
 
 const decodeHomeOwner = Schema.decodeUnknownOption(Schema.fromJsonString(HomeOwnerRuntimeState));
 
@@ -102,16 +100,24 @@ const SSH_LAUNCH_LOCK_WAIT = Duration.seconds(10);
 const SSH_LAUNCH_LOCK_HOLD = Duration.minutes(2);
 
 // The SSH launch script in packages/ssh starts exactly this command line.
-const isSshLaunchedServe = (pid: number) =>
-  Effect.tryPromise({
-    try: () => execFile("ps", ["-ww", "-o", "args=", "-p", String(pid)]),
-    catch: () => undefined,
-  }).pipe(
-    Effect.match({
-      onFailure: () => false,
-      onSuccess: ({ stdout }) => / serve --host 127\.0\.0\.1 --port \d/u.test(stdout),
-    }),
-  );
+const isSshLaunchedServe = Effect.fn("DesktopHomeOwner.isSshLaunchedServe")(
+  function* (pid: number) {
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const handle = yield* spawner.spawn(
+      ChildProcess.make("ps", ["-ww", "-o", "args=", "-p", String(pid)], {
+        stdin: "ignore",
+        stderr: "ignore",
+      }),
+    );
+    const [stdout, exitCode] = yield* Effect.all(
+      [handle.stdout.pipe(Stream.decodeText(), Stream.mkString), handle.exitCode],
+      { concurrency: "unbounded" },
+    );
+    return exitCode === 0 && / serve --host 127\.0\.0\.1 --port \d/u.test(stdout);
+  },
+  Effect.scoped,
+  Effect.orElseSucceed(() => false),
+);
 
 /**
  * A server that an ADCode app on another machine launched over SSH, recorded as `managed`

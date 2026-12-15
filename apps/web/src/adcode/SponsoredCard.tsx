@@ -1,3 +1,4 @@
+import { useLocation } from "@tanstack/react-router";
 import { T, Var, useGT } from "gt-react";
 import { ArrowUpRightIcon, CheckIcon, XIcon } from "lucide-react";
 import type { AdcodeToast } from "@adcode/ads/bridge";
@@ -11,6 +12,7 @@ import { useAdcodeStore } from "./store";
 
 const VERIFIED_VIEW_MS = 4_000;
 const FALLBACK_DISMISS_GRACE_MS = 1_500;
+const MODAL_ATTRIBUTE = "data-base-ui-inert";
 
 /**
  * One sponsored card at a time, bottom right, above everything else.
@@ -23,6 +25,7 @@ export function SponsoredCard() {
   const gt = useGT();
   const { resolvedTheme } = useTheme();
   const available = useAdcodeStore((state) => state.available);
+  const onWelcome = useLocation({ select: (location) => /^\/welcome\/?$/.test(location.pathname) });
   const toast = useAdcodeStore((state) => state.toast);
   const projects = useProjects();
   // The showing that already ended, not its ad: the same ad can be served again straight after.
@@ -38,14 +41,26 @@ export function SponsoredCard() {
         .join("\n")
     : "";
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells the main process this window has a mounted card host so serves are never fetched into an unready shell.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Pause delivery while a Base UI modal owns the window or the app is hidden.
   useEffect(() => {
-    if (!available) return;
-    void adcode.ready(true);
+    if (!available || onWelcome) return;
+    const root = document.getElementById("root");
+    if (!root) return;
+    const update = () => {
+      void adcode.ready(
+        document.visibilityState === "visible" && !root.hasAttribute(MODAL_ATTRIBUTE),
+      );
+    };
+    const observer = new MutationObserver(update);
+    observer.observe(root, { attributeFilter: [MODAL_ATTRIBUTE] });
+    document.addEventListener("visibilitychange", update);
+    update();
     return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", update);
       void adcode.ready(false);
     };
-  }, [available]);
+  }, [available, onWelcome]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keeps the main process logo selection matched to the active light or dark theme.
   useEffect(() => {
@@ -59,53 +74,37 @@ export function SponsoredCard() {
     void adcode.workspace(workspaceKey.split("\n"));
   }, [available, workspaceKey]);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells the main process a card painted after two visible frames, retrying on visibilitychange if briefly occluded.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Start visible dwell after the main process acknowledges the painted card.
   useEffect(() => {
     if (toast === null) return;
-    let reported = false;
     let frame = 0;
-
-    const reportIfVisible = () => {
-      if (reported || document.visibilityState !== "visible") return;
-      reported = true;
-      void adcode.painted(toast.creativeId);
-    };
-
-    const schedulePaint = () => {
+    let cancelled = false;
+    let timer: number | undefined;
+    const cancel = () => {
+      cancelled = true;
       cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+    const visible = () =>
+      !cancelled &&
+      document.visibilityState === "visible" &&
+      document.hasFocus() &&
+      !document.getElementById("root")?.hasAttribute(MODAL_ATTRIBUTE);
+    frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(reportIfVisible);
+        if (!visible()) return;
+        void adcode.painted(toast.creativeId).then(() => {
+          if (!visible()) return;
+          timer = window.setTimeout(() => {
+            if (visible()) setEarnedFor(toast);
+          }, VERIFIED_VIEW_MS);
+        });
       });
-    };
-
-    schedulePaint();
-    const onVisibilityChange = () => {
-      if (!reported && document.visibilityState === "visible") schedulePaint();
-    };
-    document.addEventListener("visibilitychange", onVisibilityChange);
+    });
+    window.addEventListener("blur", cancel);
     return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-  }, [toast]);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tracks the 4s focused dwell milestone for visual feedback so users see when a view has earned credit.
-  useEffect(() => {
-    if (toast === null) return;
-    let focusLost = false;
-    const timer = window.setTimeout(() => {
-      if (!focusLost && document.visibilityState === "visible") {
-        setEarnedFor(toast);
-      }
-    }, VERIFIED_VIEW_MS);
-    const onBlur = () => {
-      focusLost = true;
-      window.clearTimeout(timer);
-    };
-    window.addEventListener("blur", onBlur);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("blur", onBlur);
+      cancel();
+      window.removeEventListener("blur", cancel);
     };
   }, [toast]);
 
@@ -184,7 +183,7 @@ export function SponsoredCard() {
         hoveredRef.current = false;
         window.dispatchEvent(new CustomEvent("adcode-card-hover", { detail: false }));
       }}
-      className="adcode-card pointer-events-auto fixed right-4 bottom-4 z-[60] w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border/90 bg-popover text-popover-foreground shadow-xl/25 transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-2xl/30"
+      className="adcode-card pointer-events-auto in-data-[base-ui-inert]:hidden fixed right-4 bottom-[min(9rem,36dvh)] z-[60] max-h-[50dvh] w-[min(24rem,calc(100vw-2rem))] overflow-x-hidden overflow-y-auto rounded-xl border border-border/90 bg-popover text-popover-foreground shadow-xl/25 transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-2xl/30"
     >
       <div className="flex items-start gap-2.5 p-3.5">
         <button

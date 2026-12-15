@@ -67,6 +67,38 @@ function resetSearches() {
 }
 
 describe("useProjectFilePickerQuery", () => {
+  it("opens an exact path immediately but never a stale partial match", async () => {
+    const registry = resetSearches();
+    const initial = searchAtom("");
+    searchAtom("demo");
+    searchAtom("demo.ts");
+    const setOpen = vi.fn();
+    await using screen = await render(
+      <RegistryContext.Provider value={registry}>
+        <ProjectFilePicker setOpen={setOpen} />
+      </RegistryContext.Provider>,
+      { router: false },
+    );
+    using openFile = vi
+      .spyOn(useRightPanelStore.getState(), "openFile")
+      .mockImplementation(() => {});
+    await vi.waitFor(() => expect(searches.requested).toContain(""));
+    registry.set(initial, fileResults("demo.ts", "src/demo.ts"));
+    await expect
+      .element(screen.getByRole("option", { name: "demo.ts", exact: true }))
+      .toBeVisible();
+    const search = screen.getByPlaceholder("Search files…");
+    await userEvent.fill(search, "demo");
+    await vi.waitFor(() => expect(searches.requested).toContain("demo"));
+    await userEvent.keyboard("{Enter}");
+    expect(openFile).not.toHaveBeenCalled();
+    await userEvent.fill(search, "demo.ts");
+    await vi.waitFor(() => expect(searches.requested).toContain("demo.ts"));
+    await userEvent.keyboard("{Enter}");
+    expect(openFile).toHaveBeenCalledWith(activeThreadRef, "demo.ts");
+    expect(setOpen).toHaveBeenCalledWith(false);
+  });
+
   it("opens the highlighted file on Enter after navigating while a narrower search loads", async () => {
     const registry = resetSearches();
     const initial = searchAtom("");

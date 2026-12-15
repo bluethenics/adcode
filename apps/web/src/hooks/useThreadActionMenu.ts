@@ -108,6 +108,7 @@ export function useThreadActionMenu(input: {
     confirmAndUnpinThread,
     setThreadAutoSettle,
     archiveThread,
+    exportThread,
     deleteThread,
     markThreadUnread,
     turnThreadIntoProject,
@@ -372,6 +373,10 @@ export function useThreadActionMenu(input: {
           if (thread.branch) {
             copyBranchToClipboard(thread.branch, { branch: thread.branch });
           }
+          return;
+        case "export-markdown":
+        case "export-json":
+          await exportThread(threadRef, action === "export-json" ? "json" : "markdown");
           return;
         case "copy-thread":
           void copyThreadReference(

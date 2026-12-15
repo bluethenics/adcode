@@ -57,7 +57,11 @@ export const DesktopConfig = Config.all({
   ),
   desktopLauncherPath: trimmedString("ADCODE_DESKTOP_LAUNCHER_PATH"),
   appImagePath: trimmedString("APPIMAGE"),
-  disableAutoUpdate: optionalBoolean("ADCODE_DISABLE_AUTO_UPDATE"),
+  portableExecutableDir: trimmedString("PORTABLE_EXECUTABLE_DIR"),
+  disableAutoUpdate: Config.all([
+    optionalBoolean("ADCODE_DISABLE_AUTO_UPDATE"),
+    optionalBoolean("ADCODE_DISABLE_UPDATES"),
+  ]).pipe(Config.map(([current, legacy]) => current || legacy)),
   mockUpdates: optionalBoolean("ADCODE_DESKTOP_MOCK_UPDATES"),
   mockUpdateServerPort: Config.Port("ADCODE_DESKTOP_MOCK_UPDATE_SERVER_PORT").pipe(
     Config.withDefault(3000),

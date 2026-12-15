@@ -872,7 +872,11 @@ it.layer(layerTest)("CodexDriver", (it) => {
         displayName: "Codex auth watch",
         enabled: true,
         environment: [],
-        config: { ...CodexDriver.defaultConfig(), homePath: codexHome },
+        config: {
+          ...CodexDriver.defaultConfig(),
+          binaryPath: "fixture-codex.exe",
+          homePath: codexHome,
+        },
       }).pipe(
         // OS watchers can miss events written right after they start, so the test supplies them.
         Effect.provideService(FileSystem.FileSystem, {
@@ -925,7 +929,11 @@ it.layer(layerTest)("CodexDriver", (it) => {
         displayName: "Codex home change",
         enabled: true,
         environment: [],
-        config: { ...CodexDriver.defaultConfig(), homePath: codexHome },
+        config: {
+          ...CodexDriver.defaultConfig(),
+          binaryPath: "fixture-codex.exe",
+          homePath: codexHome,
+        },
       }).pipe(
         Effect.provideService(FileSystem.FileSystem, {
           ...fs,
@@ -985,7 +993,11 @@ it.layer(layerTest)("CodexDriver", (it) => {
         displayName: "Codex missing home",
         enabled: true,
         environment: [],
-        config: { ...CodexDriver.defaultConfig(), homePath: codexHome },
+        config: {
+          ...CodexDriver.defaultConfig(),
+          binaryPath: "fixture-codex.exe",
+          homePath: codexHome,
+        },
       }).pipe(
         Effect.provideService(FileSystem.FileSystem, {
           ...fs,

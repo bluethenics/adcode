@@ -19,7 +19,7 @@ import { adcode } from "./client";
 import { ConvertCreditsDialog } from "./ConvertCreditsDialog";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { InviteRows } from "./InviteRows";
-import { ModelsRows } from "./ModelsSection";
+import { ModelsSection } from "./ModelsSection";
 import { openReportDialog, useAdcodeStore } from "./store";
 
 const FREQUENCY_ORDER: readonly AdcodeFrequency[] = ["off", "light", "standard", "max"];
@@ -458,19 +458,58 @@ function SupportRows() {
           </Button>
         }
       />
+      <SettingsRow
+        title={<T>Model status and email alerts</T>}
+        description={<T>Check for outages and subscribe to updates about ADCode models.</T>}
+        control={
+          <Button
+            size="compact"
+            variant="outline"
+            render={
+              <a
+                href="https://adcode.bluethenics.com/status"
+                target="_blank"
+                rel="noopener noreferrer"
+              />
+            }
+          >
+            <T>Check status</T>
+          </Button>
+        }
+      />
+      <SettingsRow
+        title={<T>ADCode on the web</T>}
+        description={<T>Open a separate browser workspace. Desktop chats stay on this computer.</T>}
+        control={
+          <Button
+            size="compact"
+            variant="outline"
+            render={
+              <a href="https://web.bluethenics.com" target="_blank" rel="noopener noreferrer" />
+            }
+          >
+            <T>Open web app</T>
+          </Button>
+        }
+      />
       {available ? (
         <SettingsRow
           title={<T>Help improve ADCode</T>}
           description={
-            <T>
-              Sends which steps you reach and when the app starts and stops, so the team can see
-              where people get stuck. Never your prompts, files or code.
-            </T>
+            insights?.locked ? (
+              <T>Usage sharing is disabled by a system setting or your organization.</T>
+            ) : (
+              <T>
+                Shares active time, session counts, milestones and errors with your account ID, plus
+                tool counts and model results. Never your prompts, files or code.
+              </T>
+            )
           }
           control={
             <Switch
               aria-label={gt`Help improve ADCode`}
-              checked={insights?.helpImprove ?? true}
+              disabled={!insights || insights.locked}
+              checked={insights?.helpImprove ?? false}
               onCheckedChange={(checked) => void setHelpImprove(Boolean(checked))}
             />
           }
@@ -500,9 +539,7 @@ export function AdcodeSettings() {
               <InviteRows />
             </SettingsSection>
           ) : null}
-          <SettingsSection title={gt`OpenCode models`}>
-            <ModelsRows />
-          </SettingsSection>
+          <ModelsSection />
           <SettingsSection title={gt`Sponsored cards`}>
             <AdsRows />
           </SettingsSection>

@@ -4,12 +4,12 @@ ADCode Studio sends lightweight product usage events and relay connection traces
 
 ## Product usage events
 
-The server sends usage events to `ingest.t3.codes` under a hashed random install ID (plus a hashed ADCode Connect account ID when signed in, and random client device IDs). Events contain provider, catalog model name (non-catalog models report as custom), reasoning effort, permission mode, turn/request outcome, duration, release channel, and token counts.
+Under **Settings → About**, **Share anonymous usage stats** controls product events for the selected server. Release builds send these events to ADCode at `adcode.bluethenics.com/v1/product/batch/` by default. ADCode counts active installations using a hashed installation ID. Events cover server starts, new threads, agent requests, tool use and feature use. They can include the provider, catalog model, request outcome, duration, release channel and token counts.
 
 ## Disable telemetry
 
 - **Server / CLI**: Set `ADCODE_TELEMETRY_ENABLED=false` or `DO_NOT_TRACK=1` before starting (`DO_NOT_TRACK=1` takes precedence). CI environments (`CI`, `GITHUB_ACTIONS`, `GITLAB_CI`, `JENKINS_URL`) disable telemetry by default unless `ADCODE_TELEMETRY_ENABLED=true`.
-- **Desktop app**: Export `ADCODE_TELEMETRY_ENABLED=false` or `DO_NOT_TRACK=1` in your shell profile (macOS/Linux) or user environment variables (Windows) and restart.
+- **Desktop app**. To stop both product events and **Help improve ADCode**, set `ADCODE_TELEMETRY_ENABLED=false` or `DO_NOT_TRACK=1` in the environment that launches ADCode and restart. You can also turn off the two switches separately.
 - **Managed policy**: Administrators can set `"telemetry": false` in [managed policy](./managed-policy.md#other-capabilities) for servers and desktop apps.
 - **Mobile app**: Toggle **Send crash reports** and **Send connection traces** separately in **Settings → About ADCode Studio → Diagnostics**.
 
@@ -18,9 +18,13 @@ The server sends usage events to `ingest.t3.codes` under a hashed random install
 In the desktop app, **Help improve ADCode** (**Settings → ADCode account**, on by default) sends the ADCode team:
 
 - With your ADCode account: active time per day, when sessions start and end, milestones such as first launch, sign-in, first message and first applied edit (each at most once a day), and problems by kind, such as a failed CLI agent turn, a usage limit, a slow first answer, a crash or a failed update (at most 20 of each kind a day).
-- Without your account: for each request to ADCode's own models, the model name, how the request ended and how long it took.
+- ADCode stores daily counts of browser and computer tools, plus the model name, outcome and duration of requests to ADCode models, without your account ID.
 
-None of this includes prompts, responses, code, file paths or project names. Turning the switch off stops it and discards anything waiting to be sent. The telemetry opt-outs above do not turn it off.
+None of this includes prompts, responses, code, file paths or project names. Turning off **Help improve ADCode** discards pending usage reports. It leaves the separate setting under **About** unchanged. A system opt-out or an organization policy that disables telemetry also disables this switch. Sponsored card receipts and feedback you choose to send are separate.
+
+## Reports to the ADCode team
+
+Open **Settings → ADCode account → Write to us** to send a report with your app version and operating system. Choose **Review diagnostics** to see a summary of the app and system architecture, updater and model service. You can copy it or save it as a JSON file. ADCode includes the summary only when you check **Include these diagnostics in my report**. To leave it out, uncheck the box or hide the preview before sending.
 
 ## Relay connection diagnostics
 

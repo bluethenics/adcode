@@ -120,7 +120,7 @@ export interface AdcodeCalls {
   "referrals.share": (target: "x" | "threads" | "email") => unknown;
   "gateway.status": () => unknown;
   "gateway.allowance": () => unknown;
-  "gateway.openCodeConfig": () => unknown;
+  "gateway.openCodeConfig": (forceRefresh?: boolean) => unknown;
   "support.report": (draft: ReportDraft) => unknown;
   "notices.list": () => unknown;
   "notices.dismiss": (noticeId: string) => unknown;
@@ -144,9 +144,10 @@ export interface AdcodeLegacyImport {
   readonly usageStatsOff: boolean;
 }
 
-/** "Help improve ADCode" covers retention events; the daily activity row is always sent. */
+/** The effective setting covers all account-linked usage reports. */
 export interface AdcodeInsightSettings {
   readonly helpImprove: boolean;
+  readonly locked?: boolean;
 }
 
 export type AdcodeCallName = keyof AdcodeCalls;
@@ -217,6 +218,6 @@ export interface AdcodeGatewayAllowance {
 /** The inline OpenCode config that offers the gateway's models, or null when it is not ready. */
 export interface AdcodeOpenCodeConfig {
   readonly json: string;
-  /** Changes whenever the port or model list changes, so the settings page can tell it is stale. */
+  /** Changes whenever the generated configuration changes, including key rotation. */
   readonly fingerprint: string;
 }

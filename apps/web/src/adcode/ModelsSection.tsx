@@ -1,11 +1,14 @@
+import { useAtomValue } from "@effect/atom-react";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
   AuthProvidersManageScope,
+  isManagedDriverAllowed,
+  isProviderAvailable,
   ProviderDriverKind,
   ProviderInstanceId,
   type EnvironmentId,
 } from "@t3tools/contracts";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 import { useState, type ReactNode } from "react";
 
 import { Badge } from "~/components/ui/badge";
@@ -17,9 +20,16 @@ import {
   useEnvironmentSettings,
   usePersistEnvironmentProviderInstanceMutation,
 } from "~/hooks/useSettings";
+import { isLocalEnvironmentDisabled } from "~/localEnvironment";
+import { getOnboardingProviderState } from "~/onboarding/providerReadiness.logic";
+import { isInstallRunning } from "~/onboarding/welcomeSetup.logic";
 import { usePrimaryEnvironmentId } from "~/state/environments";
+import { useManagedPolicy } from "~/state/managedPolicy";
+import { useEnvironmentQuery } from "~/state/query";
+import { serverEnvironment } from "~/state/server";
+import { useAtomCommand } from "~/state/use-atom-command";
 import { useEnvironmentScope } from "~/state/session";
-import { SettingsRow } from "../components/settings/settingsLayout";
+import { SettingsRow, SettingsSection } from "../components/settings/settingsLayout";
 import { adcode } from "./client";
 import { refreshGateway, useAdcodeStore } from "./store";
 
@@ -75,21 +85,55 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
   const signedIn = useAdcodeStore((state) => state.account?.state === "linked");
   const settings = useEnvironmentSettings(environmentId);
   const persist = usePersistEnvironmentProviderInstanceMutation(environmentId);
-  const canManage = useEnvironmentScope(environmentId, AuthProvidersManageScope);
-  const [phase, setPhase] = useState<Phase>("idle");
-
   const instance = settings.providerInstances?.[INSTANCE_ID];
-  const installed = instance !== undefined && instance.driver === OPENCODE_DRIVER;
+  const configured = instance?.driver === OPENCODE_DRIVER;
+  const config = instance?.config;
+  const customRuntime =
+    config !== null &&
+    typeof config === "object" &&
+    (("serverUrl" in config && typeof config.serverUrl === "string" && !!config.serverUrl.trim()) ||
+      ("binaryPath" in config &&
+        typeof config.binaryPath === "string" &&
+        !["", "opencode"].includes(config.binaryPath.trim())));
+  const allowed = isManagedDriverAllowed(useManagedPolicy(environmentId), OPENCODE_DRIVER);
+  const canManage = useEnvironmentScope(environmentId, AuthProvidersManageScope);
+  const canInstall = useAtomValue(
+    serverEnvironment.startProviderInstall.permissionAtom(environmentId),
+  );
+  const canCancel = useAtomValue(
+    serverEnvironment.cancelProviderInstall.permissionAtom(environmentId),
+  );
+  const provider = useAtomValue(serverEnvironment.providersValueAtom(environmentId), (providers) =>
+    providers?.find(
+      (entry) => entry.instanceId === INSTANCE_ID && entry.driver === OPENCODE_DRIVER,
+    ),
+  );
+  const target = { environmentId, input: { instanceId: INSTANCE_ID } };
+  const installation = useEnvironmentQuery(
+    configured && allowed && !customRuntime ? serverEnvironment.providerInstallState(target) : null,
+    useMessages(),
+  );
+  const startInstall = useAtomCommand(serverEnvironment.startProviderInstall);
+  const cancelInstall = useAtomCommand(serverEnvironment.cancelProviderInstall);
+  const refresh = useAtomCommand(serverEnvironment.refreshProviders);
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [preInstallCheck, setPreInstallCheck] = useState<string | null>(null);
+  const progress = installation.data;
+  const installing = isInstallRunning(progress);
+  const busy = phase === "working" || installing;
+  const waitingForCheck =
+    progress?.phase === "succeeded" && provider?.checkedAt === preInstallCheck;
+  const providerState = waitingForCheck ? "checking" : getOnboardingProviderState(provider);
+  const ready =
+    providerState === "ready" &&
+    provider &&
+    isProviderAvailable(provider) &&
+    provider.models.length > 0 &&
+    !provider.modelsRetained;
   const installedFingerprint =
     instance?.environment?.find((variable) => variable.name === FINGERPRINT_VARIABLE)?.value ??
     null;
-
-  const stale =
-    installed &&
-    fingerprint !== null &&
-    typeof installedFingerprint === "string" &&
-    installedFingerprint !== fingerprint;
-
+  const stale = configured && fingerprint !== null && installedFingerprint !== fingerprint;
   const fail = (description: string) =>
     toastManager.add({
       type: "error",
@@ -97,40 +141,124 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
       description,
     });
 
-  const install = async () => {
+  const configure = async () => {
     setPhase("working");
-    // Offline, the ADCode list can't be fetched; OpenCode's own free models still work.
-    const config = (await adcode.openCodeConfig()) ?? OFFLINE_CONFIG;
-    // An in-place update leaves the running OpenCode server on its old model list (seen with
-    // 2.4.1), so an existing instance is replaced rather than patched.
-    if (installed) await persist({ operation: "remove", instanceId: INSTANCE_ID });
-    const result = await persist({
-      operation: "upsert",
-      instanceId: INSTANCE_ID,
-      instance: {
-        driver: OPENCODE_DRIVER,
-        displayName: "OpenCode",
-        enabled: true,
-        environment: [
-          { name: CONFIG_VARIABLE, value: config.json, sensitive: true },
-          { name: FINGERPRINT_VARIABLE, value: config.fingerprint, sensitive: false },
-        ],
-      },
-    });
-    setPhase("idle");
-    void refreshGateway();
-    if (result._tag === "Failure") {
-      const error = squashAtomCommandFailure(result);
-      return fail(error instanceof Error ? error.message : gt`The settings update failed.`);
+    try {
+      const online = await adcode.openCodeConfig(configured);
+      // A failed refresh must not clear an existing model list or its gateway credential.
+      if (!online && configured && installedFingerprint !== "offline") {
+        return fail(gt`The model list couldn't be loaded. Check your connection.`);
+      }
+      const config = online ?? OFFLINE_CONFIG;
+      const otherVariables = instance?.environment?.filter(
+        (variable) => variable.name !== CONFIG_VARIABLE && variable.name !== FINGERPRINT_VARIABLE,
+      );
+      const result = await persist({
+        operation: "upsert",
+        instanceId: INSTANCE_ID,
+        instance: {
+          ...instance,
+          driver: OPENCODE_DRIVER,
+          displayName: instance?.displayName ?? "ADCode models",
+          enabled: true,
+          environment: [
+            ...(otherVariables ?? []),
+            { name: CONFIG_VARIABLE, value: config.json, sensitive: true },
+            { name: FINGERPRINT_VARIABLE, value: config.fingerprint, sensitive: false },
+          ],
+        },
+      });
+      if (result._tag === "Failure") {
+        const error = squashAtomCommandFailure(result);
+        return fail(error instanceof Error ? error.message : gt`The settings update failed.`);
+      }
+      void refreshGateway();
+      void refresh(target);
+    } finally {
+      setPhase("idle");
     }
-    toastManager.add({ type: "success", title: gt`OpenCode is ready with free models` });
   };
 
   const remove = async () => {
     setPhase("working");
-    const result = await persist({ operation: "remove", instanceId: INSTANCE_ID });
-    setPhase("idle");
-    if (result._tag === "Failure") fail(gt`The settings update failed.`);
+    try {
+      const result = await persist({ operation: "remove", instanceId: INSTANCE_ID });
+      if (result._tag === "Failure") fail(gt`The settings update failed.`);
+    } finally {
+      setPhase("idle");
+    }
+  };
+
+  if (!allowed) return null;
+  if (instance && (!configured || customRuntime || !installedFingerprint)) {
+    return (
+      <SettingsSection title={gt`OpenCode models`}>
+        <SettingsRow title="OpenCode" description={gt`Check this agent in Settings → Providers.`} />
+      </SettingsSection>
+    );
+  }
+  const name = "OpenCode";
+  const needsInstall = providerState === "install" && provider && isProviderAvailable(provider);
+  const setupStatus =
+    progress?.phase === "downloading"
+      ? progress.totalBytes === null
+        ? gt`Downloading ${{ downloaded: (progress.downloadedBytes / 1_000_000).toFixed(1) }} MB.`
+        : gt`Downloading ${{ downloaded: (progress.downloadedBytes / 1_000_000).toFixed(1) }} MB of ${{ total: (progress.totalBytes / 1_000_000).toFixed(1) }} MB.`
+      : progress?.phase === "extracting"
+        ? gt`Extracting ${{ name }}.`
+        : progress?.phase === "verifying" || providerState === "checking"
+          ? gt`Checking ${{ name }}.`
+          : ready
+            ? gt`Ready`
+            : progress?.phase === "failed"
+              ? (progress.message ?? gt`Provider setup failed. Try again.`)
+              : needsInstall
+                ? gt`Download OpenCode 2 for ADCode only. It can upgrade an older OpenCode database on first use.`
+                : (provider?.unavailableReason ??
+                  provider?.message ??
+                  gt`Check this agent in Settings → Providers.`);
+
+  const setupAction = () => {
+    const operationId = progress?.operationId;
+    if (installing && operationId) {
+      return (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!canCancel}
+          onClick={() =>
+            void cancelInstall({ environmentId, input: { instanceId: INSTANCE_ID, operationId } })
+          }
+        >
+          <T>Cancel installation</T>
+        </Button>
+      );
+    }
+    if (needsInstall) {
+      return (
+        <Button
+          size="sm"
+          disabled={busy || !canInstall || !!installation.error}
+          onClick={() => {
+            setPreInstallCheck(provider.checkedAt);
+            void startInstall(target);
+          }}
+        >
+          {gt`Install ${{ name }}`}
+        </Button>
+      );
+    }
+    if (ready) return <Badge variant="success">{provider.version ?? name}</Badge>;
+    return (
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={busy || !canManage}
+        onClick={() => void refresh(target)}
+      >
+        <T>Refresh provider status</T>
+      </Button>
+    );
   };
 
   const models = status?.models ?? [];
@@ -138,7 +266,7 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
   const paid = models.filter((model) => model.paid);
 
   return (
-    <>
+    <SettingsSection title={gt`OpenCode models`}>
       <SettingsRow
         title={<T>Set up OpenCode with free models</T>}
         description={
@@ -149,18 +277,25 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
         }
         control={
           <div className="flex items-center gap-2">
-            {installed ? (
-              <Button variant="ghost-muted" disabled={phase === "working"} onClick={remove}>
+            {configured ? (
+              <Button variant="ghost-muted" disabled={busy || !canManage} onClick={remove}>
                 <T>Remove</T>
               </Button>
             ) : null}
-            <Button disabled={phase === "working" || !canManage} onClick={install}>
+            <Button disabled={busy || !canManage} onClick={configure}>
               {phase === "working" ? <Spinner className="size-3.5" /> : null}
-              {installed ? stale ? <T>Update</T> : <T>Reinstall</T> : <T>Add to OpenCode</T>}
+              {configured ? <T>Update</T> : <T>Add to OpenCode</T>}
             </Button>
           </div>
         }
       />
+      {configured ? (
+        <SettingsRow
+          title={name}
+          description={<span role="status">{installation.error ?? setupStatus}</span>}
+          control={setupAction()}
+        />
+      ) : null}
       {signedIn ? null : (
         <p className="px-3 pb-3 text-xs text-muted-foreground sm:px-4">
           <T>
@@ -196,7 +331,7 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
               models={paid}
               variant="outline"
             />
-            {installed ? (
+            {configured ? (
               <p className="text-xs text-muted-foreground">
                 <T>OpenCode's own free models are in the same list, with no account needed.</T>
               </p>
@@ -213,18 +348,21 @@ function ModelsForEnvironment({ environmentId }: { readonly environmentId: Envir
           </>
         )}
       </div>
-    </>
+    </SettingsSection>
   );
 }
 
-export function ModelsRows() {
+export function ModelsSection() {
+  const gt = useGT();
   const environmentId = usePrimaryEnvironmentId();
-  if (environmentId === null) {
+  if (environmentId === null || isLocalEnvironmentDisabled()) {
     return (
-      <SettingsRow
-        title={<T>OpenCode models</T>}
-        description={<T>Connect to a workspace to add these to OpenCode.</T>}
-      />
+      <SettingsSection title={gt`OpenCode models`}>
+        <SettingsRow
+          title="OpenCode"
+          description={<T>Connect to a workspace to add these to OpenCode.</T>}
+        />
+      </SettingsSection>
     );
   }
   return <ModelsForEnvironment environmentId={environmentId} />;

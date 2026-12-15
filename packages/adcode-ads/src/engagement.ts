@@ -378,7 +378,7 @@ export function parseNotice(raw: unknown): ValidNotice | null {
       const url = httpsOnly((button as Record<string, unknown>)["url"]);
       if (typeof label !== "string" || label.trim().length === 0 || label.length > NOTICE.label)
         continue;
-      if (url === null) continue;
+      if (url === null || labels.includes(label.trim())) continue;
       labels.push(label.trim());
       links.push(url);
     }
@@ -407,6 +407,8 @@ export function parseNotices(raw: unknown): ValidNotice[] {
 /* ── Release announcements ─────────────────────────────────────────────────── */
 
 export interface AdcodeAnnouncement {
+  readonly updateVia?: "store" | "portable";
+  readonly critical?: boolean;
   readonly version: string;
   readonly title: string;
   readonly highlights: readonly string[];
@@ -424,6 +426,34 @@ export function compareVersions(a: string, b: string): number {
     if (diff !== 0) return diff;
   }
   return 0;
+}
+
+/** Published notes identify a stable release, but cannot guarantee that the Store rollout has reached a device. */
+export function pickExternalUpdate(
+  releases: readonly unknown[],
+  current: string,
+  via: NonNullable<AdcodeAnnouncement["updateVia"]>,
+  dismissed?: string,
+): AdcodeAnnouncement | null {
+  const stable = /^\d{1,4}\.\d{1,4}\.\d{1,6}$/;
+  if (!stable.test(current)) return null;
+  let newest = current;
+  for (const item of releases) {
+    if (typeof item !== "object" || item === null) continue;
+    const { version, publishedAt } = item as Record<string, unknown>;
+    if (
+      typeof version !== "string" ||
+      !stable.test(version) ||
+      typeof publishedAt !== "number" ||
+      !Number.isFinite(publishedAt) ||
+      publishedAt <= 0 ||
+      compareVersions(version, newest) <= 0
+    )
+      continue;
+    newest = version;
+  }
+  if (newest === current || (dismissed && compareVersions(newest, dismissed) <= 0)) return null;
+  return { updateVia: via, version: newest, title: `ADCode ${newest}`, highlights: [] };
 }
 
 /** Published versions older than `below`, for writing off as seen on a machine's first run. */
@@ -466,6 +496,7 @@ export function pickAnnouncement(
     if (best !== null && compareVersions(version, best.version) <= 0) continue;
     best = {
       version,
+      ...(record["critical"] === true ? { critical: true } : {}),
       title: title.trim().slice(0, 120),
       highlights: Array.isArray(highlights)
         ? highlights

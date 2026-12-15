@@ -4,6 +4,7 @@
  * wrong with this text? One server per folder and language; "not installed" is a normal answer
  * that carries the command to fix it.
  */
+import { windowsBatchCommand } from "@t3tools/shared/shell";
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
@@ -258,7 +259,8 @@ export function createLspHost(options: LspHostOptions = {}): LspHost {
     let child: NodeChildProcess.ChildProcessWithoutNullStreams;
     try {
       const needsShell = platform === "win32" && /\.(cmd|bat)$/i.test(executable);
-      child = NodeChildProcess.spawn(needsShell ? `"${executable}"` : executable, [...spec.args], {
+      const command = needsShell ? windowsBatchCommand(executable, spec.args) : executable;
+      child = NodeChildProcess.spawn(command, needsShell ? [] : [...spec.args], {
         cwd,
         stdio: ["pipe", "pipe", "pipe"],
         windowsHide: true,

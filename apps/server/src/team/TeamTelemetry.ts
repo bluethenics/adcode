@@ -41,7 +41,6 @@ const MESSAGE_MAX = 240;
 let logPath: string | null = null;
 let writing: Promise<void> = Promise.resolve();
 const problems: Array<ProjectTeamProblem & { readonly root: string }> = [];
-const counts = new Map<string, number>();
 
 /** Called once the server knows its logs folder; until then records stay in memory only. */
 export function configureTeamLog(logsDir: string): void {
@@ -94,8 +93,6 @@ async function append(text: string): Promise<void> {
 /** Notes one Team operation. Never throws and never waits for the disk. */
 export function recordTeam(record: TeamRecord): void {
   const at = Date.now();
-  const key = `${record.op}:${record.outcome}`;
-  counts.set(key, (counts.get(key) ?? 0) + 1);
   if (record.outcome !== "ok" && record.outcome !== "skipped") {
     problems.unshift({
       at,
@@ -116,21 +113,4 @@ export function teamProblems(root: string): ProjectTeamProblem[] {
     .filter((problem) => problem.root === root)
     .slice(0, PROBLEMS_SHOWN)
     .map(({ root: _root, ...problem }) => problem);
-}
-
-/** How many of each operation and outcome since the server started, as `op:outcome`. */
-export function teamCounts(): ReadonlyMap<string, number> {
-  return counts;
-}
-
-/** Waits for queued log lines; for tests. */
-export function flushTeamLog(): Promise<void> {
-  return writing;
-}
-
-/** Forgets everything; for tests. */
-export function resetTeamTelemetry(): void {
-  problems.length = 0;
-  counts.clear();
-  logPath = null;
 }

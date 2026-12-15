@@ -2,11 +2,13 @@ import {
   DesktopUpdateActionResultSchema,
   DesktopUpdateChannelSchema,
   DesktopUpdateCheckResultSchema,
+  DesktopUpdatePreferenceSchema,
   DesktopUpdateStateSchema,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
+import * as DesktopAppSettings from "../../settings/DesktopAppSettings.ts";
 import * as DesktopUpdates from "../../updates/DesktopUpdates.ts";
 import * as IpcChannels from "../channels.ts";
 import * as DesktopIpc from "../DesktopIpc.ts";
@@ -18,6 +20,19 @@ export const getUpdateState = DesktopIpc.makeIpcMethod({
   handler: Effect.fn("desktop.ipc.updates.getState")(function* () {
     const updates = yield* DesktopUpdates.DesktopUpdates;
     return yield* updates.getState;
+  }),
+});
+
+export const setUpdatePreference = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.UPDATE_SET_PREFERENCE_CHANNEL,
+  payload: Schema.Struct({ preference: DesktopUpdatePreferenceSchema, enabled: Schema.Boolean }),
+  result: Schema.Void,
+  handler: Effect.fn("desktop.ipc.updates.setPreference")(function* ({ preference, enabled }) {
+    const updates = yield* DesktopUpdates.DesktopUpdates;
+    if ((yield* updates.getState)[preference] === undefined) return;
+    const settings = yield* DesktopAppSettings.DesktopAppSettings;
+    yield* settings.setUpdatePreference(preference, enabled);
+    yield* updates.emitState;
   }),
 });
 

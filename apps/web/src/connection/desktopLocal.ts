@@ -1,4 +1,5 @@
-import type { ConnectionTarget } from "@t3tools/client-runtime/connection";
+import { isElectron } from "../env";
+import type { ConnectionTarget, EnvironmentPresentation } from "@t3tools/client-runtime/connection";
 import {
   PRIMARY_LOCAL_ENVIRONMENT_ID,
   type DesktopBridge,
@@ -17,6 +18,15 @@ export function isDesktopLocalConnectionTarget(
   return (
     target._tag === "BearerConnectionTarget" &&
     target.connectionId.startsWith(DESKTOP_LOCAL_CONNECTION_ID_PREFIX)
+  );
+}
+
+/** Servers this desktop app runs update with it. */
+export function isHostedByThisApp(environment: EnvironmentPresentation) {
+  return (
+    isElectron &&
+    (environment.entry.target._tag === "PrimaryConnectionTarget" ||
+      isDesktopLocalConnectionTarget(environment.entry.target))
   );
 }
 

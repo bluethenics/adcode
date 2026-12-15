@@ -1,8 +1,10 @@
+import * as NodePath from "@effect/platform-node/NodePath";
 import { describe, expect, it } from "@effect/vitest";
 import { DesktopBrowserEvent } from "@t3tools/contracts";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import * as Path from "effect/Path";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -902,6 +904,7 @@ describe("DesktopBrowserHost", () => {
 
   it.effect("saves a server tab's download under its CDP guid where the server asked", () =>
     Effect.gen(function* () {
+      const path = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
       const host = yield* makeDrawnHost;
       const debuggee = makeDebuggee();
       host.attach(key, debuggee.tab);
@@ -930,7 +933,7 @@ describe("DesktopBrowserHost", () => {
       debuggee.emit("Page.downloadWillBegin", { guid: "guid-1", suggestedFilename: "r.csv" });
       expect(host.placeDownload(makeDebuggee().tab.webContents, item)).toBe(false);
       expect(host.placeDownload(debuggee.tab.webContents, item)).toBe(true);
-      expect(paths).toEqual(["/srv/downloads/guid-1"]);
+      expect(paths).toEqual([path.join("/srv/downloads", "guid-1")]);
       expect(host.placeDownload(debuggee.tab.webContents, item)).toBe(false);
     }),
   );
@@ -939,6 +942,7 @@ describe("DesktopBrowserHost", () => {
     "forwards a human download only after its copy finishes when %s completes first",
     (first) =>
       Effect.gen(function* () {
+        const path = yield* Path.Path.pipe(Effect.provide(NodePath.layer));
         const host = yield* makeDrawnHost;
         const debuggee = makeDebuggee({ answer: () => ({}) });
         host.attach(key, debuggee.tab);
@@ -961,7 +965,7 @@ describe("DesktopBrowserHost", () => {
             debuggee.tab.webContents,
             item as unknown as Electron.DownloadItem,
             (source, name) => {
-              expect([source, name]).toEqual(["/srv/downloads/human", "r.csv"]);
+              expect([source, name]).toEqual([path.join("/srv/downloads", "human"), "r.csv"]);
               return Deferred.await(copied);
             },
           ),

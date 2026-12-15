@@ -287,6 +287,46 @@ const makeImporter = Effect.fn(function* (
   };
 });
 
+it.effect("imports a 2.9 conversation once with no provider session or live run", () =>
+  Effect.gen(function* () {
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const runtimes = yield* ProviderSessionRuntime.ProviderSessionRuntimeRepository;
+    const threadId = ThreadId.make("import:adcode-2.9:unique");
+    const messages = candidate(CODEX_MODEL_SELECTION, "legacy").thread.messages;
+    const importer = yield* makeImporter([
+      {
+        _tag: "SavedChat",
+        thread: {
+          threadId,
+          title: "Older chat",
+          createdAt: timestamp,
+          updatedAt: timestamp,
+          messages,
+        },
+      },
+    ]);
+    expect(yield* importer.run).toEqual({ importedCount: 1, skippedCount: 0 });
+    expect(yield* importer.run).toEqual({ importedCount: 0, skippedCount: 0 });
+    const saved = yield* projections.getThreadRecords(threadId, [
+      "messages",
+      "providerThreads",
+      "runs",
+    ]);
+    expect(saved.thread).toMatchObject({
+      title: "Older chat",
+      historyOrigin: "v1_import",
+      activeProviderThreadId: null,
+      projectId,
+    });
+    expect(saved.messages.map(({ role, text }) => ({ role, text }))).toEqual(
+      messages.map(({ role, text }) => ({ role, text })),
+    );
+    expect(saved.providerThreads).toEqual([]);
+    expect(saved.runs).toEqual([]);
+    expect(yield* runtimes.getByThreadId({ threadId })).toEqual(Option.none());
+  }).pipe(Effect.scoped, Effect.provide(persistence)),
+);
+
 it.effect(
   "ignores owned sessions, including archived and deleted threads, but imports other instances and unowned sessions",
   () =>

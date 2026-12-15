@@ -2,6 +2,7 @@
 // open on the main thread, because the Effect FileSystem queues behind the pinned libuv pool.
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeChildProcess from "node:child_process";
+import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodeSqlite from "node:sqlite";
@@ -317,6 +318,97 @@ const awaitGateReader = (gatePath: string) =>
 
 it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
   describe("scan", () => {
+    it.effect(
+      "finds 2.9 projects without reading chats and imports only the selected folder's messages",
+      () =>
+        Effect.gen(function* () {
+          const path = yield* Path.Path;
+          const fs = yield* FileSystem.FileSystem;
+          const profile = yield* makeTempDir("adcode-legacy-");
+          const first = yield* makeTempDir("adcode-project-A-");
+          const second = yield* makeTempDir("adcode-project-B-");
+          const at = Date.parse("2026-03-01T00:00:00.000Z");
+          const index = (name: string, folders: string[]) =>
+            fs.writeFileString(
+              path.join(profile, name),
+              JSON.stringify(folders.map((cwd) => ({ path: cwd, openedAt: at }))),
+            );
+          yield* index("projects.json", [first, second]);
+          yield* index("recents.json", [first, "relative"]);
+          const isWindows = yield* HostProcess.isWindows;
+          const chat = (folder: string) =>
+            path.join(
+              profile,
+              "ai-sessions",
+              NodeCrypto.createHash("sha256")
+                .update(isWindows ? folder.toLowerCase() : folder)
+                .digest("hex")
+                .slice(0, 16),
+              "same-id.json",
+            );
+          for (const cwd of [first, second]) {
+            yield* writeTranscript({ filePath: chat(cwd), contents: "{", mtimeMs: at });
+          }
+          const scanner = yield* AgentSessionScanner.AgentSessionScanner.pipe(
+            Effect.provide(
+              layerScannerTest({
+                claudeHomePath: path.join(profile, "claude"),
+                codexHomePath: path.join(profile, "codex"),
+              }),
+            ),
+            Effect.provideService(HostProcess.Environment, { ADCODE_LEGACY_PROFILE: profile }),
+          );
+          const { candidates } = yield* scanner.scan;
+          expect(candidates).toHaveLength(2);
+          expect(
+            candidates.every(
+              (c) => c.hasAdcodeHistory && c.threadCount === 1 && c.sources.length === 0,
+            ),
+          ).toBe(true);
+          const read = (cwd: string, include = true) =>
+            Stream.runCollect(scanner.recentThreads(cwd, [], include));
+          expect(yield* read(first, false)).toEqual([]);
+          expect(yield* read(second)).toEqual([{ _tag: "Skipped" }]);
+          const save = (cwd: string, text: string) =>
+            fs.writeFileString(
+              chat(cwd),
+              JSON.stringify({
+                id: "same-id",
+                title: text,
+                createdAt: at,
+                updatedAt: at + 1000,
+                messages: [
+                  { role: "user", text, at },
+                  { role: "tool", text: "private" },
+                  { role: "assistant", text: "Reply", at: at + 1000 },
+                ],
+              }),
+            );
+          yield* save(first, "First");
+          yield* save(second, "Second");
+          const a = yield* read(first);
+          const b = yield* read(second);
+          expect(a).toMatchObject([
+            {
+              _tag: "SavedChat",
+              thread: {
+                title: "First",
+                messages: [
+                  { role: "user", text: "First" },
+                  { role: "assistant", text: "Reply" },
+                ],
+              },
+            },
+          ]);
+          expect(b).toMatchObject([{ _tag: "SavedChat", thread: { title: "Second" } }]);
+          const ids = [...a, ...b].flatMap((item) =>
+            item._tag === "SavedChat" ? [item.thread.threadId] : [],
+          );
+          expect(new Set(ids).size).toBe(2);
+          expect(yield* read(first)).toEqual(a);
+        }).pipe(Effect.scoped),
+    );
+
     it.effect("reads Claude project cwds from transcripts, newest first", () =>
       Effect.gen(function* () {
         const path = yield* Path.Path;

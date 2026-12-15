@@ -1024,7 +1024,6 @@ function EditableFileSurface({
   };
   const selectionFrameRef = useRef<number | null>(null);
   const saveTarget = { environmentId, cwd, relativePath };
-  useFileSaveSession(saveTarget, onPendingChange);
   // Retain file identity for echoed editor changes; only external changes replace the editor's draft.
   const [externalFile, setExternalFile] = useState(() =>
     editableFileContents(environmentId, cwd, relativePath, contents),
@@ -1081,6 +1080,11 @@ function EditableFileSurface({
       else onOpenLocation?.(target, line);
     },
   });
+  const onFilePendingChange = useStableCallback((path: string, pending: boolean) => {
+    onPendingChange(path, pending);
+    if (!pending && path === relativePath) void language.onSaved();
+  });
+  useFileSaveSession(saveTarget, onFilePendingChange);
   const editorOptions: EditorOptions<"file", FileCommentAnnotationGroup, undefined> = {
     onAttach: (editor) => {
       editorRef.current = editor;
@@ -1111,6 +1115,7 @@ function EditableFileSurface({
     if (file.contents === getProjectFileContents(environmentId, cwd, relativePath)) return;
     setEditedContents(file.contents);
     setProjectFileQueryData(environmentId, cwd, relativePath, file.contents);
+    language.onEdit(file.contents);
     changeFileSaveSession(saveTarget, file.contents);
     if (!nextLineAnnotations) return;
     const remapped = remapFileCommentAnnotations(nextLineAnnotations);

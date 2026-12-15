@@ -11,6 +11,7 @@ import {
   EventId,
   ProjectId,
   ProviderDriverKind,
+  ProviderInstanceId,
   ThreadId,
   TurnItemId,
   type AgentSessionImportInput,
@@ -214,15 +215,123 @@ const make = Effect.gen(function* () {
         ),
       );
     })).flat();
-    const outcomes = scanner.recentThreads(project.workspaceRoot, completedSources);
+    const outcomes = scanner.recentThreads(
+      project.workspaceRoot,
+      completedSources,
+      input.includeAdcodeHistory,
+    );
     const importedThreadIds = new Set<ThreadId>();
     let importedCount = 0;
     let skippedCount = 0;
+
+    const historyEvents = (
+      threadId: ThreadId,
+      thread: Pick<
+        AgentSessionScanner.AgentSessionThread,
+        "createdAt" | "updatedAt" | "title" | "messages"
+      >,
+      modelSelection: OrchestrationV2AppThread["modelSelection"],
+      providerThreadId: OrchestrationV2AppThread["activeProviderThreadId"] = null,
+      worktree: { readonly path: string; readonly branch: string | null } | null = null,
+      omittedMessageCount = 0,
+    ) => {
+      const createdAt = dateTime(thread.createdAt);
+      const updatedAt = dateTime(thread.updatedAt);
+      const appThread: OrchestrationV2AppThread = {
+        createdBy: "system",
+        creationSource: "server",
+        id: threadId,
+        projectId: input.projectId,
+        title: thread.title.trim() === "" ? "Untitled thread" : thread.title,
+        providerInstanceId: modelSelection.instanceId,
+        modelSelection,
+        runtimeMode,
+        interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
+        branch: worktree?.branch ?? null,
+        worktreePath: worktree?.path ?? null,
+        linkedPullRequest: null,
+        branchPullRequest: null,
+        activeProviderThreadId: providerThreadId,
+        historyOrigin: "v1_import",
+        lineage: {
+          parentThreadId: null,
+          relationshipToParent: null,
+          rootThreadId: threadId,
+        },
+        forkedFrom: null,
+        createdAt,
+        updatedAt,
+        archivedAt: null,
+        settledOverride: "settled",
+        settledAt: updatedAt,
+        unsettledAt: null,
+        snoozedUntil: null,
+        snoozedAt: null,
+        pinnedAt: null,
+        pinOrderKey: null,
+        activeOrderKey: null,
+        lastVisitedAt: null,
+        deletedAt: null,
+      };
+      const events: ReadonlyArray<OrchestrationV2DomainEvent> = [
+        {
+          id: EventId.make(`${IMPORT_EVENT_PREFIX}:thread:${threadId}:created`),
+          type: "thread.created",
+          threadId,
+          providerInstanceId: modelSelection.instanceId,
+          occurredAt: createdAt,
+          payload: appThread,
+        },
+        ...(omittedMessageCount > 0
+          ? [
+              historyTruncatedEvent({
+                threadId,
+                at: createdAt,
+                omittedMessageCount: omittedMessageCount,
+              }),
+            ]
+          : []),
+        ...thread.messages.flatMap((message, index) => messageEvents({ threadId, index, message })),
+      ];
+      return events;
+    };
 
     yield* Stream.runForEach(outcomes, (outcome) =>
       Effect.gen(function* () {
         if (outcome._tag === "Skipped") {
           skippedCount += 1;
+          return;
+        }
+        if (outcome._tag === "SavedChat") {
+          const { threadId } = outcome.thread;
+          const imported = yield* threadCommands
+            .withLock(
+              threadId,
+              Effect.gen(function* () {
+                const existing = yield* orchestrator.getThreadRecords(threadId, []).pipe(
+                  Effect.map(({ thread }) => thread),
+                  Effect.catchIf(
+                    (error) => isProjectionStoreThreadNotFoundError(error.cause),
+                    () => Effect.succeed(null),
+                  ),
+                );
+                if (existing)
+                  return existing.projectId === input.projectId && existing.deletedAt === null
+                    ? "existing"
+                    : "skipped";
+                const settings = yield* settingsService.getSettings;
+                const model = resolveProjectSettings(settings, input.projectId, project).settings
+                  .defaultModelSelection ?? {
+                  instanceId: ProviderInstanceId.make("codex"),
+                  model: DEFAULT_MODEL,
+                };
+                yield* eventSink.write({ events: historyEvents(threadId, outcome.thread, model) });
+                return "imported";
+              }),
+            )
+            .pipe(Effect.orElseSucceed(() => "skipped"));
+          if (imported === "imported") importedCount++;
+          if (imported === "skipped") skippedCount++;
           return;
         }
         const source = outcome.source;
@@ -358,42 +467,6 @@ const make = Effect.gen(function* () {
           });
           const createdAt = dateTime(thread.createdAt);
           const updatedAt = dateTime(thread.updatedAt);
-          const appThread: OrchestrationV2AppThread = {
-            createdBy: "system",
-            creationSource: "server",
-            id: threadId,
-            projectId: input.projectId,
-            title: thread.title.trim() === "" ? "Untitled thread" : thread.title,
-            providerInstanceId: thread.providerInstanceId,
-            modelSelection: { instanceId: thread.providerInstanceId, model },
-            runtimeMode,
-            interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
-            branch: outcome.worktree?.branch ?? null,
-            worktreePath: outcome.worktree?.path ?? null,
-            linkedPullRequest: null,
-            branchPullRequest: null,
-            activeProviderThreadId: providerThreadId,
-            historyOrigin: "v1_import",
-            lineage: {
-              parentThreadId: null,
-              relationshipToParent: null,
-              rootThreadId: threadId,
-            },
-            forkedFrom: null,
-            createdAt,
-            updatedAt,
-            archivedAt: null,
-            settledOverride: "settled",
-            settledAt: updatedAt,
-            unsettledAt: null,
-            snoozedUntil: null,
-            snoozedAt: null,
-            pinnedAt: null,
-            pinOrderKey: null,
-            activeOrderKey: null,
-            lastVisitedAt: null,
-            deletedAt: null,
-          };
           const providerThread: OrchestrationV2ProviderThread = {
             id: providerThreadId,
             driver,
@@ -418,25 +491,13 @@ const make = Effect.gen(function* () {
           };
 
           const events: ReadonlyArray<OrchestrationV2DomainEvent> = [
-            {
-              id: EventId.make(`${IMPORT_EVENT_PREFIX}:thread:${threadId}:created`),
-              type: "thread.created",
+            ...historyEvents(
               threadId,
-              providerInstanceId: thread.providerInstanceId,
-              occurredAt: createdAt,
-              payload: appThread,
-            },
-            ...(thread.omittedMessageCount > 0
-              ? [
-                  historyTruncatedEvent({
-                    threadId,
-                    at: createdAt,
-                    omittedMessageCount: thread.omittedMessageCount,
-                  }),
-                ]
-              : []),
-            ...thread.messages.flatMap((message, index) =>
-              messageEvents({ threadId, index, message }),
+              thread,
+              { instanceId: thread.providerInstanceId, model },
+              providerThreadId,
+              outcome.worktree,
+              thread.omittedMessageCount,
             ),
             {
               id: EventId.make(`${IMPORT_EVENT_PREFIX}:provider-thread:${providerThreadId}`),

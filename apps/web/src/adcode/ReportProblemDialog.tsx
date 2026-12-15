@@ -3,6 +3,7 @@ import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
 
 import { Button } from "~/components/ui/button";
+import { Checkbox } from "~/components/ui/checkbox";
 import {
   Dialog,
   DialogDescription,
@@ -15,6 +16,9 @@ import {
 import { Input } from "~/components/ui/input";
 import { Spinner } from "~/components/ui/spinner";
 import { Textarea } from "~/components/ui/textarea";
+import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
+import { downloadFile } from "~/lib/downloadFile";
+import { useDesktopUpdateState } from "~/state/desktopUpdate";
 import { adcode } from "./client";
 import { ADCODE_ISSUES_URL, ADCODE_SUPPORT_EMAIL, useAdcodeStore } from "./store";
 
@@ -33,6 +37,38 @@ function ReportProblemDialog({ onOpenChange }: { readonly onOpenChange: (open: b
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [diagnostics, setDiagnostics] = useState<string | null>(null);
+  const [includeDiagnostics, setIncludeDiagnostics] = useState(false);
+  const updates = useDesktopUpdateState();
+  const gateway = useAdcodeStore((state) => state.gateway?.status);
+  const clipboard = useCopyToClipboard({ onError: (error) => setFailure(error.message) });
+
+  const toggleDiagnostics = () => {
+    setIncludeDiagnostics(false);
+    if (diagnostics !== null) return setDiagnostics(null);
+    // Freeze only these fields so the sent text matches the preview. Raw errors can contain paths.
+    setDiagnostics(
+      JSON.stringify(
+        {
+          app: "ADCode",
+          version: updates?.currentVersion,
+          platform: window.desktopBridge?.getClientPlatform(),
+          hostArch: updates?.hostArch,
+          appArch: updates?.appArch,
+          translated: updates?.runningUnderArm64Translation,
+          updateVia: updates?.externalUpdateVia ?? (updates?.enabled ? "app" : "disabled"),
+          updateChannel: updates?.channel,
+          updateStatus: updates?.status,
+          updateErrorStage: updates?.errorContext,
+          gatewayListening: gateway?.listening,
+          catalogAvailable: gateway?.available,
+          modelCount: gateway?.models.length,
+        },
+        null,
+        2,
+      ),
+    );
+  };
 
   const kinds: readonly { readonly id: ReportKind; readonly label: string }[] = [
     { id: "bug", label: gt`Something's broken` },
@@ -40,13 +76,15 @@ function ReportProblemDialog({ onOpenChange }: { readonly onOpenChange: (open: b
     { id: "help", label: gt`I need help` },
     { id: "other", label: gt`Other` },
   ];
-  const ready = title.trim().length > 0 && body.trim().length > 0;
+  const reportBody = includeDiagnostics && diagnostics ? `${body.trim()}\n\n${diagnostics}` : body;
+  const tooLong = reportBody.length > REPORT_LIMITS.body;
+  const ready = title.trim().length > 0 && body.trim().length > 0 && !tooLong;
 
   const submit = async () => {
     if (!ready || busy) return;
     setBusy(true);
     setFailure(null);
-    const outcome = await adcode.report({ kind, title, body });
+    const outcome = await adcode.report({ kind, title, body: reportBody });
     setBusy(false);
     if (outcome === null) return setFailure(gt`Couldn't reach ADCode. Try again in a moment.`);
     if (!outcome.ok) return setFailure(outcome.message);
@@ -116,6 +154,66 @@ function ReportProblemDialog({ onOpenChange }: { readonly onOpenChange: (open: b
                   placeholder={gt`What did you do, what did you expect, and what happened instead?`}
                   onChange={(event) => setBody(event.target.value)}
                 />
+              </div>
+              <div className="grid gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    size="compact"
+                    variant="outline"
+                    aria-expanded={diagnostics !== null}
+                    disabled={busy}
+                    onClick={toggleDiagnostics}
+                  >
+                    {diagnostics === null ? <T>Review diagnostics</T> : <T>Hide diagnostics</T>}
+                  </Button>
+                  {diagnostics === null ? null : (
+                    <>
+                      <Button
+                        size="compact"
+                        variant="ghost-muted"
+                        onClick={() => clipboard.copyToClipboard(diagnostics)}
+                      >
+                        {clipboard.isCopied ? <T>Copied</T> : <T>Copy diagnostics</T>}
+                      </Button>
+                      <Button
+                        size="compact"
+                        variant="ghost-muted"
+                        onClick={() =>
+                          downloadFile(
+                            new File([diagnostics], "adcode-diagnostics.json", {
+                              type: "application/json",
+                            }),
+                          )
+                        }
+                      >
+                        <T>Save diagnostics</T>
+                      </Button>
+                    </>
+                  )}
+                </div>
+                {diagnostics === null ? null : (
+                  <>
+                    <pre
+                      className="max-h-40 overflow-auto rounded-lg bg-muted p-3 text-xs"
+                      tabIndex={0}
+                    >
+                      {diagnostics}
+                    </pre>
+                    <label className="flex items-center gap-2 text-sm">
+                      <Checkbox
+                        checked={includeDiagnostics}
+                        disabled={busy}
+                        onCheckedChange={(checked) => setIncludeDiagnostics(Boolean(checked))}
+                      />
+                      <T>Include these diagnostics in my report</T>
+                    </label>
+                    {tooLong ? (
+                      <p role="alert" className="text-sm text-destructive-foreground">
+                        <T>Shorten the details or uncheck diagnostics to send this report.</T>
+                      </p>
+                    ) : null}
+                  </>
+                )}
               </div>
               {failure === null ? null : (
                 <p role="alert" className="text-sm text-destructive-foreground">

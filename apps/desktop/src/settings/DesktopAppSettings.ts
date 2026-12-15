@@ -3,6 +3,7 @@ import {
   DesktopUpdateChannelSchema,
   type DesktopServerExposureMode,
   type DesktopUpdateChannel,
+  type DesktopUpdatePreference,
 } from "@t3tools/contracts";
 import { fromLenientJson } from "@t3tools/shared/schemaJson";
 import { resolveSymlinkTarget } from "@t3tools/shared/symlink";
@@ -18,6 +19,7 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as SynchronizedRef from "effect/SynchronizedRef";
 
+import { legacyUpdatePreferences } from "../adcode/legacyImport.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import {
   DEFAULT_LINUX_PASSWORD_STORE,
@@ -44,6 +46,8 @@ export interface DesktopSettings {
   readonly tailscaleServeEnabled: boolean;
   readonly tailscaleServePort: number;
   readonly updateChannel: DesktopUpdateChannel;
+  readonly automaticUpdates?: boolean;
+  readonly showReleaseNotes?: boolean;
   readonly updateChannelConfiguredByUser: boolean;
   readonly wslBackendEnabled: boolean;
   readonly wslDistro: string | null;
@@ -116,6 +120,8 @@ const DesktopSettingsDocument = Schema.Struct({
   tailscaleServeEnabled: optionalReadableKey(Schema.Boolean),
   tailscaleServePort: optionalReadableKey(Schema.Number),
   updateChannel: optionalReadableKey(DesktopUpdateChannelSchema),
+  automaticUpdates: optionalReadableKey(Schema.Boolean),
+  showReleaseNotes: optionalReadableKey(Schema.Boolean),
   updateChannelConfiguredByUser: optionalReadableKey(Schema.Boolean),
   wslBackendEnabled: optionalReadableKey(Schema.Boolean),
   wslMode: optionalReadableKey(Schema.Literals(["local", "wsl"])),
@@ -185,6 +191,10 @@ export class DesktopAppSettings extends Context.Service<
       readonly enabled: boolean;
       readonly port: Option.Option<number>;
     }) => Effect.Effect<DesktopSettingsChange, DesktopSettingsWriteError>;
+    readonly setUpdatePreference: (
+      preference: DesktopUpdatePreference,
+      enabled: boolean,
+    ) => Effect.Effect<DesktopSettingsChange, DesktopSettingsWriteError>;
     readonly setUpdateChannel: (
       channel: DesktopUpdateChannel,
     ) => Effect.Effect<DesktopSettingsChange, DesktopSettingsWriteError>;
@@ -253,6 +263,8 @@ function normalizeDesktopSettingsDocument(
       parsed.serverExposureMode === "network-accessible" ? "network-accessible" : "local-only",
     tailscaleServeEnabled: parsed.tailscaleServeEnabled === true,
     tailscaleServePort: normalizeTailscaleServePort(parsed.tailscaleServePort),
+    ...(parsed.automaticUpdates === undefined ? {} : { automaticUpdates: parsed.automaticUpdates }),
+    ...(parsed.showReleaseNotes === undefined ? {} : { showReleaseNotes: parsed.showReleaseNotes }),
     updateChannel: updateChannelConfiguredByUser
       ? Option.getOrElse(parsedUpdateChannel, () => defaultSettings.updateChannel)
       : defaultSettings.updateChannel,
@@ -295,6 +307,11 @@ function toDesktopSettingsDocument(
   if (settings.tailscaleServePort !== defaults.tailscaleServePort) {
     document.tailscaleServePort = settings.tailscaleServePort;
   }
+  // An explicit choice to turn updates back on must survive a 2.9 profile that still says off.
+  if (settings.automaticUpdates !== undefined)
+    document.automaticUpdates = settings.automaticUpdates;
+  if (settings.showReleaseNotes !== undefined)
+    document.showReleaseNotes = settings.showReleaseNotes;
   if (settings.updateChannel !== defaults.updateChannel) {
     document.updateChannel = settings.updateChannel;
   }
@@ -577,7 +594,15 @@ export const make = Effect.gen(function* () {
           ),
         ),
       );
-      return yield* SynchronizedRef.setAndGet(settingsRef, settings);
+      const inherit =
+        environment.isPackaged &&
+        (settings.automaticUpdates === undefined || settings.showReleaseNotes === undefined);
+      return yield* SynchronizedRef.setAndGet(
+        settingsRef,
+        inherit
+          ? { ...legacyUpdatePreferences(environment.appDataDirectory), ...settings }
+          : settings,
+      );
     }).pipe(Effect.withSpan("desktop.settings.load")),
     setMainWindowBounds: Effect.fn("desktop.settings.setMainWindowBounds")(
       function* (bounds, isMaximized) {
@@ -602,6 +627,11 @@ export const make = Effect.gen(function* () {
 
       return yield* persist((settings) => setTailscaleServe(settings, input));
     }),
+    setUpdatePreference: Effect.fn("desktop.settings.setUpdatePreference")((preference, enabled) =>
+      persist((settings) =>
+        settings[preference] === enabled ? settings : { ...settings, [preference]: enabled },
+      ),
+    ),
     setUpdateChannel: Effect.fn("desktop.settings.setUpdateChannel")(function* (channel) {
       yield* Effect.annotateCurrentSpan({ channel });
 
@@ -681,6 +711,12 @@ export const layerTest = (initialSettings: DesktopSettings = DEFAULT_DESKTOP_SET
         setTailscaleServe: Effect.fn("DesktopAppSettings.setTailscaleServe")(function (input) {
           return update((settings) => setTailscaleServe(settings, input));
         }),
+        setUpdatePreference: Effect.fn("DesktopAppSettings.setUpdatePreference")(
+          (preference, enabled) =>
+            update((settings) =>
+              settings[preference] === enabled ? settings : { ...settings, [preference]: enabled },
+            ),
+        ),
         setUpdateChannel: Effect.fn("DesktopAppSettings.setUpdateChannel")(function (channel) {
           return update((settings) => setUpdateChannel(settings, channel));
         }),

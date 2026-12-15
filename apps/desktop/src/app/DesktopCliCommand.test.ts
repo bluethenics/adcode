@@ -1,3 +1,4 @@
+import * as NodePath from "@effect/platform-node/NodePath";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -107,6 +108,22 @@ const fakePowerShell = (initial: string, inherited: Record<string, string> = {})
   return { registry, spawner };
 };
 
+// Keep the POSIX PATH free of drive-letter colons. Windows readlink restores the drive
+// even when the symlink target was rooted on the current volume.
+const asPosix = (path: string) => path.replace(/^[a-z]:/iu, "").replaceAll("\\", "/");
+const posixFiles = Effect.updateService(FileSystem.FileSystem, (fs) =>
+  HostProcess.Platform.defaultValue() !== "win32"
+    ? fs
+    : {
+        ...fs,
+        makeTempDirectoryScoped: () =>
+          fs
+            .makeTempDirectoryScoped({ directory: HostProcess.WorkingDirectory.defaultValue() })
+            .pipe(Effect.map(asPosix)),
+        readLink: (path) => fs.readLink(path).pipe(Effect.map(asPosix)),
+      },
+);
+
 it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
   it.effect("links the launcher onto PATH and removes only that link", () =>
     Effect.gen(function* () {
@@ -167,9 +184,9 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       yield* later.installOnFirstLaunch;
       expect(yield* fs.exists(path.join(laterHome, ".local", "bin", "adcode-studio"))).toBe(false);
 
-      // An app that ran before left its settings or launcher. Its user may have removed t3 or
+      // An app that ran before left its settings or launcher. Its user may have removed the CLI or
       // chosen another, so first launch leaves it to Settings, where Install still works.
-      for (const left of ["userdata/desktop-settings.json", "bin/t3"]) {
+      for (const left of ["userdata/desktop-settings.json", "bin/adcode-studio"]) {
         const upgradedHome = yield* fs.makeTempDirectoryScoped();
         const leftFile = path.join(upgradedHome, ".adcode-studio", left);
         yield* fs.makeDirectory(path.dirname(leftFile), { recursive: true });
@@ -180,10 +197,10 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
         expect(yield* fs.exists(upgradedLink)).toBe(false);
         expect((yield* upgraded.install).installedPath).toBe(upgradedLink);
       }
-    }),
+    }).pipe(Effect.provide(NodePath.layerPosix), posixFiles),
   );
 
-  it.effect("never replaces or removes a t3 it did not create", () =>
+  it.effect("never replaces or removes an adcode-studio command it did not create", () =>
     Effect.gen(function* () {
       const env: NodeJS.ProcessEnv = { PATH: "", SHELL: "/bin/zsh" };
       const fs = yield* FileSystem.FileSystem;
@@ -192,39 +209,38 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       const command = yield* commandIn({ home, env });
       const theirs = path.join(home, ".local", "bin", "adcode-studio");
       yield* fs.makeDirectory(path.dirname(theirs), { recursive: true });
-      yield* fs.writeFileString(theirs, "npm's t3\n");
+      yield* fs.writeFileString(theirs, "npm's adcode-studio\n");
       yield* fs.makeDirectory(path.join(home, "bin"), { recursive: true });
       yield* fs.symlink(path.join(home, "gone"), path.join(home, "bin", "adcode-studio"));
 
       const error = yield* Effect.flip(command.install);
       expect(error.message).toContain("Another adcode-studio command is already in");
       yield* command.uninstall;
-      expect(yield* fs.readFileString(theirs)).toBe("npm's t3\n");
+      expect(yield* fs.readFileString(theirs)).toBe("npm's adcode-studio\n");
       expect(yield* fs.readLink(path.join(home, "bin", "adcode-studio"))).toBe(
         path.join(home, "gone"),
       );
 
-      // A fresh install beside someone else's t3 (even off PATH or a dangling link) adds no second
-      // t3 in ~/bin.
+      // Even a dangling link or a command off PATH rules out adding a second command in ~/bin.
       for (const dangling of [false, true]) {
         const besideHome = yield* fs.makeTempDirectoryScoped();
         const other = path.join(besideHome, ".local", "bin", "adcode-studio");
         yield* fs.makeDirectory(path.dirname(other), { recursive: true });
         yield* dangling
           ? fs.symlink(path.join(besideHome, "gone"), other)
-          : fs.writeFileString(other, "npm's t3\n");
+          : fs.writeFileString(other, "npm's adcode-studio\n");
         yield* (yield* commandIn({ home: besideHome })).installOnFirstLaunch;
         expect(yield* fs.exists(path.join(besideHome, "bin", "adcode-studio"))).toBe(false);
       }
 
       const launcher = path.join(home, ".adcode-studio", "bin", "adcode-studio");
-      yield* fs.writeFileString(launcher, "npm's t3\n");
+      yield* fs.writeFileString(launcher, "npm's adcode-studio\n");
       env.PATH = path.dirname(launcher);
       expect(yield* command.state).toMatchObject({ onPath: false, shadowedBy: launcher });
       expect((yield* Effect.flip(command.install)).message).toContain("Could not set up");
       yield* command.uninstall;
-      expect(yield* fs.readFileString(launcher)).toBe("npm's t3\n");
-    }),
+      expect(yield* fs.readFileString(launcher)).toBe("npm's adcode-studio\n");
+    }).pipe(Effect.provide(NodePath.layerPosix), posixFiles),
   );
 
   it.effect("leaves the Windows PATH alone when it cannot be read", () =>

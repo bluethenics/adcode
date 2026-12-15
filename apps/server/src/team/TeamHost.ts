@@ -32,7 +32,7 @@ import {
 const empty = { exists: false, joined: false, people: [], feed: [], branch: "" } as const;
 const personCache = new Map<string, TeamPerson | null>();
 /** Looking at Team tells teammates you are here, at most this often. */
-export const TEAM_SEEN_REFRESH_MS = 5 * 60_000;
+const TEAM_SEEN_REFRESH_MS = 5 * 60_000;
 
 async function gitText(cwd: string, args: readonly string[]): Promise<string | null> {
   const result = await nodeGitExec.run(args, { cwd });

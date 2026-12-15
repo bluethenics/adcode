@@ -1,5 +1,19 @@
 # Threads from older ADCode Studio versions
 
+## From ADCode 2.9
+
+On the same computer, open the installed desktop app and choose **Settings → Projects → Import projects and their threads → Open**. You can also use **Find my projects** during setup.
+
+1. Choose your local environment. Select the folders marked **ADCode 2.9**. They start unchecked.
+2. Set up an agent if needed, then choose **Import … and start**.
+3. Open **Settled** at the bottom of the sidebar to find your imported conversations. Select one to read it.
+
+ADCode looks for existing folders from your 2.9 project list and recent folders. It copies the titles, dates, and text of saved conversations in the folders you select. Team chats, side chats, attachments, tool output, provider sessions, and credentials stay behind. Your original files are unchanged. Repeating an import leaves the copy you already have alone.
+
+You can read a copied chat without sending a message. If you continue it, the agent you choose gets the earlier messages as context. If the original folder has moved or you cannot see a chat, keep the old profile and export the conversation from 2.9.
+
+## From Studio V1
+
 On your first V2 launch, ADCode Studio automatically copies your V1 database (`state.sqlite`) to `statev2.sqlite` in the same data directory and migrates it. V1 and V2 stay independent afterward (changes in one do not sync to the other), while settings, attachments, and workspace files remain shared.
 
 ## What migrates
@@ -13,7 +27,9 @@ Sending your first message starts a fresh provider session using the [portable h
 
 ## Keeping a recovery copy
 
-ADCode Studio does not have a whole-thread export command. Before a major server update, stop the server and back up your `userdata` directory (`~/.t3/userdata` by default, or `<base-dir>/userdata`).
+To keep a readable copy, open the thread menu or right-click its sidebar entry and choose **Export chat**. Markdown is for reading, and JSON keeps each message's role and text in the ADCode 2.9 format. The download goes to the device you are using. Check the text for anything private before sharing it.
+
+Exports include your messages and the assistant's replies. They leave out tool logs, workflow scripts and attachments. If the environment is offline or the transcript is too large to download, ADCode shows an error. For a full backup, stop the server before copying the `userdata` directory. The desktop app uses `~/.adcode-studio/userdata` by default, or `<base-dir>/userdata` if you chose another location.
 
 If a migrated transcript is missing, inspect your backup read-only without pointing a server at it:
 

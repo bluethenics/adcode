@@ -1,9 +1,13 @@
 import { HOSTED_APP_CHANNEL } from "~/branding";
 import { isElectron } from "~/env";
+import { isHostedByThisApp } from "~/connection/desktopLocal";
 import { isMacPlatform, isWindowsPlatform, normalizeSearchText } from "~/lib/utils";
 import { STATIC_KEYBINDING_COMMANDS, type KeybindingCommand } from "@t3tools/contracts";
-import type { EnvironmentId } from "@t3tools/contracts";
-import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
+import type { DesktopUpdateState, EnvironmentId } from "@t3tools/contracts";
+import type {
+  EnvironmentConnectionPhase,
+  EnvironmentPresentation,
+} from "@t3tools/client-runtime/connection";
 import {
   sourceControlClients,
   type SourceControlDefinition,
@@ -86,6 +90,10 @@ export interface SettingsSearchItem {
 }
 
 export interface SettingsSearchAvailability {
+  readonly updateCheck?: "automatic" | "reminder" | undefined;
+  readonly hasReleaseHighlights?: boolean;
+  readonly hasUpdateTrackTarget?: boolean;
+  readonly isPortable?: boolean;
   readonly localEnvironmentDisabled?: boolean;
   readonly hasCloudPublicConfig: boolean;
   readonly hasEnvironment: boolean;
@@ -514,6 +522,18 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/appearance",
     searchTerms: [msg("typography text grayscale anti aliasing macos thin")],
     macOnly: true,
+  },
+  {
+    id: "format-on-save",
+    title: msg("Format on save"),
+    to: "/settings/general",
+    searchTerms: [msg("editor language server")],
+  },
+  {
+    id: "organize-imports-on-save",
+    title: msg("Organize imports on save"),
+    to: "/settings/general",
+    searchTerms: [msg("editor language server")],
   },
   {
     id: "word-wrap",
@@ -1153,6 +1173,27 @@ const SETTINGS_SEARCH_ITEMS = [
     title: msg("Version"),
     to: "/settings/about",
     searchTerms: [msg("about check for updates download install upgrade release")],
+  },
+  {
+    id: "automatic-updates",
+    title: msg("Automatic updates"),
+    to: "/settings/about",
+    searchTerms: [msg("about check for updates download install upgrade release")],
+    desktopOnly: true,
+  },
+  {
+    id: "update-reminders",
+    title: msg("Update reminders"),
+    to: "/settings/about",
+    searchTerms: [msg("about check for updates download install upgrade release")],
+    desktopOnly: true,
+  },
+  {
+    id: "release-highlights",
+    title: msg("Tell me what changed"),
+    to: "/settings/about",
+    searchTerms: [msg("about check for updates download install upgrade release")],
+    desktopOnly: true,
   },
   {
     id: "update-track",
@@ -1978,12 +2019,30 @@ export function useSearchableSetting() {
   };
 }
 
+export function hasUpdateTrackTarget(
+  updates: DesktopUpdateState | null,
+  environments: ReadonlyArray<EnvironmentPresentation>,
+) {
+  return (
+    !updates?.externalUpdateVia ||
+    environments.some(
+      (environment) =>
+        environment.connection.phase === "connected" && !isHostedByThisApp(environment),
+    )
+  );
+}
+
 export function filterAvailableSettingsSearchItems(
   availability: SettingsSearchAvailability,
 ): ReadonlyArray<SettingsSearchItem> {
   const items: ReadonlyArray<SettingsSearchItem> = SETTINGS_SEARCH_ITEMS;
   return items.filter(
     (item) =>
+      (item.id !== "automatic-updates" || availability.updateCheck === "automatic") &&
+      (item.id !== "update-reminders" || availability.updateCheck === "reminder") &&
+      (item.id !== "release-highlights" || availability.hasReleaseHighlights === true) &&
+      (item.id !== "update-track" || availability.hasUpdateTrackTarget !== false) &&
+      (item.id !== "cli-command" || !availability.isPortable) &&
       (!item.cloudOnly || availability.hasCloudPublicConfig) &&
       (!item.environmentOnly || availability.hasEnvironment) &&
       (!item.providerSettingsOnly || availability.hasProviderSettingsEnvironment) &&

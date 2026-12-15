@@ -8,14 +8,19 @@
 import { ADCODE_CALL_CHANNEL, ADCODE_EVENT_CHANNEL, type AdcodeEvent } from "@adcode/ads/bridge";
 import { utcDay } from "@adcode/ads/engagement";
 import type { DesktopUpdateState } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import { isUsageSharingDisabled } from "@t3tools/shared/otelEnvironment";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 import * as Electron from "electron";
 
+import * as DesktopConfig from "../app/DesktopConfig.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
+import * as DesktopManagedPolicy from "../app/DesktopManagedPolicy.ts";
 import * as PreviewManager from "../preview/Manager.ts";
+import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
 import { createLegacyImport, resolveLegacyDir } from "./legacyImport.ts";
 import { createAdcodeRuntime, focusedWindow, type AdcodeRuntime } from "./runtime.ts";
@@ -53,6 +58,16 @@ function updateFailure(
 
 const start = Effect.gen(function* () {
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
+  const policy = yield* (yield* DesktopManagedPolicy.DesktopManagedPolicy).read.pipe(
+    Effect.map((managed) => ({
+      usageAllowed: managed?.document.limits?.telemetry !== false,
+      publicUpdates: managed?.document.limits?.updates === undefined,
+    })),
+    Effect.orElseSucceed(() => ({ usageAllowed: false, publicUpdates: false })),
+  );
+  const settings = yield* DesktopAppSettings.DesktopAppSettings;
+  const config = yield* DesktopConfig.DesktopConfig;
+  const updateVia = environment.externalUpdateVia;
   const runSync = Effect.runSyncWith(yield* Effect.context<never>());
   // Before the runtime loads its store and before the server reads its settings file.
   const legacyImport = createLegacyImport(
@@ -66,22 +81,44 @@ const start = Effect.gen(function* () {
   legacyImport.importFiles();
   // The backend shares the desktop's state directory, so its files are found here.
   const runtime: AdcodeRuntime = createAdcodeRuntime(emit, {
+    usageAllowed: policy.usageAllowed && !isUsageSharingDisabled(yield* HostProcess.Environment),
+    externalUpdates: () =>
+      updateVia &&
+      policy.publicUpdates &&
+      !config.disableAutoUpdate &&
+      runSync(settings.get).automaticUpdates !== false
+        ? updateVia
+        : undefined,
     platform: `${environment.platform}-${environment.processArch}`,
     agentActionsDir: environment.path.join(environment.stateDir, "agent-actions"),
     legacyImport,
     serverEventsDir: environment.path.join(environment.stateDir, "retention-events"),
   });
 
+  const cardHosts = new WeakSet<Electron.WebContents>();
+  const selectCardHost = (window: Electron.BrowserWindow) => {
+    runtime.setCardHost(cardHosts.has(window.webContents) ? window.webContents.id : null);
+  };
+
   Electron.ipcMain.removeHandler(ADCODE_CALL_CHANNEL);
-  Electron.ipcMain.handle(ADCODE_CALL_CHANNEL, (_event, method: unknown, args: unknown) => {
+  Electron.ipcMain.handle(ADCODE_CALL_CHANNEL, (event, method: unknown, args: unknown) => {
     if (typeof method !== "string" || !Array.isArray(args)) throw new Error("Invalid ADCode call.");
+    if (method === "ads.ready") {
+      if (args[0] === true) cardHosts.add(event.sender);
+      else cardHosts.delete(event.sender);
+      const active = Electron.BrowserWindow.getFocusedWindow();
+      if (active?.webContents === event.sender) selectCardHost(active);
+      return null;
+    }
     return runtime.handle(method, args);
   });
 
-  const onFocus = (): void => runtime.windowFocus(true);
+  const onFocus = (_event: Electron.Event, window: Electron.BrowserWindow): void => {
+    selectCardHost(window);
+    runtime.windowFocus(true);
+  };
   const onBlur = (): void => {
-    // Switching between two ADCode windows fires blur right before focus on the next window.
-    // Check on the next turn so internal window switches do not cancel an active card's view.
+    // A switch between two ADCode windows changes the card host without ending active time.
     setImmediate(() => {
       if (Electron.BrowserWindow.getFocusedWindow() === null) runtime.windowFocus(false);
     });

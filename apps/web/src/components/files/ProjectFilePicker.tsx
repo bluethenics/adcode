@@ -110,13 +110,14 @@ function OpenProjectFilePicker(props: ProjectFilePickerProps & { target: ActiveP
         indices={match.nameMatchIndices}
       />
     ),
-    description: (
-      <HighlightedFuzzyText
-        active={hasMatchedQuery}
-        value={match.path}
-        indices={match.pathMatchIndices}
-      />
-    ),
+    description:
+      match.name === match.path ? null : (
+        <HighlightedFuzzyText
+          active={hasMatchedQuery}
+          value={match.path}
+          indices={match.pathMatchIndices}
+        />
+      ),
     icon: <PierreEntryIcon pathValue={match.path} kind="file" theme={resolvedTheme} />,
     run: async () => {
       useRightPanelStore.getState().openFile(target.threadRef, match.path);
@@ -158,7 +159,9 @@ function OpenProjectFilePicker(props: ProjectFilePickerProps & { target: ActiveP
         isActionsOnly={false}
         keybindings={keybindings}
         onExecuteItem={(item) => {
-          if (item.kind !== "action" || result.isPending) return;
+          if (item.kind !== "action") return;
+          // While old results are visible only the exact path is safe to open.
+          if (result.isPending && item.value !== `file:${query.trim()}`) return;
           props.setOpen(false);
           void item.run();
         }}

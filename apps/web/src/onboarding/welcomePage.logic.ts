@@ -128,22 +128,14 @@ export function isBrokenVersion(provider: ServerProvider) {
   return provider.installed && provider.compatibilityAdvisory?.status === "broken";
 }
 
-/**
- * The phone joins by signing in to ADCode Connect, which shares the primary computer. Another
- * computer, a build without ADCode Connect, or a policy that turns it off gets no Phone section.
- */
 export function welcomeOffersPhone(input: {
   readonly isPrimary: boolean;
-  readonly cloud: boolean;
-  // Relay read and write access, which sharing this computer through ADCode Connect needs.
   readonly canShare: boolean;
   readonly policy: ManagedPolicySummary | undefined;
 }) {
   return (
     input.isPrimary &&
-    input.cloud &&
     input.canShare &&
-    managedCapabilityDenial(input.policy, "remoteClients") === undefined &&
-    managedCapabilityDenial(input.policy, "connect") === undefined
+    managedCapabilityDenial(input.policy, "remoteClients") === undefined
   );
 }

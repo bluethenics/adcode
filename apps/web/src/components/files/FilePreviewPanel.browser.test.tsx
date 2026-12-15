@@ -1,5 +1,6 @@
 import { DEFAULT_THEMES, preloadHighlighter } from "@pierre/diffs";
 import {
+  DEFAULT_CLIENT_SETTINGS,
   EnvironmentId,
   ThreadId,
   ProjectReadFileError,
@@ -20,6 +21,7 @@ const state = vi.hoisted(() => ({
   fileRefresh: vi.fn(),
   optimistic: null as ProjectReadFileResult | null,
   writeFile: vi.fn(),
+  language: vi.fn(),
   assetUrl: { _tag: "Loading" } as import("~/assets/assetUrls").AssetUrlState,
   assetUrlForRevision: null as
     | ((revision: string | null | undefined) => import("~/assets/assetUrls").AssetUrlState)
@@ -33,8 +35,12 @@ const state = vi.hoisted(() => ({
 
 vi.mock(import("@t3tools/client-runtime/state/runtime"), async (original) => ({
   ...(await original()),
-  runAtomCommand: ((_registry: unknown, _command: unknown, request: unknown) =>
-    state.writeFile(request)) as never,
+  runAtomCommand: ((_registry: unknown, command: unknown, request: unknown) => {
+    if (command === projectEnvironment.diagnose)
+      return Promise.resolve(AsyncResult.success({ status: "unsupported" }));
+    if (command === projectEnvironment.language) return state.language(request);
+    return state.writeFile(request);
+  }) as never,
 }));
 vi.mock(import("~/state/session"), async (original) => ({
   ...(await original()),
@@ -181,11 +187,16 @@ vi.mock(import("./projectFilesQueryState"), async (original) => ({
     contents: string,
   ) => {
     state.optimistic = { relativePath, contents, truncated: false, byteLength: contents.length };
+    if (state.file?.relativePath === relativePath) state.file = state.optimistic;
   },
   confirmProjectFileQueryData: () => true,
 }));
 
-import { __resetClientSettingsPersistenceForTests } from "~/hooks/useSettings";
+import {
+  __resetClientSettingsPersistenceForTests,
+  __setClientSettingsForTests,
+} from "~/hooks/useSettings";
+import { projectEnvironment } from "~/state/projects";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import FilePreviewPanel from "./FilePreviewPanel";
 
@@ -208,6 +219,7 @@ function setup() {
   let mints = 0;
   state.mintUrl.mockReset().mockImplementation(async () => `/assets/report.docx?mint=${++mints}`);
   state.writeFile.mockReset().mockResolvedValue(AsyncResult.success(undefined));
+  state.language.mockReset();
   return {
     [Symbol.dispose]() {
       for (const [index, key] of keys.entries()) {
@@ -280,6 +292,78 @@ function deepActiveElement() {
 }
 
 describe("source file focus", () => {
+  it("runs save actions on the latest confirmed edit and ignores stale language replies", async () => {
+    using _settings = setup();
+    using _restore = { [Symbol.dispose]: __resetClientSettingsPersistenceForTests };
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      formatOnSave: true,
+      organizeImportsOnSave: true,
+    });
+    await preloadHighlighter({ themes: Object.values(DEFAULT_THEMES), langs: ["typescript"] });
+    const reply = (text: string) =>
+      AsyncResult.success({
+        status: "ok",
+        edits: [{ startLine: 1, startColumn: 1, endLine: 1, endColumn: 1, text }],
+      });
+    const first = Promise.withResolvers<ReturnType<typeof reply>>();
+    state.language
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(reply("/*sorted*/"))
+      .mockResolvedValueOnce(reply("/*formatted*/"));
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    using _style = { [Symbol.dispose]: () => style.remove() };
+    const panel = () => (
+      <div {...workspaceAreaProps("panel", 1, "Workspace panel")}>
+        <div data-right-panel-surface-content>{filePreview("server.ts")}</div>
+      </div>
+    );
+    await using screen = await render(panel());
+    const focus = createWorkspaceFocusController(document);
+    using _focus = { [Symbol.dispose]: focus.dispose };
+    expect(focus.focus("panel")).toBe(true);
+    state.file = {
+      relativePath: "server.ts",
+      contents: "const server = 1;\n",
+      byteLength: 18,
+      truncated: false,
+    };
+    await screen.rerender(panel());
+    const editor = deepActiveElement;
+    await vi.waitFor(() => expect(editor()?.matches("[data-content]")).toBe(true));
+    await userEvent.keyboard("x");
+    await vi.waitFor(() => expect(editor()?.textContent).toContain("xconst"));
+    await vi.waitFor(() => expect(state.writeFile).toHaveBeenCalledTimes(1), { timeout: 4000 });
+    await vi.waitFor(() => expect(state.language).toHaveBeenCalledTimes(1), { timeout: 4000 });
+    await userEvent.keyboard("y");
+    await vi.waitFor(() => expect(editor()?.textContent).toContain("xyconst"));
+    await act(async () => first.resolve(reply("/*stale*/")));
+    await vi.waitFor(
+      () => expect(editor()?.textContent).toContain("/*formatted*//*sorted*/xyconst"),
+      { timeout: 4000 },
+    );
+    await vi.waitFor(
+      () =>
+        expect(state.writeFile).toHaveBeenLastCalledWith({
+          environmentId,
+          input: {
+            cwd: "/workspace",
+            relativePath: "server.ts",
+            contents: "/*formatted*//*sorted*/xyconst server = 1;\n",
+          },
+        }),
+      { timeout: 4000 },
+    );
+    expect(state.language.mock.calls.map(([call]) => call.input.kind)).toEqual([
+      "organize",
+      "organize",
+      "format",
+    ]);
+    expect(state.language.mock.calls[2]?.[0].input.contents).toContain("/*sorted*/xyconst");
+  });
+
   it("hands panel focus to the file's editor, which owns mod+f", async () => {
     using _settings = setup();
     const style = document.createElement("style");

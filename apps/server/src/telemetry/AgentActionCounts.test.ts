@@ -55,6 +55,7 @@ describe("AgentActionCounts", () => {
             Effect.provideService(HostProcess.Environment, env),
           );
         yield* countTwo({ DO_NOT_TRACK: "1" });
+        yield* countTwo({ ADCODE_TELEMETRY_ENABLED: "false" });
         yield* countTwo({});
         yield* countTwo({});
 

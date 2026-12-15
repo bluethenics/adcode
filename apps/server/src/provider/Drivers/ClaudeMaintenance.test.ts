@@ -33,7 +33,7 @@ const snapshot: ServerProvider = {
 
 const fixture = Effect.fn("ClaudeMaintenance.test.fixture")(function* (
   install: "native" | "xdgNative" | "npm" | "wrapper" = "native",
-  platform: NodeJS.Platform = "linux",
+  platform: NodeJS.Platform = HostProcess.Platform.defaultValue(),
   programFiles?: string,
 ) {
   const fs = yield* FileSystem.FileSystem;
@@ -41,7 +41,9 @@ const fixture = Effect.fn("ClaudeMaintenance.test.fixture")(function* (
   const directory = yield* fs.makeTempDirectoryScoped();
   const binaryPath =
     install === "npm"
-      ? path.join(directory, "lib/node_modules/@anthropic-ai/claude-code/cli.js")
+      ? platform === "win32"
+        ? path.join(directory, "claude.cmd")
+        : path.join(directory, "lib/node_modules/@anthropic-ai/claude-code/cli.js")
       : path.join(directory, ".local/bin", platform === "win32" ? "claude.exe" : "claude");
   // Unix native installs link the launcher to a versioned binary; Windows places a real .exe.
   const realBinaryPath =
@@ -67,8 +69,13 @@ const fixture = Effect.fn("ClaudeMaintenance.test.fixture")(function* (
       : platform === "darwin"
         ? "/Library/Application Support/ClaudeCode"
         : "/etc/claude-code";
-  const npmPath = path.join(directory, "bin/npm");
+  const npmPath = path.join(directory, "bin", platform === "win32" ? "npm.exe" : "npm");
   if (install === "npm") {
+    if (platform === "win32") {
+      const packageDir = path.join(directory, "node_modules/@anthropic-ai/claude-code");
+      yield* fs.makeDirectory(packageDir, { recursive: true });
+      yield* fs.writeFileString(path.join(packageDir, "package.json"), "{}");
+    }
     yield* fs.makeDirectory(path.dirname(npmPath), { recursive: true });
     yield* fs.writeFileString(npmPath, "#!/bin/sh\n");
     yield* fs.chmod(npmPath, 0o755);

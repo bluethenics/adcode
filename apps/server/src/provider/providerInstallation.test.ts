@@ -13,6 +13,8 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 
+import { HttpClient, HttpClientResponse } from "effect/http";
+import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as CodexInstallation from "./CodexInstallation.ts";
 import * as AntigravityInstallation from "./AntigravityInstallation.ts";
@@ -82,6 +84,13 @@ const makeHarness = Effect.fn("providerInstallation.test.makeHarness")(function*
   const refreshedInstances: ProviderInstanceId[] = [];
   const dependencies = Layer.mergeAll(
     ServerSettings.layerTest(input.settings),
+    ServerConfig.ServerConfig.layerTest(".", { prefix: "adcode-provider-install-" }),
+    Layer.succeed(
+      HttpClient.HttpClient,
+      HttpClient.make((request) =>
+        Effect.succeed(HttpClientResponse.fromWeb(request, new Response("wrong archive"))),
+      ),
+    ),
     Layer.mock(ProviderInstanceRegistry.ProviderInstanceRegistry)({
       getInstance: (id) => Effect.succeed(all.find((entry) => entry.instanceId === id)),
       listInstances: Effect.succeed(all),
@@ -281,6 +290,7 @@ describe("provider installation routing", () => {
     { kind: "codex", config: {}, expected: "vendor-start:codex" },
     { kind: "codex", config: { setupMode: "existing" }, expected: "vendor-start:codex" },
     { kind: "codex", config: { setupMode: "managed" }, expected: "codex-start" },
+    { kind: "opencode", config: {}, expected: "vendor-start:opencode" },
     { kind: "antigravity", config: {}, expected: "vendor-start:antigravity" },
     // Settings' Update and Reinstall keep maintaining a managed runtime that is already there.
     { kind: "antigravity", config: {}, managedRuntime: true, expected: "start" },
@@ -318,6 +328,50 @@ describe("provider installation routing", () => {
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
+  it.effect("rejects an unverified OpenCode download before extraction", () =>
+    Effect.gen(function* () {
+      const id = ProviderInstanceId.make("adcode-models");
+      const kind = ProviderDriverKind.make("opencode");
+      const harness = yield* makeHarness({
+        instance: instance(kind, id),
+        settings: { providerInstances: { [id]: { driver: kind } } },
+      });
+      yield* harness.router.start({ instanceId: id });
+      const request = harness.vendorStarts[0];
+      assert.isDefined(request);
+      if (request.driver !== "opencode")
+        return assert.fail("Expected the private OpenCode installer");
+      const phases: string[] = [];
+      const error = yield* Effect.flip(
+        request.install((patch) =>
+          Effect.sync(() => {
+            if (patch.phase) phases.push(patch.phase);
+          }),
+        ),
+      );
+      assert.include(error.detail, "integrity check");
+      assert.notInclude(phases, "extracting");
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("does not install a local copy for an external OpenCode server", () =>
+    Effect.gen(function* () {
+      const id = ProviderInstanceId.make("opencode");
+      const kind = ProviderDriverKind.make("opencode");
+      const harness = yield* makeHarness({
+        instance: instance(kind, id),
+        settings: {
+          providerInstances: {
+            [id]: { driver: kind, config: { serverUrl: "https://opencode.example.com" } },
+          },
+        },
+      });
+      const error = yield* Effect.flip(harness.router.start({ instanceId: id }));
+      assert.include(error.detail, "external server");
+      assert.deepEqual(harness.calls, []);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
+
   it.effect.each([
     { operationId: "vendor-1", expected: "vendor-cancel:antigravity" },
     { operationId: "install-1", expected: "cancel" },
@@ -332,6 +386,7 @@ describe("provider installation routing", () => {
   it.effect.each([
     { kind: "claudeAgent", binaryPath: "/opt/claude/bin/claude" },
     { kind: "codex", binaryPath: "~/bin/codex" },
+    { kind: "opencode", binaryPath: "~/bin/opencode" },
   ])("refuses to install $kind over a custom executable", ({ kind, binaryPath }) =>
     Effect.gen(function* () {
       const id = ProviderInstanceId.make(kind);

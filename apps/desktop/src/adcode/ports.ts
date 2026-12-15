@@ -119,7 +119,7 @@ export class DiskFileStore implements FileStore {
 }
 
 /** Sniff an image type from its magic bytes, for building a `data:` URL. */
-export function imageMimeType(bytes: Uint8Array): string {
+function imageMimeType(bytes: Uint8Array): string {
   if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50) return "image/png";
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8) return "image/jpeg";
   if (bytes.length >= 4 && bytes[0] === 0x47 && bytes[1] === 0x49) return "image/gif";

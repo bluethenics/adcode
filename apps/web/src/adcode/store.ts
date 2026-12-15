@@ -93,7 +93,7 @@ export function refreshGateway(): Promise<void> {
 let started = false;
 
 /** Subscribe once and fetch the first answers. Safe to call more than once. */
-export function startAdcodeStore(): void {
+function startAdcodeStore(): void {
   if (started || !hasAdcodeBridge()) return;
   started = true;
   adcode.subscribe((event) => {

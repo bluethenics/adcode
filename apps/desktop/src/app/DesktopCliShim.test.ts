@@ -4,10 +4,12 @@ import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { type CliShimTarget, renderCliShim } from "./DesktopCliShim.ts";
 
+const windows = HostProcess.Platform.defaultValue() === "win32";
 const directories: Array<string> = [];
 afterEach(() => {
   for (const directory of directories.splice(0)) {
@@ -18,7 +20,7 @@ afterEach(() => {
 const tempRoot = () => {
   const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-cli-shim-"));
   directories.push(root);
-  return root;
+  return windows ? root.replaceAll("\\", "/") : root;
 };
 
 const writeExecutable = (path: string, content: string) => {
@@ -27,15 +29,26 @@ const writeExecutable = (path: string, content: string) => {
 };
 
 const writeShim = (root: string, target: CliShimTarget) => {
-  const shim = NodePath.join(root, "bin", "adcode-studio");
+  const shim = NodePath.posix.join(root, "bin", "adcode-studio");
   writeExecutable(shim, renderCliShim({ target, shimPath: shim, t3Home: `${root}/home` }));
   return shim;
 };
 
-const run = (shim: string, args: ReadonlyArray<string>, env: NodeJS.ProcessEnv = {}) =>
-  NodeChildProcess.spawnSync(shim, args, {
+// Windows cannot execute a shebang directly. Use Git's POSIX shell and utilities.
+const shell = windows
+  ? NodeChildProcess.execFileSync("git", ["var", "GIT_SHELL_PATH"], { encoding: "utf8" }).trim()
+  : "sh";
+const shellPath = windows ? `${NodePath.dirname(shell)};${process.env.PATH}` : process.env.PATH;
+const run = (
+  shim: string,
+  args: ReadonlyArray<string>,
+  env: NodeJS.ProcessEnv = {},
+  cwd?: string,
+) =>
+  NodeChildProcess.spawnSync(windows ? shell : shim, windows ? [shim, ...args] : args, {
+    cwd,
     encoding: "utf8",
-    env: { PATH: process.env.PATH, ...env },
+    env: { PATH: shellPath, ...env },
   });
 
 const REPORTER =
@@ -43,9 +56,9 @@ const REPORTER =
 
 const fakeAppImage = (canMount = true, app = REPORTER) => {
   const root = tempRoot();
-  const image = NodePath.join(root, "image");
-  writeExecutable(NodePath.join(image, "t3code"), app);
-  const appImage = NodePath.join(root, "ADCode.AppImage");
+  const image = NodePath.posix.join(root, "image");
+  writeExecutable(NodePath.join(image, "adcode-studio"), app);
+  const appImage = NodePath.posix.join(root, "ADCode.AppImage");
   writeExecutable(
     appImage,
     [
@@ -85,7 +98,9 @@ describe("renderCliShim", () => {
     const result = run(shim, ["--version"]);
     expect(result.status).toBe(3);
     expect(result.stdout).toContain(`appimage=${appImage}`);
-    const closedStdin = NodeChildProcess.spawnSync("sh", ["-c", '"$0" --version <&-', shim]);
+    const closedStdin = NodeChildProcess.spawnSync(shell, ["-c", '"$0" --version <&-', shim], {
+      env: { PATH: shellPath },
+    });
     expect(closedStdin.status).toBe(3);
   });
 
@@ -95,7 +110,7 @@ describe("renderCliShim", () => {
     const root = tempRoot();
     const image = NodePath.join(root, "image");
     // The CLI empties the mount, as the server's files leave it once the image is unmounted.
-    writeExecutable(NodePath.join(image, "t3code"), '#!/bin/sh\nrm -f "$0"\nexit 3\n');
+    writeExecutable(NodePath.join(image, "adcode-studio"), '#!/bin/sh\nrm -f "$0"\nexit 3\n');
     const runtime = NodePath.join(root, "runtime");
     writeExecutable(
       runtime,
@@ -144,18 +159,18 @@ describe("renderCliShim", () => {
     writeExecutable(NodePath.join(root, "app"), REPORTER);
     const shim = writeShim(root, {
       kind: "direct",
-      executable: NodePath.join(root, "app"),
+      executable: NodePath.posix.join(root, "app"),
       entry: "/bin.mjs",
     });
     expect(run(shim, []).stdout).toContain(`home=${root}/home`);
     expect(run(shim, [], { ADCODE_HOME: "/elsewhere" }).stdout).toContain("home=/elsewhere");
-    const relative = NodeChildProcess.spawnSync("./bin/t3", [], { cwd: root, encoding: "utf8" });
+    const relative = run("./bin/adcode-studio", [], {}, root);
     expect(relative.stdout).toContain(`cli=${shim}`);
   });
 
   it("runs an installed app's server directly", () => {
     const root = tempRoot();
-    const executable = NodePath.join(root, "opt", "ADCode", "t3code");
+    const executable = NodePath.posix.join(root, "opt", "ADCode", "adcode-studio");
     writeExecutable(executable, REPORTER);
     const shim = writeShim(root, {
       kind: "direct",

@@ -5,8 +5,14 @@ import { ArchiveRestoreIcon, MegaphoneIcon, TriangleAlertIcon, XIcon } from "luc
 
 import { Button } from "~/components/ui/button";
 import { cn } from "~/lib/utils";
+import { useDesktopUpdateState } from "~/state/desktopUpdate";
 import { adcode } from "./client";
+import { ExternalUpdateButton } from "./ExternalUpdateButton";
 import { useAdcodeStore } from "./store";
+
+// Leave the composer, Settings and update controls reachable until a notice is dismissed.
+const noticeClassName =
+  "pointer-events-auto fixed bottom-[min(11rem,36dvh)] left-4 z-[60] in-data-[base-ui-inert]:hidden max-[52rem]:[.adcode-card~&]:hidden max-h-[50dvh] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border bg-popover text-popover-foreground shadow-xl/25 [overflow-wrap:anywhere]";
 
 /** Once, after the update from ADCode 2.9: what came over, or where 2.9's earnings still are. */
 function LegacyImportCard({ legacy }: { legacy: AdcodeLegacyImport }) {
@@ -27,7 +33,7 @@ function LegacyImportCard({ legacy }: { legacy: AdcodeLegacyImport }) {
     <aside
       aria-live="polite"
       aria-label={gt`Brought over from ADCode 2.9`}
-      className="pointer-events-auto fixed bottom-4 left-4 z-[60] w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-border/90 bg-popover p-3.5 text-popover-foreground shadow-xl/25"
+      className={cn(noticeClassName, "border-border/90 p-3.5")}
     >
       <div className="flex items-start gap-2.5">
         <ArchiveRestoreIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
@@ -87,6 +93,7 @@ export function AdcodeNotices() {
   const notice = useAdcodeStore((state) => state.notices[0] ?? null);
   const announcement = useAdcodeStore((state) => state.announcement);
   const legacyImport = useAdcodeStore((state) => state.legacyImport);
+  const updates = useDesktopUpdateState();
   const onWelcome = useLocation({ select: (location) => /^\/welcome\/?$/.test(location.pathname) });
 
   // The welcome page ends with the usage-sharing disclosure, which a corner card would cover.
@@ -98,10 +105,7 @@ export function AdcodeNotices() {
       <aside
         aria-live="polite"
         aria-label={gt`Message from the ADCode team`}
-        className={cn(
-          "pointer-events-auto fixed bottom-4 left-4 z-[60] w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-xl/25",
-          warning ? "border-warning/60" : "border-border/90",
-        )}
+        className={cn(noticeClassName, warning ? "border-warning/60" : "border-border/90")}
       >
         {notice.imageUrl === undefined ? null : (
           <img
@@ -148,16 +152,23 @@ export function AdcodeNotices() {
   }
 
   if (legacyImport !== null) return <LegacyImportCard legacy={legacyImport} />;
-  if (announcement === null) return null;
+  if (announcement === null || !updates) return null;
+  if (announcement.updateVia ? !updates.automaticUpdates : !updates.showReleaseNotes) return null;
+  const dismiss = () => void adcode.dismissAnnouncement(announcement.version);
   return (
     <aside
       aria-live="polite"
       aria-label={gt`What's new in ADCode`}
-      className="pointer-events-auto fixed bottom-4 left-4 z-[60] w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-border/90 bg-popover p-3.5 text-popover-foreground shadow-xl/25"
+      className={cn(noticeClassName, "border-border/90 p-3.5")}
     >
       <div className="flex items-start gap-2.5">
         <MegaphoneIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
         <div className="grid min-w-0 flex-1 gap-1">
+          {announcement.critical ? (
+            <p className="text-xs font-semibold text-warning">
+              <T>Important update</T>
+            </p>
+          ) : null}
           <p className="text-sm font-medium">{announcement.title}</p>
           {announcement.highlights.length === 0 ? null : (
             <ul className="list-disc pl-4 text-sm text-muted-foreground">
@@ -167,24 +178,23 @@ export function AdcodeNotices() {
             </ul>
           )}
           <div className="mt-1.5">
-            <Button
-              size="compact"
-              variant="outline"
-              onClick={() => {
-                void adcode.openSite("/versions");
-                void adcode.dismissAnnouncement(announcement.version);
-              }}
-            >
-              <T>Read the release notes</T>
-            </Button>
+            {announcement.updateVia ? (
+              <ExternalUpdateButton via={announcement.updateVia} size="compact" onOpen={dismiss} />
+            ) : (
+              <Button
+                size="compact"
+                variant="outline"
+                onClick={() => {
+                  void adcode.openSite(`/versions#release-${announcement.version}`);
+                  dismiss();
+                }}
+              >
+                <T>Read the release notes</T>
+              </Button>
+            )}
           </div>
         </div>
-        <Button
-          size="icon-sm"
-          variant="ghost-muted"
-          aria-label={gt`Close`}
-          onClick={() => void adcode.dismissAnnouncement(announcement.version)}
-        >
+        <Button size="icon-sm" variant="ghost-muted" aria-label={gt`Close`} onClick={dismiss}>
           <XIcon />
         </Button>
       </div>

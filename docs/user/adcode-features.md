@@ -65,8 +65,8 @@ OpenCode with its own free models, plus the models on your ADCode account, and n
 **Why it is better.** OpenCode normally needs a key for every provider. Here its own free models just work, and your ADCode account adds more without a key.
 
 1. Optional: sign in under Settings, ADCode account, to add the ADCode models.
-2. Scroll to OpenCode models and press Add to OpenCode.
-3. Start a thread and pick a model from OpenCode. Press Update there after the model list changes.
+2. Under OpenCode models, choose Add to OpenCode. If prompted, choose Install OpenCode.
+3. When OpenCode is ready, start a thread and choose a model. Use Update to refresh the list.
 
 ### Several Codex or Claude Code accounts
 
@@ -117,6 +117,15 @@ Agents write down decisions and conventions, and every other agent in the projec
 
 Try saying: "Read the project memory first, and record any decision we make in this thread."
 
+### Export chat
+
+Save the conversation as a Markdown or JSON file on this device.
+
+**Why it is better.** The file includes the messages, without attachments, tool logs or internal instructions.
+
+1. Right-click a thread in the sidebar or open its menu and choose Export chat.
+2. Choose Markdown to read the chat or JSON to process the messages in another app.
+
 ### Team on GitHub
 
 Several people, and their agents, build one GitHub repository together: everyone sees who is here, what each person's agent is working on and which files it is changing, and what they finished.
@@ -158,14 +167,15 @@ Words the language server flags get a wavy underline in the editor. Hover one to
 
 A few keys ask the language server about the code under your cursor, and the answer shows in a strip under the editor.
 
-**Why it is better.** You get the same answers an IDE gives, from the real language server for your project, without leaving the chat window. Nothing runs until you press a key.
+**Why it is better.** Your project's language server can check code, explain symbols and help you edit without leaving the chat window.
 
 1. Click a word in an open file. Press F1 to see its type and documentation.
 2. Press F12 to jump to where it is defined. A definition in another project file opens that file at the line.
 3. Press Ctrl+Space (Cmd+Space on a Mac) for completions, then the arrow keys and Enter to accept one.
 4. Press Shift+Alt+F to format the file as its language server prefers.
-5. Press Ctrl+Shift+O (Cmd+Shift+O on a Mac) for the file's outline, then pick a symbol to jump to it.
-6. Press Shift+F12 to list every use of the symbol, and Shift+Alt+O to sort and tidy the file's imports.
+5. For automatic cleanup, open Settings → General → File editor. Turn on Organize imports on save or Format on save.
+6. Press Ctrl+Shift+O (Cmd+Shift+O on a Mac) for the file's outline, then pick a symbol to jump to it.
+7. Press Shift+F12 to list every use of the symbol, and Shift+Alt+O to sort and tidy the file's imports.
 
 ### File history and who changed this line
 

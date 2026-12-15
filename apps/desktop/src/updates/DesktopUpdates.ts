@@ -364,11 +364,16 @@ function getAutoUpdateDisabledReason(args: {
   isDebPackage: boolean;
   disabledByEnv: boolean;
   hasUpdateFeedConfig: boolean;
-  /** A Microsoft Store install, which the Store updates itself. */
-  isWindowsStore?: boolean;
+  externalUpdateVia: DesktopUpdateState["externalUpdateVia"];
 }): string | null {
   if (args.policy.mode === "off") {
     return args.policy.message ?? "Updates are turned off on this machine.";
+  }
+  if (args.externalUpdateVia === "store") {
+    return "This copy of ADCode comes from the Microsoft Store, which updates it for you.";
+  }
+  if (args.externalUpdateVia === "portable") {
+    return "To update ADCode Portable, download the new portable file and replace the old one after closing ADCode.";
   }
   if (!args.hasUpdateFeedConfig) {
     return "Automatic updates are not available because no update feed is configured.";
@@ -376,11 +381,8 @@ function getAutoUpdateDisabledReason(args: {
   if (args.isDevelopment || !args.isPackaged) {
     return "Automatic updates are only available in packaged production builds.";
   }
-  if (args.isWindowsStore) {
-    return "This copy of ADCode comes from the Microsoft Store, which updates it for you.";
-  }
   if (args.disabledByEnv) {
-    return "Automatic updates are disabled by the ADCODE_DISABLE_AUTO_UPDATE setting.";
+    return "Automatic updates are disabled by an environment setting.";
   }
   if (args.platform === "linux" && !args.appImage && !args.isDebPackage) {
     return "Automatic updates on Linux require the AppImage or the .deb package.";
@@ -452,7 +454,24 @@ export const make = Effect.gen(function* () {
   // Serialize writes and publishes against subscription so snapshots cannot overlap the first change.
   const stateMutex = yield* Semaphore.make(1);
 
-  const emitState = Ref.get(updateStateRef).pipe(
+  const automaticUpdates = desktopSettings.get.pipe(
+    Effect.map((settings) => policy.message !== null || settings.automaticUpdates !== false),
+  );
+  const getState = Effect.gen(function* () {
+    const state = yield* Ref.get(updateStateRef);
+    const settings = yield* desktopSettings.get;
+    const { externalUpdateVia } = environment;
+    const externalReminders = !config.disableAutoUpdate && externalUpdateVia !== undefined;
+    return {
+      ...state,
+      ...(externalUpdateVia ? { externalUpdateVia } : {}),
+      showReleaseNotes: settings.showReleaseNotes !== false,
+      ...(policy.message === null && (state.enabled || externalReminders)
+        ? { automaticUpdates: settings.automaticUpdates !== false }
+        : {}),
+    };
+  });
+  const emitState = getState.pipe(
     Effect.flatMap((state) => electronWindow.sendAll(IpcChannels.UPDATE_STATE_CHANNEL, state)),
   );
 
@@ -513,7 +532,7 @@ export const make = Effect.gen(function* () {
         isDebPackage,
         disabledByEnv: config.disableAutoUpdate,
         hasUpdateFeedConfig: hasFeedConfig,
-        isWindowsStore: (process as { windowsStore?: boolean }).windowsStore === true,
+        externalUpdateVia: environment.externalUpdateVia,
       }),
     );
   });
@@ -1164,10 +1183,18 @@ export const make = Effect.gen(function* () {
   const pollForUpdates = Effect.fn("desktop.updates.pollForUpdates")(function* (
     poller: DesktopUpdatePollerError["poller"],
   ) {
-    if (!(yield* checkForUpdates(poller))) return;
-    if (!(yield* Ref.get(lastCheckFailedRef))) return;
-    yield* Effect.sleep(AUTO_UPDATE_RETRY_DELAY);
-    if (yield* Ref.get(lastCheckFailedRef)) yield* checkForUpdates(`${poller}-retry`);
+    if (!(yield* automaticUpdates) || !(yield* checkForUpdates(poller))) return;
+    if (yield* Ref.get(lastCheckFailedRef)) {
+      yield* Effect.sleep(AUTO_UPDATE_RETRY_DELAY);
+      if (!(yield* automaticUpdates) || !(yield* Ref.get(lastCheckFailedRef))) return;
+      if (!(yield* checkForUpdates(`${poller}-retry`))) return;
+      if (yield* Ref.get(lastCheckFailedRef)) return;
+    }
+    // Only scheduled checks download in the background. Use the same policy and action
+    // reservation as a user download, without rechecking the offer we just received.
+    if ((yield* automaticUpdates) && (yield* Ref.get(updateStateRef)).status === "available") {
+      yield* downloadAvailableUpdate(false);
+    }
   });
 
   const forkPoller = (
@@ -1391,7 +1418,7 @@ export const make = Effect.gen(function* () {
   });
 
   return DesktopUpdates.of({
-    getState: Ref.get(updateStateRef),
+    getState,
     isActionActive: activeUpdateAction.pipe(Effect.map(Option.isSome)),
     isInstallActive: activeUpdateAction.pipe(
       Effect.map((action) => Option.isSome(action) && action.value === "install"),

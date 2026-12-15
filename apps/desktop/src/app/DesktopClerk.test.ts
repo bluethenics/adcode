@@ -70,7 +70,7 @@ const layerDesktopClerk = (
     showItemInFolder: () => Effect.void,
   },
   listeners = new Map<string, (...args: unknown[]) => void>(),
-  stateDir = clerkStateDir,
+  stateDir = "/tmp/clerk-state",
   pathLayer = NodePathLayer.layerPosix,
 ) => {
   const branding = DesktopEnvironment.resolveDesktopAppBranding({
@@ -177,9 +177,7 @@ describe("DesktopClerk", () => {
         "on:open-url",
         "createClerkBridge",
       ]);
-      assert.deepEqual(storageMock.mock.calls, [
-        [{ path: NodePath.join(NodePath.resolve(clerkStateDir), "clerk") }],
-      ]);
+      assert.deepEqual(storageMock.mock.calls, [[{ path: "/tmp/clerk-state/clerk" }]]);
       assert.strictEqual(createClerkBridgeMock.mock.calls[0]?.[0]?.storage, storageAdapter);
     },
   );

@@ -9,8 +9,9 @@ import type {
 } from "@t3tools/contracts";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { msg } from "gt-react";
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 
+import { getClientSettings } from "~/hooks/useSettings";
 import { m } from "~/i18n/messages";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { projectEnvironment } from "~/state/projects";
@@ -69,6 +70,16 @@ type Kind = ProjectLanguageQueryInput["kind"];
 
 const message = (text: string): LanguagePanelState => ({ kind: "message", text });
 
+function editorEdits(result: ProjectLanguageResult) {
+  return result.edits.map((edit) => ({
+    range: {
+      start: { line: edit.startLine - 1, character: edit.startColumn - 1 },
+      end: { line: edit.endLine - 1, character: edit.endColumn - 1 },
+    },
+    newText: edit.text,
+  }));
+}
+
 /** Why a query produced nothing to show, in the words a person needs. */
 function messageFor(result: ProjectLanguageResult): LanguagePanelState | null {
   switch (result.status) {
@@ -104,16 +115,17 @@ export function useLanguageActions(input: {
   const { environmentId, cwd, relativePath, getEditor, openLocation } = input;
   const [panel, setPanel] = useState<LanguagePanelState>(NONE);
 
-  const query = async (kind: Kind): Promise<ProjectLanguageResult | null> => {
+  const query = async (kind: Kind, quiet = false): Promise<ProjectLanguageResult | null> => {
     const editor = getEditor();
     if (editor === null) return null;
+    const contents = editor.getText();
     const caret = editor.getViewState().selections?.[0]?.start ?? { line: 0, character: 0 };
     const outcome = await runAtomCommand(appAtomRegistry, projectEnvironment.language, {
       environmentId,
       input: {
         cwd,
         relativePath,
-        contents: editor.getText(),
+        contents,
         kind,
         line: caret.line + 1,
         column: caret.character + 1,
@@ -121,11 +133,50 @@ export function useLanguageActions(input: {
         insertSpaces: true,
       },
     });
+    if (getEditor() !== editor || editor.getText() !== contents) {
+      if (!quiet) setPanel(NONE);
+      return null;
+    }
     if (outcome._tag !== "Success") {
-      setPanel(message(m(msg("The language server could not be reached."))));
+      if (!quiet) setPanel(message(m(msg("The language server could not be reached."))));
       return null;
     }
     return outcome.value;
+  };
+
+  const draft = useRef<{ contents: string; handled: boolean } | null>(null);
+  const applying = useRef(false);
+  const onEdit = (contents: string) => {
+    if (!applying.current && draft.current?.contents !== contents) {
+      draft.current = { contents, handled: false };
+    }
+  };
+  const onSaved = async () => {
+    const saved = draft.current;
+    if (!saved || saved.handled) return;
+    saved.handled = true;
+    const editor = getEditor();
+    if (!editor) return;
+    // Save the user's text first. Only apply a response to the precise draft it was requested for.
+    for (const kind of ["organize", "format"] as const) {
+      const setting = kind === "organize" ? "organizeImportsOnSave" : "formatOnSave";
+      if (!getClientSettings()[setting]) continue;
+      if (draft.current !== saved || getEditor() !== editor || editor.getText() !== saved.contents)
+        return;
+      const result = await query(kind, true);
+      if (draft.current !== saved || getEditor() !== editor || editor.getText() !== saved.contents)
+        return;
+      if (result?.status !== "ok" || !result.edits.length || !getClientSettings()[setting])
+        continue;
+      // Editors may report the resulting edit synchronously or on their next render.
+      applying.current = true;
+      try {
+        editor.applyEdits(editorEdits(result));
+        saved.contents = editor.getText();
+      } finally {
+        applying.current = false;
+      }
+    }
   };
 
   const hover = async () => {
@@ -183,15 +234,7 @@ export function useLanguageActions(input: {
     const problem = messageFor(result);
     if (problem !== null) return setPanel(problem);
     if (result.edits.length === 0) return setPanel(message(m(msg("Already formatted."))));
-    editor.applyEdits(
-      result.edits.map((edit) => ({
-        range: {
-          start: { line: edit.startLine - 1, character: edit.startColumn - 1 },
-          end: { line: edit.endLine - 1, character: edit.endColumn - 1 },
-        },
-        newText: edit.text,
-      })),
-    );
+    editor.applyEdits(editorEdits(result));
     setPanel(message(m(msg("Formatted."))));
   };
 
@@ -225,15 +268,7 @@ export function useLanguageActions(input: {
     if (problem !== null) return setPanel(problem);
     if (result.edits.length === 0)
       return setPanel(message(m(msg("Imports are already in order."))));
-    editor.applyEdits(
-      result.edits.map((edit) => ({
-        range: {
-          start: { line: edit.startLine - 1, character: edit.startColumn - 1 },
-          end: { line: edit.endLine - 1, character: edit.endColumn - 1 },
-        },
-        newText: edit.text,
-      })),
-    );
+    editor.applyEdits(editorEdits(result));
     setPanel(message(m(msg("Imports organized."))));
   };
 
@@ -366,6 +401,8 @@ export function useLanguageActions(input: {
 
   return {
     panel,
+    onEdit,
+    onSaved,
     close: () => setPanel(NONE),
     pick: accept,
     pickSymbol: jumpToSymbol,

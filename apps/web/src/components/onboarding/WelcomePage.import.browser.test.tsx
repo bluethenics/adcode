@@ -404,6 +404,26 @@ it("reads no agent history until Find my projects is pressed, which can also all
   await vi.waitFor(() => button("Import 2 projects and start"));
 });
 
+it("shows saved ADCode 2.9 chats and only copies them after an explicit selection", async () => {
+  using _now = setup();
+  appAtomRegistry.set(candidatesAtom(), [
+    candidate("/projects/earlier", { sources: [], hasAdcodeHistory: true }),
+  ]);
+  await using _screen = await mountWelcome();
+  expect(pageText()).toContain("earlier");
+  expect(pageText()).toContain("0 of 1 selected");
+  expect(state.importThreads).not.toHaveBeenCalled();
+  await click("Select all");
+  await click("Import 1 project and start");
+  expect(state.importThreads).toHaveBeenCalledWith({
+    environmentId: primaryId,
+    input: expect.objectContaining({
+      expectedWorkspaceRoot: "/projects/earlier",
+      includeAdcodeHistory: true,
+    }),
+  });
+});
+
 it("completes accepted imports when permission is revoked after the final server write", async () => {
   using _now = setup();
   appAtomRegistry.set(candidatesAtom(), [candidate("/projects/first")]);

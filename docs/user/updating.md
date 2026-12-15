@@ -2,6 +2,18 @@
 
 ADCode Studio clients and servers can run on different machines and must share a compatible orchestration protocol. When a server or provider is behind, the sidebar update button and **Settings → Environments** handle updates.
 
+## Updating from 2.9 or 3.0
+
+If you installed 3.0 with Windows Setup, [download 3.1 once](https://adcode.bluethenics.com/versions) and run Setup over it. The 3.0 installer shipped without an update feed. Before leaving 2.9, link any anonymous earnings to a sign-in and export chats you want to keep. See [what carries over](./adcode-coverage.md#coming-from-adcode-29).
+
+From 3.1, Windows Setup, AppImage and Debian package installations check [ADCode releases](https://github.com/bluethenics/adcode/releases) on startup, after waking and about once an hour. An available update downloads in the background. You choose when to install it.
+
+To pause background checks and downloads, turn off **Settings → About → Automatic updates**. You can still choose **Check for Updates** on the same page. ADCode keeps this setting off if you disabled it in 2.9. Your organization may manage this setting.
+
+The Microsoft Store manages its own copies. To update ADCode Portable, [download the new portable file](https://adcode.bluethenics.com/versions#portable), close ADCode, then replace the old file. Store and portable copies can show a reminder when a new release is published. If a Mac update does not install, download the disk image for your processor and replace ADCode in Applications.
+
+In **Settings → About**, **Update reminders** controls the prompt on Store and portable copies. It does not change your Microsoft Store settings. **Tell me what changed** controls highlights for versions you have installed. Turning off highlights leaves team notices and update checks alone. ADCode remembers if you turned off either option in 2.9.
+
 ## Update everything at once
 
 Click the **Update** button at the bottom of the sidebar (web or desktop) to update outdated providers, behind servers, and the desktop app in one step.
@@ -12,7 +24,7 @@ Click the **Update** button at the bottom of the sidebar (web or desktop) to upd
 
 ## Switch between Stable and Nightly
 
-In the desktop app, change **Settings → About → Update track** to switch connected machines together.
+In the desktop app, change **Settings → About → Update track** to switch connected machines together. On Store and portable copies this option appears when a remote server is connected and only affects compatible remote servers.
 
 - Moving a background service to an older Stable release requires running `adcode-studio update --channel stable --allow-downgrade` on that host.
 - A switch is blocked if the machine's database has schema changes the target track doesn't support yet. macOS desktop apps must switch on that Mac.

@@ -1002,6 +1002,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     reorderActiveThread,
     markThreadUnread,
     archiveThread,
+    exportThread,
     deleteThread,
   } = useThreadActions();
   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
@@ -3310,6 +3311,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             if (thread.branch) {
               copyBranchToClipboard(thread.branch, { branch: thread.branch });
             }
+            return;
+          case "export-markdown":
+          case "export-json":
+            await exportThread(threadRef, clicked.value === "export-json" ? "json" : "markdown");
             return;
           case "copy-thread":
             void copyThreadReference(

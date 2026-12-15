@@ -128,16 +128,20 @@ describe("searchSettings", () => {
   });
 
   it("hides settings whose controls are unavailable", () => {
-    const available = filterAvailableSettingsSearchItems({
+    const base = {
       hasCloudPublicConfig: false,
       hasEnvironment: false,
       hasProviderSettingsEnvironment: false,
       canManageLocalBackend: false,
       isWslSettingsRowVisible: false,
       hasThreadAutoSettlement: false,
-    });
+    };
+    const available = filterAvailableSettingsSearchItems(base);
 
     const gatedIds = new Set<string>([
+      "automatic-updates",
+      "update-reminders",
+      "release-highlights",
       "follow-change-request-templates",
       "git-fetch-interval",
       "network-access",
@@ -158,6 +162,19 @@ describe("searchSettings", () => {
       "agent-feedback",
     ]);
     expect(available.map((item) => item.id).filter((id) => gatedIds.has(id))).toEqual([]);
+
+    const portable = filterAvailableSettingsSearchItems({
+      ...base,
+      updateCheck: "reminder",
+      hasReleaseHighlights: true,
+      hasUpdateTrackTarget: false,
+      isPortable: true,
+    }).map((item) => item.id);
+    expect(portable).toContain("update-reminders");
+    expect(portable).toContain("release-highlights");
+    expect(portable).not.toContain("automatic-updates");
+    expect(portable).not.toContain("update-track");
+    expect(portable).not.toContain("cli-command");
   });
 
   it("finds keybinding commands by label, command id, and default key", () => {

@@ -1,7 +1,7 @@
 export const BUILT_IN_THEME_IDS = ["t3-chat", "grove", "ocean", "ember", "iris"] as const;
 
 /** ADCode ships its own theme on web and desktop; the mobile app keeps the upstream ids. */
-export const ADCODE_THEME_ID = "adcode" as const;
+const ADCODE_THEME_ID = "adcode" as const;
 
 export const MOBILE_DEFAULT_THEME_ID = "t3-code";
 
@@ -922,7 +922,7 @@ export const IRIS_THEME: ThemeDefinition = {
   sidebarArtwork: true,
 };
 
-export const ADCODE_THEME: ThemeDefinition = {
+const ADCODE_THEME: ThemeDefinition = {
   id: "adcode",
   label: "ADCode",
   appearance: "dark",

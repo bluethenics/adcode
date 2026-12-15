@@ -15,6 +15,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import {
   type DesktopUpdateChannel,
+  type DesktopUpdatePreference,
   IDLE_COMPACTION_MODES,
   type IdleCompactionMode,
   globalIdleCompaction,
@@ -130,7 +131,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "./settingsLayout";
-import { useSearchableSetting } from "./settingsSearch";
+import { hasUpdateTrackTarget, useSearchableSetting } from "./settingsSearch";
 import { nativeLanguageName, SYSTEM_LANGUAGE } from "@t3tools/client-runtime/locales";
 import { SUPPORTED_LOCALES } from "../../i18n/locales";
 import { BackgroundActivitySettingsRow } from "./BackgroundActivitySettings";
@@ -145,7 +146,8 @@ import { canUpdateServer } from "../ServerUpdateAction";
 import { downloadLocalUpdate } from "../sidebar/SidebarUpdatePill";
 import { useUpdateEverythingRun } from "../sidebar/updateEverythingRun";
 import { awaitsTrackSwitch, channelSwitchLabel } from "../sidebar/updateEverything.logic";
-import { isHostedByThisApp } from "../sidebar/useUpdateEverything";
+import { isHostedByThisApp } from "~/connection/desktopLocal";
+import { ExternalUpdateButton } from "~/adcode/ExternalUpdateButton";
 
 const RESPONSE_STREAMING_MODE_LABELS: Record<ResponseStreamingMode, string> = {
   turn: msg("Wait for the full response"),
@@ -189,6 +191,7 @@ function AboutVersionSection() {
   const updateState = useDesktopUpdateState();
   const [switchChannel, setSwitchChannel] = useState<DesktopUpdateChannel | null>(null);
   const [isUpdateActionPending, setIsUpdateActionPending] = useState(false);
+  const [isSavingPreference, setIsSavingPreference] = useState(false);
   const { environments } = useEnvironments();
   const sessionStates = useAtomValue(
     environmentSessionStatesAtom(
@@ -356,6 +359,28 @@ function AboutVersionSection() {
     action === "download" || action === "install"
       ? gt`Update available.`
       : (disabledReason ?? gt`Current version of the application.`);
+  const preferenceSwitch = (preference: DesktopUpdatePreference, label: string) => (
+    <Switch
+      aria-label={label}
+      checked={updateState?.[preference] ?? false}
+      disabled={isSavingPreference}
+      onCheckedChange={async (enabled) => {
+        setIsSavingPreference(true);
+        try {
+          await window.desktopBridge?.setUpdatePreference?.(preference, enabled);
+        } catch {
+          toastManager.add(
+            stackedThreadToast({
+              type: "error",
+              title: gt`Could not save your update preference.`,
+            }),
+          );
+        } finally {
+          setIsSavingPreference(false);
+        }
+      }}
+    />
+  );
 
   return (
     <>
@@ -365,24 +390,54 @@ function AboutVersionSection() {
         description={description}
         managed={updatesDenial}
         control={
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={buttonDisabled || isUpdateActionPending}
-                  onClick={handleButtonClick}
-                >
-                  {buttonLabel}
-                </Button>
-              }
-            />
-            {buttonTooltip ? <TooltipPopup>{buttonTooltip}</TooltipPopup> : null}
-          </Tooltip>
+          updateState?.externalUpdateVia && updateState.automaticUpdates !== undefined ? (
+            <ExternalUpdateButton via={updateState.externalUpdateVia} size="sm" />
+          ) : (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={buttonDisabled || isUpdateActionPending}
+                    onClick={handleButtonClick}
+                  >
+                    {buttonLabel}
+                  </Button>
+                }
+              />
+              {buttonTooltip ? <TooltipPopup>{buttonTooltip}</TooltipPopup> : null}
+            </Tooltip>
+          )
         }
       />
-      {hasDesktopBridge ? (
+      {hasDesktopBridge &&
+      window.desktopBridge?.setUpdatePreference &&
+      updateState?.automaticUpdates !== undefined ? (
+        updateState.enabled ? (
+          <SettingsRow
+            {...setting("automatic-updates")}
+            description={gt`Check for updates and download them in the background. You choose when to install.`}
+            control={preferenceSwitch("automaticUpdates", gt`Automatic updates`)}
+          />
+        ) : (
+          <SettingsRow
+            {...setting("update-reminders")}
+            description={gt`Let me know when a newer version is published.`}
+            control={preferenceSwitch("automaticUpdates", gt`Update reminders`)}
+          />
+        )
+      ) : null}
+      {hasDesktopBridge &&
+      window.desktopBridge?.setUpdatePreference &&
+      updateState?.showReleaseNotes !== undefined ? (
+        <SettingsRow
+          {...setting("release-highlights")}
+          description={gt`Show release highlights after an update. Team notices are separate.`}
+          control={preferenceSwitch("showReleaseNotes", gt`Tell me what changed`)}
+        />
+      ) : null}
+      {hasDesktopBridge && hasUpdateTrackTarget(updateState, environments) ? (
         <SettingsRow
           {...setting("update-track")}
           description={
@@ -421,6 +476,8 @@ function AboutVersionSection() {
                   <T>Review</T>
                 </Button>
               </>
+            ) : updateState?.externalUpdateVia ? (
+              gt`Changes the update track for compatible remote servers only.`
             ) : (
               gt`Switches this app and every connected machine whose database the target release supports.`
             )
@@ -1178,6 +1235,30 @@ export function GeneralSettingsPanel() {
         ) : null}
       </SettingsSection>
 
+      <SettingsSection id="file-editor" title={gt`File editor`}>
+        <SettingsRow
+          {...setting("organize-imports-on-save")}
+          description={gt`Ask the language server to sort imports when your edits save. It may remove unused imports.`}
+          control={
+            <Switch
+              checked={settings.organizeImportsOnSave}
+              onCheckedChange={(checked) => updateSettings({ organizeImportsOnSave: checked })}
+              aria-label={gt`Organize imports on save`}
+            />
+          }
+        />
+        <SettingsRow
+          {...setting("format-on-save")}
+          description={gt`Format files after your edits save, where the language server supports it.`}
+          control={
+            <Switch
+              checked={settings.formatOnSave}
+              onCheckedChange={(checked) => updateSettings({ formatOnSave: checked })}
+              aria-label={gt`Format on save`}
+            />
+          }
+        />
+      </SettingsSection>
       <SettingsSection id="display" title={gt`Display`}>
         <SettingsRow
           {...setting("usage-limits-show-used")}

@@ -120,6 +120,23 @@ describe("DesktopSettings", () => {
       ),
   );
 
+  it.effect("remembers turning automatic updates off and explicitly back on", () =>
+    withSettings(
+      Effect.gen(function* () {
+        const settings = yield* DesktopAppSettings.DesktopAppSettings;
+        assert.isUndefined((yield* settings.get).automaticUpdates);
+        yield* settings.setUpdatePreference("automaticUpdates", false);
+        yield* settings.setUpdatePreference("showReleaseNotes", false);
+        assert.isFalse((yield* settings.load).automaticUpdates);
+        yield* settings.setUpdatePreference("automaticUpdates", true);
+        assert.isFalse((yield* settings.load).showReleaseNotes);
+        yield* settings.setUpdatePreference("showReleaseNotes", true);
+        assert.isTrue((yield* settings.load).showReleaseNotes);
+        assert.isTrue((yield* settings.load).automaticUpdates);
+      }),
+    ),
+  );
+
   it.effect("restores only the selected frontend and forgets its trust when reset", () =>
     withSettings(
       Effect.gen(function* () {

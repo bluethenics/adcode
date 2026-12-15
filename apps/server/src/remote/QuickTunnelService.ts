@@ -66,12 +66,12 @@ interface ActiveQuickTunnel {
   readonly brokerOrigin: string;
 }
 
-export function extractQuickTunnelUrl(line: string): string | null {
+function extractQuickTunnelUrl(line: string): string | null {
   const match = QUICK_TUNNEL_URL_PATTERN.exec(line);
   return match ? match[0].toLowerCase() : null;
 }
 
-export const make = Effect.gen(function* () {
+const make = Effect.gen(function* () {
   const config = yield* ServerConfig.ServerConfig;
   const serverEnvironment = yield* ServerEnvironment.ServerEnvironmentIdentity;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;

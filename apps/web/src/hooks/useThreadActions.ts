@@ -5,7 +5,11 @@ import {
   scopeThreadRef,
   scopedThreadKey,
 } from "@t3tools/client-runtime/environment";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  isAtomCommandInterrupted,
+  settlePromise,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import { canSnooze, threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import {
@@ -43,6 +47,8 @@ import {
   refreshArchivedThreadsForEnvironment,
 } from "../lib/archivedThreadsState";
 import { releaseComposerDraftUploads } from "../lib/composerDraftUploads";
+import { downloadFile } from "../lib/downloadFile";
+import { threadExport } from "../lib/threadExport";
 import { announce } from "../lib/announce";
 import { m } from "../i18n/messages";
 import { readLocalApi } from "../localApi";
@@ -302,6 +308,42 @@ function threadOperationFailure(target: ScopedThreadRef) {
 }
 
 export function useThreadActions() {
+  const loadTranscript = useAtomCommand(orchestrationEnvironment.threadTranscript, {
+    reportFailure: false,
+  });
+  const exportThread = async (target: ScopedThreadRef, format: "markdown" | "json") => {
+    const result = await loadTranscript({
+      environmentId: target.environmentId,
+      input: { threadId: target.threadId },
+    });
+    if (result._tag !== "Success" && isAtomCommandInterrupted(result)) return;
+    const saved =
+      result._tag === "Success"
+        ? await settlePromise(async () => {
+            const file = threadExport(result.value, format, new Date());
+            if (file === null) {
+              toastManager.add(
+                stackedThreadToast({
+                  type: "info",
+                  title: m(msg("This chat has no messages to export.")),
+                }),
+              );
+              return;
+            }
+            downloadFile(file);
+          })
+        : result;
+    if (saved._tag === "Failure") {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: m(msg("Could not export chat")),
+          description:
+            thrownErrorMessage(squashAtomCommandFailure(saved), m) ?? m(msg("An error occurred.")),
+        }),
+      );
+    }
+  };
   const archiveThreadMutation = useOrchestrationCommand(threadEnvironment.archive, {
     reportFailure: false,
   });
@@ -1202,6 +1244,7 @@ export function useThreadActions() {
   };
 
   return {
+    exportThread,
     archiveThread,
     unarchiveThread,
     deleteThread,

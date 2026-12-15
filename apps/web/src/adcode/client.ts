@@ -29,7 +29,7 @@ declare global {
 }
 
 /** The bridge exists only inside the desktop app. A browser tab has no account runtime. */
-export const getAdcodeBridge = (): AdcodeBridge | null =>
+const getAdcodeBridge = (): AdcodeBridge | null =>
   typeof window === "undefined" ? null : (window.adcode ?? null);
 
 export const hasAdcodeBridge = (): boolean => getAdcodeBridge() !== null;
@@ -74,7 +74,8 @@ export const adcode = {
   workspace: (paths: readonly string[]) => call<null>("ads.workspace", paths),
   gatewayStatus: () => call<AdcodeGatewayStatus>("gateway.status"),
   gatewayAllowance: () => call<AdcodeGatewayAllowance | null>("gateway.allowance"),
-  openCodeConfig: () => call<AdcodeOpenCodeConfig | null>("gateway.openCodeConfig"),
+  openCodeConfig: (forceRefresh = false) =>
+    call<AdcodeOpenCodeConfig | null>("gateway.openCodeConfig", forceRefresh),
   openSite: (path: string) => call<boolean>("web.open", path),
   referrals: () => call<ReferralView | null>("referrals.get"),
   claimInvite: (text: string) => call<InviteClaimResult>("referrals.claim", text),

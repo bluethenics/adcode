@@ -9,7 +9,7 @@ const escapeHtml = (value: string): string =>
   value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 /** `ab***@example.com`: enough to recognise, not enough to harvest. */
-export function maskEmail(email: string | undefined): string {
+function maskEmail(email: string | undefined): string {
   if (email === undefined) return "";
   const at = email.indexOf("@");
   if (at < 1) return "";

@@ -2,6 +2,14 @@
 
 Run OpenCode **1.14.19+** or **OpenCode 2.0.18+** in ADCode Studio. Install and authenticate OpenCode on the server machine, then enable it in **Settings → Providers** (see [provider setup](./install.md#providers)).
 
+## Set up ADCode models on this computer
+
+In the desktop app, go to **Settings → ADCode account → OpenCode models** and choose **Add to OpenCode**. ADCode checks the OpenCode command on this computer. If it is missing, choose **Install OpenCode** to download a private copy of OpenCode 2. You can cancel the download. The app leaves your system PATH unchanged.
+
+OpenCode 2 can migrate an older OpenCode database on first use. If you still use OpenCode 1.x elsewhere on this computer, make that installation available on PATH before continuing.
+
+When the status says **Ready**, select **ADCode models** in a new thread. Sign in to ADCode for its model list. **Update** refreshes the list. **Remove** disconnects the provider and leaves the executable in place.
+
 ## OpenCode 1.x vs. 2.x
 
 ADCode Studio detects your installed version automatically. OpenCode 1.x has **Limited support**.

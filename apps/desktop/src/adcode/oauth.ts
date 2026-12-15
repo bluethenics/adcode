@@ -74,24 +74,6 @@ const GOOGLE_CLIENT_SECRET =
   (typeof __ADCODE_GOOGLE_CLIENT_SECRET__ === "string" ? __ADCODE_GOOGLE_CLIENT_SECRET__ : "");
 
 /** Whether sign-in can be offered at all. The UI hides the buttons when it cannot. */
-export const oauthConfigured = {
-  // Both, for Google: the id alone gets as far as the browser and then fails at the token
-  // exchange, which is a worse experience than saying up front that it is not set up.
-  google: () => GOOGLE_CLIENT_ID.length > 0,
-  github: () => GITHUB_CLIENT_ID.length > 0,
-};
-
-/**
- * ADCode's Google desktop client, for a connector whose server signs in with Google (Gmail's
- * MCP server does). Google offers no client registration, so this client is the only way in;
- * the scopes the connector asks for must be enabled on its consent screen.
- */
-export function googleDesktopClient(): { clientId: string; clientSecret: string } | null {
-  return GOOGLE_CLIENT_ID.length > 0 && GOOGLE_CLIENT_SECRET.length > 0
-    ? { clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET }
-    : null;
-}
-
 export type OAuthResult =
   | { ok: true; provider: "google.com"; idToken: string }
   | { ok: true; provider: "github.com"; accessToken: string }

@@ -14,6 +14,7 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as PubSub from "effect/PubSub";
 import * as Queue from "effect/Queue";
@@ -108,7 +109,10 @@ const disabledDefaultSlots = (
     ]),
   );
 
-const defaultClaudeSettings: ClaudeSettings = Schema.decodeSync(ClaudeSettings)({});
+// A globally installed .cmd shim would move all arguments into the shell command.
+const defaultClaudeSettings: ClaudeSettings = Schema.decodeSync(ClaudeSettings)({
+  binaryPath: "fixture-claude.exe",
+});
 const decodeCodexSettings = Schema.decodeSync(CodexSettings);
 const defaultCodexSettings: CodexSettings = Schema.decodeSync(CodexSettings)({});
 
@@ -2333,8 +2337,22 @@ it.layer(
 
     // A login shell stand-in that prints the capture with one more PATH entry, as a profile edited
     // after launch would.
-    const withLateLoginShell = <A, E, R>(effect: (shell: string) => Effect.Effect<A, E, R>) =>
+    const withLateLoginShell = <A, E, R>(
+      effect: (shell: string, services: typeof NodeServices.layer) => Effect.Effect<A, E, R>,
+    ) =>
       Effect.gen(function* () {
+        if (yield* HostProcess.isWindows) {
+          const shell = layerMockSpawner(([flag, command]) => {
+            assert.strictEqual(flag, "-ilc");
+            assert.include(command ?? "", "__ADCODE_ENV_PATH_START__");
+            return {
+              stdout: "__ADCODE_ENV_PATH_START__\n/opt/late:/usr/bin\n__ADCODE_ENV_PATH_END__\n",
+              stderr: "",
+              code: 0,
+            };
+          });
+          return yield* effect("/bin/sh", Layer.merge(NodeServices.layer, shell));
+        }
         const fs = yield* FileSystem.FileSystem;
         const dir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-login-shell-" });
         const shell = `${dir}/sh`;
@@ -2343,7 +2361,7 @@ it.layer(
           '#!/bin/sh\nPATH=/opt/late:/usr/bin exec /bin/sh -c "$2"\n',
         );
         yield* fs.chmod(shell, 0o755);
-        return yield* effect(shell);
+        return yield* effect(shell, NodeServices.layer);
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer));
 
     it.effect.each([
@@ -2360,7 +2378,7 @@ it.layer(
         expectedPath: "/opt/late:/usr/bin",
       },
     ])("rebuilds only instances missing their CLI when a refresh finds a new $name", (host) =>
-      withLateLoginShell((shell) => {
+      withLateLoginShell((shell, services) => {
         const env: NodeJS.ProcessEnv = { PATH: host.path, SHELL: shell };
         return Effect.gen(function* () {
           const driver = ProviderDriverKind.make("codex");
@@ -2427,7 +2445,7 @@ it.layer(
                     prefix: "t3-provider-registry-path-",
                   }),
                 ),
-                Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+                Layer.provideMerge(Layer.mergeAll(services, NodeCrypto.layer)),
               ),
             ),
           );
@@ -3166,23 +3184,25 @@ it.layer(
             ),
             Stream.filter((provider): provider is ServerProvider => provider !== undefined),
           );
-          const firstError = yield* Stream.toPull(
-            codexSnapshots.pipe(Stream.filter((provider) => provider.status === "error")),
-          );
+          // Subscribe before the probe can publish. A pull started afterwards misses the transition.
+          const nextSnapshot = (status: "warning" | "error") =>
+            codexSnapshots.pipe(
+              Stream.filter((provider) => provider.status === status),
+              Stream.runHead,
+              Effect.map(Option.getOrThrow),
+              Effect.forkChild({ startImmediately: true }),
+            );
+          const firstError = yield* nextSnapshot("error");
           const currentCodex = (yield* registry.getProviders).find(
             (provider) => provider.instanceId === "codex",
           );
           const initialCodex =
-            currentCodex?.status === "error" ? currentCodex : (yield* firstError)[0];
+            currentCodex?.status === "error" ? currentCodex : yield* Fiber.join(firstError);
           assert.strictEqual(initialCodex?.status, "error");
           assert.strictEqual(initialCodex?.installed, false);
           assert.deepStrictEqual(spawnedCommands, [firstMissing]);
 
-          const pendingRebuild = yield* Stream.toPull(
-            codexSnapshots.pipe(
-              Stream.filter((provider) => provider.status === "warning" && !provider.installed),
-            ),
-          );
+          const pendingRebuild = yield* nextSnapshot("warning");
           yield* serverSettings.updateSettings({
             providerInstances: {
               ...disabledDefaultSlots("claudeAgent", "cursor", "grok", "opencode"),
@@ -3196,12 +3216,10 @@ it.layer(
           yield* Deferred.succeed(allowLazySettingsStream, undefined);
 
           yield* Deferred.await(secondProbeStarted);
-          yield* pendingRebuild;
-          const rebuiltError = yield* Stream.toPull(
-            codexSnapshots.pipe(Stream.filter((provider) => provider.status === "error")),
-          );
+          assert.strictEqual((yield* Fiber.join(pendingRebuild)).installed, false);
+          const rebuiltError = yield* nextSnapshot("error");
           yield* Deferred.succeed(releaseSecondProbe, undefined);
-          const [reprobedCodex] = yield* rebuiltError;
+          const reprobedCodex = yield* Fiber.join(rebuiltError);
           assert.deepStrictEqual(spawnedCommands, [firstMissing, secondMissing]);
           assert.strictEqual(reprobedCodex?.status, "error");
           assert.strictEqual(reprobedCodex?.installed, false);

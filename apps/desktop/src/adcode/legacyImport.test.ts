@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import {
   createLegacyImport,
+  legacyUpdatePreferences,
   resolveLegacyDir,
   shouldAdoptLegacyAccount,
   type LegacyImportPaths,
@@ -125,6 +126,37 @@ describe("ADCode 2.9 import", () => {
     expect(NodeFS.existsSync(file("adcode-studio-v2", "adcode", "engagement"))).toBe(false);
     expect(NodeFS.existsSync(file("adcode-studio-v2", "adcode", "settings.json"))).toBe(false);
     expect(legacyImport.notice()).toMatchObject({ adSettings: false, usageStatsOff: false });
+  });
+
+  it("restores pending views without replacing the same account's newer sign-in", () => {
+    legacy29({});
+    const identity = file("adcode-studio-v2", "adcode", "ads", "ads", "identity.json");
+    const receipts = file("adcode-studio-v2", "adcode", "ads", "ads", "receipts.json");
+    const current = { uid: "uid-29", refreshToken: "refresh-3x" };
+    write(identity, current);
+    const newer = { ...RECEIPT, receiptId: "r-3" };
+    write(receipts, [newer]);
+
+    expect(run().notice()).toMatchObject({ account: null, receipts: 1 });
+    expect(read(identity)).toEqual(current);
+    expect(read(receipts)).toEqual([RECEIPT, newer]);
+    expect(run().pendingIdentity()).toBeNull();
+    expect(read(receipts)).toEqual([RECEIPT, newer]);
+  });
+
+  it("fills only the remaining queue space and counts only newly restored receipts", () => {
+    legacy29({});
+    const receipts = file("adcode-studio-v2", "adcode", "ads", "ads", "receipts.json");
+    const current = Array.from({ length: 499 }, (_, n) => ({ ...RECEIPT, receiptId: `new-${n}` }));
+    write(receipts, current);
+    write(file("ADCode", "ads", "ads", "receipts.json"), [
+      { ...RECEIPT, receiptId: "older" },
+      RECEIPT,
+      current[0],
+    ]);
+
+    expect(run().notice()).toMatchObject({ receipts: 1 });
+    expect(read(receipts)).toEqual([RECEIPT, ...current]);
   });
 
   it("never replaces an account or settings this app already has", () => {
@@ -255,6 +287,23 @@ describe("ADCode 2.9 import", () => {
 });
 
 describe("finding the 2.9 folder", () => {
+  it("recognizes an opt-out in the backup and prefers an explicit choice in the main file", () => {
+    expect(legacyUpdatePreferences(root)).toEqual({});
+    write(file("ADCode", "settings.json.bak"), {
+      version: 3,
+      values: { "adcode.updates.auto": false, "adcode.updates.announce": false },
+    });
+    expect(legacyUpdatePreferences(root)).toEqual({
+      automaticUpdates: false,
+      showReleaseNotes: false,
+    });
+    write(file("ADCode", "settings.json"), {
+      version: 3,
+      values: { "adcode.updates.auto": true },
+    });
+    expect(legacyUpdatePreferences(root)).toEqual({});
+  });
+
   it("prefers the installed default, @adcode/desktop, and falls back to ADCode", () => {
     expect(resolveLegacyDir(root)).toBe(file("@adcode", "desktop"));
 

@@ -1,6 +1,6 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Plain Electron main-process code, deliberately outside Effect (see AdcodeHost.ts).
 /**
- * A one-time carry-over from ADCode 2.9, a separate app that kept its data in `<appData>/ADCode`.
+ * A one-time carry-over from ADCode 2.9's separate profile.
  * That folder is only ever read. Nothing this app already has is replaced, except an anonymous
  * account that never earned anything (see `shouldAdoptLegacyAccount`).
  */
@@ -9,13 +9,14 @@ import * as NodePath from "node:path";
 
 import {
   isReceipt,
+  RECEIPT_QUEUE_CAP,
   type AdcodeFrequency,
   type AdcodeLegacyImport,
   type Receipt,
 } from "@adcode/ads";
 
 export interface LegacyImportPaths {
-  /** ADCode 2.9's userData, `<appData>/ADCode`. */
+  /** ADCode 2.9's userData, usually `<appData>/@adcode/desktop`. */
   readonly legacyDir: string;
   /** This app's `<userData>/adcode`. */
   readonly adcodeDir: string;
@@ -40,7 +41,6 @@ const MARKER = "import-2.9.json";
 // Both apps root their ad store at `.../ads` and key files under `ads/`.
 const IDENTITY = ["ads", "ads", "identity.json"];
 const RECEIPTS = ["ads", "ads", "receipts.json"];
-const RECEIPT_CAP = 500;
 const MAX_ATTEMPTS = 5;
 const FREQUENCIES: readonly AdcodeFrequency[] = ["off", "light", "standard", "max"];
 /** 2.9's `SETTINGS_VERSION`; a newer file is ignored, as 2.9 itself does. */
@@ -55,9 +55,14 @@ export function resolveLegacyDir(appDataDir: string): string {
   const withData = candidates.find(
     (dir) =>
       NodeFS.existsSync(NodePath.join(dir, ...IDENTITY)) ||
-      NodeFS.existsSync(NodePath.join(dir, "settings.json")),
+      NodeFS.existsSync(NodePath.join(dir, "settings.json")) ||
+      NodeFS.existsSync(NodePath.join(dir, "settings.json.bak")),
   );
-  return withData ?? NodePath.join(appDataDir, "@adcode", "desktop");
+  return (
+    withData ??
+    candidates.find((dir) => NodeFS.existsSync(NodePath.join(dir, "ai-sessions"))) ??
+    NodePath.join(appDataDir, "@adcode", "desktop")
+  );
 }
 
 function readJson(file: string): unknown {
@@ -82,7 +87,10 @@ function readIdentity(file: string): LegacyIdentity | null {
   const parsed = readJson(file);
   if (!isRecord(parsed)) return null;
   const { uid, refreshToken } = parsed;
-  return typeof uid === "string" && uid.length > 0 && typeof refreshToken === "string"
+  return typeof uid === "string" &&
+    uid.length > 0 &&
+    typeof refreshToken === "string" &&
+    refreshToken.length > 0
     ? { uid, refreshToken }
     : null;
 }
@@ -103,6 +111,14 @@ function readLegacySettings(legacyDir: string): Record<string, unknown> | null {
     return isRecord(parsed["values"]) ? parsed["values"] : {};
   }
   return null;
+}
+
+export function legacyUpdatePreferences(appDataDirectory: string) {
+  const values = readLegacySettings(resolveLegacyDir(appDataDirectory));
+  return {
+    ...(values?.["adcode.updates.auto"] === false ? { automaticUpdates: false } : {}),
+    ...(values?.["adcode.updates.announce"] === false ? { showReleaseNotes: false } : {}),
+  };
 }
 
 /** Off in 2.9 means off here: the switch in ADCode account settings, and the server's usage counts. */
@@ -131,17 +147,19 @@ function carryAdSettings(adcodeDir: string, values: Record<string, unknown>): bo
   return true;
 }
 
-/** Adds 2.9's unsent card receipts to this app's queue, oldest dropped past the queue's cap. */
+/** Insert older receipts first so the queue never evicts a newer view to restore an older one. */
 function mergeReceipts(paths: LegacyImportPaths): number {
   const legacy = readReceipts(NodePath.join(paths.legacyDir, ...RECEIPTS));
   if (legacy.length === 0) return 0;
   const file = NodePath.join(paths.adcodeDir, ...RECEIPTS);
-  const merged = new Map(readReceipts(file).map((receipt) => [receipt.receiptId, receipt]));
-  const before = merged.size;
-  for (const receipt of legacy)
-    if (!merged.has(receipt.receiptId)) merged.set(receipt.receiptId, receipt);
-  writeJson(file, [...merged.values()].slice(-RECEIPT_CAP));
-  return merged.size - before;
+  const current = readReceipts(file);
+  const room = RECEIPT_QUEUE_CAP - current.length;
+  if (room <= 0) return 0;
+  const pending = new Map(legacy.map((receipt) => [receipt.receiptId, receipt]));
+  for (const receipt of current) pending.delete(receipt.receiptId);
+  const restored = [...pending.values()].slice(-room);
+  if (restored.length > 0) writeJson(file, [...restored, ...current]);
+  return restored.length;
 }
 
 /**
@@ -207,7 +225,10 @@ export function createLegacyImport(paths: LegacyImportPaths, log: (message: stri
         let receipts = 0;
         if (identity !== null) {
           const currentFile = NodePath.join(paths.adcodeDir, ...IDENTITY);
-          if (NodeFS.existsSync(currentFile)) {
+          if (readIdentity(currentFile)?.uid === identity.uid) {
+            // A 3.0 user may have already signed back in. Keep their current refresh token.
+            receipts = mergeReceipts(paths);
+          } else if (NodeFS.existsSync(currentFile)) {
             account = "pending";
           } else {
             writeJson(currentFile, identity);

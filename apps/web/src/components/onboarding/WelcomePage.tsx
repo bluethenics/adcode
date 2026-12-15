@@ -1,4 +1,3 @@
-import { useAuth } from "@clerk/react";
 import { useAtomValue } from "@effect/atom-react";
 import type {
   AgentSessionProjectCandidate,
@@ -19,8 +18,8 @@ import {
 import {
   AgentSessionSource,
   AuthProvidersManageScope,
-  AuthRelayReadScope,
-  AuthRelayWriteScope,
+  AuthAccessReadScope,
+  AuthAccessWriteScope,
   AuthTerminalOperateScope,
   CommandId,
   AuthOrchestrationOperateScope,
@@ -32,7 +31,6 @@ import {
 import { Link, useBlocker } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import {
-  CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   FolderSearchIcon,
@@ -44,16 +42,13 @@ import { msg, T, useGT, useLocale, useMessages, Var, plural, part } from "gt-rea
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 
 import { TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "../../appearanceFonts";
-import { MOBILE_APP_URL } from "../../branding";
 import { isElectron } from "../../env";
+import { useAdcodeStore } from "../../adcode/store";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { usePersistEnvironmentProviderInstanceMutation } from "../../hooks/useSettings";
-import { useCloudLinkState } from "../../cloud/cloudLinkState";
-import { hasCloudPublicConfig } from "../../cloud/publicConfig";
 import { PRIVACY_POLICY_URL } from "../../legalLinks";
 import { workspaceAreaProps } from "../../lib/workspaceFocus";
-import { retryClerkLoad, useClerkLoadFailed } from "../clerk/clerkLoadFailure";
-import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
+import { openRemotePwaLauncher } from "../remote/RemotePwaLauncherHost";
 import { completeOnboarding } from "../../onboarding/firstRun";
 import {
   groupOnboardingProjects,
@@ -121,7 +116,6 @@ import { ACPRegistryIcon } from "../Icons";
 import { Button, InlineButton } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
-import { QRCodeSvg } from "../ui/qr-code";
 import { ScrollArea } from "../ui/scroll-area";
 import { SidebarInset } from "../ui/sidebar";
 import { toastManager } from "../ui/toast";
@@ -163,12 +157,11 @@ export function WelcomePage({
   // The phone and `adcode-studio` on PATH belong to the primary computer, so only it offers them.
   const isPrimary = usePrimaryEnvironmentId() === environmentId;
   // The same access Settings → Sharing & access checks.
-  const canReadRelay = useEnvironmentScope(environmentId, AuthRelayReadScope);
-  const canWriteRelay = useEnvironmentScope(environmentId, AuthRelayWriteScope);
+  const canReadAccess = useEnvironmentScope(environmentId, AuthAccessReadScope);
+  const canWriteAccess = useEnvironmentScope(environmentId, AuthAccessWriteScope);
   const showPhone = welcomeOffersPhone({
     isPrimary,
-    cloud: hasCloudPublicConfig(),
-    canShare: canReadRelay && canWriteRelay,
+    canShare: canReadAccess && canWriteAccess,
     policy: useManagedPolicy(environmentId),
   });
   const [storedSelection, storeSelection] = useLocalStorage(
@@ -421,7 +414,14 @@ function WelcomeHeadline({
 
 function TelemetryNotice({ environmentId }: { readonly environmentId: EnvironmentId }) {
   const messages = useMessages();
-  const telemetryOff = managedTelemetryOffMessage(useManagedPolicy(environmentId), messages);
+  const gt = useGT();
+  const insights = useAdcodeStore((state) => state.insights);
+  const config = useAtomValue(serverEnvironment.configValueAtom(environmentId));
+  const telemetryOff =
+    managedTelemetryOffMessage(useManagedPolicy(environmentId), messages) ??
+    (config?.settings.shareUsageStats === false || (isElectron && insights?.locked)
+      ? gt`Anonymous usage sharing is off.`
+      : undefined);
   return (
     <p className="mt-auto pt-12 text-2xs leading-relaxed text-muted-foreground/70">
       {telemetryOff === undefined ? (
@@ -455,6 +455,15 @@ function TelemetryNotice({ environmentId }: { readonly environmentId: Environmen
           </T>
         </>
       )}
+      {isElectron && insights?.helpImprove ? (
+        <>
+          {" "}
+          <T>
+            The desktop app shares activity and error counts tied to your ADCode account. Turn this
+            off under Settings → ADCode account → Help improve ADCode.
+          </T>
+        </>
+      ) : null}
     </p>
   );
 }
@@ -1009,8 +1018,10 @@ function ProjectsSection({
 }) {
   const gt = useGT();
   const m = useMessages();
-  const { label: importSourcesLabel } = useImportSourcesLabel(environmentId);
-  const [reviewing, setReviewing] = useState(initiallyReviewing);
+  const hasAdcodeHistory = projectImport.candidates.some((project) => project.hasAdcodeHistory);
+  const { label: importSourcesLabel } = useImportSourcesLabel(environmentId, hasAdcodeHistory);
+  const [reviewing, setReviewing] = useState<boolean | undefined>();
+  const showProjects = reviewing ?? (initiallyReviewing || hasAdcodeHistory);
   const {
     canWrite,
     candidates,
@@ -1108,10 +1119,10 @@ function ProjectsSection({
           <Button
             variant="ghost-muted"
             size="xs"
-            aria-expanded={reviewing}
-            onClick={() => setReviewing((open) => !open)}
+            aria-expanded={showProjects}
+            onClick={() => setReviewing(!showProjects)}
           >
-            {reviewing
+            {showProjects
               ? gt`Hide`
               : gt`${plural(
                   { count: candidates.length },
@@ -1120,11 +1131,19 @@ function ProjectsSection({
                     other: part`Review all ${{ count: candidates.length }}`,
                   },
                 )}`}
-            <ChevronDownIcon className={cn("size-3.5", reviewing && "rotate-180")} />
+            <ChevronDownIcon className={cn("size-3.5", showProjects && "rotate-180")} />
           </Button>
         ) : null}
       </div>
-      {reviewing && canWrite ? (
+      {hasAdcodeHistory && canWrite ? (
+        <p className="ps-7 text-xs text-muted-foreground">
+          <T>
+            Select a folder marked ADCode 2.9 to copy its chats. Find them under Settled in the
+            sidebar. The original files stay in place.
+          </T>
+        </p>
+      ) : null}
+      {showProjects && canWrite ? (
         // The negative margin lines the list's checkboxes up with the one above it.
         <fieldset className="-mx-1.5 mt-1 min-w-0" disabled={isImporting}>
           <div className="flex items-center justify-between gap-3 px-2 text-xs text-muted-foreground">
@@ -1190,148 +1209,27 @@ function ProjectsSection({
 
 function PhoneSection({ environmentId }: { readonly environmentId: EnvironmentId }) {
   const gt = useGT();
-  const [open, setOpen] = useState(false);
   return (
     <WelcomeSection title={gt`Phone`}>
-      <Collapsible open={open} onOpenChange={setOpen}>
-        <div className="flex min-h-10 items-center gap-3 py-1">
-          <RowIcon>
-            <SmartphoneIcon className="size-4" />
-          </RowIcon>
-          <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
+      <div className="flex min-h-10 items-center gap-3 py-1">
+        <RowIcon>
+          <SmartphoneIcon className="size-4" />
+        </RowIcon>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-foreground">
             <T>Use ADCode on your phone</T>
-          </span>
-          <CollapsibleTrigger render={<Button variant="ghost-muted" size="xs" />}>
-            {open ? gt`Hide` : gt`Set up`}
-            <ChevronDownIcon className={cn("size-3.5", open && "rotate-180")} />
-          </CollapsibleTrigger>
+          </p>
+          <p className="text-xs text-muted-foreground">
+            <T>
+              Connect both devices to the same Wi-Fi, then scan the pairing code with your phone.
+            </T>
+          </p>
         </div>
-        <CollapsiblePanel>
-          <div className="flex items-center gap-8 pt-2 pb-3 pl-8">
-            <ol className="min-w-0 flex-1 space-y-5">
-              <PhoneStep step={1}>
-                <p className="text-sm text-foreground">
-                  <T>Scan with your phone to get the app.</T>
-                </p>
-              </PhoneStep>
-              <PhoneStep step={2}>
-                <PhoneConnectLink environmentId={environmentId} />
-              </PhoneStep>
-            </ol>
-            {/* One code for both stores: the link opens the store that matches the phone. */}
-            <div className="shrink-0 rounded-lg bg-white p-1.5">
-              <QRCodeSvg
-                value={MOBILE_APP_URL}
-                size={124}
-                level="M"
-                marginSize={2}
-                title={gt`ADCode app for iPhone and Android`}
-              />
-            </div>
-          </div>
-        </CollapsiblePanel>
-      </Collapsible>
+        <Button variant="outline" size="xs" onClick={() => openRemotePwaLauncher(environmentId)}>
+          <T>Pair phone (QR)</T>
+        </Button>
+      </div>
     </WelcomeSection>
-  );
-}
-
-function PhoneStep({ step, children }: { readonly step: number; readonly children: ReactNode }) {
-  return (
-    <li className="flex gap-3">
-      <span className="w-3 shrink-0 text-sm text-muted-foreground tabular-nums">{step}</span>
-      <div className="flex min-w-0 flex-col items-start gap-2">{children}</div>
-    </li>
-  );
-}
-
-function PhoneConnectLink({ environmentId }: { readonly environmentId: EnvironmentId }) {
-  const { isLoaded, isSignedIn, userId } = useAuth({ treatPendingAsSignedOut: false });
-  const gt = useGT();
-  const loadFailed = useClerkLoadFailed();
-  const { openAuthPrompt } = useT3ConnectAuthPrompt();
-  const linkState = useCloudLinkState(environmentId);
-  const refreshLinkState = useEffectEvent(linkState.refresh);
-  // The server rechecks the tunnel every 30 s; read its latest result while this panel is open.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- 30 s interval that refreshes the cloud link reachability while mounted
-  useEffect(() => {
-    const interval = window.setInterval(() => refreshLinkState(), 30_000);
-    return () => window.clearInterval(interval);
-  }, []);
-  const link = linkState.data;
-  // The phone reaches this computer through its tunnel; older servers leave that flag out.
-  const shared =
-    link !== null &&
-    link.linked &&
-    link.linkRevoked !== true &&
-    link.cloudUserId === userId &&
-    link.managedTunnelActive !== false;
-  // The server checks the tunnel on its own; until it has, the result is unknown.
-  const reachability = shared ? link.reachability?.status : undefined;
-  const settingsLink = (label: string) => (
-    <Button variant="outline" size="xs" render={<Link to="/settings/access" />}>
-      {label}
-    </Button>
-  );
-  if (isSignedIn && link === null && linkState.isPending) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        <T>Checking ADCode Connect…</T>
-      </p>
-    );
-  }
-  if (isSignedIn && linkState.error !== null) {
-    return (
-      <>
-        <p className="text-sm text-foreground">
-          <T>Could not check ADCode Connect.</T>
-        </p>
-        {settingsLink(gt`Check ADCode Connect`)}
-      </>
-    );
-  }
-  if (isSignedIn && reachability === "reachable") {
-    return (
-      <p className="flex gap-1.5 text-sm text-foreground">
-        <CheckIcon className="mt-0.5 size-4 shrink-0 text-success-foreground" />
-        <T>Your phone can reach this computer. Sign in to the app with the same account.</T>
-      </p>
-    );
-  }
-  if (isSignedIn && shared && reachability === undefined) {
-    return (
-      <p className="text-sm text-foreground">
-        <T>ADCode Connect is on for this computer. Sign in to the app with the same account.</T>
-      </p>
-    );
-  }
-  if (isSignedIn) {
-    // Signing in alone does not share this computer, for example after "Not now".
-    return (
-      <>
-        <p className="text-sm text-foreground">
-          {shared
-            ? gt`ADCode Connect is on, but the app cannot reach this computer.`
-            : gt`Signed in. Share this computer so the app can reach it.`}
-        </p>
-        {settingsLink(shared ? gt`Check ADCode Connect` : gt`Set up ADCode Connect`)}
-      </>
-    );
-  }
-  return (
-    <>
-      <p className="text-sm text-foreground">
-        <T>Sign in to ADCode Connect here, then in the app with the same account.</T>
-      </p>
-      {loadFailed ? (
-        <Button variant="outline" size="xs" onClick={retryClerkLoad}>
-          <T>Retry sign-in</T>
-        </Button>
-      ) : (
-        <Button variant="outline" size="xs" disabled={!isLoaded} onClick={openAuthPrompt}>
-          <T>Sign in to ADCode Connect</T>
-        </Button>
-      )}
-    </>
   );
 }
 
@@ -1654,7 +1552,9 @@ function useProjectImport({
   const isNewProject = isNewOnboardingProject(projects);
   const isNew = (candidate: ImportCandidate) => isNewProject(candidate.environmentId, candidate);
   const recent = recentActive.filter(isNew);
-  const recentKeys = new Set(recent.map((candidate) => candidate.key));
+  const recentKeys = new Set(
+    recent.filter((candidate) => !candidate.hasAdcodeHistory).map((candidate) => candidate.key),
+  );
   const knownKeys = new Set(importSelection?.knownKeys);
   const pickedKeys = new Set(importSelection?.keys);
   const selected = importSelection?.optedOut
@@ -1791,7 +1691,11 @@ function useProjectImport({
         }
         const threadImportResult = await importThreads({
           environmentId,
-          input: { projectId, expectedWorkspaceRoot: candidate.path },
+          input: {
+            projectId,
+            expectedWorkspaceRoot: candidate.path,
+            ...(candidate.hasAdcodeHistory ? { includeAdcodeHistory: true } : {}),
+          },
         });
         if (importGeneration !== importGenerationRef.current) return false;
         if (threadImportResult._tag === "Success") {
@@ -1916,7 +1820,7 @@ function ImportCandidateList({
         />
       ))}
       {other.length > 0 ? (
-        <Collapsible>
+        <Collapsible defaultOpen={other.some((candidate) => candidate.hasAdcodeHistory)}>
           <div className="flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted/40">
             <Checkbox
               checked={otherSelected === other.length}
@@ -1998,6 +1902,7 @@ function ImportRepositoryGroup({
           <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-90" />
           <span className="truncate text-sm font-medium">{group.label}</span>
           <ImportRowMeta
+            hasAdcodeHistory={group.candidates.some((c) => c.hasAdcodeHistory)}
             sources={[...new Set(group.candidates.flatMap((c) => c.sources))]}
             threadCount={group.threadCount}
             lastActiveAt={group.lastActiveAt}
@@ -2073,6 +1978,7 @@ function ImportCandidateRow({
         ) : null}
       </SharedTooltipTrigger>
       <ImportRowMeta
+        hasAdcodeHistory={candidate.hasAdcodeHistory === true}
         sources={nested ? null : candidate.sources}
         threadCount={candidate.threadCount}
         lastActiveAt={candidate.lastActiveAt}
@@ -2087,24 +1993,26 @@ const IMPORT_SOURCE_NAMES: Record<AgentSessionSource, string> = {
   pi: "Pi",
 };
 // The scan reads only agents that are turned on, so name only those.
-function useImportSourcesLabel(environmentId: EnvironmentId) {
+function useImportSourcesLabel(environmentId: EnvironmentId, includeAdcode = isElectron) {
   const providers = useAtomValue(serverEnvironment.providersValueAtom(environmentId));
   const sources = AgentSessionSource.literals.filter((source) =>
     providers?.some((provider) => provider.enabled && provider.driver === source),
   );
+  const names = sources.map((source) => IMPORT_SOURCE_NAMES[source]);
+  if (includeAdcode) names.push("ADCode 2.9");
   return {
-    count: sources.length,
-    label: new Intl.ListFormat(useLocale(), { type: "conjunction" }).format(
-      sources.map((source) => IMPORT_SOURCE_NAMES[source]),
-    ),
+    count: names.length,
+    label: new Intl.ListFormat(useLocale(), { type: "conjunction" }).format(names),
   };
 }
 
 function ImportRowMeta({
+  hasAdcodeHistory,
   sources,
   threadCount,
   lastActiveAt,
 }: {
+  readonly hasAdcodeHistory: boolean;
   readonly sources: ReadonlyArray<AgentSessionSource> | null;
   readonly threadCount: number;
   readonly lastActiveAt: string | null;
@@ -2120,7 +2028,8 @@ function ImportRowMeta({
         ? gt({ context: "relative time" })`now`
         : relative.value;
   return (
-    <span className="ml-auto grid shrink-0 grid-cols-[1rem_1rem_1rem_2.5rem_2.25rem] items-center gap-x-1 text-xs text-muted-foreground tabular-nums">
+    <span className="ml-auto grid shrink-0 grid-cols-[auto_1rem_1rem_1rem_2.5rem_2.25rem] items-center gap-x-1 text-xs text-muted-foreground tabular-nums">
+      <span>{hasAdcodeHistory ? "ADCode 2.9" : null}</span>
       {AgentSessionSource.literals.map((source) => (
         <span key={source} className="flex size-4 items-center justify-center">
           {sources?.includes(source) ? (

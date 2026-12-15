@@ -346,6 +346,10 @@ export const isCiEnvironment = (env: Readonly<Record<string, string | undefined>
 export const isDoNotTrackSet = (env: Readonly<Record<string, string | undefined>>) =>
   ADCODE_TRUE.includes(env.DO_NOT_TRACK?.trim().toLowerCase() ?? "");
 
+export const isUsageSharingDisabled = (env: Readonly<Record<string, string | undefined>>) =>
+  isDoNotTrackSet(env) ||
+  ADCODE_FALSE.includes(env.ADCODE_TELEMETRY_ENABLED?.trim().toLowerCase() ?? "");
+
 export const isRelayTracingEnabled = (env: Readonly<Record<string, string | undefined>>) =>
   Config.all({
     ...sdkFlags,

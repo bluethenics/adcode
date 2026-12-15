@@ -151,13 +151,27 @@ jobs:
           # builder-debug.yml is electron-builder's config dump, not a feed.
           if [[ "${{ matrix.platform }}" == "linux" ]]; then
             feed=latest-linux.yml
+            deb=release/ADCode-amd64.deb
+            if [[ "$(dpkg-deb -f "$deb" Package)" != adcode || "$(dpkg-deb -f "$deb" Version)" != "${RELEASE_TAG#v}" ]]; then
+              echo "::error::The Debian package must upgrade adcode to ${RELEASE_TAG#v}."
+              exit 1
+            fi
+            assets=(ADCode-amd64.deb ADCode-x86_64.AppImage)
           else
             feed=latest-mac.yml
+            assets=(ADCode-${{ matrix.arch }}.dmg ADCode-${{ matrix.arch }}.zip)
           fi
           if [[ ! -f "release/$feed" ]]; then
             echo "::error::release/$feed is missing; installs of this build could never update."
             exit 1
           fi
+          for asset in "${assets[@]}"; do
+            expected=$(awk -v file="$asset" '$1 == "-" && $2 == "url:" { selected = ($3 == file) } selected && $1 == "sha512:" { print $2; exit }' "release/$feed")
+            if [[ ! -s "release/$asset" || -z "$expected" || "$(openssl dgst -sha512 -binary "release/$asset" | openssl base64 -A)" != "$expected" ]]; then
+              echo "::error::$asset is missing or its checksum does not match $feed."
+              exit 1
+            fi
+          done
           # Both macOS jobs write latest-mac.yml; the publish job merges the x64 copy into it.
           if [[ "${{ matrix.platform }}" == "mac" && "${{ matrix.arch }}" == "x64" ]]; then
             cp "release/$feed" release-publish/latest-mac-x64.yml

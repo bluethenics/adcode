@@ -34,6 +34,7 @@ export const AgentSessionProjectCandidate = Schema.Struct({
   title: TrimmedNonEmptyString,
   projectId: Schema.optional(ProjectId),
   sources: Schema.Array(AgentSessionSource),
+  hasAdcodeHistory: Schema.optionalKey(Schema.Boolean),
   threadCount: NonNegativeInt,
   lastActiveAt: Schema.NullOr(IsoDateTime),
   alreadyImported: Schema.Boolean,
@@ -51,6 +52,7 @@ export type AgentSessionScanResult = typeof AgentSessionScanResult.Type;
 export const AgentSessionImportInput = Schema.Struct({
   projectId: ProjectId,
   expectedWorkspaceRoot: Schema.optional(TrimmedNonEmptyString),
+  includeAdcodeHistory: Schema.optionalKey(Schema.Boolean),
 });
 export type AgentSessionImportInput = typeof AgentSessionImportInput.Type;
 

@@ -130,6 +130,7 @@ describe("RetentionEvents", () => {
       const listed = fs.readDirectory(directory).pipe(Effect.orElseSucceed(() => []));
 
       yield* recordOne({ DO_NOT_TRACK: "1" });
+      yield* recordOne({ ADCODE_TELEMETRY_ENABLED: "0" });
       assert.deepStrictEqual(yield* listed, []);
 
       yield* recordOne({});

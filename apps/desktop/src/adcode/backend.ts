@@ -14,7 +14,7 @@ import {
   type TokenProvider,
 } from "@adcode/ads";
 
-export const DEFAULT_API_ORIGIN = "https://adcode.bluethenics.com";
+const DEFAULT_API_ORIGIN = "https://adcode.bluethenics.com";
 
 /**
  * A Firebase web API key is a public project identifier, not a credential: it ships in every

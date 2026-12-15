@@ -90,7 +90,7 @@ function parseSnapshot(raw: string | null): ProductUsageTrackerSnapshot {
   }
 }
 
-export function readProductUsageTracker(): ProductUsageTrackerSnapshot {
+function readProductUsageTracker(): ProductUsageTrackerSnapshot {
   if (typeof window === "undefined") return EMPTY_SNAPSHOT;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -114,29 +114,6 @@ function writeSnapshot(next: ProductUsageTrackerSnapshot): void {
   } catch {
     // Ignore quota or private-mode storage errors; analytics must never disrupt UX.
   }
-}
-
-export function trackCliUsage(provider: string): void {
-  const normalizedProvider = normalizeId(provider).toLowerCase();
-  if (!normalizedProvider) return;
-  const now = Date.now();
-  const current = readProductUsageTracker();
-  const existing = current.clis[normalizedProvider];
-  const clis = pruneBucket({
-    ...current.clis,
-    [normalizedProvider]: {
-      id: normalizedProvider,
-      count: (existing?.count ?? 0) + 1,
-      lastUsedAt: now,
-    },
-  });
-  writeSnapshot({
-    version: 1,
-    startedAt: current.startedAt || now,
-    models: current.models,
-    clis,
-    features: current.features,
-  });
 }
 
 export function trackModelUsage(model: string, provider: string): void {

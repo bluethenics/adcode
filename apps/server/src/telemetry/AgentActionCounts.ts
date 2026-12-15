@@ -5,7 +5,7 @@
 import { PreviewAutomationActInputs } from "@t3tools/contracts";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import { isDoNotTrackSet } from "@t3tools/shared/otelEnvironment";
+import { isUsageSharingDisabled } from "@t3tools/shared/otelEnvironment";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -83,7 +83,7 @@ export const layer = Layer.effect(
   Effect.gen(function* () {
     const policy = yield* Effect.serviceOption(ManagedPolicy.ManagedPolicy);
     if (
-      isDoNotTrackSet(yield* HostProcess.Environment) ||
+      isUsageSharingDisabled(yield* HostProcess.Environment) ||
       Option.exists(policy, (managed) => ManagedPolicy.deniedBy(managed, "telemetry") !== undefined)
     ) {
       return { count: () => Effect.void };
