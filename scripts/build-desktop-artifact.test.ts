@@ -3,7 +3,7 @@ import * as NodeCrypto from "node:crypto";
 import * as NodePath from "node:path";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { createPackageWithOptions, extractFile } from "@electron/asar";
+import { createPackageWithOptions, extractFile, listPackage } from "@electron/asar";
 import { assert, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as FileSystem from "effect/FileSystem";
@@ -568,7 +568,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     }
   });
 
-  it.effect("unpacks target Windows natives while excluding the other architecture", () =>
+  it.effect("packs Windows natives without other architectures or local pnpm metadata", () =>
     Effect.scoped(
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
@@ -592,8 +592,17 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
           yield* fs.writeFileString(nativePath, nativeFile.includes("linux") ? "\x7fELF" : "MZ");
         }
 
+        const metadata = [".modules.yaml", ".pnpm-workspace-state-v1.json"];
+        for (const file of metadata) {
+          yield* fs.writeFileString(path.join(sourceDir, "node_modules", file), "local store path");
+        }
         const asarPath = path.join(tempDir, "server.asar");
         yield* packWindowsServerAsar({ sourceDir, asarPath, arch: "x64" });
+        assert.isEmpty(
+          listPackage(asarPath, { isPack: false }).filter((file) =>
+            metadata.includes(path.basename(file)),
+          ),
+        );
         const unpackedRoot = `${asarPath}.unpacked`;
 
         assert.isTrue(

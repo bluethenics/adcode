@@ -1047,6 +1047,9 @@ export const WINDOWS_SERVER_ASAR_IGNORE_GLOBS = [
   "**/node_modules/@anthropic-ai/claude-agent-sdk-*/**",
   "**/node_modules/.bin",
   "**/node_modules/.bin/**",
+  // pnpm records the builder's absolute profile and temporary directory in these files.
+  "**/node_modules/.modules.yaml",
+  "**/node_modules/.pnpm-workspace-state-v1.json",
   "**/*.map",
 ] as const;
 
