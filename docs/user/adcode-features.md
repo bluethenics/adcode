@@ -57,15 +57,16 @@ Get a personal link to send to other developers. You earn a share of what ADCode
 3. Were you invited yourself? In an account's first 14 days, paste the code or link in the box on the same page.
 4. Choose whether your first name shows on your invite page. Turn it off to stay anonymous.
 
-### Sponsored cards that pay you
+### Sponsored cards in chat
 
-A small card now and then. Each one you see pays you a fraction of a cent.
+Eligible views of sponsored cards can earn you a share of ad revenue.
 
-**Why it is better.** It is the trade for free models: you see an occasional card, you get paid, and you can turn the cards off whenever you like.
+**Why it is better.** Match cards to the active local project, get general cards or turn them off. Service notices and updates stay available.
 
 1. Open Settings, then ADCode account, then Sponsored cards.
-2. Choose how often cards appear: Off, Light, Standard or Max. The amount under each choice is a projection per hour, not a promise.
-3. Dismiss a card with its close button. Hovering a card pauses its timer.
+2. Match cards to this project uses broad setup categories such as web or mobile. Ad requests exclude project names, paths, filenames, code and prompts.
+3. Choose Off, Light, Standard or Max. Hourly estimates depend on demand and verified activity.
+4. Dismiss a card with its close button. Hovering a card pauses its timer.
 
 ### Turn earnings into AI credits
 
@@ -173,7 +174,7 @@ Several people, and their agents, build one GitHub repository together: everyone
 
 Try saying: "Check who else is working in this repository, then tell me what to avoid."
 
-## Editor
+## Files and previews
 
 ### Problems in the file you are editing
 

@@ -356,10 +356,8 @@ export interface IdeSignals {
   debugActive(): boolean;
   doNotDisturb(): boolean;
   themeKind(): ThemeKind;
-  /** Open editors' language IDs. Never file contents. */
-  languageIds(): readonly string[];
-  /** Workspace filenames. Basenames only reach the tagger (§8.2). */
-  filenames(): readonly string[];
+  /** Only approved categories for the current local project can leave the client. */
+  projectTags(): Promise<readonly Tag[]>;
   /** A new install still before its first success. Optional: an older host never holds. */
   newcomer?(): boolean;
 }

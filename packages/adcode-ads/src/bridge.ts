@@ -66,6 +66,7 @@ export type AdcodeFrequency = "off" | "light" | "standard" | "max";
 export interface AdcodeAdSettings {
   readonly enabled: boolean;
   readonly frequency: AdcodeFrequency;
+  readonly matchProject: boolean;
 }
 
 import type { AccountBanState } from "./accountBan.ts";
@@ -108,9 +109,8 @@ export interface AdcodeCalls {
   "ads.painted": (creativeId: string) => unknown;
   "ads.dismissed": (creativeId: string) => unknown;
   "ads.clicked": (creativeId: string) => unknown;
-  "ads.ready": (ready: boolean) => unknown;
+  "ads.ready": (ready: boolean, projectRoot: string | null) => unknown;
   "ads.theme": (kind: "dark" | "light") => unknown;
-  "ads.workspace": (paths: readonly string[]) => unknown;
   "ads.settings": () => unknown;
   "ads.configure": (patch: Partial<AdcodeAdSettings>) => unknown;
   "web.open": (path: string) => unknown;

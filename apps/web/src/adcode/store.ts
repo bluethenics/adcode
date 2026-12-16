@@ -13,11 +13,13 @@ import type {
   AdcodeToast,
 } from "@adcode/ads/bridge";
 import { create } from "zustand";
+import { useEffect } from "react";
 
 import { adcode, hasAdcodeBridge } from "./client";
 
 interface AdcodeState {
   readonly available: boolean;
+  readonly cardContext: { readonly root: string | null } | null;
   readonly account: AdcodeAccountState | null;
   readonly ban: AccountBanState;
   readonly earnings: AdcodeEarnings | null;
@@ -41,6 +43,7 @@ export interface GatewayView {
 
 export const useAdcodeStore = create<AdcodeState>(() => ({
   available: hasAdcodeBridge(),
+  cardContext: null,
   account: null,
   ban: { banned: false },
   earnings: null,
@@ -91,6 +94,20 @@ export function refreshGateway(): Promise<void> {
 }
 
 let started = false;
+
+export function useSponsoredProject(visible: boolean, root: string | null) {
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- only the foreground chat supplies context to the desktop card host.
+  useEffect(() => {
+    if (!visible || !hasAdcodeBridge()) return;
+    const cardContext = { root };
+    useAdcodeStore.setState({ cardContext });
+    return () => {
+      if (useAdcodeStore.getState().cardContext === cardContext) {
+        useAdcodeStore.setState({ cardContext: null });
+      }
+    };
+  }, [visible, root]);
+}
 
 /** Subscribe once and fetch the first answers. Safe to call more than once. */
 function startAdcodeStore(): void {

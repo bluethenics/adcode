@@ -38,7 +38,7 @@ export const FEATURE_GROUPS: Readonly<Record<FeatureGroup, string>> = {
   earn: msg("Earn and spend"),
   models: msg("Models and accounts"),
   agents: msg("Agents"),
-  editor: msg("Editor"),
+  editor: msg("Files and previews"),
 };
 
 export function featureSearchId(feature: AdcodeFeature) {
@@ -143,15 +143,18 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
   {
     id: "cards",
     group: "earn",
-    title: msg("Sponsored cards that pay you"),
-    plain: msg("A small card now and then. Each one you see pays you a fraction of a cent."),
+    title: msg("Sponsored cards in chat"),
+    plain: msg("Eligible views of sponsored cards can earn you a share of ad revenue."),
     why: msg(
-      "It is the trade for free models: you see an occasional card, you get paid, and you can turn the cards off whenever you like.",
+      "Match cards to the active local project, get general cards or turn them off. Service notices and updates stay available.",
     ),
     how: [
       msg("Open Settings, then ADCode account, then Sponsored cards."),
       msg(
-        "Choose how often cards appear: Off, Light, Standard or Max. The amount under each choice is a projection per hour, not a promise.",
+        "Match cards to this project uses broad setup categories such as web or mobile. Ad requests exclude project names, paths, filenames, code and prompts.",
+      ),
+      msg(
+        "Choose Off, Light, Standard or Max. Hourly estimates depend on demand and verified activity.",
       ),
       msg("Dismiss a card with its close button. Hovering a card pauses its timer."),
     ],

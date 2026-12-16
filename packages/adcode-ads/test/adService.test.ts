@@ -391,6 +391,79 @@ describe("receipts", () => {
 });
 
 describe("prefetch", () => {
+  it("sends only distinct allowed categories and falls back to general cards without a match", async () => {
+    const requests: string[][] = [];
+    const service = build({
+      client: stubClient({
+        serve: async ({ tags }) => {
+          requests.push([...tags]);
+          return { ok: true, value: [] };
+        },
+      }),
+    });
+    await service.start();
+    clock.advance(SETTLE_MS + 1);
+    ide.tags = ["platform:web", "platform:web", "lang:typescript"];
+    // Simulate unexpected data from the host boundary.
+    Object.assign(ide.tags, { 3: "private-project/secret.env", 4: "geo:XX" });
+    await service.tick();
+    service.resetProject();
+    ide.tags = [];
+    await service.tick();
+    expect(requests).toEqual([["platform:web", "lang:typescript"], []]);
+  });
+
+  it.each(["tags", "request", "logo"])(
+    "discards a previous project while awaiting %s",
+    async (stage) => {
+      const entered = Promise.withResolvers<void>();
+      const resume = Promise.withResolvers<void>();
+      const pause = async (at: string) => {
+        if (at === stage) {
+          entered.resolve();
+          await resume.promise;
+        }
+      };
+      const requests: string[][] = [];
+      ide.tags = ["platform:web"];
+      ide.projectTags = async () => {
+        const tags = ide.tags;
+        await pause("tags");
+        return tags;
+      };
+      const service = build({
+        client: stubClient({
+          serve: async ({ tags }) => {
+            requests.push([...tags]);
+            await pause("request");
+            return { ok: true, value: [creative] };
+          },
+        }),
+        assets: {
+          get: async () => {
+            await pause("logo");
+            return { ok: true, value: new Uint8Array([1]) };
+          },
+          has: async () => true,
+        },
+      });
+      await service.start();
+      clock.advance(SETTLE_MS + 1);
+      const pending = service.tick();
+      await entered.promise;
+      service.resetProject();
+      ide.tags = ["platform:mobile"];
+      resume.resolve();
+      await pending;
+      expect(sink.shown).toHaveLength(0);
+      await service.tick();
+      expect(requests).toEqual(
+        stage === "tags" ? [["platform:mobile"]] : [["platform:web"], ["platform:mobile"]],
+      );
+      expect(sink.shown).toHaveLength(1);
+    },
+  );
+
   it("fetches just-in-time only when a slot is eligible to show", async () => {
     const counts: number[] = [];
     const service = build({

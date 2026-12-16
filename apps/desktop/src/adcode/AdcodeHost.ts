@@ -95,17 +95,23 @@ const start = Effect.gen(function* () {
     serverEventsDir: environment.path.join(environment.stateDir, "retention-events"),
   });
 
-  const cardHosts = new WeakSet<Electron.WebContents>();
+  const cardHosts = new WeakMap<Electron.WebContents, string | null>();
   const selectCardHost = (window: Electron.BrowserWindow) => {
-    runtime.setCardHost(cardHosts.has(window.webContents) ? window.webContents.id : null);
+    const root = cardHosts.get(window.webContents);
+    runtime.setCardHost(root === undefined ? null : window.webContents.id, root ?? null);
   };
 
   Electron.ipcMain.removeHandler(ADCODE_CALL_CHANNEL);
   Electron.ipcMain.handle(ADCODE_CALL_CHANNEL, (event, method: unknown, args: unknown) => {
     if (typeof method !== "string" || !Array.isArray(args)) throw new Error("Invalid ADCode call.");
     if (method === "ads.ready") {
-      if (args[0] === true) cardHosts.add(event.sender);
-      else cardHosts.delete(event.sender);
+      if (event.senderFrame !== event.sender.mainFrame) return null;
+      if (args[0] === true) {
+        cardHosts.set(
+          event.sender,
+          typeof args[1] === "string" && args[1].length <= 4096 ? args[1] : null,
+        );
+      } else cardHosts.delete(event.sender);
       const active = Electron.BrowserWindow.getFocusedWindow();
       if (active?.webContents === event.sender) selectCardHost(active);
       return null;

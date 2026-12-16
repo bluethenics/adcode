@@ -69,9 +69,8 @@ export const adcode = {
   painted: (creativeId: string) => call<null>("ads.painted", creativeId),
   dismissed: (creativeId: string) => call<null>("ads.dismissed", creativeId),
   clicked: (creativeId: string) => call<null>("ads.clicked", creativeId),
-  ready: (ready: boolean) => call<null>("ads.ready", ready),
+  ready: (ready: boolean, root: string | null = null) => call<null>("ads.ready", ready, root),
   theme: (kind: "dark" | "light") => call<null>("ads.theme", kind),
-  workspace: (paths: readonly string[]) => call<null>("ads.workspace", paths),
   gatewayStatus: () => call<AdcodeGatewayStatus>("gateway.status"),
   gatewayAllowance: () => call<AdcodeGatewayAllowance | null>("gateway.allowance"),
   openCodeConfig: (forceRefresh = false) =>

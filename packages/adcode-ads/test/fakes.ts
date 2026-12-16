@@ -171,8 +171,7 @@ export class FakeIdeSignals implements IdeSignals {
   debugging = false;
   dnd = false;
   theme: ThemeKind = "dark";
-  languages: string[] = ["typescript"];
-  files: string[] = ["package.json", "tsconfig.json"];
+  tags: import("../src/types.ts").Tag[] = ["lang:typescript", "tool:npm"];
 
   windowFocused(): boolean {
     return this.focused;
@@ -190,11 +189,7 @@ export class FakeIdeSignals implements IdeSignals {
     return this.theme;
   }
 
-  languageIds(): readonly string[] {
-    return this.languages;
-  }
-
-  filenames(): readonly string[] {
-    return this.files;
+  async projectTags() {
+    return this.tags;
   }
 }

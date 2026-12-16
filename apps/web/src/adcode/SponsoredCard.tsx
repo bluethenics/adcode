@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useTheme } from "~/hooks/useTheme";
 import { cn } from "~/lib/utils";
-import { useProjects } from "../state/entities";
+import { usePresentedActiveVoiceInput } from "~/speech/voiceInputSession";
 import { adcode } from "./client";
 import { useAdcodeStore } from "./store";
 
@@ -25,30 +25,36 @@ export function SponsoredCard() {
   const gt = useGT();
   const { resolvedTheme } = useTheme();
   const available = useAdcodeStore((state) => state.available);
-  const onWelcome = useLocation({ select: (location) => /^\/welcome\/?$/.test(location.pathname) });
-  const toast = useAdcodeStore((state) => state.toast);
-  const projects = useProjects();
+  const outsideChat = useLocation({
+    select: (location) => /^\/(welcome|settings)(\/|$)/.test(location.pathname),
+  });
+  const dictating = usePresentedActiveVoiceInput();
+  const context = useAdcodeStore((state) => state.cardContext);
+  const settings = useAdcodeStore((state) => state.adSettings);
+  const serving =
+    available &&
+    context !== null &&
+    !outsideChat &&
+    !dictating &&
+    settings?.enabled === true &&
+    settings.frequency !== "off";
+  const projectRoot = settings?.matchProject ? (context?.root ?? null) : null;
+  const current = useAdcodeStore((state) => state.toast);
+  const toast = serving ? current : null;
   // The showing that already ended, not its ad: the same ad can be served again straight after.
   const settled = useRef<AdcodeToast | null>(null);
   const hoveredRef = useRef(false);
   const [earnedFor, setEarnedFor] = useState<AdcodeToast | null>(null);
-  const workspaceKey = available
-    ? projects
-        .map((project) => project.workspaceRoot)
-        .filter((root) => root.length > 0)
-        .slice(0, 8)
-        .sort()
-        .join("\n")
-    : "";
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Pause delivery while a Base UI modal owns the window or the app is hidden.
   useEffect(() => {
-    if (!available || onWelcome) return;
+    if (!serving) return;
     const root = document.getElementById("root");
     if (!root) return;
     const update = () => {
       void adcode.ready(
         document.visibilityState === "visible" && !root.hasAttribute(MODAL_ATTRIBUTE),
+        projectRoot,
       );
     };
     const observer = new MutationObserver(update);
@@ -60,19 +66,13 @@ export function SponsoredCard() {
       document.removeEventListener("visibilitychange", update);
       void adcode.ready(false);
     };
-  }, [available, onWelcome]);
+  }, [serving, projectRoot]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Keeps the main process logo selection matched to the active light or dark theme.
   useEffect(() => {
     if (!available) return;
     void adcode.theme(resolvedTheme);
   }, [available, resolvedTheme]);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Tells the main process which local workspaces are open so stack-targeted ads match.
-  useEffect(() => {
-    if (!available || workspaceKey.length === 0) return;
-    void adcode.workspace(workspaceKey.split("\n"));
-  }, [available, workspaceKey]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Start visible dwell after the main process acknowledges the painted card.
   useEffect(() => {
@@ -218,7 +218,7 @@ export function SponsoredCard() {
               {earned ? (
                 <span className="inline-flex items-center gap-0.5 rounded bg-success/15 px-1.5 py-0.5 text-3xs leading-none font-medium text-success-foreground">
                   <CheckIcon className="size-2.5" aria-hidden />
-                  <T>Earned</T>
+                  <T>Viewed</T>
                 </span>
               ) : null}
             </span>

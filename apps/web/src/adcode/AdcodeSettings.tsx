@@ -1,5 +1,5 @@
 import { ACCOUNT_BANNED_COPY, appealMailto } from "@adcode/ads/accountBan";
-import type { AdcodeFrequency } from "@adcode/ads/bridge";
+import type { AdcodeAdSettings, AdcodeFrequency } from "@adcode/ads/bridge";
 import { T, useGT } from "gt-react";
 import { CoinsIcon, LogOutIcon, MailIcon, RefreshCwIcon, UserRoundIcon } from "lucide-react";
 import { useState } from "react";
@@ -349,20 +349,27 @@ function EarningsRows() {
   );
 }
 
-const FREQUENCY_LABELS: Readonly<Record<AdcodeFrequency, string>> = {
-  off: "Off",
-  light: "Light",
-  standard: "Standard",
-  max: "Max",
-};
-
 function AdsRows() {
   const gt = useGT();
   const settings = useAdcodeStore((state) => state.adSettings);
   const earnings = useAdcodeStore((state) => state.earnings);
-  const configure = async (patch: { enabled?: boolean; frequency?: AdcodeFrequency }) => {
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const configure = async (patch: Partial<AdcodeAdSettings>) => {
+    if (saving || !settings) return;
+    setSaving(true);
     const next = await adcode.configureAds(patch);
-    if (next !== null) useAdcodeStore.setState({ adSettings: next });
+    const current = next ?? (await adcode.adSettings());
+    if (current !== null) useAdcodeStore.setState({ adSettings: current });
+    setFailed(next === null);
+    setSaving(false);
+  };
+  const enabled = settings?.enabled === true && settings.frequency !== "off";
+  const labels = {
+    off: gt`Off`,
+    light: <T context="Sponsored card frequency">Light</T>,
+    standard: gt`Standard`,
+    max: gt`Max`,
   };
   const presets = new Map(earnings?.presets.map((preset) => [preset.preset, preset]));
 
@@ -371,17 +378,44 @@ function AdsRows() {
       <SettingsRow
         title={<T>Sponsored cards</T>}
         description={
-          <T>A small card now and then. Each one you see pays you. Switch them off any time.</T>
+          <T>
+            Show occasional cards in chat. Eligible views can earn you a share of ad revenue.
+            Service notices and updates are separate.
+          </T>
         }
         control={
           <Switch
             aria-label={gt`Sponsored cards`}
-            checked={settings?.enabled ?? true}
+            checked={enabled}
+            disabled={saving || settings === null}
             onCheckedChange={(checked) => void configure({ enabled: Boolean(checked) })}
           />
         }
       />
+      <SettingsRow
+        title={<T>Match cards to this project</T>}
+        description={
+          <T>
+            Send only broad categories like web or mobile from the active local project for
+            matching. No project names, paths, filenames, code or prompts. Turn this off for general
+            cards.
+          </T>
+        }
+        control={
+          <Switch
+            aria-label={gt`Match cards to this project`}
+            checked={settings?.matchProject ?? false}
+            disabled={saving || settings === null}
+            onCheckedChange={(checked) => void configure({ matchProject: Boolean(checked) })}
+          />
+        }
+      />
       <div className="grid gap-2 px-3 py-3.5 sm:px-4">
+        {failed ? (
+          <p role="alert" className="text-xs text-destructive">
+            <T>Couldn’t save your card preferences. Try again before restarting ADCode.</T>
+          </p>
+        ) : null}
         <p className="text-sm font-medium text-foreground">
           <T>How often</T>
         </p>
@@ -391,7 +425,7 @@ function AdsRows() {
           className="grid grid-cols-2 gap-2 sm:grid-cols-4"
         >
           {FREQUENCY_ORDER.map((frequency) => {
-            const active = (settings?.frequency ?? "standard") === frequency;
+            const active = (enabled ? settings.frequency : "off") === frequency;
             const detail = presets.get(frequency)?.projectionLabel;
             return (
               <button
@@ -399,8 +433,8 @@ function AdsRows() {
                 type="button"
                 role="radio"
                 aria-checked={active}
-                disabled={settings?.enabled === false}
-                onClick={() => void configure({ frequency })}
+                disabled={saving || settings === null}
+                onClick={() => void configure({ enabled: frequency !== "off", frequency })}
                 className={cn(
                   "grid min-h-14 content-center gap-0.5 rounded-lg border px-3 py-2 text-left outline-none",
                   "transition-[background-color,border-color,scale] duration-150 active:scale-[0.98]",
@@ -410,19 +444,19 @@ function AdsRows() {
                     : "border-border bg-card hover:border-foreground/20 hover:bg-accent/50",
                 )}
               >
-                <span className="text-sm font-medium text-foreground">
-                  {FREQUENCY_LABELS[frequency]}
-                </span>
+                <span className="text-sm font-medium text-foreground">{labels[frequency]}</span>
                 {detail === undefined || detail === null ? null : (
                   <span className="truncate text-2xs leading-4 text-muted-foreground">
-                    {gt`${detail} an hour`}
+                    {gt`Est. ${detail}/hour`}
                   </span>
                 )}
               </button>
             );
           })}
         </div>
-        {earnings?.suppressedReason ? (
+        {enabled &&
+        earnings?.suppressedReason &&
+        earnings.suppressedReason !== "window-unfocused" ? (
           <p className="text-xs text-muted-foreground">
             <T>Waiting for the next moment:</T> {earnings.suppressedReason.replaceAll("-", " ")}
           </p>

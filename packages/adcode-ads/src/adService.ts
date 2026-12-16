@@ -31,7 +31,7 @@ import {
   type ThemeKind,
   type TokenProvider,
 } from "./types.ts";
-import { tag } from "./tagger.ts";
+import { MAX_TAGS, TAG_VOCABULARY } from "./types.ts";
 import type { ReceiptQueue } from "./receiptQueue.ts";
 import type { AdRenderer } from "./renderer.ts";
 
@@ -80,6 +80,7 @@ export interface AdServiceDeps {
 export interface AdService {
   start(): Promise<void>;
   tick(): Promise<void>;
+  resetProject(): void;
   flushReceipts(): Promise<void>;
   /** Ask the server for the balance now - after a credit that did not come from a receipt. */
   refreshBalance(): Promise<void>;
@@ -141,6 +142,7 @@ export function createAdService(deps: AdServiceDeps): AdService {
   let lastReason: SuppressReason | null = null;
   let stopped = false;
   let ticking = false;
+  let projectRevision = 0;
   let flushing: Promise<void> | null = null;
 
   function localCaps(): FrequencyCaps {
@@ -202,20 +204,20 @@ export function createAdService(deps: AdServiceDeps): AdService {
     pruneInventory(now);
     if (inventory.length > 0) return;
 
-    // §1 and §8.2: only vocabulary tags leave the machine, and the tagger sees
-    // basenames rather than paths.
-    const tags = tag({
-      languageIds: signal(() => deps.ide.languageIds(), []),
-      filenames: signal(() => deps.ide.filenames(), []),
-    });
-
+    const revision = projectRevision;
+    const found = await deps.ide.projectTags().catch(() => []);
+    if (revision !== projectRevision || stopped || !decideNow(deps.clock.now(), true).show) return;
+    const tags = [...new Set(found.filter((tag) => TAG_VOCABULARY.includes(tag)))].slice(
+      0,
+      MAX_TAGS,
+    );
     const result = await deps.client.serve({
       tags,
       themeKind: signal(() => deps.ide.themeKind(), "dark"),
       count: PREFETCH_TARGET,
     });
 
-    if (result.ok) {
+    if (result.ok && revision === projectRevision && !stopped) {
       inventory = [...result.value];
       inventoryFetchedAt = inventory.length > 0 ? deps.clock.now() : null;
     }
@@ -252,6 +254,12 @@ export function createAdService(deps: AdServiceDeps): AdService {
       await contain(flushReceipts);
     },
 
+    resetProject(): void {
+      projectRevision++;
+      inventory = [];
+      inventoryFetchedAt = null;
+    },
+
     async tick(): Promise<void> {
       if (stopped || ticking) return;
       ticking = true;
@@ -273,11 +281,17 @@ export function createAdService(deps: AdServiceDeps): AdService {
             return;
           }
 
+          const revision = projectRevision;
           if (inventory.length === 0) {
             await contain(prefetch);
           }
 
-          if (stopped || signal(() => deps.renderer.isShowing(), false)) return;
+          if (
+            revision !== projectRevision ||
+            stopped ||
+            signal(() => deps.renderer.isShowing(), false)
+          )
+            return;
 
           const afterFetchNow = deps.clock.now();
           pruneInventory(afterFetchNow);
@@ -314,7 +328,12 @@ export function createAdService(deps: AdServiceDeps): AdService {
 
           // Re-verify after async asset warm so an unfocused or closed window keeps the
           // fetched creative cached in inventory instead of burning it.
-          if (stopped || signal(() => deps.renderer.isShowing(), false)) return;
+          if (
+            revision !== projectRevision ||
+            stopped ||
+            signal(() => deps.renderer.isShowing(), false)
+          )
+            return;
           const showNow = deps.clock.now();
           const finalDecision = decideNow(showNow, true);
           if (!finalDecision.show) {

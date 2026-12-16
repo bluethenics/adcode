@@ -368,6 +368,8 @@ import { useSideChat } from "./chat/useSideChat";
 import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
 import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
 import { useRemoteOpenState } from "~/remoteOpen";
+import { useSponsoredProject } from "~/adcode/store";
+import { useIsClientHostEnvironment } from "~/state/clientHostEnvironment";
 import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
 import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
 import {
@@ -2041,6 +2043,17 @@ export default function ChatView(props: ChatViewProps) {
     useAtomValue(serverEnvironment.configValueAtom(openInEnvironmentId))?.availableEditors ?? [];
   const hostEnvironmentId = useAtomValue(hostEnvironmentIdAtom);
   const remoteOpenState = useRemoteOpenState(openInEnvironmentId);
+  const localProject = useIsClientHostEnvironment(openInEnvironmentId);
+  useSponsoredProject(
+    !backgroundThread && !embedded && !poppedOut,
+    localProject &&
+      canOperateThread &&
+      remoteOpenState.mode === "local-exec" &&
+      !activeProject?.isScratch &&
+      !workspaceError
+      ? gitCwd
+      : null,
+  );
   const showOpenInPicker = shouldShowOpenInPicker({
     activeProjectName: activeProject?.title,
     activeThreadEnvironmentId: openInEnvironmentId,

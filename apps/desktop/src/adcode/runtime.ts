@@ -4,7 +4,7 @@
  * The page never reaches an ad server (an advertiser must not see the user IP); it paints a card
  * and reports what happened. Any failure here may cost an ad and nothing else.
  */
-import * as NodeFSP from "node:fs/promises";
+import { projectTags } from "./projectTags.ts";
 import * as NodePath from "node:path";
 import { app, BrowserWindow, powerMonitor, shell } from "electron";
 import {
@@ -108,7 +108,7 @@ export interface AdcodeRuntime {
   start(): Promise<void>;
   stop(): void;
   handle(method: string, args: readonly unknown[]): Promise<unknown>;
-  setCardHost(webContentsId: number | null): void;
+  setCardHost(webContentsId: number | null, projectRoot: string | null): void;
   windowFocus(focused: boolean): void;
   /** A retention moment the desktop shell saw; dropped while Help improve ADCode is off. */
   retention(name: RetentionEventName, code?: string): void;
@@ -171,7 +171,7 @@ export function createAdcodeRuntime(
     serverEventsDir: host.serverEventsDir,
   });
 
-  let settings: AdcodeAdSettings = { enabled: true, frequency: "standard" };
+  let settings: AdcodeAdSettings = { enabled: true, frequency: "standard", matchProject: true };
   const settingsPath = "settings.json";
   const settingsStore = new DiskFileStore(dir);
 
@@ -181,7 +181,8 @@ export function createAdcodeRuntime(
       if (raw === null) return;
       const parsed = JSON.parse(new TextDecoder().decode(raw)) as Partial<AdcodeAdSettings>;
       settings = {
-        enabled: parsed.enabled !== false,
+        enabled: parsed.enabled !== false && parsed.frequency !== "off",
+        matchProject: parsed.matchProject !== false,
         frequency: FREQUENCIES.includes(parsed.frequency as AdcodeFrequency)
           ? (parsed.frequency as AdcodeFrequency)
           : "standard",
@@ -191,12 +192,15 @@ export function createAdcodeRuntime(
     }
   }
 
-  async function saveSettings(): Promise<void> {
-    try {
-      await settingsStore.write(settingsPath, new TextEncoder().encode(JSON.stringify(settings)));
-    } catch (error) {
-      debug("settings not saved", String(error));
-    }
+  const preferencesReady = loadSettings();
+  let writing = preferencesReady;
+
+  async function saveSettings(value: AdcodeAdSettings): Promise<void> {
+    const write = writing.then(() =>
+      settingsStore.write(settingsPath, new TextEncoder().encode(JSON.stringify(value))),
+    );
+    writing = write.catch((error: unknown) => debug("settings not saved", String(error)));
+    await write;
   }
 
   // ── ads ─────────────────────────────────────────────────────────────────────────────────
@@ -204,8 +208,7 @@ export function createAdcodeRuntime(
   let cardHostId: number | null = null;
   const cardHostReady = () => cardHostId !== null && focusedWindow()?.webContents.id === cardHostId;
   let themeKind: ThemeKind = "dark";
-  let workspaceFilenames: string[] = [];
-  let workspaceKey = "";
+  let activeProject: string | null = null;
   let liveCreativeId: string | null = null;
   let clickUrl: string | null = null;
   let lastBalance: Balance | null = null;
@@ -297,52 +300,6 @@ export function createAdcodeRuntime(
 
   const preset = (): FrequencyPreset => settings.frequency as FrequencyPreset;
 
-  const SHALLOW_SUBDIRS = ["src", "app", "packages"] as const;
-  const MAX_WORKSPACE_FILENAMES = 200;
-
-  async function scanWorkspaceFilenames(rawPaths: unknown): Promise<void> {
-    if (!Array.isArray(rawPaths)) return;
-    const dirs = Array.from(
-      new Set(
-        rawPaths
-          .filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0)
-          .slice(0, 8),
-      ),
-    ).sort();
-    const nextKey = dirs.join("\n");
-    if (nextKey === workspaceKey) return;
-    workspaceKey = nextKey;
-
-    const names: string[] = [];
-    const seen = new Set<string>();
-    const pushDir = async (dirPath: string): Promise<void> => {
-      if (names.length >= MAX_WORKSPACE_FILENAMES) return;
-      try {
-        const entries = await NodeFSP.readdir(dirPath, { withFileTypes: true });
-        for (const entry of entries) {
-          if (names.length >= MAX_WORKSPACE_FILENAMES) break;
-          if (!entry.isFile()) continue;
-          const base = NodePath.basename(entry.name);
-          if (!seen.has(base)) {
-            seen.add(base);
-            names.push(base);
-          }
-        }
-      } catch {
-        // Non-local, removed, or unreadable workspaces simply contribute no tags.
-      }
-    };
-
-    for (const dirPath of dirs) {
-      await pushDir(dirPath);
-      for (const sub of SHALLOW_SUBDIRS) {
-        if (names.length >= MAX_WORKSPACE_FILENAMES) break;
-        await pushDir(NodePath.join(dirPath, sub));
-      }
-    }
-    if (workspaceKey === nextKey) workspaceFilenames = names;
-  }
-
   const service: AdService = createAdService({
     clock,
     fallback: { present: () => false },
@@ -368,8 +325,18 @@ export function createAdcodeRuntime(
       doNotDisturb: () => false,
       newcomer: engagement.holdAds,
       themeKind: () => themeKind,
-      languageIds: () => [],
-      filenames: () => workspaceFilenames,
+      projectTags: async () => {
+        await preferencesReady;
+        if (
+          !settings.matchProject ||
+          !settings.enabled ||
+          settings.frequency === "off" ||
+          !activeProject ||
+          !cardHostReady()
+        )
+          return [];
+        return projectTags(activeProject);
+      },
     },
   });
 
@@ -1001,22 +968,33 @@ export function createAdcodeRuntime(
         themeKind = args[0] === "light" ? "light" : "dark";
         service.onThemeChange(themeKind);
         return null;
-      case "ads.workspace":
-        void scanWorkspaceFilenames(args[0]);
-        return null;
       case "ads.settings":
+        await preferencesReady;
         return settings;
       case "ads.configure": {
+        await preferencesReady;
         const patch = (
           typeof args[0] === "object" && args[0] !== null ? args[0] : {}
         ) as Partial<AdcodeAdSettings>;
+        const frequency = FREQUENCIES.includes(patch.frequency as AdcodeFrequency)
+          ? patch.frequency!
+          : patch.enabled === true && settings.frequency === "off"
+            ? "standard"
+            : settings.frequency;
+        const previous = settings;
         settings = {
-          enabled: typeof patch.enabled === "boolean" ? patch.enabled : settings.enabled,
-          frequency: FREQUENCIES.includes(patch.frequency as AdcodeFrequency)
-            ? (patch.frequency as AdcodeFrequency)
-            : settings.frequency,
+          enabled:
+            frequency !== "off" &&
+            (typeof patch.enabled === "boolean" ? patch.enabled : settings.enabled),
+          frequency,
+          matchProject:
+            typeof patch.matchProject === "boolean" ? patch.matchProject : settings.matchProject,
         };
-        await saveSettings();
+        if (previous.matchProject !== settings.matchProject || !settings.enabled) {
+          service.resetProject();
+          service.dismiss();
+        }
+        await saveSettings(settings);
         if (!settings.enabled || settings.frequency === "off") {
           service.dismiss();
         } else if (
@@ -1087,8 +1065,10 @@ export function createAdcodeRuntime(
   return {
     handle,
     retention: (name, code) => engagement.retention(name, code),
-    setCardHost(webContentsId) {
-      if (webContentsId === cardHostId) return;
+    setCardHost(webContentsId, projectRoot) {
+      if (webContentsId === cardHostId && projectRoot === activeProject) return;
+      if (projectRoot !== activeProject) service.resetProject();
+      activeProject = projectRoot;
       cardHostId = webContentsId;
       if (liveCreativeId !== null) {
         service.dismiss();
@@ -1123,7 +1103,7 @@ export function createAdcodeRuntime(
     },
     async start(): Promise<void> {
       windowFocused = focusedWindow() !== null;
-      await loadSettings();
+      await preferencesReady;
       engagement.start();
       startBanWatch();
       void gateway.start();
