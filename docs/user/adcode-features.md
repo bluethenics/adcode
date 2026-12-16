@@ -2,6 +2,38 @@
 
 Generated from `apps/web/src/adcode/featureTable.ts`. Edit the table, not this file.
 
+## Getting started
+
+### Edit live dictation
+
+Fix a word in chat while the microphone keeps listening.
+
+**Why it is better.** ADCode keeps your corrections as new words arrive and skips automatic cleanup for that recording.
+
+1. In Voice, choose a model on your computer or a connected environment. Turn on Advanced → Recognition → Streaming transcription.
+2. Press the microphone in chat. When words appear, click a word and edit it while you speak.
+3. Choose Stop to review the draft. Esc discards this recording. Send submits it.
+
+### Bring over chats from ADCode 2.9
+
+Copy saved conversations from selected local projects in the desktop app.
+
+**Why it is better.** You can read the copies without an agent. Your original chats stay in 2.9.
+
+1. In Projects, open Import projects and their threads. Choose this computer and select folders marked ADCode 2.9.
+2. Choose Start without an agent. Open Settled to read your chats.
+3. Keep the old profile for attachments, tool output, side chats and team chats.
+
+### Choose how the desktop app updates
+
+Manage update checks and release highlights separately in About.
+
+**Why it is better.** You can pause background downloads and still see what changed after an upgrade.
+
+1. Windows Setup and supported Linux packages offer Automatic updates. You choose when to restart.
+2. Microsoft Store manages its own updates. For Portable, close the app and replace the file.
+3. Turn off Tell me what changed to hide release highlights. Admin notices can still appear.
+
 ## Earn and spend
 
 ### Sign in and keep what you earn

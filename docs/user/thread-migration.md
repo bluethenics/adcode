@@ -5,7 +5,7 @@
 On the same computer, open the installed desktop app and choose **Settings → Projects → Import projects and their threads → Open**. You can also use **Find my projects** during setup.
 
 1. Choose your local environment. Select the folders marked **ADCode 2.9**. They start unchecked.
-2. Set up an agent if needed, then choose **Import … and start**.
+2. Choose **Start without an agent** to copy the selected chats without signing in. If you have already connected an agent, you can choose **Import … and start** instead.
 3. Open **Settled** at the bottom of the sidebar to find your imported conversations. Select one to read it.
 
 ADCode looks for existing folders from your 2.9 project list and recent folders. It copies the titles, dates, and text of saved conversations in the folders you select. Team chats, side chats, attachments, tool output, provider sessions, and credentials stay behind. Your original files are unchanged. Repeating an import leaves the copy you already have alone.

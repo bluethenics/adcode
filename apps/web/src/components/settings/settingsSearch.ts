@@ -1,3 +1,4 @@
+import { ADCODE_FEATURES, featureSearchId } from "~/adcode/featureTable";
 import { HOSTED_APP_CHANNEL } from "~/branding";
 import { isElectron } from "~/env";
 import { isHostedByThisApp } from "~/connection/desktopLocal";
@@ -1851,6 +1852,13 @@ const SETTINGS_SEARCH_ITEMS = [
       ),
     ],
   },
+  ...ADCODE_FEATURES.map((feature) => ({
+    id: featureSearchId(feature),
+    title: feature.title,
+    to: "/settings/features" as const,
+    secondary: true,
+    searchTerms: [msg("Feature guide"), feature.plain],
+  })),
   {
     id: "adcode-team",
     title: msg("Team on GitHub"),

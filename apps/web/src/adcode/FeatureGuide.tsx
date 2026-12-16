@@ -6,10 +6,16 @@ import { useState } from "react";
 import { Button } from "~/components/ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "~/components/ui/collapsible";
 import { cn } from "~/lib/utils";
-import { SettingsPageContainer, SettingsSection } from "../components/settings/settingsLayout";
+import {
+  SettingsPageContainer,
+  SettingsSearchTarget,
+  SettingsSection,
+  useSettingsSearchTargetId,
+} from "../components/settings/settingsLayout";
 import {
   ADCODE_FEATURES,
   FEATURE_GROUPS,
+  featureSearchId,
   type AdcodeFeature,
   type FeatureGroup,
 } from "./featureTable";
@@ -41,9 +47,17 @@ function FeatureRow({ feature }: { readonly feature: AdcodeFeature }) {
   const navigate = useNavigate();
   const m = useMessages();
   const target = feature.to;
+  const id = featureSearchId(feature);
+  const isSearchTarget = useSettingsSearchTargetId() === id;
+  const [open, setOpen] = useState(false);
+  const [wasSearchTarget, setWasSearchTarget] = useState(false);
+  if (wasSearchTarget !== isSearchTarget) {
+    setWasSearchTarget(isSearchTarget);
+    if (isSearchTarget) setOpen(true);
+  }
   return (
-    <div className="border-b border-border/60 last:border-b-0">
-      <Collapsible className="group/feature">
+    <SettingsSearchTarget id={id} className="border-b border-border/60 last:border-b-0">
+      <Collapsible className="group/feature" open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger
           className={cn(
             "flex w-full items-center gap-3 px-4 py-3.5 text-left outline-none sm:px-5",
@@ -75,7 +89,7 @@ function FeatureRow({ feature }: { readonly feature: AdcodeFeature }) {
           </div>
         </CollapsiblePanel>
       </Collapsible>
-    </div>
+    </SettingsSearchTarget>
   );
 }
 
@@ -84,12 +98,15 @@ export function FeatureGuide() {
   const groups = Object.keys(FEATURE_GROUPS) as FeatureGroup[];
   return (
     <SettingsPageContainer>
-      <p className="max-w-prose text-sm text-muted-foreground">
+      <SettingsSearchTarget
+        id="adcode-feature-guide"
+        className="max-w-prose text-sm text-muted-foreground"
+      >
         <T>
           What ADCode Studio adds to the chat and agent app, and how to use each part. Everything
           here is also in the settings search.
         </T>
-      </p>
+      </SettingsSearchTarget>
       {groups.map((group) => (
         <SettingsSection key={group} title={m(FEATURE_GROUPS[group])}>
           {ADCODE_FEATURES.filter((feature) => feature.group === group).map((feature) => (

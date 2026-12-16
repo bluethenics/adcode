@@ -9,7 +9,7 @@ import { msg } from "gt-react";
 
 import { m } from "../i18n/messages";
 
-export type FeatureGroup = "earn" | "models" | "agents" | "editor";
+export type FeatureGroup = "start" | "earn" | "models" | "agents" | "editor";
 
 export interface AdcodeFeature {
   readonly id: string;
@@ -21,19 +21,84 @@ export interface AdcodeFeature {
   readonly why: string;
   readonly how: readonly string[];
   /** A settings page that opens it, when the feature has one. */
-  readonly to?: "/settings/adcode" | "/settings/providers" | "/settings/browser" | "/settings/team";
+  readonly to?:
+    | "/settings/adcode"
+    | "/settings/providers"
+    | "/settings/browser"
+    | "/settings/team"
+    | "/settings/voice"
+    | "/settings/projects"
+    | "/settings/about";
   /** A sentence to paste into a chat, for features that live in the agent's tools. */
   readonly tryIt?: string;
 }
 
 export const FEATURE_GROUPS: Readonly<Record<FeatureGroup, string>> = {
+  start: msg("Getting started"),
   earn: msg("Earn and spend"),
   models: msg("Models and accounts"),
   agents: msg("Agents"),
   editor: msg("Editor"),
 };
 
+export function featureSearchId(feature: AdcodeFeature) {
+  return `adcode-guide-${feature.id}` as const;
+}
+
 export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
+  {
+    id: "live-dictation",
+    group: "start",
+    title: msg("Edit live dictation"),
+    plain: msg("Fix a word in chat while the microphone keeps listening."),
+    why: msg(
+      "ADCode keeps your corrections as new words arrive and skips automatic cleanup for that recording.",
+    ),
+    how: [
+      msg(
+        "In Voice, choose a model on your computer or a connected environment. Turn on Advanced → Recognition → Streaming transcription.",
+      ),
+      msg(
+        "Press the microphone in chat. When words appear, click a word and edit it while you speak.",
+      ),
+      msg("Choose Stop to review the draft. Esc discards this recording. Send submits it."),
+    ],
+    to: "/settings/voice",
+  },
+  {
+    id: "classic-import",
+    group: "start",
+    title: msg("Bring over chats from ADCode 2.9"),
+    plain: msg("Copy saved conversations from selected local projects in the desktop app."),
+    why: msg("You can read the copies without an agent. Your original chats stay in 2.9."),
+    how: [
+      msg(
+        "In Projects, open Import projects and their threads. Choose this computer and select folders marked ADCode 2.9.",
+      ),
+      msg("Choose Start without an agent. Open Settled to read your chats."),
+      msg("Keep the old profile for attachments, tool output, side chats and team chats."),
+    ],
+    to: "/settings/projects",
+  },
+  {
+    id: "updates",
+    group: "start",
+    title: msg("Choose how the desktop app updates"),
+    plain: msg("Manage update checks and release highlights separately in About."),
+    why: msg("You can pause background downloads and still see what changed after an upgrade."),
+    how: [
+      msg(
+        "Windows Setup and supported Linux packages offer Automatic updates. You choose when to restart.",
+      ),
+      msg(
+        "Microsoft Store manages its own updates. For Portable, close the app and replace the file.",
+      ),
+      msg(
+        "Turn off Tell me what changed to hide release highlights. Admin notices can still appear.",
+      ),
+    ],
+    to: "/settings/about",
+  },
   {
     id: "account",
     group: "earn",
