@@ -1,13 +1,12 @@
 import type {
   EnvironmentId,
   ProjectFileCommit,
-  ProjectLanguageCompletion,
   ProjectLanguageLocation,
   ProjectLanguageQueryInput,
   ProjectLanguageResult,
   ProjectLanguageSymbol,
 } from "@t3tools/contracts";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { executeAtomQuery, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { msg } from "gt-react";
 import { useRef, useState, type KeyboardEvent } from "react";
 
@@ -15,6 +14,14 @@ import { getClientSettings } from "~/hooks/useSettings";
 import { m } from "~/i18n/messages";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { projectEnvironment } from "~/state/projects";
+
+import {
+  type EditorCompletion,
+  type EditorPosition,
+  emptyFileTemplate,
+  pathCompletions,
+  pathToComplete,
+} from "./editorCompletions";
 
 /** The slice of the editor these actions use; the real editor satisfies it. */
 export interface LanguageEditorHandle {
@@ -25,6 +32,9 @@ export interface LanguageEditorHandle {
       readonly end: { readonly line: number; readonly character: number };
     }[];
   };
+  setSelections(
+    selections: { start: EditorPosition; end: EditorPosition; direction: "none" }[],
+  ): void;
   applyEdits(
     edits: {
       readonly range: {
@@ -43,7 +53,8 @@ export type LanguagePanelState =
   | { readonly kind: "message"; readonly text: string; readonly installHint?: string }
   | {
       readonly kind: "completions";
-      readonly items: readonly ProjectLanguageCompletion[];
+      readonly items: readonly EditorCompletion[];
+      readonly at: CompletionSnapshot;
       readonly index: number;
     }
   | {
@@ -63,6 +74,27 @@ export type LanguagePanelState =
       readonly items: readonly ProjectLanguageSymbol[];
       readonly index: number;
     };
+
+interface CompletionSnapshot {
+  readonly editor: LanguageEditorHandle;
+  readonly contents: string;
+  readonly caret: EditorPosition;
+}
+
+function singleCaret(editor: LanguageEditorHandle) {
+  const selections = editor.getViewState().selections;
+  if (selections && selections.length > 1) return null;
+  const selection = selections?.[0];
+  if (!selection) return { line: 0, character: 0 };
+  const { start, end } = selection;
+  return start.line === end.line && start.character === end.character ? start : null;
+}
+
+function isCurrent(editor: LanguageEditorHandle | null, at: CompletionSnapshot) {
+  if (editor !== at.editor || editor.getText() !== at.contents) return false;
+  const caret = singleCaret(editor);
+  return caret?.line === at.caret.line && caret.character === at.caret.character;
+}
 
 const NONE: LanguagePanelState = { kind: "none" };
 
@@ -115,9 +147,16 @@ export function useLanguageActions(input: {
   const { environmentId, cwd, relativePath, getEditor, openLocation } = input;
   const [panel, setPanel] = useState<LanguagePanelState>(NONE);
 
+  const request = useRef(0);
+  const close = () => {
+    request.current++;
+    setPanel(NONE);
+  };
+
   const query = async (kind: Kind, quiet = false): Promise<ProjectLanguageResult | null> => {
     const editor = getEditor();
     if (editor === null) return null;
+    const id = quiet ? undefined : ++request.current;
     const contents = editor.getText();
     const caret = editor.getViewState().selections?.[0]?.start ?? { line: 0, character: 0 };
     const outcome = await runAtomCommand(appAtomRegistry, projectEnvironment.language, {
@@ -133,6 +172,7 @@ export function useLanguageActions(input: {
         insertSpaces: true,
       },
     });
+    if (id !== undefined && request.current !== id) return null;
     if (getEditor() !== editor || editor.getText() !== contents) {
       if (!quiet) setPanel(NONE);
       return null;
@@ -147,6 +187,7 @@ export function useLanguageActions(input: {
   const draft = useRef<{ contents: string; handled: boolean } | null>(null);
   const applying = useRef(false);
   const onEdit = (contents: string) => {
+    if (panel.kind === "completions" || panel.kind === "working") close();
     if (!applying.current && draft.current?.contents !== contents) {
       draft.current = { contents, handled: false };
     }
@@ -214,16 +255,58 @@ export function useLanguageActions(input: {
   };
 
   const complete = async () => {
+    const editor = getEditor();
+    if (editor === null) return;
+    const caret = singleCaret(editor);
+    if (!caret) return close();
+    const contents = editor.getText();
+    const at = { editor, contents, caret };
+    const id = ++request.current;
+    const show = (items: readonly EditorCompletion[]) => {
+      if (id !== request.current) return;
+      if (!isCurrent(getEditor(), at)) return close();
+      setPanel(
+        items.length === 0
+          ? message(m(msg("No completions here.")))
+          : { kind: "completions", items, index: 0, at },
+      );
+    };
+
+    if (contents === "") {
+      const template = emptyFileTemplate(relativePath, m(msg("File template")));
+      if (template) return show([template]);
+    }
     setPanel({ kind: "working", label: m(msg("Asking for completions")) });
-    const result = await query("completion");
-    if (result === null) return;
+    const line = contents.split("\n")[caret.line]?.replace(/\r$/, "") ?? "";
+    const target = pathToComplete(relativePath, line, caret);
+    if (target) {
+      const atom = projectEnvironment.listEntries({
+        environmentId,
+        input: { cwd, directoryPath: target.directoryPath },
+      });
+      const listing = await executeAtomQuery(appAtomRegistry, atom, {
+        refresh: true,
+        reportFailure: false,
+        reportDefect: false,
+      });
+      if (id !== request.current) return;
+      if (!isCurrent(getEditor(), at)) return close();
+      if (listing._tag === "Success") {
+        return show(
+          pathCompletions(target, listing.value.entries, {
+            file: m(msg("File")),
+            directory: m(msg("Folder")),
+          }),
+        );
+      }
+    }
+    const result = await query("completion", true);
+    if (id !== request.current) return;
+    if (!isCurrent(getEditor(), at)) return close();
+    if (!result) return setPanel(message(m(msg("The language server could not be reached."))));
     const problem = messageFor(result);
     if (problem !== null) return setPanel(problem);
-    setPanel(
-      result.completions.length === 0
-        ? message(m(msg("No completions here.")))
-        : { kind: "completions", items: result.completions, index: 0 },
-    );
+    show(result.completions);
   };
 
   const format = async () => {
@@ -277,10 +360,12 @@ export function useLanguageActions(input: {
     if (editor === null) return;
     const caret = editor.getViewState().selections?.[0]?.start ?? { line: 0, character: 0 };
     setPanel({ kind: "working", label: m(msg("Reading the file's history")) });
+    const id = ++request.current;
     const outcome = await runAtomCommand(appAtomRegistry, projectEnvironment.fileHistory, {
       environmentId,
       input: { cwd, relativePath, line: caret.line + 1 },
     });
+    if (id !== request.current || getEditor() !== editor) return;
     if (outcome._tag !== "Success") {
       return setPanel(message(m(msg("Git could not be reached."))));
     }
@@ -321,10 +406,14 @@ export function useLanguageActions(input: {
     openLocation(relativePath, item.line);
   };
 
-  const accept = (item: ProjectLanguageCompletion) => {
-    const editor = getEditor();
-    if (editor === null) return;
-    const caret = editor.getViewState().selections?.[0]?.start ?? { line: 0, character: 0 };
+  const accept = (item: EditorCompletion) => {
+    if (
+      panel.kind !== "completions" ||
+      !panel.items.includes(item) ||
+      !isCurrent(getEditor(), panel.at)
+    )
+      return close();
+    const { editor, caret } = panel.at;
     const range =
       item.replace === undefined
         ? wordBefore(editor.getText(), caret)
@@ -332,8 +421,11 @@ export function useLanguageActions(input: {
             start: { line: item.replace.startLine - 1, character: item.replace.startColumn - 1 },
             end: { line: item.replace.endLine - 1, character: item.replace.endColumn - 1 },
           };
+    close();
     editor.applyEdits([{ range, newText: item.insertText }]);
-    setPanel(NONE);
+    if (item.cursor && getEditor() === editor) {
+      editor.setSelections([{ start: item.cursor, end: item.cursor, direction: "none" }]);
+    }
   };
 
   const onKeyDownCapture = (event: KeyboardEvent) => {
@@ -383,7 +475,9 @@ export function useLanguageActions(input: {
         return take(() => (chosen === undefined ? setPanel(NONE) : accept(chosen)));
       }
     }
-    if (panel.kind !== "none" && event.key === "Escape") return take(() => setPanel(NONE));
+    if (panel.kind !== "none" && event.key === "Escape") return take(close);
+    if (panel.kind === "completions" && !["Control", "Shift", "Alt", "Meta"].includes(event.key))
+      close();
 
     if (event.key === "F1") return take(() => void hover());
     if (event.key === "F12" && event.shiftKey) return take(() => void findReferences());
@@ -403,7 +497,7 @@ export function useLanguageActions(input: {
     panel,
     onEdit,
     onSaved,
-    close: () => setPanel(NONE),
+    close,
     pick: accept,
     pickSymbol: jumpToSymbol,
     pickLocation: jumpToLocation,

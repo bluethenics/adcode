@@ -204,10 +204,11 @@ A few keys ask the language server about the code under your cursor, and the ans
 1. Click a word in an open file. Press F1 to see its type and documentation.
 2. Press F12 to jump to where it is defined. A definition in another project file opens that file at the line.
 3. Press Ctrl+Space (Cmd+Space on a Mac) for completions, then the arrow keys and Enter to accept one.
-4. Press Shift+Alt+F to format the file as its language server prefers.
-5. For automatic cleanup, open Settings → General → File editor. Turn on Organize imports on save or Format on save.
-6. Press Ctrl+Shift+O (Cmd+Shift+O on a Mac) for the file's outline, then pick a symbol to jump to it.
-7. Press Shift+F12 to list every use of the symbol, and Shift+Alt+O to sort and tidy the file's imports.
+4. In an empty file, use the completion shortcut to insert a template. In a quoted path, type ./ or ../ first to list files and folders. Neither needs a language server.
+5. Press Shift+Alt+F to format the file as its language server prefers.
+6. For automatic cleanup, open Settings → General → File editor. Turn on Organize imports on save or Format on save.
+7. Press Ctrl+Shift+O (Cmd+Shift+O on a Mac) for the file's outline, then pick a symbol to jump to it.
+8. Press Shift+F12 to list every use of the symbol, and Shift+Alt+O to sort and tidy the file's imports.
 
 ### File history and who changed this line
 

@@ -10,7 +10,6 @@ import {
   SettingsPageContainer,
   SettingsSearchTarget,
   SettingsSection,
-  useSettingsSearchTargetId,
 } from "../components/settings/settingsLayout";
 import {
   ADCODE_FEATURES,
@@ -48,15 +47,15 @@ function FeatureRow({ feature }: { readonly feature: AdcodeFeature }) {
   const m = useMessages();
   const target = feature.to;
   const id = featureSearchId(feature);
-  const isSearchTarget = useSettingsSearchTargetId() === id;
   const [open, setOpen] = useState(false);
-  const [wasSearchTarget, setWasSearchTarget] = useState(false);
-  if (wasSearchTarget !== isSearchTarget) {
-    setWasSearchTarget(isSearchTarget);
-    if (isSearchTarget) setOpen(true);
-  }
   return (
-    <SettingsSearchTarget id={id} className="border-b border-border/60 last:border-b-0">
+    <SettingsSearchTarget
+      id={id}
+      className="border-b border-border/60 last:border-b-0"
+      onFocus={(event) => {
+        if (event.target === event.currentTarget) setOpen(true);
+      }}
+    >
       <Collapsible className="group/feature" open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger
           className={cn(

@@ -340,6 +340,9 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
       msg(
         "Press Ctrl+Space (Cmd+Space on a Mac) for completions, then the arrow keys and Enter to accept one.",
       ),
+      msg(
+        "In an empty file, use the completion shortcut to insert a template. In a quoted path, type ./ or ../ first to list files and folders. Neither needs a language server.",
+      ),
       msg("Press Shift+Alt+F to format the file as its language server prefers."),
       msg(
         "For automatic cleanup, open Settings → General → File editor. Turn on Organize imports on save or Format on save.",
