@@ -1182,18 +1182,19 @@ a.adm-queue:active {
 
 /* Status pills, in the panel tones so they hold up in light mode too. */
 .admin .admin-content .pill {
+  --pill-tone: var(--muted);
   padding: 2px 9px;
   font-size: 11.5px;
   font-weight: 550;
   white-space: nowrap;
-  background: color-mix(in srgb, var(--text) 7%, transparent);
-  color: var(--muted);
+  background: color-mix(in srgb, var(--pill-tone) 14%, transparent);
+  color: color-mix(in srgb, var(--pill-tone) 80%, var(--text));
 }
 
-.admin .admin-content .pill[data-tone="live"] { background: color-mix(in srgb, var(--adm-ok) 15%, transparent); color: var(--adm-ok); }
-.admin .admin-content .pill[data-tone="paused"] { background: color-mix(in srgb, var(--adm-warn) 16%, transparent); color: var(--adm-warn); }
-.admin .admin-content .pill:is([data-tone="ended"], [data-tone="rejected"], [data-tone="banned"]) { background: color-mix(in srgb, var(--adm-bad) 14%, transparent); color: var(--adm-bad); }
-.admin .admin-content .pill[data-tone="pending"] { background: color-mix(in srgb, var(--adm-info) 15%, transparent); color: var(--adm-info); }
+.admin .admin-content .pill[data-tone="live"] { --pill-tone: var(--adm-ok); }
+.admin .admin-content .pill[data-tone="paused"] { --pill-tone: var(--adm-warn); }
+.admin .admin-content .pill:is([data-tone="ended"], [data-tone="rejected"], [data-tone="banned"]) { --pill-tone: var(--adm-bad); }
+.admin .admin-content .pill[data-tone="pending"] { --pill-tone: var(--adm-info); }
 
 /* Filters: a segmented control, not a row of loose buttons. */
 .admin .admin-content .admin-toolbar {
@@ -1405,6 +1406,8 @@ a.adm-queue:active {
   margin-top: 2px;
   color: var(--faint);
   font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: normal;
   line-height: 1.45;
 }
 
@@ -1780,9 +1783,17 @@ body:has(.admin) .marketplace-footer {
 .adm-image-drop { border-radius: 12px; transition: background-color 140ms ease, box-shadow 140ms ease; }
 .adm-image-drop[data-dragging="true"] { background: color-mix(in srgb, var(--accent, #6fb98f) 8%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #6fb98f) 45%, transparent); }
 .adm-preview-toolbar { display: flex; gap: 6px; margin-bottom: 8px; }
-.adm-preview-toolbar [aria-checked="true"] { background: var(--ink); color: var(--paper, #fff); }
+.admin .adm-preview-toolbar [aria-checked="true"] { background: var(--brand-solid); color: var(--brand-contrast); }
+.adm-preview-stage[data-theme="dark"] { background: #151519; }
 .adm-preview-stage[data-theme="light"] { background: #f3f1ec; }
-.adm-preview-stage[data-theme="light"] .toast { background: #fbfaf7; color: #24231f; border-color: #ddd9d0; }
+.adm-preview-stage[data-theme="light"] .toast {
+  --warn: #875500;
+  background: #fbfaf7;
+  color: #24231f;
+  border-color: #ddd9d0;
+}
+.adm-preview-stage[data-theme="light"] .toast-head { color: inherit; }
+.adm-preview-stage[data-theme="light"] .toast-body { color: #59574f; }
 .adm-preview-stage .toast img { animation: adm-preview-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes adm-preview-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .adm-preview-stage .toast img { animation: none; } }

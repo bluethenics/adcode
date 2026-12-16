@@ -30,13 +30,13 @@ import { renderMarkdown } from "@/lib/markdown";
 type Wrap = { before: string; after: string };
 
 const ACTIONS: { label: string; title: string; wrap?: Wrap; line?: string }[] = [
-  { label: "H2", title: "Heading", line: "## " },
-  { label: "H3", title: "Subheading", line: "### " },
+  { label: "H2", title: "H2 heading", line: "## " },
+  { label: "H3", title: "H3 subheading", line: "### " },
   { label: "B", title: "Bold", wrap: { before: "**", after: "**" } },
   { label: "‹›", title: "Inline code", wrap: { before: "`", after: "`" } },
   { label: "Link", title: "Link", wrap: { before: "[", after: "](https://)" } },
   { label: "•", title: "Bulleted list", line: "- " },
-  { label: "1.", title: "Numbered list", line: "1. " },
+  { label: "1.", title: "1. Numbered list", line: "1. " },
   { label: "❝", title: "Quote", line: "> " },
 ];
 

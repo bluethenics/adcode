@@ -84,8 +84,10 @@ export function AdminSummary({ items, countedAt }: { items: { label: string; val
         {items.map((item) => (
           <div key={item.label} data-tone={item.tone}>
             <dt>{item.label}</dt>
-            <dd>{item.value}</dd>
-            {item.hint !== undefined && <p>{item.hint}</p>}
+            <dd>
+              {item.value}
+              {item.hint !== undefined && <p>{item.hint}</p>}
+            </dd>
           </div>
         ))}
       </dl>
