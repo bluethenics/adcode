@@ -6769,7 +6769,7 @@
   "ee52d388158d898a": "Du kannst die Kopien ohne Agenten lesen. Deine ursprünglichen Chats bleiben in 2.9.",
   "6239faa95045b023": "Öffne unter Projekte den Punkt „Projekte mit ihren Threads importieren“. Wähle diesen Computer und die mit ADCode 2.9 gekennzeichneten Ordner aus.",
   "90e5324a2d41c894": "Wähle „Ohne Agenten starten“. Unter „Erledigt“ findest du deine Chats.",
-  "2135431cb48a77f6": "Bewahre das alte Profil für Anhänge, Werkzeugausgaben, Nebenchats und Teamchats auf.",
+  "a43c4254516ecb13": "Du kannst auch Nebenchats und Teamchats auswählen. Bewahre dein altes Profil für Anhänge und Werkzeugausgaben auf.",
   "9fb7d13d1808c3ee": "Updates der Desktop-App verwalten",
   "f06ec551949c52d4": "Unter Info kannst du Update-Prüfungen und Hinweise zu Neuerungen getrennt verwalten.",
   "89b1907003f0697c": "Du kannst Downloads im Hintergrund pausieren und nach einem Update weiterhin sehen, was neu ist.",
@@ -14612,6 +14612,9 @@
     "-Verlauf"
   ],
   "d0902c0ceb7de946": "Wähle einen mit ADCode 2.9 markierten Ordner, um seine Chats zu kopieren. Du findest sie unter „Erledigt“ in der Seitenleiste. Die Originaldateien bleiben unverändert.",
+  "d4ba5d5d46919670": "Nebenchats kopieren",
+  "4a3a54ba791eb3c9": "Teamchats mit den Namen der Teilnehmenden kopieren",
+  "ca46293f1c9f5388": "Die Kopien erscheinen als separate Chats. Wenn du einen Chat fortsetzt, erhält der gewählte Agent den bisherigen Verlauf.",
   "177981987fa4baad": "ADCode Studio auf dem Smartphone nutzen",
   "fb0c3ec28b58c67c": "Verbinde beide Geräte mit demselben WLAN und scanne dann den Kopplungscode mit deinem Smartphone.",
   "4db4ed4f17558e81": "Pair phone (QR)",

@@ -76,7 +76,9 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
         "In Projects, open Import projects and their threads. Choose this computer and select folders marked ADCode 2.9.",
       ),
       msg("Choose Start without an agent. Open Settled to read your chats."),
-      msg("Keep the old profile for attachments, tool output, side chats and team chats."),
+      msg(
+        "You can also select side chats and team chats. Keep your old profile for attachments and tool output.",
+      ),
     ],
     to: "/settings/projects",
   },

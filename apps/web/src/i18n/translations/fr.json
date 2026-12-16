@@ -6741,7 +6741,7 @@
   "ee52d388158d898a": "Vous pouvez lire les copies sans agent. Les chats d’origine restent dans la version 2.9.",
   "6239faa95045b023": "Dans Projets, ouvrez « Importer les projets et leurs fils ». Choisissez cet ordinateur et sélectionnez les dossiers marqués ADCode 2.9.",
   "90e5324a2d41c894": "Choisissez « Commencer sans agent ». Ouvrez « Clos » pour lire vos chats.",
-  "2135431cb48a77f6": "Conservez l’ancien profil pour retrouver les pièces jointes, les résultats des outils et les chats secondaires et d’équipe.",
+  "a43c4254516ecb13": "Vous pouvez aussi sélectionner les discussions annexes et celles de l’équipe. Gardez votre ancien profil pour les pièces jointes et les résultats des outils.",
   "9fb7d13d1808c3ee": "Choisir comment mettre à jour l’application de bureau",
   "f06ec551949c52d4": "Dans À propos, gérez séparément la recherche de mises à jour et l’affichage des nouveautés.",
   "89b1907003f0697c": "Vous pouvez suspendre les téléchargements en arrière-plan et consulter les nouveautés après la mise à jour.",
@@ -14549,6 +14549,9 @@
     }
   ],
   "d0902c0ceb7de946": "Sélectionnez un dossier marqué ADCode 2.9 pour copier ses discussions. Retrouvez-les dans « Clos » dans la barre latérale. Les fichiers d’origine restent en place.",
+  "d4ba5d5d46919670": "Copier les discussions annexes",
+  "4a3a54ba791eb3c9": "Copier les discussions d’équipe avec les noms des participants",
+  "ca46293f1c9f5388": "Les copies apparaissent comme des discussions distinctes. Si vous reprenez une discussion, l’agent choisi recevra son historique.",
   "177981987fa4baad": "Utilisez ADCode Studio sur votre téléphone",
   "fb0c3ec28b58c67c": "Connectez les deux appareils au même réseau Wi-Fi, puis scannez le code d’association avec votre téléphone.",
   "4db4ed4f17558e81": "Pair phone (QR)",

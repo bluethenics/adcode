@@ -6588,7 +6588,7 @@
   "ee52d388158d898a": "You can read the copies without an agent. Your original chats stay in 2.9.",
   "6239faa95045b023": "In Projects, open Import projects and their threads. Choose this computer and select folders marked ADCode 2.9.",
   "90e5324a2d41c894": "Choose Start without an agent. Open Settled to read your chats.",
-  "2135431cb48a77f6": "Keep the old profile for attachments, tool output, side chats and team chats.",
+  "a43c4254516ecb13": "You can also select side chats and team chats. Keep your old profile for attachments and tool output.",
   "9fb7d13d1808c3ee": "Choose how the desktop app updates",
   "f06ec551949c52d4": "Manage update checks and release highlights separately in About.",
   "89b1907003f0697c": "You can pause background downloads and still see what changed after an upgrade.",
@@ -14261,6 +14261,9 @@
     " history"
   ],
   "d0902c0ceb7de946": "Select a folder marked ADCode 2.9 to copy its chats. Find them under Settled in the sidebar. The original files stay in place.",
+  "d4ba5d5d46919670": "Copy side chats",
+  "4a3a54ba791eb3c9": "Copy team chats with participant names",
+  "ca46293f1c9f5388": "Copies appear as separate chats. If you continue a chat, its history goes to the agent you choose.",
   "177981987fa4baad": "Use ADCode on your phone",
   "fb0c3ec28b58c67c": "Connect both devices to the same Wi-Fi, then scan the pairing code with your phone.",
   "4db4ed4f17558e81": "Pair phone (QR)",

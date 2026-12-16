@@ -53,6 +53,9 @@ export const AgentSessionImportInput = Schema.Struct({
   projectId: ProjectId,
   expectedWorkspaceRoot: Schema.optional(TrimmedNonEmptyString),
   includeAdcodeHistory: Schema.optionalKey(Schema.Boolean),
+  additionalAdcodeChats: Schema.optionalKey(
+    Schema.Struct({ side: Schema.Boolean, team: Schema.Boolean }),
+  ),
 });
 export type AgentSessionImportInput = typeof AgentSessionImportInput.Type;
 

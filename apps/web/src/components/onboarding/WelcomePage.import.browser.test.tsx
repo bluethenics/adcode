@@ -424,6 +424,33 @@ it("shows saved ADCode 2.9 chats and only copies them after an explicit selectio
   });
 });
 
+it("keeps extra 2.9 chats opt-in and clears consent when the selected folders change", async () => {
+  using _now = setup();
+  appAtomRegistry.set(candidatesAtom(), [
+    candidate("/projects/earlier", { sources: [], hasAdcodeHistory: true }),
+    candidate("/projects/another", { sources: [], hasAdcodeHistory: true }),
+  ]);
+  await using screen = await mountWelcome();
+  await click("Select all");
+  const team = screen.getByRole("checkbox", { name: "Copy team chats with participant names" });
+  const side = screen.getByRole("checkbox", { name: "Copy side chats" });
+  await expect.element(team).not.toBeChecked();
+  await expect.element(side).not.toBeChecked();
+  await team.click();
+  await expect.element(team).toBeChecked();
+  await click("Select none");
+  await click("Select all");
+  await expect.element(team).not.toBeChecked();
+  await side.click();
+  await click("Import 2 projects and start");
+  expect(state.importThreads).toHaveBeenCalledTimes(2);
+  for (const [request] of state.importThreads.mock.calls) {
+    expect(request).toMatchObject({
+      input: { includeAdcodeHistory: true, additionalAdcodeChats: { side: true, team: false } },
+    });
+  }
+});
+
 it("completes accepted imports when permission is revoked after the final server write", async () => {
   using _now = setup();
   appAtomRegistry.set(candidatesAtom(), [candidate("/projects/first")]);

@@ -6702,7 +6702,7 @@
   "ee52d388158d898a": "Você pode ler as cópias sem um agente. Os chats originais ficam na versão 2.9.",
   "6239faa95045b023": "Em Projetos, abra Importar projetos e suas threads. Escolha este computador e selecione as pastas marcadas como ADCode 2.9.",
   "90e5324a2d41c894": "Escolha Começar sem agente. Abra Concluídas para ler os chats.",
-  "2135431cb48a77f6": "Guarde o perfil antigo para consultar anexos, resultados de ferramentas e chats paralelos e de equipe.",
+  "a43c4254516ecb13": "Você também pode selecionar conversas paralelas e da equipe. Mantenha o perfil antigo para acessar os anexos e os resultados das ferramentas.",
   "9fb7d13d1808c3ee": "Escolher como atualizar o aplicativo para computador",
   "f06ec551949c52d4": "Em Sobre, gerencie separadamente a verificação de atualizações e os destaques da versão.",
   "89b1907003f0697c": "Você pode pausar os downloads em segundo plano e ainda ver o que mudou após a atualização.",
@@ -14502,6 +14502,9 @@
     }
   ],
   "d0902c0ceb7de946": "Selecione uma pasta marcada como ADCode 2.9 para copiar as conversas. Elas ficam em “Concluídas” na barra lateral. Os arquivos originais permanecem no lugar.",
+  "d4ba5d5d46919670": "Copiar conversas paralelas",
+  "4a3a54ba791eb3c9": "Copiar conversas da equipe com os nomes dos participantes",
+  "ca46293f1c9f5388": "As cópias aparecem como conversas separadas. Se você continuar uma conversa, o agente escolhido receberá o histórico.",
   "177981987fa4baad": "Use o ADCode Studio no seu celular",
   "fb0c3ec28b58c67c": "Conecte os dois dispositivos à mesma rede Wi-Fi e escaneie o código de pareamento com o celular.",
   "4db4ed4f17558e81": "Pair phone (QR)",

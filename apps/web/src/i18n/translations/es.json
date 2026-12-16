@@ -6710,7 +6710,7 @@
   "ee52d388158d898a": "Puedes leer las copias sin un agente. Los chats originales permanecen en la versión 2.9.",
   "6239faa95045b023": "En Proyectos, abre Importar proyectos y sus hilos. Elige este equipo y selecciona las carpetas marcadas con ADCode 2.9.",
   "90e5324a2d41c894": "Elige Empezar sin agente. Abre Resueltos para leer los chats.",
-  "2135431cb48a77f6": "Conserva el perfil anterior para acceder a los archivos adjuntos, los resultados de herramientas y los chats secundarios y de equipo.",
+  "a43c4254516ecb13": "También puedes seleccionar los chats secundarios y de equipo. Conserva el perfil anterior para consultar los archivos adjuntos y los resultados de las herramientas.",
   "9fb7d13d1808c3ee": "Elegir cómo se actualiza la aplicación de escritorio",
   "f06ec551949c52d4": "Gestiona por separado la búsqueda de actualizaciones y las novedades en Acerca de.",
   "89b1907003f0697c": "Puedes pausar las descargas en segundo plano y seguir viendo los cambios después de actualizar.",
@@ -14479,6 +14479,9 @@
     }
   ],
   "d0902c0ceb7de946": "Selecciona una carpeta marcada como ADCode 2.9 para copiar sus chats. Los encontrarás en «Resueltos» en la barra lateral. Los archivos originales se conservan.",
+  "d4ba5d5d46919670": "Copiar chats secundarios",
+  "4a3a54ba791eb3c9": "Copiar chats de equipo con los nombres de los participantes",
+  "ca46293f1c9f5388": "Las copias aparecen como chats independientes. Si continúas un chat, el agente que elijas recibirá su historial.",
   "177981987fa4baad": "Usa ADCode Studio en tu teléfono",
   "fb0c3ec28b58c67c": "Conecta ambos dispositivos a la misma red Wi-Fi y escanea el código de vinculación con el teléfono.",
   "4db4ed4f17558e81": "Pair phone (QR)",

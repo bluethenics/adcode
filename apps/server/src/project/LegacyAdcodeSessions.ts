@@ -1,4 +1,4 @@
-import { ThreadId } from "@t3tools/contracts";
+import { type AgentSessionImportInput, ThreadId } from "@t3tools/contracts";
 import { normalizeProjectPathForComparison } from "@t3tools/shared/path";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
@@ -40,8 +40,10 @@ const decodeMessage = Schema.decodeUnknownOption(
     role: Schema.Literals(["user", "assistant"]),
     text: Schema.String,
     at: Schema.optional(timestamp),
+    author: Schema.optional(Schema.Unknown),
   }),
 );
+const decodeAuthor = Schema.decodeUnknownOption(Schema.Struct({ name: Schema.String }));
 const iso = (ms: number) => DateTime.formatIso(DateTime.makeUnsafe(ms));
 
 export interface SavedChat {
@@ -182,7 +184,7 @@ export const make = Effect.fn("LegacyAdcodeSessions.make")(function* (
     return { candidates, truncated };
   });
 
-  const threads = (cwd: string) =>
+  const threads = (cwd: string, additional: AgentSessionImportInput["additionalAdcodeChats"]) =>
     Stream.unwrap(
       Effect.gen(function* () {
         const root = yield* profileRoot();
@@ -201,13 +203,31 @@ export const make = Effect.fn("LegacyAdcodeSessions.make")(function* (
               );
               if (!chat || !chat.id || chat.id + ".json" !== name)
                 return { _tag: "Skipped" } as const;
-              if (chat.side || chat.team) return null;
-              const messages = chat.messages.flatMap((entry) => {
-                const m = Option.getOrUndefined(decodeMessage(entry));
-                return m?.text.trim()
-                  ? [{ role: m.role, text: m.text, createdAt: iso(m.at || chat.createdAt) }]
-                  : [];
-              });
+              if (chat.side && !additional?.side) return null;
+              if (chat.team && !additional?.team) return null;
+              // A solo fork can still carry the messages of its shared parent.
+              const messages = [];
+              for (const entry of chat.messages) {
+                const message = Option.getOrUndefined(decodeMessage(entry));
+                if (!message) continue;
+                if (message.author != null && !additional?.team) return null;
+                if (!message.text.trim()) continue;
+                // In 2.9 an assistant's author is the person who requested the reply.
+                const author =
+                  message.role === "user"
+                    ? Option.getOrUndefined(decodeAuthor(message.author))
+                    : undefined;
+                const name = author?.name
+                  .trim()
+                  .replace(/\s+/gu, " ")
+                  .replaceAll("`", "'")
+                  .slice(0, 80);
+                messages.push({
+                  role: message.role,
+                  text: name ? `\`${name}\`\n\n${message.text}` : message.text,
+                  createdAt: iso(message.at ?? chat.createdAt),
+                });
+              }
               if (messages.length === 0) return null;
               const thread: SavedChat = {
                 threadId: ThreadId.make(

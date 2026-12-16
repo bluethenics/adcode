@@ -7426,7 +7426,7 @@
   "ee52d388158d898a": "Kopie można czytać bez agenta. Oryginalne czaty pozostają w wersji 2.9.",
   "6239faa95045b023": "W sekcji Projekty otwórz import projektów i ich wątków. Wybierz ten komputer i zaznacz foldery oznaczone jako ADCode 2.9.",
   "90e5324a2d41c894": "Wybierz Rozpocznij bez agenta. Otwórz Dokończone, aby przeczytać czaty.",
-  "2135431cb48a77f6": "Zachowaj poprzedni profil, aby mieć dostęp do załączników, wyników narzędzi oraz czatów pobocznych i zespołowych.",
+  "a43c4254516ecb13": "Możesz też wybrać czaty poboczne i zespołowe. Zachowaj stary profil, aby mieć dostęp do załączników i wyników narzędzi.",
   "9fb7d13d1808c3ee": "Wybór sposobu aktualizacji aplikacji komputerowej",
   "f06ec551949c52d4": "W sekcji O aplikacji możesz osobno ustawić sprawdzanie aktualizacji i wyświetlanie nowości.",
   "89b1907003f0697c": "Możesz wstrzymać pobieranie w tle i nadal przeglądać zmiany po aktualizacji.",
@@ -15596,6 +15596,9 @@
     " "
   ],
   "d0902c0ceb7de946": "Wybierz folder oznaczony ADCode 2.9, aby skopiować czaty. Znajdziesz je w sekcji „Dokończone” na pasku bocznym. Oryginalne pliki pozostaną na miejscu.",
+  "d4ba5d5d46919670": "Kopiuj czaty poboczne",
+  "4a3a54ba791eb3c9": "Kopiuj czaty zespołowe z nazwami uczestników",
+  "ca46293f1c9f5388": "Kopie pojawią się jako osobne czaty. Gdy wznowisz rozmowę, wybrany agent otrzyma jej historię.",
   "177981987fa4baad": "Korzystaj z ADCode Studio na telefonie",
   "fb0c3ec28b58c67c": "Połącz oba urządzenia z tą samą siecią Wi-Fi, a następnie zeskanuj kod parowania telefonem.",
   "4db4ed4f17558e81": "Pair phone (QR)",

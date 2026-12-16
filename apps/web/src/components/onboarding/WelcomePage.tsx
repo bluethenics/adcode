@@ -1143,6 +1143,40 @@ function ProjectsSection({
           </T>
         </p>
       ) : null}
+      {canWrite && selected.some((candidate) => candidate.hasAdcodeHistory) ? (
+        <fieldset disabled={isImporting} className="space-y-2 py-2 ps-7 text-xs">
+          <label className="flex items-center gap-2">
+            <Checkbox
+              checked={projectImport.additionalAdcodeChats.side}
+              onCheckedChange={(checked) =>
+                projectImport.setAdditionalAdcodeChats({
+                  ...projectImport.additionalAdcodeChats,
+                  side: checked === true,
+                })
+              }
+            />
+            <T>Copy side chats</T>
+          </label>
+          <label className="flex items-center gap-2">
+            <Checkbox
+              checked={projectImport.additionalAdcodeChats.team}
+              onCheckedChange={(checked) =>
+                projectImport.setAdditionalAdcodeChats({
+                  ...projectImport.additionalAdcodeChats,
+                  team: checked === true,
+                })
+              }
+            />
+            <T>Copy team chats with participant names</T>
+          </label>
+          <p className="text-muted-foreground">
+            <T>
+              Copies appear as separate chats. If you continue a chat, its history goes to the agent
+              you choose.
+            </T>
+          </p>
+        </fieldset>
+      ) : null}
       {showProjects && canWrite ? (
         // The negative margin lines the list's checkboxes up with the one above it.
         <fieldset className="-mx-1.5 mt-1 min-w-0" disabled={isImporting}>
@@ -1565,12 +1599,18 @@ function useProjectImport({
           : recentKeys.has(candidate.key),
       );
   const selectedKeys = new Set(selected.map((candidate) => candidate.key));
-  const setSelectedKeys = (keys: ReadonlySet<string>, { optedOut = false } = {}) =>
+  // A new folder selection needs its own consent, even after a saved selection is restored.
+  const [additionalAdcodeChats, setAdditionalAdcodeChats] = useState({ side: false, team: false });
+  const setSelectedKeys = (keys: ReadonlySet<string>, { optedOut = false } = {}) => {
+    if (keys.size !== selectedKeys.size || selected.some(({ key }) => !keys.has(key))) {
+      setAdditionalAdcodeChats({ side: false, team: false });
+    }
     onImportSelectionChange({
       knownKeys: candidates.map((candidate) => candidate.key),
       keys: [...keys],
       optedOut,
     });
+  };
 
   const canWrite = scans.every((scan) => writableEnvironments.has(scan.environmentId));
   const canImport = selected.every((candidate) =>
@@ -1694,7 +1734,14 @@ function useProjectImport({
           input: {
             projectId,
             expectedWorkspaceRoot: candidate.path,
-            ...(candidate.hasAdcodeHistory ? { includeAdcodeHistory: true } : {}),
+            ...(candidate.hasAdcodeHistory
+              ? {
+                  includeAdcodeHistory: true,
+                  ...(additionalAdcodeChats.side || additionalAdcodeChats.team
+                    ? { additionalAdcodeChats }
+                    : {}),
+                }
+              : {}),
           },
         });
         if (importGeneration !== importGenerationRef.current) return false;
@@ -1778,6 +1825,8 @@ function useProjectImport({
     selectedKeys,
     setSelectedKeys,
     visibleImportError,
+    additionalAdcodeChats,
+    setAdditionalAdcodeChats,
     runImport,
     finishAfterImport,
   };

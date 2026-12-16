@@ -366,7 +366,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
             ),
           ).toBe(true);
           const read = (cwd: string, include = true) =>
-            Stream.runCollect(scanner.recentThreads(cwd, [], include));
+            Stream.runCollect(scanner.recentThreads(cwd, [], { includeAdcodeHistory: include }));
           expect(yield* read(first, false)).toEqual([]);
           expect(yield* read(second)).toEqual([{ _tag: "Skipped" }]);
           const save = (cwd: string, text: string) =>
@@ -406,6 +406,54 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
           );
           expect(new Set(ids).size).toBe(2);
           expect(yield* read(first)).toEqual(a);
+
+          const extra = (side: boolean, team: boolean, includeAdcodeHistory = true) =>
+            Stream.runCollect(
+              scanner.recentThreads(first, [], {
+                includeAdcodeHistory,
+                additionalAdcodeChats: { side, team },
+              }),
+            );
+          const writeExtra = (fields: Record<string, unknown>, author?: unknown) =>
+            fs.writeFileString(
+              chat(first),
+              JSON.stringify({
+                id: "same-id",
+                createdAt: at,
+                updatedAt: at,
+                messages: [
+                  { role: "user", text: "Question", author },
+                  { role: "assistant", text: "Reply", author },
+                ],
+                ...fields,
+              }),
+            );
+
+          yield* writeExtra({ side: true });
+          expect(yield* read(first)).toEqual([]);
+          expect(yield* extra(false, true)).toEqual([]);
+          expect(yield* extra(true, false)).toMatchObject([{ _tag: "SavedChat" }]);
+
+          const author = { name: "Ada", id: "private", self: false };
+          yield* writeExtra({ team: { sessionId: "private" } }, author);
+          expect(yield* extra(true, true, false)).toEqual([]);
+          expect(yield* read(first)).toEqual([]);
+          expect(yield* extra(true, false)).toEqual([]);
+          expect(yield* extra(false, true)).toMatchObject([
+            {
+              _tag: "SavedChat",
+              thread: {
+                messages: [
+                  { role: "user", text: "`Ada`\n\nQuestion" },
+                  { role: "assistant", text: "Reply" },
+                ],
+              },
+            },
+          ]);
+          yield* writeExtra({ side: true }, author);
+          expect(yield* extra(true, false)).toEqual([]);
+          expect(yield* extra(false, true)).toEqual([]);
+          expect(yield* extra(true, true)).toMatchObject([{ _tag: "SavedChat" }]);
         }).pipe(Effect.scoped),
     );
 

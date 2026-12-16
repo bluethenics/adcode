@@ -5,10 +5,13 @@
 On the same computer, open the installed desktop app and choose **Settings → Projects → Import projects and their threads → Open**. You can also use **Find my projects** during setup.
 
 1. Choose your local environment. Select the folders marked **ADCode 2.9**. They start unchecked.
-2. Choose **Start without an agent** to copy the selected chats without signing in. If you have already connected an agent, you can choose **Import … and start** instead.
-3. Open **Settled** at the bottom of the sidebar to find your imported conversations. Select one to read it.
+2. To include saved conversations beyond the main chats, select **Copy side chats** or **Copy team chats with participant names**. Both start off. Changing the folder selection resets both choices.
+3. Choose **Start without an agent** to copy the selected chats without signing in. If you have already connected an agent, you can choose **Import … and start** instead.
+4. Open **Settled** at the bottom of the sidebar to find your imported conversations. Select one to read it.
 
-ADCode looks for existing folders from your 2.9 project list and recent folders. It copies the titles, dates, and text of saved conversations in the folders you select. Team chats, side chats, attachments, tool output, provider sessions, and credentials stay behind. Your original files are unchanged. Repeating an import leaves the copy you already have alone.
+ADCode looks for existing folders from your 2.9 project list and recent folders. It checks up to 200 saved chat files per folder and copies the titles, dates and message text. A side chat copied from a team conversation needs both choices. Each copy stands alone. It does not join a team room or stay linked to a parent chat.
+
+Attachments, tool output, provider sessions and credentials stay behind. Your original files are unchanged. Repeating an import leaves the copy you already have alone.
 
 You can read a copied chat without sending a message. If you continue it, the agent you choose gets the earlier messages as context. If the original folder has moved or you cannot see a chat, keep the old profile and export the conversation from 2.9.
 

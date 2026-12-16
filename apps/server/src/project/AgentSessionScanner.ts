@@ -11,6 +11,7 @@ import {
   ProviderInstanceId,
   resolveProviderInstanceEnabled,
   trimAsciiWhitespace,
+  type AgentSessionImportInput,
   type AgentSessionProjectCandidate,
   type AgentSessionProjectGit,
   type AgentSessionScanResult,
@@ -261,7 +262,7 @@ export class AgentSessionScanner extends Context.Service<
     readonly recentThreads: (
       workspaceRoot: string,
       completedSources?: ReadonlyArray<AgentSessionImportSource>,
-      includeAdcodeHistory?: boolean,
+      history?: Pick<AgentSessionImportInput, "includeAdcodeHistory" | "additionalAdcodeChats">,
     ) => Stream.Stream<AgentSessionRecentThread, AgentSessionScanError>;
   }
 >()("adcode-studio/project/AgentSessionScanner") {}
@@ -2587,10 +2588,12 @@ export const make = Effect.gen(function* () {
   const recentThreads: AgentSessionScanner["Service"]["recentThreads"] = (
     workspaceRoot,
     completedSources = [],
-    includeAdcodeHistory = false,
+    history = {},
   ) => {
     const recent = Stream.unwrap(prepareRecentThreads(workspaceRoot, completedSources));
-    return includeAdcodeHistory ? Stream.concat(recent, legacy.threads(workspaceRoot)) : recent;
+    return history.includeAdcodeHistory
+      ? Stream.concat(recent, legacy.threads(workspaceRoot, history.additionalAdcodeChats))
+      : recent;
   };
 
   return AgentSessionScanner.of({ scan, recentThreads });

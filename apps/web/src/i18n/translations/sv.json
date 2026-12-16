@@ -6655,7 +6655,7 @@
   "ee52d388158d898a": "Du kan läsa kopiorna utan en agent. De ursprungliga chattarna finns kvar i 2.9.",
   "6239faa95045b023": "Öppna Importera projekt och deras trådar under Projekt. Välj den här datorn och markera mappar märkta ADCode 2.9.",
   "90e5324a2d41c894": "Välj Starta utan agent. Öppna Klara för att läsa chattarna.",
-  "2135431cb48a77f6": "Behåll den gamla profilen för bilagor, verktygsresultat, sidochattar och teamchattar.",
+  "a43c4254516ecb13": "Du kan också välja sidokonversationer och teamchattar. Behåll din gamla profil för att komma åt bilagor och verktygsresultat.",
   "9fb7d13d1808c3ee": "Välj hur skrivbordsappen uppdateras",
   "f06ec551949c52d4": "Under Om kan du hantera sökningen efter uppdateringar och visningen av nyheter separat.",
   "89b1907003f0697c": "Du kan pausa hämtningar i bakgrunden och ändå se vad som ändrats efter en uppdatering.",
@@ -14404,6 +14404,9 @@
     "-historik"
   ],
   "d0902c0ceb7de946": "Välj en mapp märkt ADCode 2.9 för att kopiera chattarna. Du hittar dem under Klara i sidofältet. Originalfilerna ligger kvar.",
+  "d4ba5d5d46919670": "Kopiera sidokonversationer",
+  "4a3a54ba791eb3c9": "Kopiera teamchattar med deltagarnas namn",
+  "ca46293f1c9f5388": "Kopiorna visas som separata chattar. Om du fortsätter en chatt får den agent du väljer tillgång till historiken.",
   "177981987fa4baad": "Använd ADCode Studio på telefonen",
   "fb0c3ec28b58c67c": "Anslut båda enheterna till samma wifi-nätverk och skanna sedan parkopplingskoden med telefonen.",
   "4db4ed4f17558e81": "Pair phone (QR)",

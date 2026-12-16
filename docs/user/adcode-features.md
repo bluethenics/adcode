@@ -22,7 +22,7 @@ Copy saved conversations from selected local projects in the desktop app.
 
 1. In Projects, open Import projects and their threads. Choose this computer and select folders marked ADCode 2.9.
 2. Choose Start without an agent. Open Settled to read your chats.
-3. Keep the old profile for attachments, tool output, side chats and team chats.
+3. You can also select side chats and team chats. Keep your old profile for attachments and tool output.
 
 ### Choose how the desktop app updates
 
