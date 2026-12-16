@@ -105,7 +105,7 @@ To keep an explanation or share a bug investigation, open the thread menu and ch
 
 Open **Settings → Feature guide** and expand a topic for instructions. Where **Open it** appears, it takes you to the relevant setting. You can also search Settings by feature name.
 
-Under **Settings → Appearance → Interface**, turn on **Compact chat** for smaller gaps between messages, or change **Chat width** for longer lines on a large screen. Hover over a sidebar thread or a subagent to see a still portrait of Buck with an expression that reflects the status. [Check chat layout and agent activity](/docs/adcode-3-organize-threads).
+Under **Settings → Appearance → Interface**, turn on **Compact chat** for smaller gaps between messages, or change **Chat width** for longer lines on a large screen. Hover over a sidebar thread or a subagent to see one of eight portraits of Buck. Look for the headset, the sprout or the little hard hat. The expression changes as work progresses. [Check chat layout and agent activity](/docs/adcode-3-organize-threads).
 
 With a built-in theme, try **Settings → Appearance → Environment identification**. Choose **Dev artwork** or **Nightly artwork** and press Buck, the mascot in the sidebar, to see a reaction. Choose **None** to hide the artwork. Changing the artwork leaves your update track alone.
 

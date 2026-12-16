@@ -42,13 +42,13 @@ button.adcode-mascot:focus-visible { outline: 2px solid var(--accent, #26241f); 
 .adcode-mascot-shadow { fill: #000; opacity: .3; }
 .adcode-mascot-ink { stroke: var(--mascot-ink); }
 .adcode-mascot-ink-fill { fill: var(--mascot-ink); }
-.adcode-mascot-cheek { fill: var(--mascot-pink, #e25c9f); }
+.adcode-mascot-cheek { fill: var(--mascot-pink, #ff9792); }
 .adcode-mascot-sweat { fill: #9fd4ff; }
 .adcode-mascot-check-disc { fill: var(--success, #3f8f62); stroke: #0a0a0b; stroke-width: 1.4; }
 .adcode-mascot-check-mark { stroke-dasharray: 1; stroke-dashoffset: 0; }
 /* Green is spent on money and nothing else: the mark that pops when a coin is caught. */
 .adcode-mascot-plus { stroke: var(--success, #3f8f62); }
-.adcode-mascot-confetti-a { fill: var(--mascot-pink, #e25c9f); }
+.adcode-mascot-confetti-a { fill: var(--mascot-pink, #ff9792); }
 .adcode-mascot-confetti-b { fill: var(--mascot-amber, #e09a22); }
 .adcode-mascot-confetti-c { fill: var(--mascot-teal, #25b5a5); }
 .adcode-mascot-confetti-d { fill: var(--mascot-violet, #9076ec); }
@@ -200,12 +200,12 @@ button.adcode-mascot:active .adcode-mascot-svg { scale: .96; }
   :root:not([data-reduced-motion="true"]) .adcode-mascot .adcode-mascot-eye { transition: scale 70ms ease-out; }
   :root:not([data-reduced-motion="true"]) .adcode-mascot .adcode-mascot-svg { transition: scale 220ms var(--mascot-spring); }
 
-  /* Alive in every mood: it floats a little, breathes, and its hands drift. Moods below replace what they need to. */
-  :root:not([data-reduced-motion="true"]) .adcode-mascot .adcode-mascot-figure { animation: adcode-mascot-float 4.6s ease-in-out var(--mascot-phase, 0s) infinite; }
-  :root:not([data-reduced-motion="true"]) .adcode-mascot .adcode-mascot-body { animation: adcode-mascot-breathe 4.6s ease-in-out var(--mascot-phase, 0s) infinite; }
-  :root:not([data-reduced-motion="true"]) .adcode-mascot .adcode-mascot-shadow { animation: adcode-mascot-shadow 4.6s ease-in-out var(--mascot-phase, 0s) infinite; }
-  :root:not([data-reduced-motion="true"]) .adcode-mascot .adcode-mascot-arm { animation: adcode-mascot-sway 4.6s ease-in-out var(--mascot-phase, 0s) infinite; }
-  :root:not([data-reduced-motion="true"]) .adcode-mascot[data-mood="idle"] .adcode-mascot-gaze-move { animation: adcode-mascot-glance 9s ease-in-out var(--mascot-phase, 0s) infinite; }
+  /* Settle after the entrance. Blinks and pointer tracking still respond while idle. */
+  :root:not([data-reduced-motion="true"]) .adcode-mascot .adcode-mascot-figure { animation: adcode-mascot-float 4.6s ease-in-out var(--mascot-phase, 0s) 1; }
+  :root:not([data-reduced-motion="true"]) .adcode-mascot .adcode-mascot-body { animation: adcode-mascot-breathe 4.6s ease-in-out var(--mascot-phase, 0s) 1; }
+  :root:not([data-reduced-motion="true"]) .adcode-mascot .adcode-mascot-shadow { animation: adcode-mascot-shadow 4.6s ease-in-out var(--mascot-phase, 0s) 1; }
+  :root:not([data-reduced-motion="true"]) .adcode-mascot .adcode-mascot-arm { animation: adcode-mascot-sway 4.6s ease-in-out var(--mascot-phase, 0s) 1; }
+  :root:not([data-reduced-motion="true"]) .adcode-mascot[data-mood="idle"] .adcode-mascot-gaze-move { animation: adcode-mascot-glance 9s ease-in-out var(--mascot-phase, 0s) 1; }
 
   /* Greeting: three waves, a rest, three more. */
   :root:not([data-reduced-motion="true"]) .adcode-mascot[data-mood="greeting"] .adcode-mascot-arm-r { animation: adcode-mascot-wave 2.8s ease-in-out infinite; }

@@ -37,7 +37,9 @@ With **Settings → General → Working section** on, unpinned threads outside a
 
 Open the thread and expand the time the agent spent working. Select a subagent to follow its timeline. Use **Show more** to see the rest of the agents and **Show less** to shorten the list.
 
-Hover over a thread in the sidebar or a subagent in the list to see its details. Buck’s portrait changes with the status. A thinking face can mean work is underway. A wide-eyed face can mean the agent needs input or approval. Read the status and open the thread for the request or error. A smile signals completion. Review the result and run your tests before relying on it.
+Hover over a thread in the sidebar or a subagent in the list to see its details. ADCode automatically picks one of eight portraits for the model or named agent. Two agents can share an outfit, so check the name to tell them apart.
+
+Buck glances aside while working and opens his mouth in a small O when waiting. A grin with closed eyes marks a completed subagent. If Buck looks worried, read the status and open the thread to see what needs attention. Review the result and run your tests before relying on it.
 
 If you prefer a folder for each project, try **Settings → Labs → Boring sidebar (group by project)**. This setting applies to the current device. It groups active threads by project and hides the **Working** section. Switch it off to return to the usual layout.
 
