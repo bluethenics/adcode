@@ -603,7 +603,8 @@ body:has(.dx) .reading-progress span { background: var(--text); }
 .dx .dx-prose :is(p, ul, ol, blockquote) { max-width: 70ch; }
 .dx .dx-prose p { margin: 0 0 16px; }
 .dx .dx-prose :is(h2, h3, h4) {
-  scroll-margin-top: calc(var(--dx-top) + 24px);
+  /* The page already reserves the site header through scroll-padding. */
+  scroll-margin-top: 1rem;
   color: var(--text);
   text-wrap: balance;
 }
@@ -626,7 +627,8 @@ body:has(.dx) .reading-progress span { background: var(--text); }
 .dx .dx-prose a:hover { text-decoration-color: currentColor; }
 .dx .dx-prose :not(pre) > code {
   display: inline-block;
-  max-width: 100%;
+  /* Leave room for punctuation after a wrapped command or path. */
+  max-width: calc(100% - .7em);
   vertical-align: baseline;
   line-height: 1.45;
   padding: .12em .42em;
