@@ -1,9 +1,10 @@
 ---
 slug: adcode-3-account-and-earnings
 title: Manage your ADCode account, earnings and invites
-description: Link your ADCode 3.1 sign-in, set sponsored card frequency, check your balance, convert earnings to AI credits and share or enter an invite.
+description: Link your ADCode 3.1 sign-in, choose which sponsored cards appear in chat, check your balance, convert earnings to AI credits and manage invites.
 section: ADCode 3
 published: 2026-12-15
+updated: 2026-12-16
 order: 17
 related: how-you-get-paid-step-by-step, adcode-3-opencode-models, adcode-3-moving-from-2-9, adcode-3-multiple-accounts
 ---
@@ -22,9 +23,16 @@ If you see **This device**, you’re earning anonymously. Link the account befor
 
 If you already earned money anonymously in both 2.9 and 3.0, keep both profiles and read [Moving from ADCode 2.9](/docs/adcode-3-moving-from-2-9) before changing either account.
 
-## Choose how often cards appear
+## Choose which cards appear in chat
 
-Under **Sponsored cards → How often**, choose **Light**, **Standard** or **Max**. Select **Off** to stop new cards. If the choices are disabled, turn on the **Sponsored cards** switch to use them again.
+Sponsored cards are optional. They can appear in a corner of chat. A new installation starts at **Standard** with project matching on. Open **Settings → ADCode account → Sponsored cards** to change either setting.
+
+- **How often** sets the frequency. Choose **Light**, **Standard** or **Max** to turn cards on. Choose **Off** or switch off **Sponsored cards** to stop new cards.
+- **Match cards to this project** uses broad tags from the current local project. This choice applies across local projects on this device. Turn matching off to keep general cards. You can turn it back on in the same place.
+
+With matching on, ADCode checks for familiar setup files on your computer. A card request can include a project type such as web or mobile, a framework, a tool or a language. It leaves out your project name, paths, file names, contents, prompts and chat. [See how project matching works](/docs/how-targeting-works-without-reading-your-code).
+
+If ADCode says it couldn’t save your preferences, try again before restarting. You’ll still receive [service notices from the ADCode team](/docs/adcode-3-notices-and-reports) with sponsored cards off.
 
 The hourly amounts are projections. A campaign needs to be available and a view must qualify before you earn anything. [How you get paid](/docs/how-you-get-paid-step-by-step) explains how ADCode verifies a view and credits your share.
 

@@ -32,11 +32,11 @@ const UPDATED_LABEL = PRIVACY_UPDATED.label;
  * function. If the code changes, this page is wrong and has to change with it.
  */
 const BODY = `
-This explains what ADCode collects, what it does not, and why. It covers the ADCode editor and this website.
+This explains what ADCode collects, what it does not, and why. It covers the ADCode apps and this website.
 
 ## The short version
 
-- **In ADCode 3.1 for desktop, sponsored cards use general project tags.** ADCode does not send your prompts, replies, source code, filenames or project names to choose these cards. Turn them off in **Settings → ADCode account → Sponsored cards**.
+- **In ADCode 3.1 for desktop, sponsored cards can match the current local project.** ADCode does not send your prompts, replies, source code, filenames, paths or project names to choose these cards. You can turn off project matching or all sponsored cards in **Settings → ADCode account → Sponsored cards**.
 - **Older versions and the classic web editor work differently.** If sponsored cards under AI replies are on, ad partners may receive your message and the assistant's reply, including any code they contain. See [cards under AI replies](#sponsored-cards).
 - **Dictation** uses the [transcription destination you select](#voice-input). Enabling cleanup can send draft text to a separate model.
 - **Team on GitHub** shares activity and notes with everyone who can read the repository. See [what teammates can see](#team-access).
@@ -44,13 +44,17 @@ This explains what ADCode collects, what it does not, and why. It covers the ADC
 - **An anonymous account** is created automatically. You can choose to add an email address or sign in.
 - We do not sell personal data. You can change [usage reporting](#usage-statistics) separately from sponsored cards.
 
-## What the editor sends
+## What the app sends
 
 ### Sponsored cards in ADCode 3.1 for desktop {#desktop-cards}
 
-Cards start on at the Standard frequency for a new installation. In **Settings → ADCode account**, switch off **Sponsored cards** or select **Off** under **How often**. You can turn cards back on there. Turning them off leaves your editing and AI features available.
+Cards start on at the Standard frequency for a new installation. In **Settings → ADCode account**, switch off **Sponsored cards** or select **Off** under **How often**. You can turn cards back on there. Turning them off leaves chat, AI features and service notices available.
 
-The desktop checks names of files at the top of your project locally. It picks general tags from a fixed list, such as \`lang:rust\`, \`fw:react\` or \`tool:docker\`. It sends ADCode those tags, your theme and the number of cards requested. An account token authenticates the request. ADCode can use the country reported by Cloudflare for this request to select a campaign. This country can reflect a VPN or proxy.
+With **Match cards to this project** on, the app checks how the current local project is set up. It picks broad tags from a fixed list on your device. Tags can describe a project type (web, mobile, desktop or backend), a language, a framework or a tool. Switching between individual source files does not change the targeting.
+
+Turn off **Match cards to this project** to omit project tags. General cards can still appear. A campaign that targets a project needs at least one matching tag.
+
+A card request sends ADCode any selected tags, your theme and the number of cards requested. An account token authenticates the request. ADCode can use the country reported by Cloudflare for this request to select a campaign. This country can reflect a VPN or proxy.
 
 ADCode serves a campaign booked directly with us, one of ADCode's own cards or no card. The 3.1 desktop does not ask an external ad network to fill an empty slot. It does not use the chat cards or partner notifications described below.
 
@@ -224,7 +228,7 @@ We use Google Cloud and Firebase to run the service, Dodo Payments to take payme
 
 ## Your choices
 
-- **In 3.1 desktop**, turn off **Sponsored cards** in **Settings → ADCode account**.
+- **In 3.1 desktop**, open **Settings → ADCode account → Sponsored cards**. Turn off **Match cards to this project** to keep general cards, or turn off **Sponsored cards** to stop them all.
 - **In 2.x or the classic web editor**, turn off **Sponsored cards under AI replies** in **Settings → Ads** to keep conversations out of partner requests. Choose **Off** for the ad frequency to stop sponsored messages.
 - **Turn off usage statistics and retention signals.** In 3.1, turn off **Help improve ADCode** in **Settings → ADCode account** and **Share anonymous usage stats** in **Settings → About**. In 2.9, find **Help improve ADCode** in **Settings → Privacy**.
 - **Delete your account yourself.** In the desktop app choose Delete account… on the account button; on the website, Delete account at the end of your account page; in the web version, the Delete account tab of Your account. It shows what you would lose first and asks you to type DELETE (and to sign in again if your last sign-in is more than five minutes old). What happens is described under [Deleting your account](#deleting-your-account).

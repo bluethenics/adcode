@@ -11,12 +11,12 @@ related: built-in-editor-lsp-and-git-blame, adcode-3-studio-guide, multi-agent-w
 
 # Use file templates, complete paths and format on save
 
-Open a file beside your thread and press **Ctrl+Space** (**Cmd+Space** on Mac). In an empty file, ADCode can offer a template. Inside a quoted path, the same shortcut lists files and folders in your project. Both work without a language server.
+Choose a text file from the project tree to open its preview beside chat. Click in the editable text and press **Ctrl+Space** (**Cmd+Space** on Mac). In an empty file, ADCode can offer a template. Inside a quoted path, the same shortcut lists files and folders in your project. Both work without a language server.
 
 ## Start an empty file from a template
 
-1. Open an empty `demo.ts` in a practice project. Click in the editor and press **Ctrl+Space** (**Cmd+Space** on Mac).
-2. Look for **TypeScript** in the suggestions below the editor. Press **Esc** to close the list and leave the file empty.
+1. Open an empty `demo.ts` in a practice project. Click in the file preview and press **Ctrl+Space** (**Cmd+Space** on Mac).
+2. Look for **TypeScript** in the suggestions. Press **Esc** to close the list and leave the file empty.
 3. Open the list again and press **Enter** or **Tab**. ADCode inserts a `main` function and puts the cursor inside it. **Ctrl+Z** (**Cmd+Z** on Mac) undoes the insertion in one step.
 
 If you don’t see a template, check the extension and try a completely empty file. Even a space or a blank line counts as content. TypeScript declaration files such as `types.d.ts` don’t have a template.
@@ -66,3 +66,5 @@ Open **Settings → General → File editor**. Both options start off. You can t
 When both are on, ADCode saves your text first, then requests import changes before formatting. If you keep typing or switch files while the language server is working, ADCode skips a result that no longer matches the draft. Pause after your next edit and check the diff again.
 
 To go back to manual cleanup, turn both settings off. Earlier edits stay in the file.
+
+To finish the change outside ADCode, save the file and [open it in your preferred editor](/docs/built-in-editor-lsp-and-git-blame).

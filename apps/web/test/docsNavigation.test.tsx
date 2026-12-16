@@ -13,6 +13,7 @@ import sitemap from "../src/app/sitemap";
 import { DocsSearch, docsSearchKeyAction } from "../src/components/DocsSearch";
 import { Nav } from "../src/components/Nav";
 import { allDocs, getDoc, recentDocs, type DocSection } from "../src/lib/docs";
+import { allPosts } from "../src/lib/posts";
 
 const SEARCH_SECTIONS: DocSection[] = [
   {
@@ -186,13 +187,28 @@ describe("public documentation navigation", () => {
     );
   });
 
-  it("returns the newest authored docs first", async () => {
-    const recent = await recentDocs(4);
+  it("connects the prompt library guide, blog walkthrough and 3.1 release notes", async () => {
+    const guide = await getDoc("adcode-3-prompt-library");
+    const walkthrough = (await allPosts({ surface: "blog" })).find(
+      (post) => post.slug === "adcode-3-review-a-project-brief",
+    );
+    const release = await getDoc("whats-new-3-1");
 
-    expect(recent.length).toBe(4);
+    expect(guide?.related).toContain("adcode-3-review-a-project-brief");
+    expect(walkthrough?.related).toContain("adcode-3-prompt-library");
+    expect((await getDoc("adcode-3-review-a-project-brief"))?.body).toContain("Review context for my agent");
+    expect(release?.body).toContain("/docs/adcode-3-prompt-library");
+    expect(release?.body).toContain("/docs/adcode-3-review-a-project-brief");
+  });
+
+  it("returns the newest authored docs first, preserving the guide order within each day", async () => {
+    const recent = await recentDocs(6);
+
+    expect(recent.length).toBe(6);
     expect(recent.every((page) => page.authored)).toBe(true);
-    // On the release day the hand-picked guide order keeps the release notes first.
     expect(recent.map((page) => page.slug)).toEqual([
+      "adcode-3-prompt-library",
+      "adcode-3-review-a-project-brief",
       "whats-new-3-1",
       "adcode-3-studio-guide",
       "multi-agent-worktrees-and-providers",
@@ -204,14 +220,18 @@ describe("public documentation navigation", () => {
     const markup = await renderDocsIndex();
 
     expect(markup).toContain("New in the docs");
+    expect(markup).toContain("Dec 16, 2026");
     expect(markup).toContain("Dec 15, 2026");
     // The sidebar links older pages earlier in the document, so compare positions
     // inside the shelf itself rather than across the whole page.
     const shelf = markup.slice(markup.indexOf("New in the docs"));
-    const first = shelf.indexOf("/docs/whats-new-3-1");
-    const second = shelf.indexOf("/docs/adcode-3-studio-guide");
+    const first = shelf.indexOf("/docs/adcode-3-prompt-library");
+    const second = shelf.indexOf("/docs/adcode-3-review-a-project-brief");
+    const release = shelf.indexOf("/docs/whats-new-3-1");
+    const tour = shelf.indexOf("/docs/adcode-3-studio-guide");
     expect(first).toBeGreaterThan(-1);
-    expect(second).toBeGreaterThan(-1);
-    expect(first).toBeLessThan(second);
+    expect(second).toBeGreaterThan(first);
+    expect(release).toBeGreaterThan(second);
+    expect(tour).toBeGreaterThan(release);
   });
 });

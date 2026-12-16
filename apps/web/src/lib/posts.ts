@@ -60,6 +60,64 @@ const SOURCES: readonly PostSource[] = [
   ...WEB_DOCS.map((doc) => ({ ...doc, surface: "docs" as const })),
   ...REPORTS_2026_11,
   {
+    slug: "adcode-3-review-a-project-brief",
+    title: "Review a bug report together before asking an agent to fix it",
+    description:
+      "Try an ADCode 3.1 project room with a teammate. Start with a sample brief, compare notes and send a reviewed excerpt to your agent.",
+    published: "2026-12-16",
+    surface: "both",
+    section: "ADCode 3",
+    order: 22,
+    related: ["adcode-3-prompt-library", "getting-started-with-adcode", "adcode-3-team-on-github", "whats-new-3-1"],
+    body: `
+A teammate reports that a search page looks broken. Your agent could start changing the layout, but you still need to know whether the page is loading, empty or showing an error. Try this short review with a teammate in the ADCode 3.1 desktop app. You can do the whole exercise with sample text and no project files.
+
+## Prepare a reusable question
+
+From the paperclip menu in chat, open **Prompt library → Saved → New prompt**. Call it “Check a search bug” and save this text with **Save on this device**.
+
+> Read the report below. List what we observed, what we expected and what we still need to verify. Propose one test that would distinguish an empty result from a failed request. Leave the project unchanged.
+
+In **Saved**, choose **Pin to chat** beside “Check a search bug”. The shortcut appends the question to an editable draft whenever you click it. You decide when to send. Use **Edit** to change the saved text, or **Unpin from chat** to remove the shortcut. Publishing requires a separate review and confirmation.
+
+## Give your teammate a small example
+
+Open **Projects → Share a private project** in the library. Enter a display name and the title “Empty search results”. Try this project brief.
+
+> Search for “cerulean” in the sample catalog. The results disappear and the page is blank. Clearing the query brings the results back. We expect an explanation when nothing matches.
+
+Leave the file picker empty. Review the text, check the box and choose **Create private invite**. The brief becomes the shared README. Choose **Copy invite** and send the code privately to your teammate. Anyone with the code can copy the project.
+
+Your teammate can open the library, paste the code under **Projects → Invite code** and choose **Open invite**. Ask them to read the brief before you compare notes.
+
+## Agree on one thing to test
+
+On the new project page, enter your display name and the room task “Separate an empty result from a request failure”. Choose **Start room → Start new room**. This replaces any earlier room chat and plan. If you’re returning to a room you want to keep, choose **Join room** instead. Your teammate enters a display name and chooses **Join room**. Check **Here now** and choose **Refresh** if updates have paused.
+
+Under **Shared plan**, add “Check the response for a search with no matches” and mark it **In progress**. Ask your teammate to use **Send to room** to explain what evidence would settle the question. A successful response with zero items and a failed request need different messages. Keep the step open until someone has checked which one occurred.
+
+## Send only the agreed question
+
+Choose **Review context for my agent**. Read the proposed excerpt. Delete names, unrelated discussion and any instructions you don’t want to follow. For this example you might keep just this sentence.
+
+> We saw a blank page after searching for “cerulean”. We haven’t checked whether the request succeeded.
+
+Choose **Copy** to keep the edited excerpt on your clipboard. As owner, choose **Back to project** if the discussion should stay open. When you’re both done, your teammate can choose **Leave room**. To close the discussion for everyone, choose **End room → End for everyone** inside the room. The shared project stays available for suggestions.
+
+Back in the intended chat, click the pinned “Check a search bug” shortcut. You can also choose **Add to draft** from the prompt library. Paste the excerpt below the question, edit the draft and read both parts before sending. Later room messages stay separate from your agent’s chat.
+
+## Keep the decision and close the review
+
+On the project page, ask your teammate to enter a display name under **Room chat** and write a note under **Suggest an improvement**. For example, “Add separate tests for a successful response with no items and a failed request.” They can then choose **Send suggestion**.
+
+As owner, open **Profile → Load profile → Suggestions → Review**. Check the proposed file and text. **Accept changes in shared project** adds the note to the shared copy. Choose **Decline** if the suggestion needs rethinking. Download a new ZIP to keep the accepted note.
+
+To retire the invite, open **Profile → My projects → Open project** and choose **Stop sharing → Confirm**. Everyone keeps any copies they already downloaded.
+
+For file limits, replacing an invite and removing a saved prompt, see the [prompt library and project room guide](/docs/adcode-3-prompt-library). For work in a shared repository, [Team on GitHub](/docs/adcode-3-team-on-github) covers branch sync and overlapping edits. [Explore the rest of ADCode 3.1](/docs/whats-new-3-1).
+`,
+  },
+  {
     slug: "installing-adcode",
     title: "Installing ADCode",
     description:
@@ -158,6 +216,7 @@ Choose how often cards appear, or turn them off, in Settings, ADCode account, Sp
     description:
       "An administrator who can edit a balance is an administrator who can steal from you. Here is how ADCode makes that structurally impossible rather than merely discouraged.",
     published: "2026-08-18",
+    updated: "2026-12-16",
     surface: "docs",
     section: "How ADCode works",
     order: 1,
@@ -190,29 +249,29 @@ And because administrators can still *read* your history, every administrative r
 
 ## What you can check yourself
 
-Open the earnings view in the editor, or the dashboard on the web. The rows you see are the rows the system has. The description you read - \`Ad from Vercel, 4.2s\` - is generated once, on the server, and shown identically to you and to us. There is no internal view with different numbers in it.
+In the desktop app, check your balance in **Settings → ADCode account**. Sign in to [your dashboard](/dashboard) with the same account to review individual entries. The description you see for a credit is generated once on the server. You and the support team see the same entry.
 `,
   },
   {
     slug: "what-an-ad-supported-editor-owes-you",
-    title: "What an ad-supported editor owes you",
+    title: "What to expect from sponsored cards in ADCode",
     description:
       "When a sponsored card counts, how targeting works, where to find your earnings and how to turn cards off in ADCode 3.1.",
     published: "2026-08-18",
-    updated: "2026-12-15",
+    updated: "2026-12-16",
     surface: "docs",
     section: "How ADCode works",
     order: 0,
     body: `
-You can try ADCode without deciding whether to see sponsored cards. Here is what happens if you leave them on, and where to turn them off.
+On a new ADCode 3.1 desktop installation, sponsored cards start at **Standard** with project matching on. You can change either setting and keep using chat.
 
 ## 1. A card has to be visible to count
 
-A sponsored card appears at the edge of the desktop window. You can keep typing or dismiss it. If you switch to another window before the card has been visible for four seconds, that time away cannot count toward a verified view.
+A sponsored card appears in a corner of chat. You can keep typing or dismiss it. If you switch to another window before the card has been visible for four seconds, that time away cannot count toward a verified view.
 
-## 2. Ad targeting uses general tags
+## 2. You decide whether to match cards to your project
 
-The editor can match campaigns using a fixed list of 45 technology tags, such as **lang:rust**, **fw:react** and **tool:docker**. The ad request sends the tags, the theme and the number of cards requested. It leaves out file contents, paths and project names.
+Under **Settings → ADCode account → Sponsored cards**, turn **Match cards to this project** on to use broad technology tags derived on your computer from the current local project. Turn it off for general cards. The card request leaves out project names, paths, file names, contents, prompts and chat.
 
 This describes ad targeting. The AI provider you choose and the browser workspace process project data separately. Read [how targeting works](/docs/how-targeting-works-without-reading-your-code) and the [privacy policy](/privacy) for those distinctions.
 
@@ -224,49 +283,51 @@ Check your balance in **Settings → ADCode account**. Open [your dashboard](/da
 
 ## 4. You control the frequency
 
-Open **Settings → ADCode account → Sponsored cards**. Choose **Off**, **Light**, **Standard** or **Max**. Limits can reduce how often cards appear. Choose **Off** to stop sponsored cards and new earnings from views. You can change it back in the same place.
+Open **Settings → ADCode account → Sponsored cards**. Choose **Light**, **Standard** or **Max**. Limits can reduce how often cards appear. Choose **Off** to stop new sponsored cards. Earlier views can still finish processing. [Service notices from the ADCode team](/docs/adcode-3-notices-and-reports) still appear with sponsored cards off.
 `,
   },
   {
     slug: "how-targeting-works-without-reading-your-code",
-    title: "How targeting works without reading your code",
+    title: "How ADCode matches sponsored cards to your project",
     description:
-      "Advertisers want to reach Rust developers. ADCode makes that possible with 45 tags and nothing else - no file contents, no paths, no project names.",
+      "See which tags ADCode can share, what stays on your computer and how to choose general cards or turn sponsored cards off.",
     published: "2026-08-18",
+    updated: "2026-12-16",
     surface: "docs",
     section: "How ADCode works",
     order: 2,
     body: `
-An advertiser selling a Postgres product wants to reach people writing backend code, not people writing shaders. That is a reasonable thing to want, and serving it badly is how ad systems end up reading everything.
+In ADCode 3.1, a sponsored card can appear in a corner of chat. If you switch from a web project to a mobile app, you may see cards for different tools. You can also keep general cards or switch sponsored cards off.
 
-## The whole vocabulary
+## Choose what you see
 
-ADCode's editor derives tags from what you have open, drawn from a fixed list of 45:
+Open **Settings → ADCode account → Sponsored cards** in the desktop app.
 
-- **Languages** - \`lang:rust\`, \`lang:typescript\`, \`lang:python\`, and 18 more.
-- **Frameworks** - \`fw:react\`, \`fw:django\`, \`fw:rails\`, and 8 more.
-- **Tools** - \`tool:docker\`, \`tool:cargo\`, \`tool:terraform\`, and 6 more.
-- **Platforms** - \`platform:web\`, \`platform:backend\`, \`platform:mobile\`, \`platform:desktop\`.
+1. Under **How often**, choose **Light**, **Standard** or **Max**. Choosing a frequency turns sponsored cards on.
+2. Turn **Match cards to this project** on to let ADCode use tags from the current local project. Turn it off to keep general cards without project tags.
+3. To stop new sponsored cards, choose **Off** under **How often** or switch off **Sponsored cards**.
 
-That is the complete list. It is compiled into the editor, and the server cannot add to it. A tag the server does not recognise is dropped; a tag the *client* does not recognise was never sent.
+If ADCode says it couldn’t save your preferences, check the selected settings and try again before restarting. These choices leave [service notices and release highlights](/docs/adcode-3-notices-and-reports) unchanged.
 
-## What the server receives
+## What ADCode checks on your computer
 
-A request for an ad contains the tags, whether your theme is light or dark, and how many cards to return. That is all of it.
+With matching on, ADCode checks whether certain setup files exist in the current local project. For example, finding \`vite.config.ts\` can produce the tags **web**, **Vite** and **TypeScript**. ADCode can make that match without opening the file or sending its name.
 
-It does not contain a filename. It does not contain a repository name. It does not contain a line of code, a symbol, an error message, or a commit. There is no field in the request where those could be put.
+- **Project type** can be web, mobile, desktop or backend.
+- **Frameworks and tools** can include React or Docker.
+- **Languages** can include TypeScript, Python or Rust.
 
-## Why this is enough
+Other projects in your sidebar do not contribute tags to this request. Switching between files in the same project leaves the tags alone. If ADCode finds no matching setup files, it can still request a general card.
 
-An advertiser targeting \`lang:rust\` reaches people with Rust open. That is a better signal than most ad networks manage from far more invasive collection, because it is *current* - not inferred from browsing history six weeks ago.
+## What the card request sends
 
-The trade-off is that targeting cannot get more specific than the vocabulary allows. An advertiser cannot reach "people whose tests are failing" or "people working on a payments service". We think that ceiling is a feature.
+The request includes the matching tags, the light or dark theme and the number of cards requested. With matching off, it includes no project tags. It leaves out the project name, paths, file names, file contents, prompts and chat messages.
 
-## Verification, not trust
+ADCode authenticates the request with your account token. A campaign can also depend on the country reported for your connection. [Read about card requests and view receipts](/privacy#desktop-cards). Your AI provider and browser workspace handle project data separately.
 
-The other half of the system is that an advertiser only pays for a card that was really served and really seen. Every serve writes a record; a receipt that does not match one earns nothing and bills nobody.
+## When a view counts
 
-That protects the advertiser from paying for fabricated views, and it protects you, because it means the system has no incentive to serve ads it cannot verify.
+A matching card can appear without earning a credit. The server checks whether the view qualifies before billing the advertiser and crediting your share. [Follow a view from the card to your balance](/docs/how-you-get-paid-step-by-step).
 `,
   },
   {
@@ -275,7 +336,7 @@ That protects the advertiser from paying for fabricated views, and it protects y
     description:
       "Set up an agent, choose a project and ask your first question. Learn how to review changes and choose when an agent needs your approval.",
     published: "2026-08-20",
-    updated: "2026-12-15",
+    updated: "2026-12-16",
     surface: "docs",
     section: "Start here",
     order: 1,
@@ -297,7 +358,12 @@ Moving from 2.9? Read [what comes with you](/docs/adcode-3-moving-from-2-9) befo
 
 ## 3. Ask a question
 
-Start a new thread in your project and choose a model in the message box. Check **Permissions** in the model picker before sending. **Supervised** asks you to approve commands and file changes. **Full access** allows the agent to run commands and edit files without approval prompts.
+Start a new thread in your project and choose a model in the message box. Check **Permissions** in the model picker before sending. The choices depend on your agent and your organization’s settings.
+
+- **Supervised** asks before commands and file changes. Start here if you want to review each proposed change.
+- **Auto-accept edits** approves edits and asks before other actions.
+- **Auto** lets supported agents approve routine actions. Other agents still ask.
+- **Full access** allows commands and file changes without routine approval. The agent’s own rules can still require confirmation.
 
 Try asking a question that you can check against the project yourself.
 
@@ -305,9 +371,15 @@ Try asking a question that you can check against the project yourself.
 
 Ask a follow-up in the same thread to keep that context. Start a new thread for an unrelated task.
 
+If your provider offers skills, type \`$\` to choose one and add instructions to your draft. Open **Settings → Chat → Composer → Skill shortcuts → Manage skills** to put a favorite first. [Choose which skills appear in chat](/docs/adcode-3-studio-guide).
+
+To reuse your own instructions, open **Prompt library** from the paperclip menu. Choose **New prompt** or adapt an example under **Templates**. Select **Save on this device**, then **Pin to chat** for a shortcut that adds the text to your draft. [Try a bug review with a teammate](/docs/adcode-3-review-a-project-brief) or [review what each sharing option sends](/docs/adcode-3-prompt-library).
+
 ## 4. Review a change
 
-Try a small edit, such as correcting a typo in a README. Review the changed lines and any test results before committing. To compare two approaches without sharing changes, use separate Git worktrees.
+Try a small edit, such as correcting a typo in a README. Choose the file from the project tree to preview it beside chat. For a correction, use **Show markdown source** or [open the file in an installed editor](/docs/built-in-editor-lsp-and-git-blame). Review the changed lines and any test results before committing.
+
+To compare two approaches, start a new thread in a Git project, choose a base branch and **Shift-click** a second model in the picker before sending. Each model gets a [separate Git worktree](/docs/multi-agent-worktrees-and-providers). Check your [usage limits](/docs/adcode-3-usage-limits) first. Each run can spend credits or incur a separate charge.
 
 For updates and anonymous usage settings, open **Settings → About**. For earnings, sponsored card preferences or support, open **Settings → ADCode account**. Learn about [notices and reports](/docs/adcode-3-notices-and-reports).
 `,
@@ -318,16 +390,16 @@ For updates and anonymous usage settings, open **Settings → About**. For earni
     description:
       "Follow a sponsored card from a verified view to your balance, check an example calculation and change how often cards appear.",
     published: "2026-08-21",
-    updated: "2026-12-15",
+    updated: "2026-12-16",
     surface: "docs",
     section: "Earning and advertising",
     order: 0,
     body: `
 Suppose a campaign spends ${blockPrice} on ${blockViews} verified views. The developer share is ${ECONOMICS.revSharePercent}%, or ${developerShare} divided among the people who earned those views. Your account receives **${developerRate} per eligible view** at that rate.
 
-## 1. The editor requests a card
+## 1. ADCode requests a card
 
-The editor asks for a card using technology tags, your theme and a count. The request leaves out filenames, paths and code. [See how ad targeting works](/docs/how-targeting-works-without-reading-your-code).
+When sponsored cards are on, ADCode can request cards for a corner of chat. The request includes your theme and the number of cards requested. With **Match cards to this project** on, it can also include broad tags derived from the current local project. Turn matching off to keep general cards. [See which details stay on your computer](/docs/how-targeting-works-without-reading-your-code).
 
 ## 2. The server matches a campaign
 
@@ -335,7 +407,7 @@ If a campaign matches and has budget left, the server can send a card and record
 
 ## 3. The app reports a view
 
-A sponsored card must be visible for four seconds while the editor has focus. If you dismiss it sooner, it cannot earn a verified view. The server checks the receipt against its record of the card it sent.
+A sponsored card must be visible for four seconds while the ADCode window has focus. **Viewed** means the app recorded the view. A credit is still subject to verification. The server checks the receipt against its record of the card it sent.
 
 ## 4. The ledger records the credit
 
@@ -349,7 +421,7 @@ Open **Settings → ADCode account** in the desktop app. To check the individual
 
 Under **Settings → ADCode account → Sponsored cards**, choose **Off**, **Light**, **Standard** or **Max**. Choosing **Off** stops new sponsored views.
 
-How much you earn depends on campaign availability, time with the editor active and frequency limits. The example above describes the rate for eligible views. It cannot predict an hourly income.
+How much you earn depends on campaign availability, time with ADCode active and frequency limits. The example above describes the rate for eligible views. It cannot predict an hourly income.
 `,
   },
   {

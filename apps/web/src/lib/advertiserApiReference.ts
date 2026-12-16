@@ -100,7 +100,7 @@ curl -X POST ${base}/campaigns \\
 \`\`\`
 
 - All active advertisers run at the same flat rate ($1 per 500 verified views / $2 CPM) with equal priority — no bidding. \`budgetMicros\` is the total budget in micro-dollars (inside the limits shown in the portal); \`cpmMicros\` is optional and ignored for priority.
-- \`targetTags\` takes stack tags and countries written as \`geo:XX\`. An empty list means everyone.
+- \`targetTags\` accepts project categories such as \`platform:web\`, \`platform:mobile\`, \`platform:desktop\` or \`platform:backend\`, plus countries such as \`geo:IN\`. Any selected project tag can match. A country filter also has to match. Omit project tags to include users who turn off project matching.
 - \`PATCH\` changes only a **paused** campaign, and only the fields you send. An active campaign answers \`409 invalid_state\`, because its budget is held against your balance.
 
 Add a card with \`advertiser\`, \`headline\`, an optional \`body\`, an https \`clickUrl\`, and \`logoLight\` and \`logoDark\`. The logos are https URLs, or small PNG, JPEG or WebP data URLs. A new advertiser's cards wait for a person to review them, as they do on the website. The answer's \`card.status\` is \`pending\` until a card is approved, and a campaign cannot go live without an approved card.

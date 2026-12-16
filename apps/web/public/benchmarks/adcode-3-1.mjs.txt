@@ -12,7 +12,7 @@ import { pathToFileURL } from "node:url";
 const root = process.cwd();
 const revisions = {
   "3.0.0": "17b9f9ea3236dfb8b75065f1778c3bb6efd62ecb",
-  "3.1.0": "b8098c0a862b11c3492f4a626c7e1654e2cc2b2c",
+  "3.1.0": "c8a12ec5fdb537afbbc925089dab4eddb18e2a02",
 };
 const files = {
   edits: "apps/web/src/speech/liveTranscript.ts",

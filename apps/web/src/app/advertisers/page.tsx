@@ -14,9 +14,9 @@ import "./advertisers.css";
 
 export const metadata: Metadata = pageMetadata({
   path: "/advertisers",
-  title: "Advertise to developers in their code editor",
+  title: "Advertise to developers building with AI",
   socialTitle: "Advertise in ADCode",
-  description: `Preview a sponsored card and estimate a campaign at ${FLOOR.block} per ${FLOOR.views} verified views. Target developers by stack and country, then track clicks and spend.`,
+  description: `Preview a sponsored card and estimate a campaign at ${FLOOR.block} per ${FLOOR.views} verified views. Target by project and country, then track clicks and spend.`,
 });
 
 export const revalidate = 60;
@@ -78,7 +78,7 @@ export default async function AdvertisersPage() {
           </div>
         )}
         <details id="targeting">
-          <summary>Target by stack and country</summary>
+          <summary>Target by project and country</summary>
           <div className="adv-page">
             <TargetingExplorer />
           </div>
@@ -97,15 +97,16 @@ export default async function AdvertisersPage() {
             <li>
               <h3>Choose your audience</h3>
               <p>
-                Pick the technologies and countries your product supports. Matching uses generic technology
-                tags for direct campaigns.
+                Choose a project type, such as Mobile, or a technology, such as React. A targeted campaign
+                needs at least one matching project tag. Any country filter you set must also match.
               </p>
             </li>
             <li>
               <h3>Review the placement</h3>
               <p>
-                Preview the headline and destination before you fund the campaign. You pay for verified views.
-                An unfocused editor or an expired card cannot generate one.
+                Preview the headline and destination before you fund the campaign. In ADCode 3.1 for desktop,
+                a sponsored card appears in the corner of chat. Developers can turn off project matching
+                or all sponsored cards.
               </p>
             </li>
             <li>

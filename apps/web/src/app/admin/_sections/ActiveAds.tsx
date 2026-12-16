@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { projectLabel } from "@/lib/advertisers";
 import { useAuth } from "@/components/AuthProvider";
 import { money, moneyProgress } from "@/components/money";
 import { AdminSummary } from "@/components/AdminUI";
@@ -100,7 +101,8 @@ export function ActiveAds() {
                       <div><dt>Views</dt><dd>{count(ad.campaign.impressions)}</dd></div>
                       <div><dt>Clicks</dt><dd>{count(ad.campaign.clicks)}{ad.campaign.impressions > 0 && <small className="muted"> {((ad.campaign.clicks / ad.campaign.impressions) * 100).toFixed(1)}%</small>}</dd></div>
                       <div><dt>Cards</dt><dd>{approved.length} approved{ad.creatives.length > approved.length ? `, ${ad.creatives.length - approved.length} waiting` : ""}</dd></div>
-                      <div><dt>Targets</dt><dd>{ad.campaign.targetTags.length === 0 ? "Everyone" : ad.campaign.targetTags.join(", ")}</dd></div>
+                      <div><dt>Project tags</dt><dd>{ad.campaign.targetTags.filter((tag) => !tag.startsWith("geo:")).map(projectLabel).join(" or ") || "No filter"}</dd></div>
+                <div><dt>Regions</dt><dd>{ad.campaign.targetTags.filter((tag) => tag.startsWith("geo:")).map((tag) => tag.slice(4)).join(", ") || "Worldwide"}</dd></div>
                     </dl>
                   </li>
                 );

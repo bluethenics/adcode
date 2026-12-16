@@ -42,16 +42,19 @@ export function publishable(stats: PublicStats | null): PublicStats | null {
 
 
 /**
- * The developer contexts a campaign can target, as the campaign builder groups them, with
+ * The project categories a campaign can target, as the campaign builder groups them, with
  * the tag each one sends (`TagPicker`'s vocabulary), so a pick on the advertiser page is a
  * pick the builder already understands.
  */
 export const TARGET_GROUPS: readonly { group: string; tags: readonly (readonly [id: string, label: string])[] }[] = [
+  { group: "Project types", tags: [["platform:web", "Web apps"], ["platform:mobile", "Mobile apps"], ["platform:desktop", "Desktop apps"], ["platform:backend", "Backends"]] },
   { group: "Languages", tags: [["lang:typescript", "TypeScript"], ["lang:javascript", "JavaScript"], ["lang:python", "Python"], ["lang:rust", "Rust"], ["lang:go", "Go"], ["lang:java", "Java"], ["lang:csharp", "C#"], ["lang:cpp", "C++"], ["lang:kotlin", "Kotlin"], ["lang:swift", "Swift"], ["lang:php", "PHP"], ["lang:ruby", "Ruby"], ["lang:sql", "SQL"], ["lang:shell", "Shell"], ["lang:lua", "Lua"], ["lang:c", "C"]] },
   { group: "Frameworks", tags: [["fw:react", "React"], ["fw:next", "Next.js"], ["fw:vue", "Vue"], ["fw:nuxt", "Nuxt"], ["fw:svelte", "Svelte"], ["fw:angular", "Angular"], ["fw:django", "Django"], ["fw:rails", "Rails"], ["fw:laravel", "Laravel"], ["fw:express", "Express"], ["fw:spring", "Spring"]] },
   { group: "Tools", tags: [["tool:docker", "Docker"], ["tool:kubernetes", "Kubernetes"], ["tool:terraform", "Terraform"], ["tool:npm", "npm"], ["tool:vite", "Vite"], ["tool:webpack", "Webpack"], ["tool:cargo", "Cargo"], ["tool:gradle", "Gradle"], ["tool:maven", "Maven"]] },
-  { group: "Platforms", tags: [["platform:web", "Web"], ["platform:backend", "Backend"], ["platform:mobile", "Mobile"], ["platform:desktop", "Desktop"]] },
 ];
+
+const projectLabels = new Map(TARGET_GROUPS.flatMap(({ tags }) => tags));
+export const projectLabel = (tag: string) => projectLabels.get(tag) ?? tag;
 
 /** The same groups by display name, for places that only list them. */
 export const TARGETING: readonly { group: string; tags: readonly string[] }[] = TARGET_GROUPS.map((group) => ({ group: group.group, tags: group.tags.map(([, label]) => label) }));
@@ -71,7 +74,7 @@ export const MARKET: readonly { name: string; minimum: number | null; minimumTex
 export const ADVERTISER_FAQ: readonly { q: string; a: string }[] = [
   {
     q: "What exactly am I paying for?",
-    a: `Verified views, sold in blocks of ${FLOOR.views}. A view counts only after your card has been on screen for at least four seconds while the editor window is focused, and the receipt has synced to our servers. Fetches, hidden windows and expired cards never bill.`,
+    a: `Verified views, sold in blocks of ${FLOOR.views}. For a view, ADCode checks that the card stayed on screen for at least four seconds in a focused window. An earlier click can also qualify. The server verifies the receipt before billing. Fetching a card alone costs nothing.`,
   },
   {
     q: "How much does it cost?",
@@ -79,15 +82,15 @@ export const ADVERTISER_FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "Who will see my ad?",
-    a: "Developers writing code in ADCode, on the desktop app and in the browser. Target everyone, or pick from 45 contexts (languages, frameworks, tools and platforms) and your card serves only to developers working in them.",
+    a: "People building projects with ADCode on desktop and in the browser. In the 3.1 desktop app, sponsored cards appear in the corner of chat. For a project campaign, choose one or more project types, languages, frameworks or tools. A project must match at least one of your choices. Leave these options empty for a general campaign.",
   },
   {
     q: "Can I target specific countries or regions?",
-    a: "Yes. Choose worldwide, or pick countries one by one or by region (North America, the European Union, India and South Asia and more). The country comes from the connection at our edge for that one ad request and is never stored. Region and stack targeting combine: a campaign for Rust in Germany serves only to Rust developers in Germany.",
+    a: "Yes. Choose worldwide, or pick countries one by one or by region (North America, the European Union, India and South Asia and more). ADCode uses the country reported for that request. For example, if you choose Web and Mobile and limit delivery to Germany, a web or mobile project can qualify only when the request comes from Germany.",
   },
   {
     q: "Does targeting read anyone's code?",
-    a: "A direct campaign matches generic technology tags such as Rust or React. Advertisers do not receive source files, paths, project names or chat text from this matching.",
+    a: "In ADCode 3.1 for desktop, the app identifies broad tags from the current local project’s setup. Direct targeting never sends project names, paths, filenames, code or chat text to ADCode or advertisers. Developers can switch off project matching and still receive general cards.",
   },
   {
     q: "How fast can a campaign go live?",
@@ -99,11 +102,11 @@ export const ADVERTISER_FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "Can I see my ad before I pay anything?",
-    a: "Yes. Edit the example brand and headline, preview the card in the editor and adjust the budget. Review the draft before continuing to the campaign builder, where you choose the destination and audience.",
+    a: "Yes. Edit the example brand and headline, preview the sponsored card and adjust the budget. Review the draft before continuing to the campaign builder, where you choose the destination and audience.",
   },
   {
     q: "How do I measure what it brings in?",
-    a: "Every card links to the https address you enter, exactly as you enter it, so UTM parameters reach your own analytics. Your workspace shows views, clicks and spend for each campaign, day by day, and up to three versions of a card share the budget so you can see which message gets clicked.",
+    a: "The card opens your HTTPS link with your UTM parameters. Conversion tracking can add a click ID. Your workspace shows views, clicks and spend for each campaign, day by day, and up to three versions of a card share the budget so you can see which message gets clicked.",
   },
   {
     q: "What if a campaign does not work for me?",
@@ -115,6 +118,6 @@ export const ADVERTISER_FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "Why would developers welcome an ad?",
-    a: "Because they are paid for it. Half of every verified view's revenue is credited to the developer who saw it. Ads are what keep the editor and its AI free, and developers can see that in their own earnings.",
+    a: "Developers can earn half the revenue from eligible verified views. They can check their balance in ADCode, choose how often cards appear or switch cards off.",
   },
 ];

@@ -21,18 +21,11 @@ import { ECONOMICS } from "@/lib/site";
 import { REGION_PREFIX } from "@adcode/api/src/regions.ts";
 import { STOP_REASONS, STOP_REASON_LABEL, type StopReason } from "@adcode/api/src/advertiserBehaviour.ts";
 import "@/components/advertisers/portal/stopReason.css";
+import { TARGET_GROUPS } from "@/lib/advertisers";
 import { CreativeForm } from "./CreativeForm";
 
 type Part = "performance" | "ads" | "audience" | "budget";
 const PARTS: readonly Part[] = ["performance", "ads", "audience", "budget"];
-
-/* The targeting vocabulary's groups (TagPicker), so the Audience tab reads as the builder asked it. */
-const TAG_GROUPS: readonly { prefix: string; label: string }[] = [
-  { prefix: "lang:", label: "Languages" },
-  { prefix: "fw:", label: "Frameworks" },
-  { prefix: "tool:", label: "Tools" },
-  { prefix: "platform:", label: "Platforms" },
-];
 
 /**
  * One campaign, in four tabs: how it is doing, its ads, who it reaches and its money. The
@@ -146,7 +139,7 @@ export default function CampaignPage() {
             <li><span className="ap-chip" data-tone={state.tone}>{state.label}</span></li>
             {first !== null && <li>{domainOf(first.clickUrl)}</li>}
             <li><strong className="money">{money(campaign.budgetMicros)}</strong> budget</li>
-            <li>{contexts.length === 0 ? "Every developer" : `${contexts.length} ${contexts.length === 1 ? "context" : "contexts"}`}</li>
+            <li>{contexts.length === 0 ? "All eligible users" : `${contexts.length} project ${contexts.length === 1 ? "tag" : "tags"}`}</li>
             <li>{regionSummary(regions)}</li>
           </ul>
         </div>
@@ -282,18 +275,18 @@ export default function CampaignPage() {
             <div className="ap-audience-part">
               <span className="ap-audience-icon"><Icon node={Layers} /></span>
               <div>
-                <h3>{contexts.length === 0 ? "Every developer" : "Developers in your stack"}</h3>
+                <h3>{contexts.length === 0 ? "All eligible users" : "Matching projects"}</h3>
                 {contexts.length === 0 ? (
-                  <p>Cards show to anyone using ADCode, whatever they are working on.</p>
+                  <p>No project filter. Your selected regions still apply.</p>
                 ) : (
                   <>
-                    <p>Cards show when a developer is working with any of these.</p>
-                    {TAG_GROUPS.map((group) => {
-                      const tags = contexts.filter((tag) => tag.startsWith(group.prefix));
+                    <p>The active project must match at least one of these tags. Your selected regions also apply.</p>
+                    {TARGET_GROUPS.map((group) => {
+                      const tags = group.tags.filter(([id]) => contexts.includes(id));
                       return tags.length === 0 ? null : (
-                        <div key={group.prefix} className="ap-audience-group">
-                          <span>{group.label}</span>
-                          <ul className="ap-tag-list">{tags.map((tag) => <li key={tag}>{tag.slice(group.prefix.length)}</li>)}</ul>
+                        <div key={group.group} className="ap-audience-group">
+                          <span>{group.group}</span>
+                          <ul className="ap-tag-list">{tags.map(([id, label]) => <li key={id}>{label}</li>)}</ul>
                         </div>
                       );
                     })}

@@ -78,7 +78,7 @@ We then removed one profile per provider. ADCode recognized both old IDs as unav
 
 [Open the raw results and source hashes](/benchmarks/adcode-3-1.json) or [read the comparison script](/benchmarks/adcode-3-1.mjs.txt). We ran the checks on Windows x64 with Node.js 26.14.0 and Git 2.55.0.windows.5. A second run produced the same counts.
 
-1. You need access to both source revisions. Use a desktop checkout at `b8098c0a862b` with its dependencies installed and the 3.0.0 commit `17b9f9ea3236` in its Git history. The results file gives both full commit IDs.
+1. You need access to both source revisions. Use a desktop checkout at `c8a12ec5fdb5` with its dependencies installed and the 3.0.0 commit `17b9f9ea3236` in its Git history. The results file gives both full commit IDs.
 2. Save the script as `compare-adcode.mjs` in the checkout root. Read it before running it. It creates temporary Git repositories and profile folders, then removes its temporary directory.
 3. Run `node compare-adcode.mjs` there. Compare the last line, starting with `REPORT`, with the results file.
 

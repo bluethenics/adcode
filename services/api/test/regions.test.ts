@@ -18,9 +18,12 @@ describe("region targeting", () => {
     expect(campaignMatches(["geo:US", "geo:CA"], ["lang:go", "geo:CA"])).toBe(true);
     expect(campaignMatches(["lang:go"], ["lang:go", "geo:IN"])).toBe(true);
     expect(campaignMatches([], ["geo:IN"])).toBe(true);
-    // When a client sends no workspace context tags (e.g. ADCode 3.0 or Vibe chat),
-    // stack-targeted campaigns remain eligible while region rules are still enforced.
-    expect(campaignMatches(["lang:javascript", "lang:typescript", "geo:US"], ["geo:US"])).toBe(true);
+    expect(campaignMatches(["platform:web"], [])).toBe(false);
+    expect(campaignMatches(["platform:mobile", "platform:desktop"], ["platform:web"])).toBe(false);
+    expect(campaignMatches(["platform:mobile", "platform:desktop"], ["platform:mobile"])).toBe(true);
+    expect(campaignMatches(["geo:US"], ["geo:US"])).toBe(true);
+    expect(campaignMatches([], [])).toBe(true);
+    expect(campaignMatches(["lang:javascript", "lang:typescript", "geo:US"], ["geo:US"])).toBe(false);
     expect(campaignMatches(["lang:javascript", "lang:typescript", "geo:US"], ["geo:DE"])).toBe(false);
     expect(campaignMatches(["lang:javascript", "lang:typescript", "geo:US"], ["lang:python", "geo:US"])).toBe(false);
   });

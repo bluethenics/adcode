@@ -17,9 +17,9 @@ export default function CampaignGuide() {
       <header className="reader-head">
         <h1>Plan a developer ad campaign.</h1>
         <p>
-          A sponsored card appears inside ADCode while developers work. You pay {FLOOR.block} per{" "}
-          {FLOOR.views} verified views. A view requires four seconds on screen in a focused editor and a
-          verified receipt.
+          In ADCode 3.1 for desktop, a sponsored card appears in the corner of chat. You pay {FLOOR.block} per{" "}
+          {FLOOR.views} verified views. A view requires four seconds on screen in a focused window.
+          An earlier click can also qualify. ADCode verifies the receipt before billing.
         </p>
         <div className="reader-actions">
           <AdvertiseLink placement="guide-preview" href="/advertisers#build" className="ac-btn">
@@ -34,16 +34,22 @@ export default function CampaignGuide() {
         <h2>Start with one developer task</h2>
         <div className="reader-copy">
           <p>
-            For a database tool, reach developers who are trying to understand a slow query. Pick a matching
-            technology in the builder, then limit geography only if the product is available in certain
-            countries.
+            For a database tool, start with Backend in the campaign builder. Limit delivery by country
+            if your product is available only in certain markets. ADCode 3.1 for desktop matches the
+            current local project using broad tags. The file open on screen and the text in chat do
+            not determine the audience.
+          </p>
+          <p>
+            Choosing Backend and Web includes projects with either tag. A country filter applies to both.
+            Leave project tags empty for a general campaign that can also reach people who switch off
+            project matching.
           </p>
           <figure className="brief-example">
             <figcaption>Example campaign brief</figcaption>
             <dl>
               <div>
                 <dt>Audience</dt>
-                <dd>Developers working with SQL</dd>
+                <dd>Developers building backend services</dd>
               </div>
               <div>
                 <dt>Headline</dt>

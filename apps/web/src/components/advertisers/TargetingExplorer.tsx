@@ -18,7 +18,7 @@ function list(items: readonly string[], joiner: "or" | "and"): string {
 }
 
 /**
- * Pick a stack and a part of the world, watch the map light up, carry the audience into
+ * Pick project categories and a part of the world, watch the map light up, carry the audience into
  * the builder. The tags and regions are the builder's own vocabulary (`TagPicker`,
  * `REGION_GROUPS`), so what is picked here arrives there exactly as picked.
  */
@@ -32,9 +32,9 @@ export function TargetingExplorer() {
   const summary = useMemo(() => {
     const stack = tags.map((tag) => LABEL.get(tag) ?? tag);
     const places = MAP_REGIONS.filter((region) => regions.includes(region.id)).map((region) => region.label);
-    const who = stack.length === 0 ? "every developer on ADCode" : `developers working in ${list(stack, "or")}`;
+    const who = stack.length === 0 ? "any eligible audience" : `projects matching ${list(stack, "or")}`;
     const where = places.length === 0 ? "anywhere in the world" : `in ${list(places, "or")}`;
-    return `Your card serves to ${who}, ${where}.`;
+    return `Your card can reach ${who} ${where}.`;
   }, [tags, regions]);
 
   const carry = () => {

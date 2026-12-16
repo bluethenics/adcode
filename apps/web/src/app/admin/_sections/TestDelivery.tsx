@@ -8,11 +8,11 @@ import { apiFetch, MESSAGES, type CreativeView } from "@/lib/api";
 import { AdminLoader } from "@/components/AdminLoader";
 
 /**
- * Sending a test ad to a running editor.
+ * Sending a test ad to a running app.
  *
  * Honest about what it can and cannot do: the server can put a creative at the front of
  * the queue for one user, but it cannot make the app interrupt them. The app's own
- * scheduler decides that, and it will not interrupt typing or a debug session no matter
+ * scheduler decides that, and it will not override disabled cards or a hidden chat no matter
  * who asks.
  *
  * It no longer has to wait out the *cadence*, though. A test card is flagged on the wire
@@ -61,7 +61,7 @@ export function TestAdsBody() {
      *
      * This used to preselect the admin's own web uid, which looks helpful and is the
      * reason test cards vanished: the person driving admin is signed in on the website
-     * and their editor is signed in as something else - often an anonymous account made
+     * and their app is signed in as something else - often an anonymous account made
      * silently on first launch. The card was queued to an account that never asks for
      * one, and the screen said "Queued." Making it an explicit choice costs one click
      * and removes a failure with no symptom.
@@ -102,11 +102,9 @@ export function TestAdsBody() {
       )}
       {queued && (
         <div className="notice" data-tone="ok">
-          Queued. The editor picks it up the next time it asks for cards — within about ten
-          minutes, and sooner if it has run out. A test card then skips the frequency
-          limits, but it will not appear while they are debugging, or while their editor is
-          not the window in front. Typing does not hold it back — a card arrives mid-work
-          without taking the caret.
+          Queued. ADCode checks for test cards when it next requests cards. The user must have
+          sponsored cards on and a chat in the foreground. Test cards skip frequency limits and
+          wait while the user dictates. They appear without taking the caret.
         </div>
       )}
 

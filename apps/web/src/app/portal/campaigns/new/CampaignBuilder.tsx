@@ -10,6 +10,7 @@ import { SiteScan, useSiteScan, type FilledField } from "@/components/advertiser
 import { suggestHeadline, type SiteInfo } from "@/lib/siteInfo";
 import { SignInCard } from "@/components/SignInCard";
 import { CardPreviewPanel } from "@/components/advertisers/PlacementPreview";
+import { projectLabel } from "@/lib/advertisers";
 import { TagPicker } from "@/components/TagPicker";
 import { MatchOffer } from "@/components/advertisers/MatchOffer";
 import { useNetworkStats } from "@/components/advertisers/NetworkStats";
@@ -148,7 +149,7 @@ function withScheme(url: string): string {
 
 /** "typescript, react and 3 more": a review line for the stack chosen. */
 function stackSummary(tags: readonly string[]): string {
-  const names = tags.map((tag) => tag.slice(tag.indexOf(":") + 1));
+  const names = tags.map(projectLabel);
   return names.length <= 3 ? names.join(", ") : `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`;
 }
 
@@ -673,15 +674,15 @@ export function CampaignBuilder() {
                   <QuizChoice
                     checked={draft.audience === "everyone"}
                     icon={Users}
-                    title="Every developer"
-                    body={stats === null ? "Your card rotates in front of everyone writing code in ADCode." : `All ${compact(stats.developers)} developers on ADCode, in every language.`}
+                    title="All eligible users"
+                    body="Include users who turn off project matching or whose projects have no matching tags."
                     onPick={() => answer({ audience: "everyone", tags: [] })}
                   />
                   <QuizChoice
                     checked={draft.audience === "stack"}
                     icon={Layers}
-                    title="Developers in your stack"
-                    body="Only people working in the languages, frameworks and tools you pick. Matched on their device, no code leaves it."
+                    title="Matching projects"
+                    body="Choose project types and technologies. ADCode sends category tags for matching, without names, code or prompts."
                     onPick={() => answer({ audience: "stack" })}
                   />
                 </div>
@@ -690,10 +691,10 @@ export function CampaignBuilder() {
 
             {question === "tags" && (
               <>
-                <h1 ref={heading} tabIndex={-1} className="ap-quiz-q">Which stack is your product for?</h1>
-                <p className="ap-step-lede">Pick every language, framework, tool or platform that fits. Your card shows to developers working in any of them.</p>
+                <h1 ref={heading} tabIndex={-1} className="ap-quiz-q">Which projects is your product for?</h1>
+                <p className="ap-step-lede">Choose one or more categories. A project with any selected tag qualifies if the user also matches your region settings.</p>
                 <div className="ap-tags">
-                  <TagPicker selected={draft.tags} onChange={(tags) => update({ tags })} emptyHint="Pick at least one. To reach everyone instead, go back and choose Every developer." />
+                  <TagPicker selected={draft.tags} onChange={(tags) => update({ tags })} emptyHint="Pick at least one category or go back and choose All eligible users." />
                 </div>
               </>
             )}
@@ -841,7 +842,7 @@ export function CampaignBuilder() {
           </div>
           <aside className="ap-live-preview" aria-label="Live preview">
             <h2>Live preview</h2>
-            <p>The card exactly as it appears in the editor, at the same size.</p>
+            <p>Preview the card as it appears in chat.</p>
             <CardPreviewPanel card={{ brand: draft.brand, headline: ad.headline, body: ad.body, logo: draft.logo, darkLogo: draft.darkLogo }} />
           </aside>
         </div>
@@ -920,7 +921,7 @@ export function CampaignBuilder() {
 
           <ul className="ap-review-rows" aria-label="Your answers">
             {([
-              { q: "audience", label: "Who sees it", value: draft.audience === "stack" ? `Developers using ${stackSummary(draft.tags)}` : "Every developer" },
+              { q: "audience", label: "Who sees it", value: draft.audience === "stack" ? `Projects matching ${stackSummary(draft.tags)}` : "All eligible users" },
               { q: "where", label: "Where", value: draft.where === "regions" ? regionSummary(draft.regions) : "Worldwide" },
               { q: "url", label: "Clicks open", value: draft.url.replace(/^https:\/\//, "") },
               { q: "brand", label: "Brand", value: draft.brand.trim() },

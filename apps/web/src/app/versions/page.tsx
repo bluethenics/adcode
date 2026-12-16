@@ -67,7 +67,7 @@ const INSTALL_FAQ: readonly { q: string; a: string }[] = [
   },
   {
     q: "Is ADCode free to download?",
-    a: `Yes. The editor is free, with no trial expiry. Sponsored cards help fund it, and half of eligible ad revenue is credited to you. ${PAYG_SUMMARY}. You can use the editor without buying a plan.`,
+    a: `Yes. ADCode is free, with no trial expiry. Sponsored cards help fund it, and half of eligible ad revenue is credited to you. ${PAYG_SUMMARY}. You can use ADCode without buying a plan.`,
   },
   {
     q: "Is it safe to install ADCode?",

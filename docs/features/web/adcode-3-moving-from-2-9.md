@@ -6,7 +6,7 @@ section: ADCode 3
 published: 2026-12-14
 updated: 2026-12-16
 order: 2
-related: installing-adcode, adcode-3-updates, adcode-3-account-and-earnings, adcode-3-edit-and-save
+related: installing-adcode, adcode-3-updates, adcode-3-account-and-earnings, adcode-3-edit-and-save, adcode-3-prompt-library
 ---
 
 # Moving from ADCode 2.9 to ADCode 3
@@ -28,7 +28,7 @@ ADCode 3.1 looks for your 2.9 profile on the same computer and leaves the origin
 
 ## How to move, step by step
 
-1. Keep the same Windows edition. Setup 2.9 can offer an update automatically. For a manual update or Setup 3.0, use [Windows Setup](/versions#windows-setup). For Store installations, use the [Microsoft Store](https://apps.microsoft.com/detail/9MSW2N027GJX). For [Portable](/versions#portable), close ADCode and replace the executable.
+1. Keep your existing Windows edition. The [Microsoft Store](https://apps.microsoft.com/detail/9MSW2N027GJX) updates Store installations. Setup and Portable use GitHub. Setup 2.9 can offer the update automatically. For a manual update or Setup 3.0, use [Windows Setup](/versions#windows-setup). For [Portable](/versions#portable), close ADCode and replace the executable.
 2. Open **Settings → ADCode account**. If your linked 2.9 account is missing, sign in with the same Google, GitHub or email account. If you earned money anonymously in both versions, keep both profiles and contact [support](/support) before changing accounts.
 3. Check your [earnings and credits](/docs/adcode-3-account-and-earnings) on the same page.
 4. Open **Settings → Projects → Import projects and their threads → Open** in the installed app. During setup, **Find my projects** opens the same list.
@@ -51,13 +51,23 @@ Opening a chat lets you read it. Sending a new message starts a new session with
 
 Check your card settings under **ADCode account**. The desktop’s **Help improve ADCode** setting and the separate **Share anonymous usage stats** setting under **About** are described in [Notices and reports](/docs/adcode-3-notices-and-reports).
 
+To set up chat on this device, open **Settings → Appearance → Interface**. **Compact chat** reduces the gaps between messages. **Chat width** controls how far the conversation and message box can stretch. To choose which skills appear when you type `$` or `/`, open **Settings → Chat → Composer → Skill shortcuts → Manage skills**. [Pin a favorite or restore hidden skills](/docs/adcode-3-studio-guide).
+
 ## Before you retire your 2.9 setup
 
-Keep your 2.9 profile if you rely on any of these tools. The 3.1 desktop does not include the classic plugin marketplace, live editing rooms, race mode, file claims, design taste or code mode. You can give parallel threads separate Git worktrees. For collaborators on the same repository, [Team on GitHub](/docs/adcode-3-team-on-github) can warn you when two agents edit the same file.
+Keep your 2.9 profile if you rely on the full classic plugin marketplace, live file editing rooms, race mode, file claims, design taste or code mode. The [3.1 prompt library](/docs/adcode-3-prompt-library) can install compatible prompt text from plugins. Scripts, hooks and servers stay disabled.
 
-The classic debugger, minimap and CSS inspection tools are unavailable in the 3.1 editor. [File history](/docs/built-in-editor-lsp-and-git-blame) comes from Git, so keep a copy of any earlier local snapshots you still need.
+To reuse a familiar instruction, open the paperclip menu in chat, choose **Prompt library** and write a new prompt or adapt a starter under **Templates**. **Pin to chat** adds a shortcut for the saved text. Clicking the shortcut appends the text to your draft for review. You choose when to send it.
 
-## Find familiar editor shortcuts
+For a review, create a private invite with a brief or selected text files. Choose **Join room** to continue the current chat and plan. **Start room → Start new room** replaces them. To give your agent part of the discussion, review an excerpt and add it to a draft.
+
+For parallel work on this computer, [agent activity hints](/docs/adcode-3-organize-threads) can flag another active chat in the same folder. Files remain editable. [Team on GitHub](/docs/adcode-3-team-on-github) can also warn collaborators about overlapping edits in a shared repository.
+
+To compare answers in 3.1, start a new thread in a Git project, choose a base branch and **Shift-click** another model in the picker. Each model starts a separate thread in its own Git worktree. Review the changes yourself and keep the ones you want. Each run can use credits or provider allowance. [Compare two models step by step](/docs/multi-agent-worktrees-and-providers).
+
+In 3.1, open a file from the project tree to preview or edit it beside your chat. If you use the classic debugger, minimap or CSS inspection tools, keep your 2.9 profile or [open the file in an installed editor](/docs/built-in-editor-lsp-and-git-blame) with the tools you need. ADCode reads line history from Git, so save any earlier local snapshots you still need.
+
+## Edit a file beside your thread
 
 - **File templates and paths.** Press **Ctrl+Space** (**Cmd+Space** on Mac) in an empty file to choose a template. Inside quotes, type `./` or `../` and press the same shortcut to list project files and folders. Press **Enter** to insert a suggestion or **Esc** to dismiss it.
 - **Repeated text.** Put the cursor in a word and press **Ctrl+D** (**Cmd+D** on Mac). Repeat until the matches you want are selected, then type.
@@ -67,4 +77,4 @@ The classic debugger, minimap and CSS inspection tools are unavailable in the 3.
 
 ## Review sponsored cards
 
-Sponsored cards in ADCode 3 come from ADCode advertisers. Choose how often they appear under **Settings → ADCode account → Sponsored cards**. See [what’s new in 3.1](/docs/whats-new-3-1) for the rest of the changes.
+Open **Settings → ADCode account → Sponsored cards** to check how often cards appear in chat. Turn **Match cards to this project** off for general cards, or choose **Off** under **How often** to stop new cards. [Check what project matching shares](/docs/how-targeting-works-without-reading-your-code) or [see what’s new in 3.1](/docs/whats-new-3-1).

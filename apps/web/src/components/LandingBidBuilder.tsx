@@ -225,7 +225,7 @@ export function LandingBidBuilder({ preset }: { preset?: { blocks: string; chang
           <label className="bid-field"><span>Number of blocks</span><input inputMode="numeric" value={blocks} onChange={(event) => setBlocks(event.target.value)} /><small>{numbers?.impressions.toLocaleString("en-US") ?? "—"} verified impressions</small></label>
         </div>
 
-        <fieldset className="bid-audience"><legend>Audience</legend><label data-selected={audience === "everywhere"}><input type="radio" name="audience" checked={audience === "everywhere"} onChange={() => setAudience("everywhere")} />Every developer</label><label data-selected={audience === "selected"}><input type="radio" name="audience" checked={audience === "selected"} onChange={() => setAudience("selected")} />Selected contexts</label></fieldset>
+        <fieldset className="bid-audience"><legend>Audience</legend><label data-selected={audience === "everywhere"}><input type="radio" name="audience" checked={audience === "everywhere"} onChange={() => setAudience("everywhere")} />All eligible users</label><label data-selected={audience === "selected"}><input type="radio" name="audience" checked={audience === "selected"} onChange={() => setAudience("selected")} />Matching projects</label></fieldset>
         {audience === "selected" && <div className="bid-tags"><TagPicker selected={tags} onChange={setTags} /></div>}
 
         <div className="bid-preview-wrap">

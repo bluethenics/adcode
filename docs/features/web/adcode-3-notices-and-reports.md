@@ -4,7 +4,7 @@ title: Notices, What's new, reports and Help improve ADCode
 description: How the ADCode team talks to you inside ADCode 3, how to report a problem or send an idea, and what the Help improve ADCode switch sends.
 section: ADCode 3
 published: 2026-12-14
-updated: 2026-12-15
+updated: 2026-12-16
 order: 9
 related: adcode-3-updates, adcode-3-moving-from-2-9, privacy-usage-stats
 ---
@@ -43,4 +43,4 @@ The team reads each report. If they need more detail, they can reply to the emai
 - Prefer GitHub? The report form links to ADCode's GitHub issues. Where the desktop features are not available, **Write to us** opens a GitHub issue instead.
 - **Help improve ADCode** sends daily active time, session counts, milestones and error categories with your ADCode account ID. Tool counts and request results for ADCode models are reported in aggregate or without your account ID. Turning the switch off discards queued reports of this usage.
 - **Settings → About → Share anonymous usage stats** separately controls product statistics such as agent and model use. Neither setting sends prompts, files or code. You can still receive notices and send feedback with both settings off. See the [privacy policy](/privacy#usage-statistics).
-- Notices and What's new cards come from ADCode itself, never from advertisers.
+- Notices and What's new cards come from the ADCode team. Turning off [sponsored cards or project matching](/docs/adcode-3-account-and-earnings) leaves service notices on.

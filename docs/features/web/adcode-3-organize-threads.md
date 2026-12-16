@@ -1,9 +1,10 @@
 ---
 slug: adcode-3-organize-threads
 title: Group threads and open a chat in its own window
-description: Keep related threads together in ADCode 3.1, follow subagents, ask about a passage in a side chat and move a thread onto a second screen.
+description: Adjust chat spacing and width, group threads, check agent status, open a side chat and move a conversation to a second screen.
 section: ADCode 3
 published: 2026-12-15
+updated: 2026-12-16
 order: 18
 related: multi-agent-worktrees-and-providers, adcode-3-linked-environments, adcode-3-export-chat, adcode-3-voice-input
 ---
@@ -11,6 +12,13 @@ related: multi-agent-worktrees-and-providers, adcode-3-linked-environments, adco
 # Group threads and open a chat in its own window
 
 Suppose one thread is fixing search, another is writing tests and a third is updating the help page. You can group all three under **Search update**, even when they belong to different projects. Grouping changes where you find the chats. To keep edits separate, give the agents [different Git worktrees](/docs/multi-agent-worktrees-and-providers).
+
+## Fit more of a conversation on screen
+
+Open **Settings → Appearance → Interface**. Try these settings separately so you can see what each one changes.
+
+- **Compact chat** reduces the space between messages and keeps the text size the same. Turn it off or use its **Reset to default** arrow to restore the usual gaps.
+- **Chat width** sets how wide messages and the message box can grow. Try **Wide** or **Full** on a large display. On a narrow window the difference may be small. Choose **Comfortable (default)** to go back.
 
 ## Start a group
 
@@ -29,7 +37,17 @@ With **Settings → General → Working section** on, unpinned threads outside a
 
 Open the thread and expand the time the agent spent working. Select a subagent to follow its timeline. Use **Show more** to see the rest of the agents and **Show less** to shorten the list.
 
+Hover over a thread in the sidebar or a subagent in the list to see its details. Buck’s portrait changes with the status. A thinking face can mean work is underway. A wide-eyed face can mean the agent needs input or approval. Read the status and open the thread for the request or error. A smile signals completion. Review the result and run your tests before relying on it.
+
 If you prefer a folder for each project, try **Settings → Labs → Boring sidebar (group by project)**. This setting applies to the current device. It groups active threads by project and hides the **Working** section. Switch it off to return to the usual layout.
+
+## Check agent activity before you send
+
+Open **Settings → Chat → Composer → Agent activity hints**. This setting starts on and applies to this device. Choose **Dismiss hint** to hide a single notice. Turn off **Agent activity hints** to hide all three kinds, or turn it back on in the same place.
+
+- **Another chat is working in this folder.** Choose **Open chat** to check what the other agent is changing. The warning can appear for another active thread in the same project and checkout, even if it’s editing different files. Both agents can still edit. On an eligible new Git draft, choose **Use worktree** and check the base branch before sending. [Keep changes in separate worktrees](/docs/multi-agent-worktrees-and-providers).
+- **The last reply may have stopped early.** A completed reply that ends with an English phrase such as “I’ll run the tests” can trigger this hint. Check the result first. **Add follow-up** appends a request to continue and verify the work. Edit it, delete it or send it yourself. The hint uses the reply already on screen and makes no model request.
+- **An assistant is running in the terminal.** ADCode recognizes some running process names, such as `codex` and `claude`. It can miss wrappers and renamed commands. Choose **Review brief** to check the project and thread titles, branch and goal when available. Remove private details, choose **Copy brief** and paste it into the intended terminal yourself. Check the text before submitting it. The hint reads the process name and leaves terminal input and output alone.
 
 ## Ask about one part of a reply
 
@@ -47,7 +65,7 @@ On desktop or web, a non-image file such as a video can be as large as 2 GiB whe
 
 After a Claude or Codex turn, ADCode may suggest a next message in an empty message box. Press **Tab** or **Right Arrow** to accept the wording, edit it and send when ready. Press **Esc** to dismiss it.
 
-Suggestions are on by default and use a request against your plan. Turn off **Settings → Threads → Suggest next prompt** on the relevant computer if you prefer to write each follow-up yourself. Restart an open Claude session for the change to take effect.
+**Suggest next prompt** is separate from **Add follow-up**. It starts on, and each prediction uses an extra cached request on your plan. Codex needs version 0.165 or later. Turn off **Settings → Threads → Suggest next prompt** on the relevant computer if you prefer to write each follow-up yourself. Restart an open Claude session for the change to take effect.
 
 ## Put a thread on another screen
 
