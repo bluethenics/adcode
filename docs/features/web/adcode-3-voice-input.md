@@ -57,7 +57,7 @@ You can also use the microphone in a file annotation, a comment on a change or a
 
 ## If the text doesn’t appear
 
-- **Transcription failed.** When **Retry** appears, it uses the same recording. Choose it before dismissing the error. Dismissing the error discards the recording held for retry. If you see **Record again**, start a fresh recording.
+- **Transcription failed.** If you edited the live text, use **Copy edited transcript** beside the error to keep the last corrected wording. Paste it into the draft and check the last few words. **Retry** reuses the same recording when it’s available. If you see **Record again**, start a fresh recording. Copy any edits you need before dismissing the error or starting over.
 - **No speech heard** or **Mic blocked**. Check the app or browser permission. Open **Advanced → Microphone**, select the intended input and use **Test microphone** to listen locally.
 - **The wrong words appear.** Check **Language**. Use **Test model** to read the raw result before changing your dictionary or cleanup settings.
 - **You see the timer but no words.** Check your destination and **Advanced → Recognition → Streaming transcription**. Some models need a longer phrase. A slow model can pause previews and finish after you stop. If you use a connected computer, check its ADCode version too.
