@@ -156,8 +156,8 @@ export function isCompactSize(px: number): boolean {
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const LIGHT = "#f4f2ec";
-const DARK = "#0a0a0b";
+const LIGHT = "#fffdf5";
+const DARK = "#10131e";
 
 type Attrs = Readonly<Record<string, string | number>>;
 
@@ -201,10 +201,10 @@ function arm(side: "l" | "r"): SVGElement {
   const d = side === "l" ? "M19.5 55L8.5 66L19.5 77" : "M100.5 55L111.5 66L100.5 77";
   const fold = side === "l" ? "M8.5 66L19.5 77" : "M111.5 66L100.5 77";
   return part(`arm arm-${side}`, [part("arm-pose", [
-    line("arm-edge", d, { stroke: DARK, "stroke-width": 10.5 }),
-    line("arm-light", d, { stroke: LIGHT, "stroke-width": 6 }),
+    line("arm-edge", d, { stroke: DARK, "stroke-width": 11.5 }),
+    line("arm-light", d, { stroke: LIGHT, "stroke-width": 6.8 }),
     // The lower stroke sits a shade darker, like the fold in the logo's ribbon.
-    line("arm-fold", fold, { stroke: "#000", "stroke-opacity": 0.13, "stroke-width": 6 }),
+    line("arm-fold", fold, { stroke: "#768bb6", "stroke-opacity": 0.28, "stroke-width": 6.8 }),
   ])]);
 }
 
@@ -212,11 +212,11 @@ function arm(side: "l" | "r"): SVGElement {
 function eye(side: "l" | "r", cx: number): SVGElement {
   const out = side === "l" ? -1 : 1;
   return part(`eye eye-${side}`, [
-    shape("rect", { class: classes("eye-open"), x: cx - 5, y: 52.5, width: 10, height: 15, rx: 5, fill: LIGHT }),
-    line("eye-happy", `M${cx - 5.5} 62.5Q${cx} 53 ${cx + 5.5} 62.5`, { stroke: LIGHT, "stroke-width": 3.4 }),
-    line("eye-sleep", `M${cx - 5.5} 58.5Q${cx} 64.5 ${cx + 5.5} 58.5`, { stroke: LIGHT, "stroke-width": 3.2 }),
+    shape("rect", { class: classes("eye-open"), x: cx - 5.75, y: 51.5, width: 11.5, height: 17, rx: 5.75, fill: LIGHT }),
+    line("eye-happy", `M${cx - 6.5} 63Q${cx} 51 ${cx + 6.5} 63`, { stroke: LIGHT, "stroke-width": 4.3 }),
+    line("eye-sleep", `M${cx - 5.5} 58.5Q${cx} 64.5 ${cx + 5.5} 58.5`, { stroke: LIGHT, "stroke-width": 3.8 }),
     // Squeezed shut, the eyes are the two brackets again.
-    line("eye-squint", `M${cx + out * 4.5} 54.5L${cx - out * 4} 60L${cx + out * 4.5} 65.5`, { stroke: LIGHT, "stroke-width": 3.2 }),
+    line("eye-squint", `M${cx + out * 4.5} 54.5L${cx - out * 4} 60L${cx + out * 4.5} 65.5`, { stroke: LIGHT, "stroke-width": 3.8 }),
   ]);
 }
 
@@ -250,41 +250,43 @@ let mascotSeq = 0;
 function draw(): SVGSVGElement {
   mascotSeq += 1;
   const id = (name: string): string => `adcode-mascot-${name}-${mascotSeq.toString()}`;
-  const plate = { x: 27, y: 29, width: 66, height: 66, rx: 16 };
+  const plate = { x: 25, y: 27, width: 70, height: 69, rx: 21 };
 
   const defs = shape("defs", {}, [
     // Lit from the upper left: the plate is charcoal there and true black at the far corner.
-    stops(id("plate"), "linearGradient", { x1: 0, y1: 0, x2: 1, y2: 1 }, [["0", "#3a3a41", "1"], ["0.48", "#18181b", "1"], ["1", "#060607", "1"]]),
+    stops(id("plate"), "linearGradient", { x1: 0, y1: 0, x2: 1, y2: 1 }, [["0", "#414c64", "1"], ["0.48", "#1a202e", "1"], ["1", "#070914", "1"]]),
     // The rim light is what keeps a near-black body visible on a near-black window.
-    stops(id("rim"), "linearGradient", { x1: 0, y1: 0, x2: 0.85, y2: 1 }, [["0", "#ffffff", "0.9"], ["0.45", "#ffffff", "0.34"], ["1", "#ffffff", "0.16"]]),
-    stops(id("gloss"), "radialGradient", { cx: 0.28, cy: 0.18, r: 0.62 }, [["0", "#ffffff", "0.26"], ["1", "#ffffff", "0"]]),
+    stops(id("rim"), "linearGradient", { x1: 0, y1: 0, x2: 0.85, y2: 1 }, [["0", "#ffffff", "0.9"], ["0.45", "#d2e1ff", "0.51"], ["1", "#aecafa", "0.56"]]),
+    stops(id("gloss"), "radialGradient", { cx: 0.26, cy: 0.08, r: 0.54 }, [["0", "#dbecff", "0.24"], ["1", "#ffffff", "0"]]),
     stops(id("coin"), "linearGradient", { x1: 0.2, y1: 0, x2: 0.8, y2: 1 }, [["0", "#ffe48f", "1"], ["0.55", "#f3b73d", "1"], ["1", "#d48a0c", "1"]]),
   ]);
 
   const face = part("face", [
-    shape("ellipse", { class: classes("cheek"), cx: 38.5, cy: 71, rx: 4.6, ry: 2.8 }),
-    shape("ellipse", { class: classes("cheek"), cx: 81.5, cy: 71, rx: 4.6, ry: 2.8 }),
+    shape("ellipse", { class: classes("cheek"), cx: 38, cy: 71.5, rx: 5.3, ry: 3.1 }),
+    shape("ellipse", { class: classes("cheek"), cx: 82, cy: 71.5, rx: 5.3, ry: 3.1 }),
     part("look", [part("gaze-move", [part("gaze", [
       line("brow", "M40.5 49.5L51.5 46", { stroke: LIGHT, "stroke-width": 2.6 }),
       line("brow", "M79.5 49.5L68.5 46", { stroke: LIGHT, "stroke-width": 2.6 }),
-      eye("l", 47),
-      eye("r", 73),
+      eye("l", 46),
+      eye("r", 74),
     ])])]),
-    line("mouth mouth-smile", "M55.5 73.5Q60 78 64.5 73.5", { stroke: LIGHT, "stroke-width": 2.6 }),
-    shape("path", { class: classes("mouth mouth-grin"), d: "M53.5 72.5H66.5Q66.5 80.5 60 80.5Q53.5 80.5 53.5 72.5Z", fill: LIGHT }),
-    shape("ellipse", { class: classes("mouth mouth-o"), cx: 60, cy: 76.2, rx: 3.2, ry: 3.8, fill: LIGHT }),
-    line("mouth mouth-wavy", "M54 76Q57 73 60 76T66 76", { stroke: LIGHT, "stroke-width": 2.4 }),
-    line("mouth mouth-flat", "M56 75.5H64", { stroke: LIGHT, "stroke-width": 2.6 }),
+    line("mouth mouth-smile", "M53 74Q60 81.5 67 74", { stroke: LIGHT, "stroke-width": 3.6 }),
+    shape("path", { class: classes("mouth mouth-grin"), d: "M51.5 73H68.5Q68 83 60 83Q52 83 51.5 73Z", fill: LIGHT }),
+    shape("ellipse", { class: classes("mouth mouth-o"), cx: 60, cy: 76.5, rx: 4, ry: 4.5, fill: LIGHT }),
+    line("mouth mouth-wavy", "M52 76Q56 72 60 76T68 76", { stroke: LIGHT, "stroke-width": 3.2 }),
+    line("mouth mouth-flat", "M55 75.5H65", { stroke: LIGHT, "stroke-width": 3.4 }),
     shape("path", { class: classes("sweat"), d: "M83 36.5C85 39.5 86 41 86 42.6A3 3 0 0 1 80 42.6C80 41 81 39.5 83 36.5Z" }),
   ]);
 
   const body = part("body", [
     // A second plate a little lower gives the first one an edge, so it reads as a tile with thickness.
-    shape("rect", { ...plate, y: plate.y + 4, fill: "#020202", stroke: "#fff", "stroke-opacity": 0.16, "stroke-width": 1 }),
+    shape("rect", { ...plate, y: plate.y + 4, fill: "#060815", stroke: "#fff", "stroke-opacity": 0.16, "stroke-width": 1 }),
     shape("rect", { ...plate, fill: `url(#${id("plate")})` }),
     shape("rect", { ...plate, fill: `url(#${id("gloss")})` }),
-    line("highlight", "M34.5 49V44.5Q34.5 36.5 42.5 36.5H55", { stroke: "#fff", "stroke-opacity": 0.2, "stroke-width": 2.6 }),
-    shape("rect", { x: 27.7, y: 29.7, width: 64.6, height: 64.6, rx: 15.3, fill: "none", stroke: `url(#${id("rim")})`, "stroke-width": 1.4 }),
+    line("highlight", "M32 47Q33 34 46 34", { stroke: "#fff", "stroke-opacity": 0.46, "stroke-width": 3 }),
+    shape("rect", { x: 26.1, y: 28.1, width: 67.8, height: 66.8, rx: 19.9, fill: "none", stroke: `url(#${id("rim")})`, "stroke-width": 2.2 }),
+    shape("rect", { x: 49, y: 25, width: 22, height: 11, rx: 5.5, fill: DARK }),
+    shape("rect", { x: 51, y: 26, width: 18, height: 7, rx: 3.5, fill: `url(#${id("coin")})` }),
     face,
   ]);
 
