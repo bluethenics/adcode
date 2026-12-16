@@ -3,8 +3,7 @@
 # built and uploaded by hand; this workflow never writes latest.yml or any Windows file.
 #
 # Needs no secrets beyond GITHUB_TOKEN, so the macOS build is unsigned and not notarized.
-# A release that does not exist yet is created as a draft; an existing one, draft or published,
-# gets these files added (re-uploads replace files of the same name).
+# Only attach to a draft at the exact tag commit. Never replace existing downloads on a rerun.
 name: Release desktop (macOS + Linux)
 
 on:
@@ -14,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to attach the builds to, for example v3.1.0. It must match apps/server/package.json.
+        description: Existing tag for the selected commit, for example v3.1.0. It must match apps/server/package.json.
         required: true
         type: string
 
@@ -189,7 +188,7 @@ jobs:
           compression-level: 0
 
   publish:
-    name: Attach to GitHub release
+    name: Attach to draft GitHub release
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -235,18 +234,35 @@ jobs:
           cat release-assets/latest-mac.yml
           ls -la release-assets
 
-      - name: Attach to release
+      - name: Attach to draft
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" \
-              --draft \
-              --target "$GITHUB_SHA" \
-              --title "ADCode ${RELEASE_TAG#v}" \
-              --notes "Draft created by the desktop release workflow. Add the Windows installer, its blockmap and latest.yml, then write the notes before publishing."
+          tagged_commit=$(gh api "repos/$GH_REPO/commits/tags%2F$RELEASE_TAG" --jq .sha)
+          if [[ "$tagged_commit" != "$GITHUB_SHA" || "$tagged_commit" != "$(git rev-parse HEAD)" ]]; then
+            echo "::error::$RELEASE_TAG no longer identifies the build commit."
+            exit 1
           fi
-          gh release upload "$RELEASE_TAG" release-assets/* --clobber
+          draft=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"$RELEASE_TAG\") | .draft")
+          if [[ -z "$draft" ]]; then
+            gh release create "$RELEASE_TAG" \
+              --verify-tag --draft \
+              --title "ADCode ${RELEASE_TAG#v}" \
+              --notes "Add Windows Setup, its blockmap, latest.yml and Portable. Check the release notes and test all downloads before publishing."
+          elif [[ "$draft" != true ]]; then
+            echo "::error::Refusing to modify a published release."
+            exit 1
+          fi
+          existing=$(gh release view "$RELEASE_TAG" --json isDraft,assets \
+            --jq 'if .isDraft then .assets[].name else error("Release is already published") end')
+          for asset in release-assets/*; do
+            if grep -Fxq -- "${asset##*/}" <<< "$existing"; then
+              echo "::error::$asset is already on the draft. Review the existing files before retrying."
+              exit 1
+            fi
+          done
+          gh release upload "$RELEASE_TAG" release-assets/*
