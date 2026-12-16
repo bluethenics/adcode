@@ -10,7 +10,7 @@ related: whats-new-3-1, adcode-3-voice-input, adcode-3-team-on-github, adcode-3-
 
 # ADCode 3.1 benchmarks for voice, Team and provider accounts
 
-If you open just one package in a larger repository, can you still see a teammate’s status after posting your own? We tested three folder depths. ADCode 3.1 kept both members and the shared settings at every depth. We also checked which audio formats voice input accepts and what happens when you cancel a retry.
+If you open just one package in a larger repository, can you still see a teammate’s status after posting your own? We tested three folder depths. ADCode 3.1 kept both members and the shared settings at every depth. We also checked which sample rates the audio converter accepts and what happens when you cancel a retry.
 
 These are repeatable checks of specific behaviors. We ran them locally with synthetic audio, simulated recordings and temporary Git repositories. The counts describe these cases only. They tell us nothing about transcription accuracy, response times or the share of users who encounter a problem.
 
@@ -32,13 +32,15 @@ We generated one second of a 440 Hz tone at each rate. We fed it to the converte
 
 ## Correcting a live transcript in 3.1
 
-We tested 20 pairs of initial and final transcripts, with an edit in between. For example, we changed “the data base test” to “the server test.” When the final transcript came back as “the database test is OK,” the draft read “the server test is OK.”
+We tested 24 pairs of initial and final transcripts, with an edit in between. For example, we changed “the data base test” to “the server test.” When the final transcript came back as “the database test is OK,” the draft read “the server test is OK.”
 
 We also tried corrections that a speech model might make on its own. We changed “open” to “inspect” in “Please open the file.” The final result from our test was “Please, inspect the file and save.” The draft read “Please inspect the file and save.” The new comma did not cause a second “inspect.”
 
-In 19 cases, ADCode inserted the expected text once. In the remaining case, we deleted the whole transcript and the draft stayed empty. None of the 20 cases requested automatic cleanup.
+In 23 cases, ADCode inserted the expected text once. In the remaining case, we deleted the whole transcript and the draft stayed empty. None of the 24 cases requested automatic cleanup.
 
-We included repeated words, punctuation changes and examples in Arabic and Chinese. We also typed `foo.ts` over “foo dot ts” before the final transcript caught up. The draft kept the filename and the words that followed it.
+We included repeated words, punctuation changes and examples in Arabic, Chinese and Thai. One Thai example checked that the next word survived when it followed a period without a space.
+
+Two examples tested text you might dictate while coding. We replaced `foo` with `bar` before the transcript changed to `foo.ts`. The draft kept `bar.ts`. We also corrected `Version 2.9` to `Version 3.1`. When the transcript added `.0 is here`, the draft read `Version 3.1.0 is here`.
 
 This check runs the editing and draft code with supplied text. It measures how ADCode handles corrections. It doesn’t measure microphone latency or how well a model recognizes an accent. [Try editing a word while you speak](/docs/adcode-3-voice-input).
 
@@ -66,7 +68,7 @@ In both nested cases, 3.0 dropped Ana’s status and the original settings from 
 
 ## Multiple accounts in 3.1
 
-We tested this new feature separately. We created four sample profiles each for Codex and Claude. All eight got distinct folders. All eight attempts to reuse a name with different capitalization or extra spaces triggered a duplicate warning within the same provider.
+We tested this new feature separately. We created four sample profiles each for Codex and Claude. All eight got distinct folders. All eight attempts to reuse a name with different capitalization and extra spaces triggered a duplicate warning within the same provider.
 
 We then removed one profile per provider. ADCode recognized both old IDs as unavailable and chose a fresh folder each time we recreated a name. We used dummy profiles without signing in. This check covers names and storage paths only. It makes no claim about authentication or provider billing.
 
@@ -76,7 +78,7 @@ We then removed one profile per provider. ADCode recognized both old IDs as unav
 
 [Open the raw results and source hashes](/benchmarks/adcode-3-1.json) or [read the comparison script](/benchmarks/adcode-3-1.mjs.txt). We ran the checks on Windows x64 with Node.js 26.14.0 and Git 2.55.0.windows.5. A second run produced the same counts.
 
-1. You need access to both source revisions. Use a desktop checkout at `1655d99afc76` with its dependencies installed and the 3.0.0 commit `17b9f9ea3236` in its Git history. The results file gives both full commit IDs.
+1. You need access to both source revisions. Use a desktop checkout at `8f7c4103dd12` with its dependencies installed and the 3.0.0 commit `17b9f9ea3236` in its Git history. The results file gives both full commit IDs.
 2. Save the script as `compare-adcode.mjs` in the checkout root. Read it before running it. It creates temporary Git repositories and profile folders, then removes its temporary directory.
 3. Run `node compare-adcode.mjs` there. Compare the last line, starting with `REPORT`, with the results file.
 

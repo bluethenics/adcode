@@ -29,7 +29,7 @@ In desktop or web chat, use a speech model on your computer or a connected envir
 1. Click in the message box. Press the microphone or tap **Ctrl+Shift+D** (**Cmd+Shift+D** on Mac). Allow microphone access if prompted. On first use, a model download may need to finish before you can speak.
 2. Start speaking when the timer appears. The waveform gives way to your words. If the message box already contains text, the live transcript appears just above it.
 3. Click or tap a word beside the pencil icon and type your correction. Keep talking. ADCode keeps your wording through the last word you edited and updates the rest as you speak. If you switch threads, the floating recording control takes you back to the original draft.
-4. Choose **Stop** or tap the shortcut again. ADCode inserts the result at your original cursor or selection. Check filenames and commands, then choose **Send** when you’re ready.
+4. Choose **Stop** or tap the shortcut again. If your underlying draft is unchanged, ADCode inserts the result at your original cursor or replaces your selection. If the draft changed while you spoke, ADCode keeps those edits and inserts the result after the selection. Check filenames and commands, then choose **Send** when you’re ready.
 
 ![The recording timer is running while the live transcript shows “Please inspect the file and review the latest changes.” The pencil marks the editable text.](/images/adcode3/live-dictation.png)
 
@@ -62,7 +62,7 @@ You can also use the microphone in a file annotation, a comment on a change or a
 ## If the text doesn’t appear
 
 - **Transcription failed.** If you edited the live text, use **Copy edited transcript** beside the error to keep the last corrected wording. Paste it into the draft and check the last few words. **Retry** reuses the same recording when it’s available. If you see **Record again**, start a fresh recording. Copy any edits you need before dismissing the error or starting over.
-- **No speech heard** or **Mic blocked**. Check the app or browser permission. Open **Advanced → Microphone**, select the intended input and use **Test microphone** to listen locally.
+- **No speech heard** or **Mic blocked**. Check the app or browser permission. Open **Advanced → Microphone**, move your preferred microphone to the top of the list and use **Test microphone** to listen locally.
 - **The wrong words appear.** Check **Language**. For a downloaded model on your computer or a connected environment, open **Advanced → Models → Test model** to check the raw result. Cloud destinations do not offer this test.
 - **You see the timer but no words.** Check your destination and **Advanced → Recognition → Streaming transcription**. Some models need a longer phrase. A slow model can pause previews and finish after you stop. If you use a connected computer, check its ADCode version too.
 - **The computer slows down during dictation.** Turn off **Streaming transcription** in **Advanced → Recognition** to reduce processing while recording.
