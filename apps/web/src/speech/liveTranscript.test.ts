@@ -24,6 +24,12 @@ it.each([
   ["hold on", "hold on.", "Hold on! Then go", "hold on. Then go"],
   ["show the file", "", "Show the file. Keep this.", "Keep this."],
   ["打开文档", "打开页面", "打开文档然后检查。", "打开页面然后检查。"],
+  ["เปิดภาพ.", "เปิดไฟล์.", "เปิดภาพ.และตรวจสอบ", "เปิดไฟล์.และตรวจสอบ"],
+  ["Open photo.", "Open file.", "Open file.Then check it.", "Open file.Then check it."],
+  ["Open foo", "Open bar", "Open foo.ts and run", "Open bar.ts and run"],
+  ["Open foo.", "Open foo.js", "Open foo.ts and run", "Open foo.js and run"],
+  ["Open foo.ts", "Open foo.js", "Open foo and run", "Open foo.js and run"],
+  ["Version 2.9", "Version 3.1", "Version 2.9.0 is here", "Version 3.1.0 is here"],
 ])(
   "preserves corrections to %s when recognition revises the same words",
   (heard, typed, next, result) => {

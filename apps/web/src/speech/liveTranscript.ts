@@ -2,17 +2,33 @@ import { diffArrays } from "diff";
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
 
-const separator = /^[,.:;!?，。！？、；：…]+/u;
+const punctuation = /[,.:;!?，。！？、；：…،؛؟।]/gu;
+const separator = new RegExp(`^${punctuation.source}+`, "u");
 
 function tokens(text: string, limit = Infinity) {
   const result: { word: string; start: number; end: number }[] = [];
-  for (const { index, segment } of segmenter.segment(text)) {
-    // A closing period often moves to the end of the next phrase as recognition continues.
-    if (!segment.trim() || separator.test(segment)) continue;
+  // A new phrase can touch the previous period. Without a break the segmenter can
+  // treat both words as one. Replace one code unit at a time to retain original offsets.
+  for (const { index, segment } of segmenter.segment(text.replace(punctuation, " "))) {
+    if (!segment.trim()) continue;
     result.push({ word: segment.toLowerCase(), start: index, end: index + segment.length });
     if (result.length >= limit) break;
   }
   return result;
+}
+
+type Words = ReturnType<typeof tokens>;
+
+function joinedByDot(text: string, words: Words, at: number) {
+  const left = words[at - 1];
+  const right = words[at];
+  return left && right && left.end + 1 === right.start && text[left.end] === ".";
+}
+
+function dottedSuffix(text: string, words: Words, count: number) {
+  let start = count;
+  while (joinedByDot(text, words, start - 1)) start--;
+  return count - start;
 }
 
 // Follow the end of the last edited word through substitutions, insertions and dropped words.
@@ -66,6 +82,8 @@ export function editLiveTranscript(original: string, edited: string) {
   const anchor = words.filter(({ end }) => end <= boundary).length;
   const before = words.slice(0, anchor + 8).map(({ word }) => word);
   const corrected = fixed.toLowerCase().startsWith(prefix.toLowerCase()) ? [] : tokens(prefix);
+  const originalSuffix = dottedSuffix(original, words, anchor);
+  const suffix = Math.max(originalSuffix, dottedSuffix(prefix, corrected, corrected.length));
   return (recognized: string) => {
     if (recognized === original) return edited;
     // An unchanged phrase followed by more speech needs no alignment. Repeated words in
@@ -82,13 +100,22 @@ export function editLiveTranscript(original: string, edited: string) {
     const sameCorrection =
       corrected.length > 0 && corrected.every(({ word }, i) => next[i]?.word === word);
     if (!fixed && !sameCorrection) return prefix + recognized;
-    const end = sameCorrection
+    let end = sameCorrection
       ? corrected.length
       : alignedEnd(
           before,
           next.map(({ word }) => word),
-          anchor,
+          anchor - originalSuffix,
         );
+    if (suffix && !sameCorrection) {
+      // Align a filename or version at its first component. A new guess for the
+      // extension should neither duplicate the correction nor consume a later word.
+      let remaining = suffix - dottedSuffix(recognized, next, end);
+      while (remaining > 0 && joinedByDot(recognized, next, end)) {
+        end++;
+        remaining--;
+      }
+    }
     const word = next[end - 1];
     let tail = recognized.slice(word?.end ?? 0);
     // Keep a possessive or contraction added after the word that was corrected.
@@ -103,8 +130,9 @@ export function editLiveTranscript(original: string, edited: string) {
       if (/^['’]/u.test(suffix)) tail = suffix + tail;
     }
     if (!prefix) return tail.trimStart().replace(separator, "").trimStart();
+    const following = next[end];
     const droppedWord =
-      !sameCorrection && end < anchor && next[end] && next[end].word === before[anchor];
+      !sameCorrection && end < anchor && following && following.word === before[anchor];
     if (droppedWord || separator.test(prefix.slice(-1)) || separator.test(fixed.slice(-1))) {
       tail = tail.replace(separator, "");
     }
