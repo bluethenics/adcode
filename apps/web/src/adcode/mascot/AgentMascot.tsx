@@ -1,71 +1,238 @@
-// Buck's original ADCode agent outfits. The surrounding card owns the accessible status.
-const BUCK_PLATE = "M15 9h18a7 7 0 0 1 7 7v16a7 7 0 0 1-7 7H15a7 7 0 0 1-7-7V16a7 7 0 0 1 7-7z";
-const BUCK_HANDS = "M6 18.5 2.5 24 6 29.5M42 18.5 45.5 24 42 29.5";
+import { useId } from "react";
+
+import "./adcodeMascot.css";
+
+const INK = "currentColor";
+const LIGHT = "var(--color-agent-light)";
+const hands = "M8.5 35 3.5 42l5 7m55-14 5 7-5 7";
+
 const outfits = [
-  "",
-  "M9 21a15 15 0 0 1 30 0M38.5 26q0 7.5-7.5 8.5",
-  "M13.5 18h8.5v7h-8.5zM26 18h8.5v7H26zM22 21h4",
-  "M24 9V4.5M24 1.6a1.6 1.6 0 1 1 0 3.2a1.6 1.6 0 1 1 0-3.2z",
-  "M13 11.5q11-8 22 0zM34.5 11h7",
-  "M24 42.5l-5.5-3v6zM24 42.5l5.5-3v6z",
-  "M24 10.6a2.6 2.6 0 1 1 0 5.2a2.6 2.6 0 1 1 0-5.2z",
-  "M24 9V4.8M24 6.4q-4.5-3.8-7.5-.8q3.4 3.2 7.5.8M24 5.2q3.4-4 6.6-1.8q-2.2 3.4-6.6 1.8",
+  {
+    color: "var(--color-agent-gold)",
+    hat: (
+      <>
+        <path d="M15 22C16 1 54 1 57 22Z" fill="var(--color-agent-gold)" />
+        <path d="M20 17Q22 12 27 11" stroke="var(--color-agent-lemon)" strokeWidth="3" />
+        <path d="M31 15V8Q31 5 34 5H38Q41 5 41 8V15" fill="var(--color-agent-butter)" />
+        <path
+          d="M12 23Q12 19 17 19H55Q60 19 60 23Q60 26 56 26H16Q12 26 12 23Z"
+          fill="var(--color-agent-butter)"
+        />
+      </>
+    ),
+  },
+  {
+    color: "var(--color-agent-teal)",
+    hat: (
+      <>
+        <path d="M12 39V32C12 2 60 2 60 32V39" strokeWidth="9" />
+        <path d="M12 39V32C12 2 60 2 60 32V39" stroke="var(--color-agent-teal)" strokeWidth="4.5" />
+        <rect x="7.5" y="31" width="10" height="20" rx="5" fill="var(--color-agent-teal)" />
+        <rect x="54.5" y="31" width="10" height="20" rx="5" fill="var(--color-agent-teal)" />
+        <path d="M59 47Q59 56 47 56" strokeWidth="5" />
+        <path d="M59 47Q59 56 47 56" stroke="var(--color-agent-mint)" strokeWidth="2" />
+        <rect x="41" y="53" width="10" height="6" rx="3" fill="var(--color-agent-teal)" />
+      </>
+    ),
+  },
+  {
+    color: "var(--color-agent-lilac)",
+    hat: (
+      <>
+        <path
+          d="M12 30Q9 3 15 6Q24 8 30 16Q36 15 42 16Q48 8 57 6Q63 3 60 30Q55 20 45 20H27Q17 20 12 30Z"
+          fill="var(--color-agent-lilac)"
+        />
+        <path
+          d="M16 21 16 12 24 17ZM56 21 56 12 48 17Z"
+          fill="var(--color-agent-petal)"
+          stroke="none"
+        />
+      </>
+    ),
+  },
+  {
+    color: "var(--color-agent-coral)",
+    hat: (
+      <>
+        <circle cx="31" cy="7" r="3" fill="var(--color-agent-tangerine)" />
+        <path d="M12 26C13 3 40 2 49 14L54 22Q35 20 12 26Z" fill="var(--color-agent-coral)" />
+        <path d="M32 9Q39 10 40 20" stroke="var(--color-agent-red)" />
+        <path d="M21 16Q23 13 27 13" stroke="var(--color-agent-cream)" strokeWidth="3" />
+        <path
+          d="M17 25C31 23 57 29 65 21Q69 15 58 16Q36 16 17 25Z"
+          fill="var(--color-agent-tangerine)"
+        />
+      </>
+    ),
+  },
+  {
+    color: "var(--color-agent-blue)",
+    hat: (
+      <>
+        <path d="M37 19 46 8" strokeWidth="5" />
+        <circle cx="47" cy="8" r="6" fill="var(--color-agent-blue)" />
+        <circle cx="45" cy="6.5" r="2" fill="var(--color-agent-light)" stroke="none" />
+        <path d="M27 19Q28 13 34 13H39Q45 13 46 19Z" fill="var(--color-agent-blue)" />
+        <path
+          d="M19 4 21 10 27 12 21 14 19 20 17 14 11 12 17 10Z"
+          fill="var(--color-agent-ice)"
+          strokeWidth="1.5"
+        />
+      </>
+    ),
+  },
+  {
+    color: "var(--color-agent-rose)",
+    hat: (
+      <g transform="rotate(17 49 16)">
+        <path
+          d="M48 16Q32 1 32 14Q31 29 48 20Q65 29 64 14Q64 1 48 16Z"
+          fill="var(--color-agent-rose)"
+        />
+        <path d="M39 16 47 18 57 16" stroke="var(--color-agent-berry)" />
+        <circle cx="48" cy="17" r="5" fill="var(--color-agent-pink)" />
+      </g>
+    ),
+  },
+  {
+    color: "var(--color-agent-lime)",
+    hat: (
+      <>
+        <path d="M36 19Q21 20 18 6Q32 4 36 19Z" fill="var(--color-agent-chartreuse)" />
+        <path d="M36 19Q37 2 55 3Q55 19 36 19Z" fill="var(--color-agent-green)" />
+        <path d="M36 19 46 11" stroke="var(--color-agent-pine)" strokeWidth="2" />
+      </>
+    ),
+  },
+  {
+    color: "var(--color-agent-periwinkle)",
+    hat: (
+      <>
+        <circle cx="36" cy="8" r="6.5" fill="var(--color-agent-petal)" />
+        <path d="M15 23C18 4 54 4 57 23Z" fill="var(--color-agent-indigo)" />
+        <path d="M27 21Q28 14 33 11M45 21Q44 14 39 11" stroke="var(--color-agent-violet)" />
+        <rect x="11" y="19" width="50" height="9" rx="4.5" fill="var(--color-agent-lavender)" />
+        <path d="M20 22V25M26 22V25M32 22V25" stroke="var(--color-agent-violet)" />
+        <rect
+          x="42"
+          y="20.5"
+          width="9"
+          height="6"
+          rx="1.5"
+          fill="var(--color-agent-cream)"
+          strokeWidth="1.5"
+        />
+      </>
+    ),
+  },
 ] as const;
 
-const colors = [
-  "#65c6ae",
-  "#91b7ff",
-  "#d9a3f7",
-  "#f5b961",
-  "#64d8ee",
-  "#ff9e90",
-  "#a9d477",
-  "#f4a8cf",
-];
-const faces = {
-  sleepy: "M15.5 25.5q3 2.2 6 0M26.5 25.5q3 2.2 6 0M22 32.5h4",
-  thinking: "M17.5 20.5a2 2.6 0 1 1 0 .01zM28.5 20.5a2 2.6 0 1 1 0 .01zM21 31.5h6",
-  alert: "M18.5 21a2.6 3 0 1 1 0 .01zM29.5 21a2.6 3 0 1 1 0 .01zM24 30.5a2 2 0 1 1 0 .01z",
-  proud: "M15.5 25q3-3 6 0M26.5 25q3-3 6 0M19.5 30.5q4.5 3.5 9 0",
-  happy: "M18.5 22.5a2.2 2.8 0 1 1 0 .01zM29.5 22.5a2.2 2.8 0 1 1 0 .01zM18 29.5q6 6 12 0",
-  confused: "M18.5 22.5a2.2 2.8 0 1 1 0 .01zM29.5 23a1.6 2 0 1 1 0 .01zM19 32q2.5-2 5 0t5 0",
-};
+const openEyes = <path d="M26.5 35V40M45.5 35V40" strokeWidth="7" />;
+const smile = <path d="M31 46Q36 51.5 41 46" />;
+const blush = <path d="M20 45H23M49 45H52" stroke="var(--color-agent-blush)" strokeWidth="3.5" />;
+
+function expression(status: string) {
+  switch (status) {
+    case "failed":
+    case "error":
+    case "limited":
+      return (
+        <>
+          <path d="M23 33 30 38 23 42M49 33 42 38 49 42" />
+          <path d="M30 49Q36 43 42 49" />
+        </>
+      );
+    case "waiting":
+    case "approval":
+    case "input":
+    case "request":
+      return (
+        <>
+          {openEyes}
+          <ellipse cx="36" cy="47" rx="3.5" ry="4" fill={LIGHT} stroke="none" />
+        </>
+      );
+    case "running":
+    case "in_progress":
+    case "working":
+    case "preparing":
+    case "pending":
+    case "connecting":
+    case "reconnecting":
+      return (
+        <>
+          <path d="M29 34V38M47 34V38" strokeWidth="7" />
+          <path d="M33 47H40" />
+        </>
+      );
+    case "done":
+    case "completed":
+      return (
+        <>
+          {blush}
+          <path d="M22 39Q26 31 30 39M42 39Q46 31 50 39" />
+          <path d="M30 45H42Q41 51 36 51T30 45Z" fill={LIGHT} stroke="none" />
+        </>
+      );
+    case "sleeping":
+    case "offline":
+    case "stopped":
+      return <path d="M22 38Q26 42 30 38M42 38Q46 42 50 38M34 47H38" />;
+    default:
+      return (
+        <>
+          {openEyes}
+          {blush}
+          {smile}
+        </>
+      );
+  }
+}
 
 export function AgentMascot({ identity, status }: { identity: string; status: string }) {
+  const plate = useId();
   let hash = 0;
   for (const char of identity) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
-  const color = colors[hash % colors.length];
-  const outfit = outfits[(hash >>> 5) % outfits.length];
-  const face =
-    status === "failed" || status === "error" || status === "limited"
-      ? faces.confused
-      : status === "input" || status === "approval" || status === "request" || status === "waiting"
-        ? faces.alert
-        : status === "running" ||
-            status === "in_progress" ||
-            status === "working" ||
-            status === "preparing" ||
-            status === "pending"
-          ? faces.thinking
-          : status === "done"
-            ? faces.proud
-            : status === "completed"
-              ? faces.happy
-              : faces.sleepy;
+  const { color, hat } = outfits[((hash ^ (hash >>> 8)) >>> 0) % outfits.length] ?? outfits[0];
 
   return (
     <svg
       aria-hidden="true"
-      className="size-8 shrink-0 text-agent-outline"
-      viewBox="0 0 48 48"
+      data-agent-mascot=""
+      className="size-9 shrink-0 text-agent-outline"
+      viewBox="0 0 72 72"
       strokeLinecap="round"
       strokeLinejoin="round"
       fill="none"
+      stroke={INK}
+      strokeWidth="2.4"
     >
-      <path d={BUCK_HANDS} stroke={color} strokeWidth="3.5" />
-      <path d={BUCK_PLATE} fill={color} stroke="currentColor" strokeWidth="1.3" />
-      <path d={face} stroke="currentColor" strokeWidth="2.4" />
-      {outfit ? <path d={outfit} stroke="currentColor" strokeWidth="2.3" /> : null}
+      <defs>
+        <linearGradient id={plate} x1="0.3" y1="0" x2="0.6" y2="1">
+          <stop stopColor="var(--color-agent-shine)" />
+          <stop offset="0.55" stopColor="var(--color-agent-face)" />
+          <stop offset="1" stopColor="var(--color-agent-shadow)" />
+        </linearGradient>
+      </defs>
+      <path d={hands} strokeWidth="7" />
+      <path d={hands} stroke={color} strokeWidth="4" />
+      <rect x="11" y="16" width="50" height="48" rx="16" fill={color} />
+      <path d="M14 34Q14 19 29 19H42" stroke={LIGHT} opacity=".55" />
+      <rect
+        x="15"
+        y="21"
+        width="42"
+        height="37"
+        rx="13"
+        fill={`url(#${plate})`}
+        strokeWidth="1.8"
+      />
+      <path d="M25 60Q36 62 47 60" stroke={INK} opacity=".2" />
+      <g stroke={LIGHT} strokeWidth="3.4">
+        {expression(status)}
+      </g>
+      {hat}
     </svg>
   );
 }

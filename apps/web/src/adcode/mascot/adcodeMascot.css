@@ -77,7 +77,7 @@ button.adcode-mascot:focus-visible {
   fill: var(--mascot-ink);
 }
 .adcode-mascot-cheek {
-  fill: var(--mascot-pink, #e25c9f);
+  fill: var(--mascot-pink, #ff9792);
 }
 .adcode-mascot-sweat {
   fill: #9fd4ff;
@@ -96,7 +96,7 @@ button.adcode-mascot:focus-visible {
   stroke: var(--color-success, #3f8f62);
 }
 .adcode-mascot-confetti-a {
-  fill: var(--mascot-pink, #e25c9f);
+  fill: var(--mascot-pink, #ff9792);
 }
 .adcode-mascot-confetti-b {
   fill: var(--mascot-amber, #e09a22);
@@ -590,23 +590,23 @@ button.adcode-mascot:active .adcode-mascot-svg {
     transition: scale 220ms var(--mascot-spring);
   }
 
-  /* Alive in every mood: it floats a little, breathes, and its hands drift. Moods below replace what they need to. */
+  /* Settle after the entrance. Blinks and pointer tracking still respond while idle. */
   :root:not([data-reduced-motion="true"]) .adcode-mascot .adcode-mascot-figure {
-    animation: adcode-mascot-float 4.6s ease-in-out var(--mascot-phase, 0s) infinite;
+    animation: adcode-mascot-float 4.6s ease-in-out var(--mascot-phase, 0s) 1;
   }
   :root:not([data-reduced-motion="true"]) .adcode-mascot .adcode-mascot-body {
-    animation: adcode-mascot-breathe 4.6s ease-in-out var(--mascot-phase, 0s) infinite;
+    animation: adcode-mascot-breathe 4.6s ease-in-out var(--mascot-phase, 0s) 1;
   }
   :root:not([data-reduced-motion="true"]) .adcode-mascot .adcode-mascot-shadow {
-    animation: adcode-mascot-shadow 4.6s ease-in-out var(--mascot-phase, 0s) infinite;
+    animation: adcode-mascot-shadow 4.6s ease-in-out var(--mascot-phase, 0s) 1;
   }
   :root:not([data-reduced-motion="true"]) .adcode-mascot .adcode-mascot-arm {
-    animation: adcode-mascot-sway 4.6s ease-in-out var(--mascot-phase, 0s) infinite;
+    animation: adcode-mascot-sway 4.6s ease-in-out var(--mascot-phase, 0s) 1;
   }
   :root:not([data-reduced-motion="true"])
     .adcode-mascot[data-mood="idle"]
     .adcode-mascot-gaze-move {
-    animation: adcode-mascot-glance 9s ease-in-out var(--mascot-phase, 0s) infinite;
+    animation: adcode-mascot-glance 9s ease-in-out var(--mascot-phase, 0s) 1;
   }
 
   /* Greeting: three waves, a rest, three more. */
@@ -1530,4 +1530,36 @@ button.adcode-mascot:active .adcode-mascot-svg {
   72% {
     transform: scale(1.03, 0.97);
   }
+}
+
+[data-agent-mascot] {
+  --color-agent-gold: #ffbf39;
+  --color-agent-lemon: #fff1a6;
+  --color-agent-butter: #ffda64;
+  --color-agent-teal: #51decc;
+  --color-agent-mint: #89f7e2;
+  --color-agent-lilac: #c29bff;
+  --color-agent-petal: #ffdbef;
+  --color-agent-coral: #ff7755;
+  --color-agent-tangerine: #ffa466;
+  --color-agent-red: #c5393b;
+  --color-agent-cream: #ffda9f;
+  --color-agent-blue: #66caff;
+  --color-agent-ice: #abedff;
+  --color-agent-rose: #ff91be;
+  --color-agent-berry: #b23272;
+  --color-agent-pink: #ffc0dd;
+  --color-agent-lime: #9cdc68;
+  --color-agent-chartreuse: #c6ed68;
+  --color-agent-green: #73d785;
+  --color-agent-pine: #288157;
+  --color-agent-periwinkle: #98a0ff;
+  --color-agent-indigo: #8583ff;
+  --color-agent-violet: #524dc8;
+  --color-agent-lavender: #adaaff;
+  --color-agent-blush: #ff9e95;
+  --color-agent-shine: #384158;
+  --color-agent-face: #171c29;
+  --color-agent-shadow: #0a0c15;
+  --color-agent-light: #fffdf5;
 }

@@ -2,7 +2,14 @@ import type { VoiceInputState } from "@t3tools/client-runtime/voice-input";
 import { speechModelDownloadPercent } from "@t3tools/shared/speech";
 import { msg, useGT, useMessages } from "gt-react";
 import { MicIcon, PencilLineIcon, XIcon } from "lucide-react";
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, type PointerEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+} from "react";
 
 import { VoiceInputErrorPill } from "./VoiceInputErrorPill";
 import { VoiceLevelLine } from "./VoiceLevelLine";
@@ -281,11 +288,11 @@ function LiveTranscriptEditor(props: {
 }) {
   const gt = useGT();
   const field = useRef<HTMLTextAreaElement>(null);
-  const composing = useRef<string | undefined>(undefined);
+  const [compositionBase, setCompositionBase] = useState<string>();
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- changing a textarea value moves its caret and can interrupt an IME composition
   useLayoutEffect(() => {
     const input = field.current;
-    if (!input || composing.current !== undefined) return;
+    if (!input || compositionBase !== undefined) return;
     const focused = input.ownerDocument.activeElement === input;
     if (input.value !== props.text) {
       const { selectionStart, selectionEnd, selectionDirection } = input;
@@ -293,7 +300,7 @@ function LiveTranscriptEditor(props: {
       if (focused) input.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
     }
     if (!focused) input.scrollTop = input.scrollHeight;
-  }, [props.text]);
+  }, [props.text, compositionBase]);
   return (
     <label className="pointer-events-auto flex min-w-0 flex-1 cursor-text items-center gap-2 rounded-md px-1.5 py-1 ring-inset focus-within:ring-1 focus-within:ring-ring/60">
       <textarea
@@ -306,18 +313,14 @@ function LiveTranscriptEditor(props: {
         className="field-sizing-content max-h-[5lh] min-h-[1lh] min-w-0 flex-1 resize-none bg-transparent text-base leading-6 wrap-anywhere outline-none sm:text-sm sm:leading-5"
         readOnly={!props.live}
         onCompositionStart={() => {
-          composing.current = props.recognized;
+          setCompositionBase(props.recognized);
         }}
         onCompositionEnd={(event) => {
-          props.session.editTranscript(
-            props.ownerKey,
-            event.currentTarget.value,
-            composing.current,
-          );
-          composing.current = undefined;
+          props.session.editTranscript(props.ownerKey, event.currentTarget.value, compositionBase);
+          setCompositionBase(undefined);
         }}
         onChange={(event) =>
-          props.session.editTranscript(props.ownerKey, event.currentTarget.value, composing.current)
+          props.session.editTranscript(props.ownerKey, event.currentTarget.value, compositionBase)
         }
       />
       {props.live ? (

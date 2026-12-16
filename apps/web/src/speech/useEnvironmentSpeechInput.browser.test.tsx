@@ -665,6 +665,42 @@ it("sends audio to OpenRouter only under a device grant naming the exact model",
   expect(mocks.statusRequests).toEqual([]);
 });
 
+it("shows speech received during composition as soon as the correction is confirmed", async () => {
+  setup({ destination: "env-a" });
+  mocks.transcripts.push("Please open the file and review.");
+  await using screen = await render(
+    <>
+      <Probe />
+      <ComposerDictationLevel editable live ownerKey="draft" />
+    </>,
+  );
+  await act(() => mocks.voice.start());
+  await act(() => mocks.preview?.({ committed: "Please ", tentative: "open the file" }));
+  const field = screen.getByRole("textbox", { name: "Live transcript" });
+  const input = field.element() as HTMLTextAreaElement;
+  input.focus();
+  input.setSelectionRange(7, 11);
+  await act(() => {
+    input.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true, data: "open" }));
+  });
+  await field.fill("Please 確認 the file");
+  input.setSelectionRange(9, 9);
+  await act(() =>
+    mocks.preview?.({ committed: "Please open the file ", tentative: "and review." }),
+  );
+  expect(input.value).toBe("Please 確認 the file");
+  await act(() => {
+    input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "確認" }));
+  });
+  expect(input.value).toBe("Please 確認 the file and review.");
+  expect([input.selectionStart, input.selectionEnd]).toEqual([9, 9]);
+  await act(() => mocks.voice.stop());
+  expect(mocks.committed).toHaveBeenCalledExactlyOnceWith(
+    "Please 確認 the file and review.",
+    expect.anything(),
+  );
+});
+
 it("keeps corrections and the caret while dictating, then commits only once without cleanup", async () => {
   setup({ destination: "env-a" });
   chooseTranscriptCleanup(true);
