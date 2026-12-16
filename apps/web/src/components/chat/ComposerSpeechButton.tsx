@@ -136,6 +136,7 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
 
   return (
     <SharedTooltipTrigger
+      side={props.floatingStatus && (phase !== "idle" || download) ? "left" : "top"}
       render={
         <Button
           type="button"
