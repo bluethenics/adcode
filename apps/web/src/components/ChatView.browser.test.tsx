@@ -341,15 +341,23 @@ it("a file picked after the phone composer collapses still attaches", async () =
   const editor = page.getByTestId("composer-editor");
   await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
   await userEvent.click(editor);
-  await expect.element(page.getByRole("button", { name: "Attach files" })).toBeVisible();
+  const attach = page.getByRole("button", { name: "Attach files or a prompt" });
+  await expect.element(attach).toBeVisible();
   const input = document.querySelector<HTMLInputElement>(
     'form[data-chat-composer-form] input[type="file"]',
   );
   expect(input).not.toBeNull();
 
-  // Opening the native picker blurs the editor, which collapses the phone composer.
+  using picker = vi.spyOn(input!, "click").mockImplementation(() => {});
+  await userEvent.click(attach);
+  await expect.element(page.getByRole("menuitem", { name: "Prompt library" })).toBeVisible();
+  await userEvent.click(page.getByRole("menuitem", { name: "Files…" }));
+  expect(picker).toHaveBeenCalledTimes(1);
+
+  // Simulate focus leaving the composer while the native picker is open.
+  await userEvent.click(editor);
   (editor.element() as HTMLElement).blur();
-  await expect.element(page.getByRole("button", { name: "Attach files" })).not.toBeInTheDocument();
+  await expect.element(attach).not.toBeInTheDocument();
   const files = new DataTransfer();
   files.items.add(new File([PNG], "picked.png", { type: "image/png" }));
   input!.files = files.files;

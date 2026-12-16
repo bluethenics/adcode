@@ -1326,9 +1326,10 @@ it.effect.each(["stable", "upstream/release"])(
       const fs = yield* FileSystem.FileSystem;
       const git = yield* GitVcsDriver.GitVcsDriver;
       const directory = yield* fs.makeTempDirectoryScoped({ prefix: "launch-remote-base-" });
-      const cwd = `${directory}/repo`;
-      const remote = `${directory}/remote.git`;
-      const worktreePath = `${directory}/worktree`;
+      const path = yield* Path.Path;
+      const cwd = path.join(directory, "repo");
+      const remote = path.join(directory, "remote.git");
+      const worktreePath = path.join(directory, "worktree");
       yield* fs.makeDirectory(cwd);
       const command = (at: string, args: string[]) =>
         git.execute({ operation: "launch-test", cwd: at, args });
@@ -2607,12 +2608,16 @@ const withLayoutProject = <A, E>(
       yield* git.execute({ operation: "launch-test", cwd: shop, args });
     }
     yield* fileSystem.writeFileString(
+      path.join(shop, "layout.cjs"),
+      `const { appendFileSync } = require("node:fs");
+const { execFileSync } = require("node:child_process");
+const { T3_WORKTREE_BRANCH: branch, T3_WORKTREE_PROJECT_PATH: folder } = process.env;
+appendFileSync(${JSON.stringify(ran)}, "create\\n");
+execFileSync("git", ["worktree", "add", "-q", "-b", branch, folder]);`,
+    );
+    yield* fileSystem.writeFileString(
       path.join(shop, "adcode.json"),
-      JSON.stringify({
-        worktreeLayout: {
-          create: `echo create >> "${ran}" && git worktree add -q -b "$T3_WORKTREE_BRANCH" "$T3_WORKTREE_PROJECT_PATH"`,
-        },
-      }),
+      JSON.stringify({ worktreeLayout: { create: "node layout.cjs" } }),
     );
     state.workspaceRoot = shop;
     yield* Effect.gen(function* () {
