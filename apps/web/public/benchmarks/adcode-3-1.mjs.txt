@@ -12,7 +12,7 @@ import { pathToFileURL } from "node:url";
 const root = process.cwd();
 const revisions = {
   "3.0.0": "17b9f9ea3236dfb8b75065f1778c3bb6efd62ecb",
-  "3.1.0": "08913cf821e7322f930de0dc0a6f73c20b606d22",
+  "3.1.0": "1655d99afc76f24048f9131b701a294c0b332673",
 };
 const files = {
   edits: "apps/web/src/speech/liveTranscript.ts",
@@ -321,6 +321,11 @@ async function checkLiveEdits() {
     ["Hold on","Hold on.","Hold on! Then go","Hold on. Then go"],
     ["show the file","show","Show the file and go","show and go"],
     ["查找文档","查找文章","查找文章然后说","查找文章然后说"],
+    ["Please open the file","Please inspect the file","Please, inspect the file and save.","Please inspect the file and save."],
+    ["That is all.","That is all!","That is all Next, run the tests.","That is all! Next, run the tests."],
+    ["Check the app now","Check ADCode now","Check the ad code now and open the log.","Check ADCode now and open the log."],
+    ["Send to Sam","Send to Samuel","Send to Sam’s inbox now.","Send to Samuel’s inbox now."],
+    ["Open the file","Please open the file","Please open the file and wait.","Please open the file and wait."],
   ];
   const checked = [];
   let cleanups = 0;
@@ -365,7 +370,7 @@ async function checkLiveEdits() {
     input.dispose();
   }
   assert.equal(cleanups, 0);
-  assert.equal(inserted, 14);
+  assert.equal(inserted, 19);
   return { cases: checked.length, inserted, cleanups, checked };
 }
 

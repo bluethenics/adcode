@@ -115,7 +115,9 @@ These stats **never include** prompts, replies, code, file or folder names, path
 
 ### Dictation in ADCode 3.1 {#voice-input}
 
-Check **Settings → Voice → Transcribe with** before you record. A local model processes audio on the computer where it runs. Selecting a connected computer sends audio to that host over your authenticated connection. With a cloud transcription service, the selected environment forwards the recording to the provider. Some services also receive dictionary terms to help recognize names. Words you add to a shared environment or project dictionary are available to other people who use it.
+Check **Settings → Voice → Transcribe with** before you record. A local model processes audio on the computer where it runs. Selecting a connected computer sends audio to that host over your authenticated connection. With a cloud transcription service, the selected environment forwards the recording to the provider.
+
+ADCode saves your personal dictionary on this device. The computer handling transcription can receive personal and project terms, their aliases and the project name. Some cloud providers receive terms and the project name as spelling hints. Entries you save in a shared environment or project dictionary are available to other people who use it.
 
 With **Streaming transcription**, supported models show words in chat while you speak. Your selected speech destination stays the same. Editing a word in the live transcript skips automatic cleanup for that recording. **Esc** discards the recording and your corrections.
 

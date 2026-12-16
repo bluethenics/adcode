@@ -5,7 +5,7 @@
   "git": "git version 2.55.0.windows.5",
   "revisions": {
     "3.0.0": "17b9f9ea3236dfb8b75065f1778c3bb6efd62ecb",
-    "3.1.0": "08913cf821e7322f930de0dc0a6f73c20b606d22"
+    "3.1.0": "1655d99afc76f24048f9131b701a294c0b332673"
   },
   "hashes": {
     "3.0.0": {
@@ -16,7 +16,7 @@
       "packages/adcode-team/src/gitExec.ts": "91c246a05237e08901d98c6de4db2b9153acc879e08f72eb93a368fa1f5c47a8"
     },
     "3.1.0": {
-      "apps/web/src/speech/liveTranscript.ts": "14d52404129592deb6abff778665aeaebba0f164d8abdc1391fec2555e8e4e66",
+      "apps/web/src/speech/liveTranscript.ts": "c245f2ebe3a8525ee58504892286060ebd3a41273c630cd8f11ce04177143a5b",
       "apps/web/src/speech/pcmResampler.ts": "72a24cd8871c1cf452182857dbf78f2c5b9b7167436f14805b6652b02ff12fa0",
       "packages/client-runtime/src/voice-input/controller.ts": "e8d0f18c43ab69b692baeac319aa9f8bdf14ec1814210c36120a40d65bf71f75",
       "packages/adcode-team/src/teamStore.ts": "f1502324b1a1641ce819be9d6aac35140df34dbca58d1525f1c9a2fb995bb206",
@@ -230,8 +230,8 @@
     }
   },
   "liveEdits31": {
-    "cases": 15,
-    "inserted": 14,
+    "cases": 20,
+    "inserted": 19,
     "cleanups": 0,
     "checked": [
       {
@@ -323,6 +323,36 @@
         "correction": "查找文章",
         "final": "查找文章然后说",
         "draft": "查找文章然后说"
+      },
+      {
+        "preview": "Please open the file",
+        "correction": "Please inspect the file",
+        "final": "Please, inspect the file and save.",
+        "draft": "Please inspect the file and save."
+      },
+      {
+        "preview": "That is all.",
+        "correction": "That is all!",
+        "final": "That is all Next, run the tests.",
+        "draft": "That is all! Next, run the tests."
+      },
+      {
+        "preview": "Check the app now",
+        "correction": "Check ADCode now",
+        "final": "Check the ad code now and open the log.",
+        "draft": "Check ADCode now and open the log."
+      },
+      {
+        "preview": "Send to Sam",
+        "correction": "Send to Samuel",
+        "final": "Send to Sam’s inbox now.",
+        "draft": "Send to Samuel’s inbox now."
+      },
+      {
+        "preview": "Open the file",
+        "correction": "Please open the file",
+        "final": "Please open the file and wait.",
+        "draft": "Please open the file and wait."
       }
     ]
   },

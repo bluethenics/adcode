@@ -62,7 +62,7 @@ To pick up work on another computer, open **Settings → Environments → Linked
 
 ## Edit files and save a conversation
 
-Press **Ctrl+Space** (**Cmd+Space** on Mac) in an empty file to choose a template. After `./` inside quotes, the same shortcut lists project files and folders. Both work without a language server.
+Press **Ctrl+Space** (**Cmd+Space** on Mac) in an empty supported file to choose a template. After `./` inside quotes, the same shortcut lists project files and folders. Both work without a language server.
 
 Press **Ctrl+D** (**Cmd+D** on Mac) in a word, then repeat to select more matches. Type once to edit the selected text together. Under **Settings → General → File editor**, you can now enable **Organize imports on save** and **Format on save**. Both start off. [Try the editor shortcuts and review the changes](/docs/adcode-3-edit-and-save).
 

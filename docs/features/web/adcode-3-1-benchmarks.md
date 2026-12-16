@@ -32,9 +32,11 @@ We generated one second of a 440 Hz tone at each rate. We fed it to the converte
 
 ## Correcting a live transcript in 3.1
 
-We tested 15 pairs of initial and final transcripts, with an edit in between. For example, we changed “the data base test” to “the server test.” When the final transcript came back as “the database test is OK,” the draft read “the server test is OK.”
+We tested 20 pairs of initial and final transcripts, with an edit in between. For example, we changed “the data base test” to “the server test.” When the final transcript came back as “the database test is OK,” the draft read “the server test is OK.”
 
-In 14 cases, ADCode inserted the expected text once. In the remaining case, we deleted the whole transcript and the draft stayed empty. None of the 15 recordings requested automatic cleanup.
+We also tried corrections that a speech model might make on its own. We changed “open” to “inspect” in “Please open the file.” The final result from our test was “Please, inspect the file and save.” The draft read “Please inspect the file and save.” The new comma did not cause a second “inspect.”
+
+In 19 cases, ADCode inserted the expected text once. In the remaining case, we deleted the whole transcript and the draft stayed empty. None of the 20 cases requested automatic cleanup.
 
 We included repeated words, punctuation changes and examples in Arabic and Chinese. We also typed `foo.ts` over “foo dot ts” before the final transcript caught up. The draft kept the filename and the words that followed it.
 
@@ -74,7 +76,7 @@ We then removed one profile per provider. ADCode recognized both old IDs as unav
 
 [Open the raw results and source hashes](/benchmarks/adcode-3-1.json) or [read the comparison script](/benchmarks/adcode-3-1.mjs.txt). We ran the checks on Windows x64 with Node.js 26.14.0 and Git 2.55.0.windows.5. A second run produced the same counts.
 
-1. You need access to both source revisions. Use a desktop checkout at `08913cf821e7` with its dependencies installed and the 3.0.0 commit `17b9f9ea3236` in its Git history. The results file gives both full commit IDs.
+1. You need access to both source revisions. Use a desktop checkout at `1655d99afc76` with its dependencies installed and the 3.0.0 commit `17b9f9ea3236` in its Git history. The results file gives both full commit IDs.
 2. Save the script as `compare-adcode.mjs` in the checkout root. Read it before running it. It creates temporary Git repositories and profile folders, then removes its temporary directory.
 3. Run `node compare-adcode.mjs` there. Compare the last line, starting with `REPORT`, with the results file.
 
