@@ -904,6 +904,27 @@ const headingInputRule = new InputRule({
   },
 });
 
+// A shortcut can start dictation before the browser has delivered the last selectionchange.
+// Making the editor read-only would restore ProseMirror's older selection over the visible one.
+function captureNativeSelection(view: EditorView) {
+  const selection = view.dom.ownerDocument.getSelection();
+  if (
+    view.composing ||
+    !(view.state.selection instanceof TextSelection) ||
+    !selection?.anchorNode ||
+    !selection.focusNode ||
+    !view.dom.contains(selection.anchorNode) ||
+    !view.dom.contains(selection.focusNode)
+  ) {
+    return;
+  }
+  const anchor = view.posAtDOM(selection.anchorNode, selection.anchorOffset);
+  const head = view.posAtDOM(selection.focusNode, selection.focusOffset);
+  const { doc } = view.state;
+  const current = TextSelection.between(doc.resolve(anchor), doc.resolve(head));
+  if (!current.eq(view.state.selection)) view.dispatch(view.state.tr.setSelection(current));
+}
+
 function isInCodeBlock(view: EditorView): boolean {
   return view.state.selection.$from.parent.type.spec.code === true;
 }
@@ -1945,6 +1966,12 @@ function ComposerPromptEditorTiptapInner(
   useEffect(() => {
     if (editor) return installSteadyIdleCaret(editor);
   }, [editor]);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- read the DOM selection before Tiptap makes the editor read-only in its passive effect
+  useLayoutEffect(() => {
+    if (disabled && editor?.isEditable && editor.view.hasFocus())
+      captureNativeSelection(editor.view);
+  }, [disabled, editor]);
 
   const resumeEditingFocusRef = useRef(false);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- preserves native selection focus across temporarily making the editor read-only for dictation

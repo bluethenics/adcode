@@ -2,10 +2,13 @@ import { diffArrays } from "diff";
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
 
+const separator = /^[,.:;!?，。！？、；：…]+/u;
+
 function tokens(text: string, limit = Infinity) {
   const result: { word: string; start: number; end: number }[] = [];
   for (const { index, segment } of segmenter.segment(text)) {
-    if (!segment.trim()) continue;
+    // A closing period often moves to the end of the next phrase as recognition continues.
+    if (!segment.trim() || separator.test(segment)) continue;
     result.push({ word: segment.toLowerCase(), start: index, end: index + segment.length });
     if (result.length >= limit) break;
   }
@@ -25,7 +28,8 @@ function alignedEnd(before: string[], after: string[], count: number) {
     if (change.added) newAt += change.count;
     else if (change.removed) oldAt += change.count;
     else {
-      if (count <= oldAt) return Math.min(newAt, matchedNew + count - matchedOld);
+      if (count === oldAt) return newAt;
+      if (count < oldAt) return Math.min(newAt, matchedNew + count - matchedOld);
       if (count <= oldAt + change.count) return newAt + count - oldAt;
       oldAt += change.count;
       newAt += change.count;
@@ -39,9 +43,12 @@ function alignedEnd(before: string[], after: string[], count: number) {
 /** Keep the user's wording through their last correction and let recognition revise the rest. */
 export function editLiveTranscript(original: string, edited: string) {
   if (edited === original) return null;
+  const limit = Math.min(original.length, edited.length);
+  let common = 0;
+  while (common < limit && original[common] === edited[common]) common++;
   let shared = 0;
   while (
-    shared < Math.min(original.length, edited.length) &&
+    shared < limit - common &&
     original[original.length - shared - 1] === edited[edited.length - shared - 1]
   )
     shared++;
@@ -58,28 +65,49 @@ export function editLiveTranscript(original: string, edited: string) {
   const fixed = original.slice(0, boundary);
   const anchor = words.filter(({ end }) => end <= boundary).length;
   const before = words.slice(0, anchor + 8).map(({ word }) => word);
-  const lower = prefix.toLowerCase();
-  const replaced = !fixed.toLowerCase().startsWith(lower);
+  const corrected = fixed.toLowerCase().startsWith(prefix.toLowerCase()) ? [] : tokens(prefix);
   return (recognized: string) => {
     if (recognized === original) return edited;
-    if (!fixed) return prefix + recognized;
-    // Recognition can make the same edit. Don't swallow the next words, or split a longer word.
-    if (replaced && recognized.slice(0, prefix.length).toLowerCase() === lower) {
-      const rest = recognized.slice(prefix.length);
-      const following = segmenter.segment(recognized).containing(prefix.length);
-      if (!following || following.index === prefix.length || /^\p{P}/u.test(rest)) {
-        return prefix + rest;
-      }
+    // An unchanged phrase followed by more speech needs no alignment. Repeated words in
+    // the next sentence can otherwise look like the correction itself.
+    if (
+      recognized.startsWith(original) &&
+      /\s/u.test(recognized.charAt(original.length)) &&
+      !recognized.startsWith(edited)
+    ) {
+      const rest = recognized.slice(original.length);
+      return edited + (/\s$/u.test(edited) ? rest.trimStart() : rest);
     }
-    const next = tokens(recognized, anchor + 8);
-    const end = alignedEnd(
-      before,
-      next.map(({ word }) => word),
-      anchor,
-    );
-    let tail = recognized.slice(next[end - 1]?.end ?? 0);
-    if (!prefix) return tail.replace(/^[\s,.:!?，。！？]+/u, "");
-    if (/[,.:!?，。！？]$/u.test(prefix)) tail = tail.replace(/^[,.:!?，。！？]+/u, "");
+    const next = tokens(recognized, Math.max(anchor + 8, corrected.length));
+    const sameCorrection =
+      corrected.length > 0 && corrected.every(({ word }, i) => next[i]?.word === word);
+    if (!fixed && !sameCorrection) return prefix + recognized;
+    const end = sameCorrection
+      ? corrected.length
+      : alignedEnd(
+          before,
+          next.map(({ word }) => word),
+          anchor,
+        );
+    const word = next[end - 1];
+    let tail = recognized.slice(word?.end ?? 0);
+    // Keep a possessive or contraction added after the word that was corrected.
+    const originalWord = before[anchor - 1];
+    if (
+      corrected.length > 0 &&
+      !sameCorrection &&
+      originalWord &&
+      word?.word.startsWith(originalWord)
+    ) {
+      const suffix = recognized.slice(word.start + originalWord.length, word.end);
+      if (/^['’]/u.test(suffix)) tail = suffix + tail;
+    }
+    if (!prefix) return tail.trimStart().replace(separator, "").trimStart();
+    const droppedWord =
+      !sameCorrection && end < anchor && next[end] && next[end].word === before[anchor];
+    if (droppedWord || separator.test(prefix.slice(-1)) || separator.test(fixed.slice(-1))) {
+      tail = tail.replace(separator, "");
+    }
     if (/\s$/u.test(prefix)) tail = tail.trimStart();
     return prefix + tail;
   };

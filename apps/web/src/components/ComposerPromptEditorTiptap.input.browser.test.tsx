@@ -862,6 +862,33 @@ describe("an Arabic line", () => {
   });
 });
 
+it("keeps the native selection when dictation starts before selectionchange", async () => {
+  const ref = createRef<ComposerPromptEditorHandle>();
+  const ui = (disabled: boolean) => (
+    <Composer
+      value="Start old end"
+      richTextEnabled
+      skills={[]}
+      disabled={disabled}
+      editorRef={ref}
+    />
+  );
+  await using screen = await render(ui(false));
+  const editor = editorIn(screen.container);
+  await act(() => {
+    editor.commands.setTextSelection("Start old end".length + 1);
+    editor.view.focus();
+  });
+  const text = editor.view.dom.querySelector("p")!.firstChild!;
+  window.getSelection()!.setBaseAndExtent(text, 9, text, 6);
+  expect(window.getSelection()?.toString()).toBe("old");
+  await screen.rerender(ui(true));
+  expect(ref.current?.readSelectionRange()).toEqual({ start: 6, end: 9 });
+  await screen.rerender(ui(false));
+  await userEvent.keyboard("X");
+  await vi.waitFor(() => expect(editor.getText()).toBe("Start X end"));
+});
+
 it.each([true])(
   "restores the caret after dictation unlocks the editor (rich text: %s)",
   async (richTextEnabled) => {
