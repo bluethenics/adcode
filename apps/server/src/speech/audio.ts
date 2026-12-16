@@ -27,12 +27,14 @@ export function createSpeechAudio(config: {
   let streamAt = 0;
   let previewFrom = 0;
   let previewAt = 0;
+  let previewPause = 0;
   let checkedAt = 0;
   let lastVoice = 0;
   let inSpeech = false;
   let onsetCount = 0;
   let hangover = 0;
 
+  const audible = (s: number) => Math.abs(s) > 0.004;
   const raw = (from: number, to: number) => {
     const output = new Float32Array(to - from);
     for (let i = blocks.length - 1; i >= 0; i--) {
@@ -141,17 +143,32 @@ export function createSpeechAudio(config: {
       const previous = Math.max(start, previewAt);
       if (lastVoice <= previous) return;
       // Without Silero every frame is scored as voiced, including digital silence.
-      if (
-        !config.filterSilence &&
-        !raw(Math.max(previous, samples - limit), samples).some((s) => Math.abs(s) > 0.004)
-      )
-        return;
-      const nextWindow = samples - Math.max(start, previewFrom) > limit;
-      const from = nextWindow ? Math.max(previous, samples - limit) : Math.max(start, previewFrom);
-      const pcm = read(from, samples);
+      const freshAt = Math.max(previous, samples - limit);
+      const fresh = config.filterSilence ? undefined : raw(freshAt, samples);
+      if (fresh && !fresh.some(audible)) return;
+      const nextWindow = previewPause > start || samples - Math.max(start, previewFrom) > limit;
+      const from = nextWindow ? freshAt : Math.max(start, previewFrom);
+      // A hard cut in a word can make the next preview incoherent. End the current window
+      // at a short pause when possible and carry all audio after that pause into the next one.
+      let to = samples;
+      let quiet = 0;
+      const first = previous > from ? Math.max(previous, from + minimum, samples - rate) : samples;
+      for (let at = samples - frame; at >= first; at -= frame) {
+        const silent =
+          probs[Math.floor(at / frame)]! < 0.35 ||
+          (fresh && !fresh.subarray(at - freshAt, at - freshAt + frame).some(audible));
+        quiet = silent ? quiet + frame : 0;
+        if (quiet >= 0.2 * rate) {
+          to = at + Math.floor(quiet / 2);
+          break;
+        }
+      }
+      const pcm = read(from, to);
       if (!pcm.length) return;
       previewFrom = from;
-      previewAt = samples;
+      previewAt = to;
+      checkedAt = to;
+      previewPause = to < samples ? to : 0;
       return { pcm, nextWindow };
     },
     take(final = false): Float32Array[] {

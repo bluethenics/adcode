@@ -55,6 +55,35 @@ it("only previews fresh speech in bounded windows without consuming long-form au
   expect(audio.take(true)[0]?.length).toBe(357 * frame);
 });
 
+it.each([true, false])(
+  "starts the next preview in a pause without losing speech (silence filtering: %s)",
+  (filterSilence) => {
+    const audio = make({ filterSilence });
+    const pcm = new Float32Array(210 * frame).fill(0.2);
+    pcm.fill(0, 160 * frame, 172 * frame);
+    pcm.fill(0.4, 172 * frame);
+    const append = (from: number, to: number) => {
+      audio.append(pcm.subarray(from * frame, to * frame));
+      audio.score(
+        from,
+        Array.from({ length: to - from }, (_, i) =>
+          filterSilence && from + i >= 160 && from + i < 172 ? 0 : 1,
+        ),
+      );
+      return audio.preview();
+    };
+    expect(append(0, 160)?.nextWindow).toBe(false);
+    const first = append(160, 185)!;
+    expect(first.pcm.at(-1)).toBe(0);
+    const second = append(185, 210)!;
+    expect(second.nextWindow).toBe(true);
+    expect(second.pcm[0]).toBe(0);
+    expect(second.pcm.length + first.pcm.length).toBe(pcm.length);
+    expect(second.pcm.at(-1)).toBe(pcm.at(-1));
+    expect(audio.take(true)[0]?.length).toBe(pcm.length);
+  },
+);
+
 it("plans at pauses while recording and preserves ordered audio and final tails", () => {
   const audio = make({ filterSilence: false });
   const pcm = frames(seconds(100));
