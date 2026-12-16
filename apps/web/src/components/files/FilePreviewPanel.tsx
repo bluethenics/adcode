@@ -1259,6 +1259,8 @@ function EditableFileSurface({
   const hasOpenCommentForm = lineAnnotations.some((annotation) =>
     annotation.metadata.entries.some((entry) => entry.kind === "draft"),
   );
+  const languagePanelKind = language.panel.kind;
+  const closeLanguagePanel = language.close;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- installs selection dismissal listeners on the editor surface DOM node
   useEffect(() => {
     const root = surfaceRef.current;
@@ -1266,11 +1268,13 @@ function EditableFileSurface({
     return installFileEditorDismissal({
       root,
       editor: { setSelections: (selections) => editorRef.current?.setSelections(selections) },
-      isBlocked: () => hasOpenCommentForm,
+      isBlocked: (event) =>
+        hasOpenCommentForm || (event.type === "keydown" && languagePanelKind !== "none"),
       isIgnoredTarget: (event) =>
         toolbarElementRef.current !== null &&
         event.composedPath().includes(toolbarElementRef.current),
       onDismiss: () => {
+        if (languagePanelKind === "completions") closeLanguagePanel();
         setSelectedRange(null);
         if (
           toolbarElementRef.current !== null ||
@@ -1280,7 +1284,7 @@ function EditableFileSurface({
         }
       },
     });
-  }, [hasOpenCommentForm, setSelectedRange]);
+  }, [closeLanguagePanel, hasOpenCommentForm, languagePanelKind, setSelectedRange]);
   const resolveEditorSelection = (): ResolvedFileSelection | null => {
     const editor = editorRef.current;
     if (!editor || !scrollContainer) return null;
@@ -1347,8 +1351,12 @@ function EditableFileSurface({
 
   return (
     <EditProvider createEditor={createFileEditor}>
-      <div className="flex min-h-0 flex-1 flex-col" onKeyDownCapture={language.onKeyDownCapture}>
-        <div ref={setSurfaceElement} className="flex min-h-0 flex-1">
+      <div
+        ref={setSurfaceElement}
+        className="flex min-h-0 flex-1 flex-col"
+        onKeyDownCapture={language.onKeyDownCapture}
+      >
+        <div className="flex min-h-0 flex-1">
           <Virtualizer
             className="file-preview-virtualizer min-h-0 flex-1 overflow-auto"
             config={{

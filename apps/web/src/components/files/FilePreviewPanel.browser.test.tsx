@@ -292,6 +292,38 @@ function deepActiveElement() {
 }
 
 describe("source file focus", () => {
+  it("keeps typing in the file after accepting or dismissing a template", async () => {
+    using _settings = setup();
+    await preloadHighlighter({ themes: Object.values(DEFAULT_THEMES), langs: ["typescript"] });
+    state.file = { relativePath: "starter.ts", contents: "", byteLength: 0, truncated: false };
+    await using screen = await render(
+      <div style={{ height: 500, width: 800, display: "flex", flexDirection: "column" }}>
+        {filePreview("starter.ts")}
+      </div>,
+    );
+    const line = await vi.waitFor(() => {
+      const root = screen.container.querySelector("diffs-container")?.shadowRoot;
+      const first = root?.querySelector<HTMLElement>('[data-line="1"]');
+      expect(first).toBeTruthy();
+      return first!;
+    });
+    await userEvent.click(line);
+    const complete = () => userEvent.keyboard("{Control>}[Space]{/Control}");
+    const option = () => screen.container.querySelector<HTMLElement>('[role="option"] button');
+    await complete();
+    await vi.waitFor(() => expect(option()?.textContent).toContain("TypeScript"));
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(option()).toBeNull());
+    expect(deepActiveElement()?.matches("[data-content]")).toBe(true);
+    await complete();
+    await vi.waitFor(() => expect(option()?.textContent).toContain("TypeScript"));
+    await userEvent.click(option()!);
+    await userEvent.keyboard("return;");
+    await vi.waitFor(() => expect(deepActiveElement()?.textContent).toContain("return;"));
+    expect(deepActiveElement()?.textContent).toContain("function main");
+    expect(deepActiveElement()?.matches("[data-content]")).toBe(true);
+  });
+
   it("runs save actions on the latest confirmed edit and ignores stale language replies", async () => {
     using _settings = setup();
     using _restore = { [Symbol.dispose]: __resetClientSettingsPersistenceForTests };
