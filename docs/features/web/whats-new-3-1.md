@@ -107,7 +107,7 @@ Open **Settings → Feature guide** and expand a topic for instructions. Where *
 
 Under **Settings → Appearance → Interface**, turn on **Compact chat** for smaller gaps between messages, or change **Chat width** for longer lines on a large screen. Hover over a sidebar thread or a subagent to see one of eight portraits of Buck. Look for the headset, the sprout or the little hard hat. The expression changes as work progresses. [Check chat layout and agent activity](/docs/adcode-3-organize-threads).
 
-With a built-in theme, try **Settings → Appearance → Environment identification**. Choose **Dev artwork** or **Nightly artwork** and press Buck, the mascot in the sidebar, to see a reaction. Choose **None** to hide the artwork. Changing the artwork leaves your update track alone.
+With a built-in theme, open **Settings → Appearance**. Under **Interface**, expand **Advanced**. Set **Environment identification** to **Dev artwork** or **Nightly artwork**. Close Settings and press Buck at the top of the sidebar to see a reaction. Choose **None** to hide the artwork. Changing the artwork leaves your update track alone.
 
 ## Open a project from a terminal
 
