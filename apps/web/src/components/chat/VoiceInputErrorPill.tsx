@@ -1,9 +1,12 @@
 import { msg, useGT, useMessages } from "gt-react";
-import type { VoiceInputErrorCode, VoiceInputState } from "@t3tools/client-runtime/voice-input";
+import type { VoiceInputErrorCode } from "@t3tools/client-runtime/voice-input";
 import { useNavigate } from "@tanstack/react-router";
 import { CircleAlertIcon, XIcon } from "lucide-react";
 
+import type { VoiceInputSessionSnapshot } from "~/speech/voiceInputSession";
+
 import { Button } from "../ui/button";
+import { MessageCopyButton } from "./MessageCopyButton";
 import { VoiceInputPill } from "./VoiceInputPill";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -26,7 +29,7 @@ const VOICE_ERROR_LABELS: Readonly<Record<VoiceInputErrorCode, string>> = {
 };
 
 export function VoiceInputErrorPill(props: {
-  state: VoiceInputState;
+  state: VoiceInputSessionSnapshot["state"];
   disabled?: boolean;
   cancelShortcutLabel?: string | null;
   size?: "default" | "compact" | undefined;
@@ -85,6 +88,14 @@ export function VoiceInputErrorPill(props: {
         <CircleAlertIcon aria-hidden className="size-3.5 shrink-0" />
         <span className="truncate">{errorLabel ? m(errorLabel) : gt`Voice input failed`}</span>
       </SharedTooltipTrigger>
+      {props.state.recoveryText ? (
+        <MessageCopyButton
+          text={props.state.recoveryText}
+          label={gt`Copy edited transcript`}
+          size="icon-xs"
+          className="shrink-0"
+        />
+      ) : null}
       {errorAction ? (
         <Button
           type="button"

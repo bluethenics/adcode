@@ -68,7 +68,7 @@ export type VoiceInputTarget = {
 };
 
 export type VoiceInputSessionSnapshot = {
-  readonly state: VoiceInputState;
+  readonly state: VoiceInputState & { readonly recoveryText?: string };
   readonly target: VoiceInputTarget | null;
   /** Wall-clock start of the current recording, so every view shows the same elapsed time. */
   readonly recordingStartedAt: number | null;
@@ -208,11 +208,17 @@ export class VoiceInputSession {
           cloudProvider: key.cloudProvider,
           cloudModel: key.cloudModel,
           onText: (preview) => {
-            if (this.disposed) return;
+            if (
+              this.disposed ||
+              (this.state.phase !== "recording" && this.state.phase !== "transcribing")
+            )
+              return;
+            const recognized = preview.committed + preview.tentative;
+            if (this.transcriptEdit && !recognized.trim()) return;
             this.publishActivity({
               ...this.activity,
               preview,
-              editedPreview: this.transcriptEdit?.(preview.committed + preview.tentative) ?? null,
+              editedPreview: this.transcriptEdit?.(recognized) ?? null,
             });
           },
         })
@@ -253,7 +259,10 @@ export class VoiceInputSession {
       configureRecording: async () => undefined,
       releaseRecording: async () => platform.cancelRecording(),
       deleteRecording: platform.deleteRecording,
-      applyTranscriptEdits: (transcript) => this.transcriptEdit?.(transcript) ?? null,
+      applyTranscriptEdits: (transcript) =>
+        transcript.trim()
+          ? (this.transcriptEdit?.(transcript) ?? null)
+          : this.activity.editedPreview,
       postProcess,
       onPostProcessingError: (error) => {
         const added = m(msg("The original transcript was added."));
@@ -281,12 +290,21 @@ export class VoiceInputSession {
         const wasActive = voiceInputBlocksSubmission(this.snapshot.state);
         const recordingStartedAt =
           state.phase !== "recording" ? null : (this.snapshot.recordingStartedAt ?? Date.now());
-        this.publish({ ...this.snapshot, state, recordingStartedAt });
+        const recoveryText = state.phase === "error" ? this.activity.editedPreview : null;
+        this.publish({
+          ...this.snapshot,
+          state: recoveryText?.trim() ? { ...state, recoveryText } : state,
+          recordingStartedAt,
+        });
         if (wasActive !== voiceInputBlocksSubmission(state)) {
           for (const listener of presentationListeners) listener();
         }
-        if (state.phase !== "recording" && state.phase !== "transcribing") {
-          this.transcriptEdit = null;
+        if (
+          state.phase === "idle" ||
+          state.phase === "error" ||
+          state.phase === "post-processing"
+        ) {
+          if (!state.retainedRecording) this.transcriptEdit = null;
           this.publishActivity(SILENT_ACTIVITY);
         }
         if (state.phase === "error") {
@@ -344,18 +362,22 @@ export class VoiceInputSession {
     target: VoiceInputTarget,
     onSpeechStatus?: (status: EnvironmentSpeechStatus) => void,
   ): Promise<void> {
-    if (this.disposed) return Promise.resolve();
-    const busyElsewhere =
-      voiceInputBlocksSubmission(this.controller.currentState) &&
-      this.target?.ownerKey !== target.ownerKey;
-    if (busyElsewhere) return Promise.resolve();
+    if (this.disposed || voiceInputBlocksSubmission(this.controller.currentState))
+      return Promise.resolve();
+    const retry =
+      this.snapshot.state.retainedRecording && this.target?.ownerKey === target.ownerKey;
+    if (!retry) this.transcriptEdit = null;
     this.pendingSubmission = null;
     this.target = target;
     this.onSpeechStatus = onSpeechStatus;
     this.levelHistory.fill(0);
-    this.publishActivity(SILENT_ACTIVITY);
+    this.publishActivity(
+      retry
+        ? { ...SILENT_ACTIVITY, editedPreview: this.snapshot.state.recoveryText ?? null }
+        : SILENT_ACTIVITY,
+    );
     const draftHadText = (target.readDraft()?.text.trim().length ?? 0) > 0;
-    this.publish({ ...this.snapshot, target, draftHadText });
+    this.publish({ ...this.snapshot, state: this.controller.currentState, target, draftHadText });
     return this.controller.start();
   }
 

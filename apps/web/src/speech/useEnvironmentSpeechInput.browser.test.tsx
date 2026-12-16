@@ -699,6 +699,58 @@ it("keeps corrections and the caret while dictating, then commits only once with
   await expect.element(field).not.toBeInTheDocument();
 });
 
+it("offers edited words after a failed transcription and keeps them on a retry of the same audio", async () => {
+  setup({ destination: "env-a" });
+  chooseTranscriptCleanup(true);
+  mocks.transcripts = [new Error("offline"), "Open the file and save it."];
+  await using screen = await render(
+    <>
+      <Probe />
+      <ComposerDictationLevel editable live ownerKey="draft" />
+    </>,
+  );
+  await act(() => mocks.voice.start());
+  await act(() => mocks.preview?.({ committed: "Open the ", tentative: "file" }));
+  await screen.getByRole("textbox", { name: "Live transcript" }).fill("Open the folder");
+  await act(() => mocks.preview?.({ committed: "Open the file ", tentative: "and save" }));
+  await act(() => mocks.voice.stop());
+  expect(mocks.voice.state).toMatchObject({
+    phase: "error",
+    retainedRecording: true,
+    recoveryText: "Open the folder and save",
+  });
+  expect(mocks.committed).not.toHaveBeenCalled();
+  await act(() => mocks.voice.start());
+  expect(mocks.committed).toHaveBeenCalledExactlyOnceWith(
+    "Open the folder and save it.",
+    expect.anything(),
+  );
+  expect(mocks.cleanupCalls).toEqual([]);
+  expect(mocks.voice.state).not.toHaveProperty("recoveryText");
+});
+
+it("keeps the last corrected preview when the final result is blank", async () => {
+  setup({ destination: "env-a" });
+  mocks.transcripts = [""];
+  await using screen = await render(
+    <>
+      <Probe />
+      <ComposerDictationLevel editable live ownerKey="draft" />
+    </>,
+  );
+  await act(() => mocks.voice.start());
+  await act(() => mocks.preview?.({ committed: "", tentative: "Please open the file" }));
+  await screen.getByRole("textbox", { name: "Live transcript" }).fill("Please inspect the file");
+  await act(() =>
+    mocks.preview?.({ committed: "Please open the file ", tentative: "and save it" }),
+  );
+  await act(() => mocks.voice.stop());
+  expect(mocks.committed).toHaveBeenCalledExactlyOnceWith(
+    "Please inspect the file and save it",
+    expect.anything(),
+  );
+});
+
 it("discards live edits on cancellation and never sends an erased transcript", async () => {
   setup({ destination: "env-a" });
   const submit = vi.fn();
