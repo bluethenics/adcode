@@ -2,6 +2,7 @@ import { formatModelSlugName } from "@t3tools/shared/model";
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
+import { AgentMascot } from "~/adcode/mascot/AgentMascot";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { ThreadTerminalStatusButton } from "../ThreadStatusIndicators";
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
@@ -315,6 +316,7 @@ function SidebarThreadTooltip({
   showInstanceBadge,
   modelInstanceId,
   modelLabel,
+  activity,
   branchMismatch,
   terminalStatus,
   terminalProcessCount,
@@ -330,6 +332,7 @@ function SidebarThreadTooltip({
   showInstanceBadge: boolean;
   modelInstanceId: string;
   modelLabel: string;
+  activity?: keyof typeof TOP_STATUS_ICONS | null;
   branchMismatch: {
     threadBranch: string;
     currentBranch: string;
@@ -349,6 +352,12 @@ function SidebarThreadTooltip({
     <>
       <ThreadHoverCard
         title={thread.title}
+        portrait={
+          <AgentMascot
+            identity={modelInstanceId + "/" + thread.modelSelection.model}
+            status={activity ?? resolveThreadListRowStatus(thread)}
+          />
+        }
         footer={
           supportsMultiplePullRequests && thread.pullRequests.length > 0 ? (
             <div className="border-t border-border/60 pt-2 pl-0.5 text-xs text-muted-foreground">
@@ -1048,6 +1057,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       showInstanceBadge={showInstanceBadge}
       modelInstanceId={modelInstanceId}
       modelLabel={modelLabel}
+      activity={topStatus?.icon ?? null}
       branchMismatch={branchMismatch}
       terminalStatus={terminalStatus}
       terminalProcessCount={terminalProcessCount}

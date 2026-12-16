@@ -104,6 +104,7 @@ const start = Effect.gen(function* () {
   Electron.ipcMain.removeHandler(ADCODE_CALL_CHANNEL);
   Electron.ipcMain.handle(ADCODE_CALL_CHANNEL, (event, method: unknown, args: unknown) => {
     if (typeof method !== "string" || !Array.isArray(args)) throw new Error("Invalid ADCode call.");
+    if (method === "community.request" && event.senderFrame !== event.sender.mainFrame) return null;
     if (method === "ads.ready") {
       if (event.senderFrame !== event.sender.mainFrame) return null;
       if (args[0] === true) {

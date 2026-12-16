@@ -13,6 +13,7 @@ import {
   FileIcon,
   FolderIcon,
   ImageIcon,
+  LibraryIcon,
   PaperclipIcon,
   PlayIcon,
   XIcon,
@@ -772,15 +773,17 @@ export function ComposerAttachInput({
 export function ComposerAttachButton({
   onOpenPicker,
   onPickFolder,
+  onLibrary,
 }: {
   readonly onOpenPicker: () => void;
   /** Present when a folder can be attached; the button then opens a Files / Folder menu. */
   readonly onPickFolder?: (() => void) | undefined;
+  readonly onLibrary?: (() => void) | undefined;
 }) {
   const gt = useGT();
   // The clip's weight sits in its upper loop; 1px down reads as centered on the row.
   const icon = <PaperclipIcon className="translate-y-px" />;
-  if (onPickFolder === undefined) {
+  if (!onPickFolder && !onLibrary) {
     return (
       <SharedTooltipTrigger
         render={
@@ -813,15 +816,15 @@ export function ComposerAttachButton({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label={gt`Attach files or a folder`}
+                aria-label={
+                  onPickFolder ? gt`Attach files or a folder` : gt`Attach files or a prompt`
+                }
               />
             }
           />
         }
         label={
-          <>
-            <T>Attach files or a folder</T>
-          </>
+          <>{onPickFolder ? <T>Attach files or a folder</T> : <T>Attach files or a prompt</T>}</>
         }
       >
         {icon}
@@ -831,10 +834,18 @@ export function ComposerAttachButton({
           <FileIcon />
           <T context="attach menu item, opens a file picker">Files…</T>
         </MenuItem>
-        <MenuItem onClick={onPickFolder}>
-          <FolderIcon />
-          <T context="attach menu item, opens a folder picker">Folder…</T>
-        </MenuItem>
+        {onPickFolder ? (
+          <MenuItem onClick={onPickFolder}>
+            <FolderIcon />
+            <T context="attach menu item, opens a folder picker">Folder…</T>
+          </MenuItem>
+        ) : null}
+        {onLibrary ? (
+          <MenuItem onClick={onLibrary}>
+            <LibraryIcon />
+            <T>Prompt library</T>
+          </MenuItem>
+        ) : null}
       </MenuPopup>
     </Menu>
   );

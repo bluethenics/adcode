@@ -9167,7 +9167,16 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
             command: OrchestrationV2GoalCommand,
           ) {
             yield* rejectIfRetired;
-            if (command.type === "set") yield* validateCodexGoalObjective(command.objective);
+            if (command.type === "set") {
+              if (command.tokenBudget === "invalid") {
+                return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+                  driver: CODEX_PROVIDER,
+                  detail:
+                    "Use /goal --budget followed by a positive whole number and an objective.",
+                });
+              }
+              yield* validateCodexGoalObjective(command.objective);
+            }
             const threadId = yield* getNativeThreadId(turnInput.providerThread);
             rootProviderThreads.set(threadId, turnInput.providerThread);
             const readGoal = client
@@ -9211,8 +9220,18 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
                 threadId,
                 objective: command.objective,
                 status: "paused",
+                ...(typeof command.tokenBudget === "number"
+                  ? { tokenBudget: command.tokenBudget }
+                  : {}),
               });
               goalsByNativeThread.set(threadId, providerGoalFromCodex(goal));
+              if (command.tokenBudget !== undefined && goal.tokenBudget !== command.tokenBudget) {
+                return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+                  driver: CODEX_PROVIDER,
+                  detail:
+                    "Codex did not confirm the requested token budget. The new goal was left paused.",
+                });
+              }
             }
             // A bare objective gets echoed back, and "start this goal" gets a
             // create_goal call that Codex rejects because the goal already exists.

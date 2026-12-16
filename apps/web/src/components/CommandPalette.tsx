@@ -144,7 +144,7 @@ import { useAtomQueryRunner } from "../state/use-atom-query-runner";
 import { useScratchProject } from "../hooks/useScratchProject";
 import { useWorkflowEnvironmentIds } from "./workflows/useWorkflowEnvironmentIds";
 import { useStartTriage } from "../hooks/useStartTriage";
-import { openReportDialog } from "../adcode/store";
+import { openCommunity, openReportDialog } from "../adcode/store";
 import { pickTriageEnvironment } from "../lib/triageTarget";
 import { useNewProject } from "../hooks/useNewProject";
 import { useSetEnvironmentPinned } from "../hooks/useEnvironmentPin";
@@ -1611,6 +1611,16 @@ function OpenCommandPaletteDialog(props: {
       run: () => startScratchThread(scratchTargetEnvironmentId),
     });
   }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:community",
+    searchTerms: ["community", "plugins", "projects", "prompts", "profile", "rooms"],
+    title: gt`Open prompt library`,
+    description: gt`Keep reusable prompts on this device.`,
+    icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,
+    run: async () => openCommunity(),
+  });
 
   actionItems.push({
     kind: "action",

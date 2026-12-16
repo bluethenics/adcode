@@ -433,6 +433,12 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "compact-chat",
+    title: msg("Compact chat"),
+    to: "/settings/appearance",
+    searchTerms: [msg("density spacing messages")],
+  },
+  {
     id: "chat-width",
     title: msg("Chat width"),
     to: "/settings/appearance",
@@ -982,6 +988,18 @@ const SETTINGS_SEARCH_ITEMS = [
         "proactive automatically open subagents agents diff pull request pr right panel agent completion",
       ),
     ],
+  },
+  {
+    id: "agent-activity-hints",
+    title: msg("Agent activity hints"),
+    to: "/settings/chat",
+    searchTerms: [msg("terminal agent shared folder worktree conflict continue unfinished")],
+  },
+  {
+    id: "skill-shortcuts",
+    title: msg("Skill shortcuts"),
+    to: "/settings/chat",
+    searchTerms: [msg("pin sort group hide skills slash menu")],
   },
   {
     id: "skills-in-slash-menu",
@@ -1812,10 +1830,18 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("login sign in google github email link account earnings device")],
   },
   {
+    id: "adcode-community",
+    title: msg("Prompt library"),
+    to: "/settings/adcode",
+    searchTerms: [msg("community profile plugins projects prompts rooms")],
+  },
+  {
     id: "adcode-sponsored-cards",
     title: msg("Sponsored cards"),
     to: "/settings/adcode",
-    searchTerms: [msg("ads advertising earn money frequency off light standard max")],
+    searchTerms: [
+      msg("ads advertising earn money frequency off light standard max project matching general"),
+    ],
   },
   {
     id: "adcode-report-problem",

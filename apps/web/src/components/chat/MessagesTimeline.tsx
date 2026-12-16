@@ -2008,8 +2008,8 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
                   row.kind === "sent-message" ||
                   row.kind === "mcp-app" ||
                   row.kind === "viewed-images"
-                ? "pb-2"
-                : "pb-4",
+                ? "pb-(--chat-message-spacing)"
+                : "pb-(--chat-turn-spacing)",
         (row.kind === "message" && row.message.role === "assistant") ||
           row.kind === "assistant-meta"
           ? "group/assistant"

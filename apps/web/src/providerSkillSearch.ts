@@ -1,15 +1,47 @@
 import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
 import type { ServerProviderSkill } from "@t3tools/contracts";
+import type { ClientSettings } from "@t3tools/contracts/settings";
 import {
   dedupeProviderSkillsByName,
   isProviderSkillUserInvocable,
   providerSkillSearchText,
+  resolveProviderSkillSourceKind,
 } from "@t3tools/client-runtime/providerSkills";
 import {
   insertRankedSearchResult,
   normalizeSearchQuery,
   scoreQueryMatch,
 } from "@t3tools/shared/searchRanking";
+
+export type SkillMenuPreferences = Pick<ClientSettings, "skillMenuOrder" | "skillMenuPriorities">;
+
+export function arrangeSkillMenu(
+  skills: ReadonlyArray<ServerProviderSkill>,
+  { skillMenuOrder: order, skillMenuPriorities: priorities }: SkillMenuPreferences,
+  includeHidden = false,
+) {
+  const visible = dedupeProviderSkillsByName(skills.filter(isProviderSkillUserInvocable));
+  if (order === "default" && Object.keys(priorities).length === 0) return visible;
+  const rank = (skill: ServerProviderSkill) => {
+    const value = priorities[skill.name];
+    return value === "pinned" ? -1 : value === "later" ? 1 : value === "hidden" ? 2 : 0;
+  };
+  return visible
+    .filter((skill) => includeHidden || rank(skill) !== 2)
+    .sort((left, right) => {
+      const priority = rank(left) - rank(right);
+      if (priority || order === "default") return priority;
+      if (order === "source") {
+        const source = resolveProviderSkillSourceKind(left).localeCompare(
+          resolveProviderSkillSourceKind(right),
+        );
+        if (source) return source;
+      }
+      return formatProviderSkillDisplayName(left).localeCompare(
+        formatProviderSkillDisplayName(right),
+      );
+    });
+}
 
 export function scoreProviderSkill(skill: ServerProviderSkill, rawQuery: string): number | null {
   const query = providerSkillSearchText(rawQuery);

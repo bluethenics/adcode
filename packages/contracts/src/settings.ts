@@ -439,6 +439,8 @@ export const ClientSettingsSchema = Schema.Struct({
   diffColorScheme: DiffColorScheme.pipe(
     Schema.withDecodingDefault(Effect.succeed("red-green" as const)),
   ),
+  compactChat: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  agentActivityHints: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   chatWidth: ChatWidth.pipe(Schema.withDecodingDefault(Effect.succeed("comfortable" as const))),
   htmlPreviewWidth: HtmlPreviewWidth.pipe(
     Schema.withDecodingDefault(Effect.succeed("chat" as const)),
@@ -564,6 +566,13 @@ export const ClientSettingsSchema = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_SIDE_THREAD_OPEN_TARGET)),
   ),
   proactivePanelsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  skillMenuOrder: Schema.Literals(["default", "name", "source"]).pipe(
+    Schema.withDecodingDefault(Effect.succeed("default" as const)),
+  ),
+  skillMenuPriorities: Schema.Record(
+    Schema.String,
+    Schema.Literals(["pinned", "later", "hidden"]),
+  ).pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   showSkillsInSlashMenu: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   boringSidebarEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   boringSidebarMultilineRows: Schema.Boolean.pipe(

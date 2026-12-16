@@ -991,22 +991,27 @@ it.effect("a rejected initial message leaves no title change and no new thread",
       assert.isEmpty(yield* outbox.listByCommandId(CommandId.make(`${commandId}:initial-message`)));
 
       // The orchestrator refuses this goal command, after the launch's own checks pass.
-      const newThreadId = ThreadId.make("thread:launch:rejected-new-thread");
-      const rejected = yield* launches
-        .launch({
-          ...launchInput({
-            command: "command:launch:rejected-new-thread",
-            thread: newThreadId,
-            message: "/goal pause",
-          }),
-          modelSelection: claudeModelSelection,
-        })
-        .pipe(Effect.flip);
-      if (rejected._tag !== "ThreadLaunchError") {
-        assert.fail(`expected ThreadLaunchError, got ${rejected._tag}`);
+      for (const [id, message] of [
+        ["pause", "/goal pause"],
+        ["budget", "/goal --budget 20000 Fix the tests"],
+      ] as const) {
+        const newThreadId = ThreadId.make(`thread:launch:rejected-new-thread:${id}`);
+        const rejected = yield* launches
+          .launch({
+            ...launchInput({
+              command: `command:launch:rejected-new-thread:${id}`,
+              thread: newThreadId,
+              message,
+            }),
+            modelSelection: claudeModelSelection,
+          })
+          .pipe(Effect.flip);
+        if (rejected._tag !== "ThreadLaunchError") {
+          assert.fail(`expected ThreadLaunchError, got ${rejected._tag}`);
+        }
+        assert.equal(rejected.operation, "create-thread");
+        assert.isNull(yield* threads.getThreadShell(newThreadId));
       }
-      assert.equal(rejected.operation, "create-thread");
-      assert.isNull(yield* threads.getThreadShell(newThreadId));
     }).pipe(Effect.provide(harness.layer));
   }),
 );

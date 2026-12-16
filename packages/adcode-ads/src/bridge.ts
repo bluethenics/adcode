@@ -129,6 +129,7 @@ export interface AdcodeCalls {
   "insights.settings": () => unknown;
   "insights.configure": (patch: Partial<AdcodeInsightSettings>) => unknown;
   "insights.event": (name: string) => unknown;
+  "community.request": (request: unknown) => unknown;
   "legacyImport.get": () => unknown;
   "legacyImport.dismiss": () => unknown;
 }

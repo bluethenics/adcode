@@ -233,6 +233,77 @@ export const ADCODE_FEATURES: readonly AdcodeFeature[] = [
     to: "/settings/providers",
   },
   {
+    id: "prompt-library",
+    group: "agents",
+    title: msg("Prompt library"),
+    plain: msg("Pin reusable instructions next to your draft."),
+    why: msg("You can adjust each request before sending it."),
+    how: [
+      msg("Open Prompt library from the attachment menu. Choose New prompt or Templates."),
+      msg(
+        "Save on this device, then choose Pin to chat. Use Unpin from chat to remove the shortcut.",
+      ),
+    ],
+    to: "/settings/adcode",
+  },
+  {
+    id: "project-rooms",
+    group: "agents",
+    title: msg("Private project rooms"),
+    plain: msg("Discuss a shared brief and plan in the desktop app."),
+    why: msg("You choose what reaches the agent."),
+    how: [
+      msg(
+        "In Prompt library → Projects, share a private project or open an invite. Anyone with the code can copy it.",
+      ),
+      msg(
+        "Join the room. Review the context and remove private details before adding it to a draft.",
+      ),
+    ],
+    to: "/settings/adcode",
+  },
+  {
+    id: "chat-skills",
+    group: "agents",
+    title: msg("Skill shortcuts"),
+    plain: msg("Choose which skills appear in chat suggestions."),
+    why: msg("Hiding a shortcut keeps the skill installed."),
+    how: [
+      msg("Open Settings → Chat → Manage skills. Search by name or filter by source."),
+      msg(
+        "Choose Pinned, Last or Hidden. Choose Normal to undo it. Type $ in chat to see the list.",
+      ),
+    ],
+  },
+  {
+    id: "parallel-models",
+    group: "agents",
+    title: msg("Compare models"),
+    plain: msg("Try one request with two models in separate Git worktrees."),
+    why: msg("Each model gets its own copy of committed files."),
+    how: [
+      msg(
+        "Start a thread in a Git project. In the model picker, select one model and Shift-click another.",
+      ),
+      msg("Check permissions and costs for both before sending. Review each thread separately."),
+    ],
+  },
+  {
+    id: "codex-budget",
+    group: "agents",
+    title: msg("Codex goal budget"),
+    plain: msg("Set a token budget for one Codex goal."),
+    why: msg("You can track usage against the goal budget."),
+    how: [
+      msg(
+        "In a Codex chat, send a message without attachments. Try “/goal --budget 20000 Fix the failing tests”.",
+      ),
+      msg(
+        "Check progress with /goal. Use /goal pause to stop work or /goal clear to remove the goal.",
+      ),
+    ],
+  },
+  {
     id: "browser",
     group: "agents",
     title: msg("A browser the agent can drive"),

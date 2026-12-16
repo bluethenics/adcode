@@ -16,6 +16,7 @@ import {
 } from "./index.ts";
 import {
   latestProviderTurnForAttempt,
+  parseGoalCommand,
   repositoryRewindCheckpoint,
   OrchestrationV2ProviderCapabilities,
   OrchestrationV2ProviderThread,
@@ -551,6 +552,44 @@ describe("background work kinds from older or newer servers", () => {
         pendingBackgroundTasks: [{ taskId: "", kind: "command" }],
       }),
     ).toThrow();
+  });
+});
+
+describe("goal budgets", () => {
+  it("keeps the token budget out of the goal objective", () => {
+    expect(
+      parseGoalCommand({ text: "/goal --budget 20000 Fix the build\nand rerun tests" }),
+    ).toEqual({
+      type: "set",
+      objective: "Fix the build\nand rerun tests",
+      tokenBudget: 20000,
+    });
+    expect(parseGoalCommand({ text: "/goal --budget=123 Test" })).toEqual({
+      type: "set",
+      objective: "Test",
+      tokenBudget: 123,
+    });
+    expect(parseGoalCommand({ text: "/goal Review --budget flags" })).toEqual({
+      type: "set",
+      objective: "Review --budget flags",
+    });
+  });
+  it("keeps malformed limits distinguishable from an unlimited goal", () => {
+    for (const value of [
+      "",
+      "0 test",
+      "-2 test",
+      "1.5 test",
+      "1e4 test",
+      "9007199254740992 test",
+      "100",
+      "100 --budget 20 test",
+    ]) {
+      expect(parseGoalCommand({ text: "/goal --budget " + value })).toMatchObject({
+        type: "set",
+        tokenBudget: "invalid",
+      });
+    }
   });
 });
 

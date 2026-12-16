@@ -1,6 +1,7 @@
 import { type ServerLifecycleWelcomePayload } from "@t3tools/contracts";
 import { SponsoredCard } from "../adcode/SponsoredCard";
 import { AdcodeNotices } from "../adcode/AdcodeNotices";
+import { CommunityDialogHost } from "../adcode/CommunityDialogHost";
 import { ReportProblemDialogHost } from "../adcode/ReportProblemDialog";
 import { scopedProjectKey, scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
@@ -245,6 +246,7 @@ function RootRouteBranch() {
       <ConnectDeviceApprovalCoordinator />
       <AdcodeCards />
       <ReportProblemDialogHost />
+      <CommunityDialogHost />
       <AddProjectToMachineDialogHost />
       <UseInAnotherAppDialogHost />
       {import.meta.env.DEV && primaryEnvironmentAuthenticated ? <DevReplayHost /> : null}

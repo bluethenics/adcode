@@ -1,3 +1,4 @@
+import { suggestsMoreWork, terminalAgent } from "../adcode/agentActivity";
 import { deriveRevertTurnCountByUserMessageId } from "../session-logic";
 import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";
 import { rewindFileRestore } from "@t3tools/client-runtime/state/thread-repositories";
@@ -114,6 +115,29 @@ const readySession = {
   lastError: null,
   updatedAt: "2026-03-29T00:00:10.000Z",
 };
+
+describe("chat activity hints", () => {
+  it("recognizes exact assistant process names, never a shell, argument or partial match", () => {
+    expect(terminalAgent("Codex.EXE")).toBe("Codex");
+    expect(terminalAgent("claude")).toBe("Claude Code");
+    for (const name of ["node", "pwsh", "codex-tool", "codex --config", "myclaude", ""])
+      expect(terminalAgent(name)).toBeNull();
+  });
+
+  it("offers continuation for work announced at the end without overriding a handoff to the user", () => {
+    expect(suggestsMoreWork("I found it. Now I’ll check the other builds.")).toBe(true);
+    for (const end of [
+      "Do you want me to run tests?",
+      "I'll run this when you confirm.",
+      "Let me know.",
+      "I’ll check tomorrow.",
+      "I will run the tests. All passed.",
+      "I’ll wait for approval.",
+      "I will review your feedback.",
+    ])
+      expect(suggestsMoreWork(end)).toBe(false);
+  });
+});
 
 describe("hasServerAcknowledgedLocalDispatch", () => {
   it("acknowledges a settled newer background turn", () => {

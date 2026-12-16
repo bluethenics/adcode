@@ -1,28 +1,19 @@
-# ADCode to ADCode Studio: what carried over
+# Moving from ADCode 2.9 to ADCode Studio 3.1
 
-ADCode (the IDE) has about 160 documented features. ADCode Studio is a different app, built on
-a chat-and-agent core, so most of them fall into one of four buckets. This page says which,
-feature family by feature family, and does not claim more than was checked.
-
-- **Ported**: the ADCode feature runs here, in this app's style and layout.
-- **Built in**: Studio already does it, usually in a different shape.
-- **Built new**: written for Studio because ADCode's version could not move across.
-- **Replaced**: Studio has its own way to do the same job.
-- **Not possible here**: the host does not allow it, with the reason.
-- **Left out**: not here, with the reason.
+Start with a chat and describe what you want to build. The tables below show how to find familiar features and which 2.9 tools have changed. **Ported** and **Built in** mean you can use the feature in Studio. **Built new** and **Replaced** describe a new workflow. **Left out** and **Not possible here** mark features that remain unavailable.
 
 ## Earn and spend
 
-| ADCode feature                             | Here     | Notes                                                                                                          |
-| ------------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------- |
-| Sign in, keep what you earn                | Ported   | Settings, ADCode account. A 2.9 install's account comes across on first start (below).                         |
-| Sponsored cards, frequency, on/off         | Ported   | First-party cards only.                                                                                        |
-| Convert earnings to credits                | Ported   | Dialog in Settings.                                                                                            |
-| Delete account, banned-account notice      | Ported   | Deletion was never run against the live service.                                                               |
-| Partner ad networks, partner notifications | Left out | The owner's rule: only ADCode's own network.                                                                   |
-| Withdraw earnings                          | Ported   | The Withdraw button opens the website's payouts, as in ADCode.                                                 |
-| Pay per card (admin)                       | Left out | An admin tool on ADCode's own site, not an app feature.                                                        |
-| Invite and earn                            | Ported   | Link, share, who joined, name toggle, claim box. Not run against a signed-in account; no clipboard auto-claim. |
+| ADCode feature                        | Here     | Notes                                                                                                                                                                            |
+| ------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign in, keep what you earn           | Ported   | Settings, ADCode account. A 2.9 install's account comes across on first start (below).                                                                                           |
+| Sponsored cards and frequency         | Ported   | **Settings → ADCode account → Sponsored cards in chat**. Choose Off to stop cards. Disable project matching for general cards. Project categories come from local setup markers. |
+| Convert earnings to credits           | Ported   | Dialog in Settings.                                                                                                                                                              |
+| Delete account, banned-account notice | Ported   | Deletion was never run against the live service.                                                                                                                                 |
+| Partner ad networks and notifications | Left out | Direct ADCode campaigns only. Admin notices and update alerts work separately.                                                                                                   |
+| Withdraw earnings                     | Ported   | The Withdraw button opens the website's payouts, as in ADCode.                                                                                                                   |
+| Pay per card (admin)                  | Left out | An admin tool on ADCode's own site, not an app feature.                                                                                                                          |
+| Invite and earn                       | Ported   | Link, share, who joined, name toggle, claim box. Not run against a signed-in account; no clipboard auto-claim.                                                                   |
 
 ## Models and accounts
 
@@ -45,17 +36,20 @@ feature family by feature family, and does not claim more than was checked.
 | Agent memory, memory editor                       | Ported   | Four `adcode_memory_*` tools; store at `<project>/.adcode/memory`.                                                                                                                               |
 | Browser the agent can drive                       | Built in | Built-in browser with agent access.                                                                                                                                                              |
 | Usage across providers                            | Built in | Usage page.                                                                                                                                                                                      |
-| Goal                                              | Built in | Goal-style long-running tasks through workflows.                                                                                                                                                 |
+| Goals and token budgets                           | Built in | Use [goal commands](./composer.md#goals) on supported providers. Codex accepts a per-goal token budget.                                                                                          |
 | Export chat                                       | Ported   | Open the thread menu and save the conversation as Markdown or 2.9-compatible JSON. Attachments and tool output stay out of the file.                                                             |
-| Race mode, file claims, design taste, code mode   | Left out | These 2.9 tools have no direct equivalent. You can still run parallel threads in separate worktrees.                                                                                             |
+| Race mode                                         | Replaced | In a new Git thread, choose one model and Shift-click another. Each gets a separate thread and worktree. Review each result yourself.                                                            |
+| File claims                                       | Replaced | Chat can warn when another thread is active in the same folder. Use separate worktrees to keep edits apart. Files are not locked.                                                                |
+| Design guidance and batch checks                  | Replaced | Choose **Prompt library → Templates** to review a reusable request. This does not enable a hidden design rule or install the classic script runner.                                              |
+| Carry on after an unfinished reply                | Replaced | **Add follow-up** can appear after an English reply ends with an announced next step. Review the draft and send it yourself.                                                                     |
+| Terminal assistants                               | Replaced | **Review brief** prepares an editable summary for recognized process names. Copy it only when you want to share it. Control these suggestions under **Settings → Chat → Agent activity hints**.  |
 | Team on GitHub                                    | Ported   | Open Team to see activity, changed files and notes on the repository's `adcode-team` branch. Review local changes before syncing. Anyone with read access to the repository can see those notes. |
-| Live shared rooms                                 | Left out | Team on GitHub shares updates through Git. It does not provide live co-editing.                                                                                                                  |
+| Live rooms                                        | Replaced | **Prompt library → Projects** supports a shared plan, chat and reviewed context. These rooms share snapshots. Live file editing stays in 2.9.                                                    |
 | Phone link                                        | Replaced | Open **Settings → Sharing & access → Pair phone (QR)**. Connect both devices to the same Wi-Fi and scan the code to use ADCode Remote in a browser.                                              |
 
-## Editor
+## Files and previews
 
-Studio's editor is the host's lightweight code editor, not ADCode's Monaco build, so editor
-features are added one at a time on top of language servers.
+Use a file preview to inspect an agent’s changes or make a small correction. Language features depend on the language servers installed in that environment. The full 2.9 IDE is outside this release.
 
 | ADCode feature                                                                                                                            | Here              | Notes                                                                                                                                                    |
 | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -80,18 +74,19 @@ features are added one at a time on top of language servers.
 
 ## App, look and help
 
-| ADCode feature                              | Here      | Notes                                                                                                                                                              |
-| ------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Themes, looks, fonts, zoom, density, motion | Built in  | Appearance settings; the OpenCode-neutral dark theme is the default.                                                                                               |
-| Switches, tooltips, calmer motion           | Built new | iOS-style switches; motion in `adcode-motion.css`.                                                                                                                 |
-| Feature library, help, universal search     | Built new | Settings, Features page, generated from one table.                                                                                                                 |
-| Automatic updates                           | Built in  | Direct installs use [ADCode releases](https://github.com/bluethenics/adcode/releases). Microsoft Store copies use the Store. See [Updating ADCode](./updating.md). |
-| Admin notices and release cards             | Ported    | Close a card to dismiss it on this computer. On first use, urgent notices can appear before other news.                                                            |
-| Reports and status alerts                   | Ported    | **Settings → ADCode account** lets you send feedback, check model status and subscribe to outage alerts.                                                           |
-
-| Buck, the ADCode mascot | Ported | Waves from the sidebar header over the playful backdrop (coins, sparkles, the `<$>` mark); press him for a different reaction each time. Drawn in code, follows the pointer, still under Reduce motion. Shows wherever the header backdrop does (Settings, Appearance, environment identification). Not ported: his moods in chat turns and the agent mascot shapes. |
-| Plugins, add-ons, studio, artifacts, mods, annotate | Replaced | Studio has its own: skills, MCP tools and the settings pages. No ADCode community service. |
-| Welcome tour, new project, project windows | Built in | Welcome and project flows. |
+| ADCode feature                                | Here      | Notes                                                                                                                                                                         |
+| --------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Themes, fonts, zoom, density and motion       | Built in  | **Settings → Appearance → Compact chat** reduces spacing between messages. You can still change the font size and chat width separately.                                      |
+| Switches, tooltips, calmer motion             | Built new | iOS-style switches; motion in `adcode-motion.css`.                                                                                                                            |
+| Feature library, help, universal search       | Built new | Settings, Features page, generated from one table.                                                                                                                            |
+| Automatic updates                             | Built in  | Direct installs use [ADCode releases](https://github.com/bluethenics/adcode/releases). Microsoft Store copies use the Store. See [Updating ADCode](./updating.md).            |
+| Admin notices and release cards               | Ported    | Close a card to dismiss it on this computer. On first use, urgent notices can appear before other news.                                                                       |
+| Reports and status alerts                     | Ported    | **Settings → ADCode account** lets you send feedback, check model status and subscribe to outage alerts.                                                                      |
+| Buck and agent mascots                        | Ported    | Buck appears in the sidebar and agent indicators. Reduced motion is respected.                                                                                                |
+| Plugins and add-ons                           | Replaced  | **Prompt library → Plugins** on desktop previews and installs supported text prompts. Pin a shortcut or remix a prompt. Scripts, hooks and servers in a plugin stay disabled. |
+| Creator profile, projects and studio          | Replaced  | Save prompts privately or publish them after review. Manage your published plugins, projects and suggestions under **Profile**. Existing copies survive withdrawal.           |
+| Mods and annotation                           | Left out  | Customize the appearance and use chat feedback. Classic executable mods and annotation overlays are unavailable.                                                              |
+| Welcome tour, new project and project windows | Built in  | Start from the welcome screen or the project menu.                                                                                                                            |
 
 ## Coming from ADCode 2.9
 

@@ -107,7 +107,7 @@ import {
 } from "./contextBoundary.ts";
 import { isPlaceholderThreadTitle } from "./placeholderThreadTitle.ts";
 import { combinePullRequestWatchWakes, type PullRequestWatchWake } from "./pullRequestWatch.ts";
-import { outputRequestProblem } from "./runOutput.ts";
+import { goalBudgetProblem, outputRequestProblem } from "./runOutput.ts";
 import { userFacingDispatchErrorMessage } from "./UserFacingErrors.ts";
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
 import { withoutParentSpan } from "../serverActivation.ts";
@@ -1899,8 +1899,24 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       message: { readonly text: string; readonly attachments: ReadonlyArray<ChatAttachment> },
       providerInstanceId: ProviderInstanceId,
     ) {
-      const goalCommand = parseGoalCommand(message);
-      if (goalCommand === null || goalCommand.type === "set") return;
+      const goalCommand = parseGoalCommand({ text: message.text });
+      if (goalCommand === null) return;
+      if (goalCommand.type === "set") {
+        if (goalCommand.tokenBudget === undefined) return;
+        const problem = goalBudgetProblem(
+          goalCommand,
+          yield* goalDriverFor(command, providerInstanceId),
+          message.attachments.length,
+        );
+        if (problem)
+          return yield* new OrchestratorDispatchError({
+            commandId: command.commandId,
+            commandType: command.type,
+            cause: problem,
+          });
+        return;
+      }
+      if (message.attachments.length > 0) return;
       const driver = yield* goalDriverFor(command, providerInstanceId);
       if (driver === "antigravity") {
         return yield* new OrchestratorDispatchError({
@@ -8389,8 +8405,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     }
     let modelSelection = command.modelSelection ?? projection.thread.modelSelection;
     // Native goal commands must not steer an existing turn.
-    const parsedGoalCommand = parseGoalCommand(command);
+    const parsedGoalCommand = parseGoalCommand({ text: command.text });
+    if (parsedGoalCommand?.type === "set" && parsedGoalCommand.tokenBudget !== undefined) {
+      // Reject before a provider without native goals can steer an existing run with the raw text.
+      yield* ensureGoalCommandSupported(command, command, modelSelection.instanceId);
+    }
     const goalCommand =
+      command.attachments.length > 0 ||
       parsedGoalCommand === null ||
       (yield* goalDriverFor(command, modelSelection.instanceId)) === undefined
         ? null

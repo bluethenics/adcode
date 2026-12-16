@@ -271,6 +271,27 @@ export function AppearanceSettingsPanel() {
         />
 
         <SettingsRow
+          {...searchableSetting("compact-chat")}
+          description={gt`Reduce the space between messages without changing the text size.`}
+          resetAction={
+            settings.compactChat ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset chat spacing`}
+                onClick={() =>
+                  updateSettings({ compactChat: DEFAULT_UNIFIED_SETTINGS.compactChat })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.compactChat}
+              onCheckedChange={(checked) => updateSettings({ compactChat: Boolean(checked) })}
+              aria-label={gt`Compact chat`}
+            />
+          }
+        />
+        <SettingsRow
           {...searchableSetting("chat-width")}
           description={gt`Set how wide messages and the composer can grow on large screens.`}
           resetAction={

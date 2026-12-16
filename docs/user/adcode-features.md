@@ -114,6 +114,51 @@ Keep work and personal sign-ins separate and choose which account a new chat use
 
 ## Agents
 
+### Prompt library
+
+Pin reusable instructions next to your draft.
+
+**Why it is better.** You can adjust each request before sending it.
+
+1. Open Prompt library from the attachment menu. Choose New prompt or Templates.
+2. Save on this device, then choose Pin to chat. Use Unpin from chat to remove the shortcut.
+
+### Private project rooms
+
+Discuss a shared brief and plan in the desktop app.
+
+**Why it is better.** You choose what reaches the agent.
+
+1. In Prompt library → Projects, share a private project or open an invite. Anyone with the code can copy it.
+2. Join the room. Review the context and remove private details before adding it to a draft.
+
+### Skill shortcuts
+
+Choose which skills appear in chat suggestions.
+
+**Why it is better.** Hiding a shortcut keeps the skill installed.
+
+1. Open Settings → Chat → Manage skills. Search by name or filter by source.
+2. Choose Pinned, Last or Hidden. Choose Normal to undo it. Type $ in chat to see the list.
+
+### Compare models
+
+Try one request with two models in separate Git worktrees.
+
+**Why it is better.** Each model gets its own copy of committed files.
+
+1. Start a thread in a Git project. In the model picker, select one model and Shift-click another.
+2. Check permissions and costs for both before sending. Review each thread separately.
+
+### Codex goal budget
+
+Set a token budget for one Codex goal.
+
+**Why it is better.** You can track usage against the goal budget.
+
+1. In a Codex chat, send a message without attachments. Try “/goal --budget 20000 Fix the failing tests”.
+2. Check progress with /goal. Use /goal pause to stop work or /goal clear to remove the goal.
+
 ### A browser the agent can drive
 
 A built-in browser beside your chat. Agents can open pages, read them, click and type, and record what they did.

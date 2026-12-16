@@ -1,6 +1,8 @@
 import { copySnapshot } from "./copySnapshot";
 import { openRemotePwaLauncher } from "../remote/RemotePwaLauncherHost";
 import { trackFeatureUsage } from "~/lib/usageTracker";
+import { openCommunity } from "~/adcode/store";
+import { PromptShortcuts } from "~/adcode/PromptShortcuts";
 import { VoiceInputSetup } from "./VoiceInputSetup";
 import { useComposerTypingGuard } from "./useComposerTypingGuard";
 import { insertAttachmentReferencesForDraft } from "./composerAttachmentReferences";
@@ -291,7 +293,7 @@ import { observeResize } from "~/lib/observeResize";
 const isEnvironmentRequestInvalidError = Schema.is(EnvironmentRequestInvalidError);
 import { toastManager } from "../ui/toast";
 import { m as resolveMessage } from "../../i18n/messages";
-import { ArrowRightIcon, BuildingIcon, PlayIcon, ReplyIcon } from "lucide-react";
+import { ArrowRightIcon, BuildingIcon, LibraryIcon, PlayIcon, ReplyIcon } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
 import { openAssistantCitation } from "../../lib/assistantCitationNavigation";
@@ -1451,6 +1453,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     selectedProvider,
     selectedProviderSkills,
     selectedProviderSlashCommands,
+    skillMenu: {
+      skillMenuPriorities: settings.skillMenuPriorities,
+      skillMenuOrder: settings.skillMenuOrder,
+    },
     showSkillsInSlashMenu: settings.showSkillsInSlashMenu,
     workspaceSkillsScanning,
     questionAttachmentTarget,
@@ -4446,11 +4452,38 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         onRemoveFile={removeComposerFileFromDraft}
       />
     ) : null;
+  const addLibraryPrompt = useStableCallback(
+    (target: string, text: string) =>
+      composerMountedRef.current &&
+      attachmentTargetKeyRef.current === target &&
+      pendingUserInputs.length === 0 &&
+      !speechInput.freezesEditor &&
+      insertComposerTextAtEndStable((promptRef.current.trim() ? "\n\n" : "") + text),
+  );
+  const openPromptLibrary = useStableCallback(() => {
+    const key = attachmentTargetKeyRef.current;
+    openCommunity({ insert: (text) => addLibraryPrompt(key, text) });
+  });
+  const canOpenLibrary = canInsertComposerText && pendingUserInputs.length === 0;
+  const insertShortcut = useStableCallback((text: string) => {
+    addLibraryPrompt(attachmentTargetKeyRef.current, text);
+  });
   const composerAttachButton = showComposerAttachAction ? (
     <ComposerAttachButton
       onOpenPicker={() => composerAttachInputRef.current?.click()}
       onPickFolder={canPickLocalFolder ? pickComposerFolderStable : undefined}
+      onLibrary={canOpenLibrary ? openPromptLibrary : undefined}
     />
+  ) : canOpenLibrary ? (
+    <Button
+      type="button"
+      size="icon-sm"
+      variant="ghost"
+      aria-label={gt`Prompt library`}
+      onClick={openPromptLibrary}
+    >
+      <LibraryIcon />
+    </Button>
   ) : null;
   // Resolved outside the footer's JSX: inline, the prompt becomes a dependency of the whole footer and every typed character rebuilds it.
   const alternateSendShortcutLabel = shortcutLabelForCommand(
@@ -4541,6 +4574,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         // Zero height, so the composer and its banners keep their place under the floating meter.
         <div className="relative">{dictationPill}</div>
       )}
+      {canOpenLibrary && !isComposerCollapsedMobile ? (
+        <PromptShortcuts onInsert={insertShortcut} />
+      ) : null}
       <ComposerBanner.Dock>
         <ComposerBanner.Column>
           <ComposerBannerStack items={shelfItems} />

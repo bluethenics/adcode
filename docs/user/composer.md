@@ -83,6 +83,12 @@ Quoted text and comments count toward the message length limit and are preserved
 
 On web and desktop, press `ArrowUp` in an empty composer to recall earlier prompts in the thread. Older prompts load as you reach them. Press `ArrowDown` to move forward. Recall restores prompt text along with thread and machine mentions. Editing a recalled prompt turns it into a normal draft.
 
+## Reuse a prompt
+
+Open **Prompt library** from the attachment menu or the library button. Start with **New prompt** or a template. Choose **Save on this device**. **Add to draft** keeps the text already in your draft. You can edit the combined request before sending it. **Pin to chat** adds a shortcut above the composer. Choose **Unpin from chat** in the library to remove the shortcut.
+
+On desktop, **Plugins** lets you preview community prompts and **Projects** lets you share a snapshot with a room. Review the prompt or room excerpt before sending it to your provider. Anyone with a project invite can download a copy. Replacing the invite prevents future access through the old code.
+
 ## Suggested next prompt
 
 After a Claude or Codex turn completes, the empty composer shows a predicted next message (tab complete). This is on by default. Turn it off in **Settings → Threads → Suggest next prompt** (web and desktop). Each environment keeps its own setting.
@@ -167,6 +173,7 @@ If you stop the agent or the server restarts, queued messages pause in order. Cl
 
 Type `/` for commands or `$` for skills from the selected environment and provider.
 
+- In **Settings → Chat → Manage skills**, pin frequent skills, move others to the end or hide them. Select **Normal** to undo a change. Preferences apply to the same skill name on this device. A hidden skill remains available to agents.
 - Skills also appear in the `/` menu unless you disable **Settings → Chat → Show skills in slash menu** (under Advanced).
 - Provider commands must start the message; ADCode Studio commands (like `/model`) and `$` skills work on any line.
 - `/compact` reduces context usage when supported by the provider.
@@ -177,6 +184,8 @@ Type `/` for commands or `$` for skills from the selected environment and provid
 ## Goals
 
 With Codex, Claude, and OpenCode 2.2.5+, send `/goal <criteria>` (for example, `/goal all tests in packages/api pass`) so the agent keeps working across turns until the goal is met.
+
+With Codex, send `/goal --budget 20000 Fix the failing tests` to give the goal a 20,000-token budget. Use a positive whole number and send it without attachments. The goal indicator shows usage against the budget reported by Codex. A goal can stop at its budget before the task is complete. This limit applies to that goal only. Model pricing, tools and other threads are separate.
 
 - `/goal` shows the current goal; `/goal clear` removes it.
 - Codex and OpenCode support `/goal pause` and `/goal resume` (stopping pauses the goal).

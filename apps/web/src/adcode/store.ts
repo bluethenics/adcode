@@ -17,7 +17,14 @@ import { useEffect } from "react";
 
 import { adcode, hasAdcodeBridge } from "./client";
 
+export type CommunityDraft = { insert?: (text: string) => boolean };
+
+export function openCommunity(draft: CommunityDraft = {}) {
+  useAdcodeStore.setState({ community: draft });
+}
+
 interface AdcodeState {
+  readonly community: CommunityDraft | null;
   readonly available: boolean;
   readonly cardContext: { readonly root: string | null } | null;
   readonly account: AdcodeAccountState | null;
@@ -55,6 +62,7 @@ export const useAdcodeStore = create<AdcodeState>(() => ({
   announcement: null,
   legacyImport: null,
   reportOpen: false,
+  community: null,
   insights: null,
 }));
 
@@ -116,7 +124,16 @@ function startAdcodeStore(): void {
   adcode.subscribe((event) => {
     switch (event.type) {
       case "account":
-        useAdcodeStore.setState({ account: event.payload, deviceCode: null });
+        useAdcodeStore.setState((state) => ({
+          account: event.payload,
+          deviceCode: null,
+          community:
+            state.account?.state === "linked" &&
+            event.payload.state === "linked" &&
+            state.account.uid === event.payload.uid
+              ? state.community
+              : null,
+        }));
         void refreshGateway();
         break;
       case "ban":

@@ -331,6 +331,7 @@ import {
   useThreadUpdatedAt,
   useThreadLastVisitedAt,
   useQuietThreadVisibleTurnItems,
+  useAssistantMessageText,
   useThreadError,
   useThreadStatus,
   useThreadHistory,
@@ -369,6 +370,8 @@ import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/si
 import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
 import { useRemoteOpenState } from "~/remoteOpen";
 import { useSponsoredProject } from "~/adcode/store";
+import { terminalAgent, suggestsMoreWork } from "~/adcode/agentActivity";
+import { useAgentActivityHints } from "~/adcode/AgentActivityHints";
 import { useIsClientHostEnvironment } from "~/state/clientHostEnvironment";
 import { shouldShowOpenInPicker } from "./chat/OpenInPicker.logic";
 import { useOpenFavoriteEditorShortcut } from "./chat/OpenInPickerShortcut";
@@ -3082,6 +3085,101 @@ export default function ChatView(props: ChatViewProps) {
     messages,
   );
   const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
+  const showActivityHints =
+    settings.agentActivityHints &&
+    !embedded &&
+    !showProviderSubagentBar &&
+    canOperateThread &&
+    !activeEnvironmentUnavailable &&
+    !queuedRunEdit.isEditing &&
+    pendingApprovals.length === 0 &&
+    pendingUserInputs.length === 0;
+  const lastReply =
+    showActivityHints && latestRunSettled && activeLatestRun?.status === "completed"
+      ? serverVisibleTurnItems.findLast(
+          ({ item }) => item.type === "assistant_message" || item.type === "user_message",
+        )?.item
+      : null;
+  const replyText = useAssistantMessageText(
+    routeThreadDetailRef,
+    lastReply?.type === "assistant_message" ? lastReply.id : undefined,
+  );
+  const pendingWork =
+    showActivityHints &&
+    !isWorking &&
+    !hasHeldQueuedRuns &&
+    !freshSessionPending &&
+    !visibleThreadError &&
+    lastReply?.type === "assistant_message" &&
+    lastReply.phase !== "commentary" &&
+    !lastReply.streaming &&
+    lastReply.runId != null &&
+    lastReply.runId === activeLatestRun?.runId &&
+    replyText !== null &&
+    suggestsMoreWork(replyText);
+  const runningAssistant = showActivityHints
+    ? activeThreadKnownSessions.find(
+        (session) =>
+          session.state.summary?.hasRunningSubprocess &&
+          terminalAgent(session.state.summary.label) !== null,
+      )
+    : null;
+  const terminalName =
+    runningAssistant?.state.summary && terminalAgent(runningAssistant.state.summary.label);
+  const activityHints = useAgentActivityHints({
+    project: showActivityHints ? activeProjectRef : null,
+    threadId: activeThreadId,
+    worktreePath: activeWorktreePath,
+    skipPeers:
+      !showActivityHints ||
+      multipleModelSelections !== null ||
+      (sendEnvMode === "worktree" && activeWorktreePath === null) ||
+      activeThread?.lineage.relationshipToParent === "subagent",
+    onOpen: (id) => {
+      void navigate({
+        to: "/$environmentId/$threadId",
+        params: buildThreadRouteParams(scopeThreadRef(environmentId, id)),
+      });
+    },
+    onSeparate:
+      isLocalDraftThread && workspaceModesOffered && !activeWorktreePath && !isSendBusy
+        ? () => onEnvModeChangeStable("worktree")
+        : null,
+    terminal:
+      terminalName && runningAssistant && activeProject && activeThread
+        ? {
+            id: runningAssistant.target.terminalId,
+            name: terminalName,
+            info: {
+              project: activeProject.title,
+              title: activeThread.title,
+              branch: activeThreadBranch,
+              objective: activeProviderThread?.goal?.objective,
+            },
+          }
+        : null,
+    followUp: pendingWork
+      ? {
+          id: lastReply.messageId,
+          insert: () => {
+            const composer = composerRef.current;
+            if (!composer) return false;
+            const spacer = composer.getSendContext().prompt.trim() ? "\n\n" : "";
+            if (
+              !composer.insertTextAtEnd(
+                spacer + gt`Continue from the last unfinished step and verify the result.`,
+                { ensureLeadingBoundary: true },
+              )
+            ) {
+              toastManager.add({ type: "error", title: gt`Unable to add to chat` });
+              return false;
+            }
+            scheduleComposerFocusStable();
+            return true;
+          },
+        }
+      : null,
+  });
   const composerBannerItems = (() => {
     const handoffItems = threadHandoffBannerItem === null ? [] : [threadHandoffBannerItem];
     const fallbackSelection = draftFallback?.selection;
@@ -3163,6 +3261,7 @@ export default function ChatView(props: ChatViewProps) {
         ...freshSessionItems,
         ...heldSendItems,
         ...systemComposerBannerItems,
+        ...activityHints,
         ...handoffItems,
       ];
     }
@@ -3176,6 +3275,7 @@ export default function ChatView(props: ChatViewProps) {
       ...freshSessionItems,
       ...heldSendItems,
       ...systemComposerBannerItems,
+      ...activityHints,
       ...handoffItems,
       branchMismatchBannerItem(
         {

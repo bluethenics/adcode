@@ -5,6 +5,7 @@
  * and reports what happened. Any failure here may cost an ad and nothing else.
  */
 import { projectTags } from "./projectTags.ts";
+import { communityRequest } from "./community.ts";
 import * as NodePath from "node:path";
 import { app, BrowserWindow, powerMonitor, shell } from "electron";
 import {
@@ -1046,6 +1047,17 @@ export function createAdcodeRuntime(
       case "insights.event":
         engagement.rendererEvent(args[0]);
         return null;
+      case "community.request": {
+        const dev = process.env["ADCODE_AD_SERVER"];
+        const local = dev && /^http:\/\/127\.0\.0\.1:\d+$/.test(dev);
+        if (dev && !local) return { error: "unavailable" };
+        return communityRequest(
+          args[0],
+          tokens,
+          () => auth()?.uid() ?? null,
+          local ? dev : undefined,
+        );
+      }
       case "legacyImport.get":
         return host.legacyImport.notice();
       case "legacyImport.dismiss":

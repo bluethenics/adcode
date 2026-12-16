@@ -83,7 +83,7 @@ import {
   isSlashCommandMessage,
   withInlineContext,
 } from "./ContextHandoffDelivery.ts";
-import { isProviderCommand, outputInstructions } from "./runOutput.ts";
+import { goalBudgetProblem, isProviderCommand, outputInstructions } from "./runOutput.ts";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import { restartSteerPrompt } from "./restartSteerPrompt.ts";
@@ -1173,26 +1173,36 @@ export const layer: Layer.Layer<
           });
         },
       );
+      const requestedGoal = parseGoalCommand({ text: providerMessage.text });
+      const expectedDriver = providerThread.nativeThreadRef?.driver ?? providerThread.driver;
+      const budgetIssue = goalBudgetProblem(
+        requestedGoal,
+        expectedDriver,
+        providerMessage.attachments.length,
+      );
       if (
+        budgetIssue !== null ||
         expandAssistantCitationsForProvider(providerMessage.text).length >
-        PROVIDER_SEND_TURN_MAX_INPUT_CHARS
+          PROVIDER_SEND_TURN_MAX_INPUT_CHARS
       ) {
         yield* writeBeforeStart({
           run,
           rootNode,
           attempt,
           turnItems: projection.turnItems,
-          signal: "expanded-input-too-long",
+          signal: budgetIssue === null ? "expanded-input-too-long" : "invalid-goal-budget",
           status: "failed",
           now: yield* DateTime.now,
           providerInstanceId: run.providerInstanceId,
           itemProviderThreadId: providerThread.id,
           item: {
             type: "error",
-            title: "Message is too long",
+            title: budgetIssue === null ? "Message is too long" : "Cannot start this budgeted goal",
             failure: makeProviderFailure({
               class: "validation_error",
-              message: `Message exceeds ${PROVIDER_SEND_TURN_MAX_INPUT_CHARS.toLocaleString("en-US")} characters after expanding quotes. Shorten it and try again.`,
+              message:
+                budgetIssue ??
+                `Message exceeds ${PROVIDER_SEND_TURN_MAX_INPUT_CHARS.toLocaleString("en-US")} characters after expanding quotes. Shorten it and try again.`,
             }),
           },
         });
@@ -1509,7 +1519,7 @@ export const layer: Layer.Layer<
           providerSessionId,
           modelSelection: run.modelSelection,
           runtimePolicy: resolvedRuntimePolicy,
-          expectedDriver: providerThread.nativeThreadRef?.driver ?? providerThread.driver,
+          expectedDriver,
           ...(existingSessionProjection === undefined
             ? {}
             : { resumeFromSession: existingSessionProjection }),
@@ -1747,7 +1757,8 @@ export const layer: Layer.Layer<
         session.driver === "codex" ||
         session.driver === "claudeAgent" ||
         session.providerSession.capabilities.turns.supportsNativeGoals === true;
-      const goalCommand = goalDriver && parseGoalCommand(providerMessage) !== null;
+      const goalCommand =
+        goalDriver && providerMessage.attachments.length === 0 && requestedGoal !== null;
       const { promptText, promptAttachments, carriedSteerMessageIds } = yield* restartSteerPrompt({
         attempt,
         attempts: projection.attempts,

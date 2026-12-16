@@ -1,4 +1,8 @@
-import { parseGoalCommand } from "@t3tools/contracts";
+import {
+  parseGoalCommand,
+  type OrchestrationV2GoalCommand,
+  type ProviderDriverKind,
+} from "@t3tools/contracts";
 import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
 import * as Effect from "effect/Effect";
 import * as JsonSchema from "effect/JsonSchema";
@@ -27,6 +31,20 @@ const outputSchemaProblem = (schema: OutputSchema): string | null =>
     : Result.isFailure(compile(schema))
       ? "The output schema is not a usable JSON Schema."
       : null;
+
+export function goalBudgetProblem(
+  command: OrchestrationV2GoalCommand | null,
+  driver: ProviderDriverKind | undefined,
+  attachmentCount: number,
+): string | null {
+  if (command?.type !== "set" || command.tokenBudget === undefined) return null;
+  if (command.tokenBudget === "invalid")
+    return "Use a positive whole number and a goal, for example /goal --budget 20000 Fix the failing tests.";
+  if (attachmentCount > 0) return "Send the goal and its token budget without attachments.";
+  if (driver !== "codex")
+    return "Goal token budgets require Codex. Switch to Codex or remove --budget to start without a limit.";
+  return null;
+}
 
 /** Whether a message is a command its provider runs itself, which takes no appended instructions. */
 export const isProviderCommand = (message: {

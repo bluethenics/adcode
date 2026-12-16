@@ -46,6 +46,8 @@ async function call<T>(method: string, ...args: readonly unknown[]): Promise<T |
 }
 
 export const adcode = {
+  community: (request: import("@t3tools/contracts").AdcodeCommunityRequest) =>
+    call<unknown>("community.request", request),
   accountStatus: () => call<AdcodeAccountState>("account.status"),
   link: (provider: "google" | "github") => call<AdcodeLinkOutcome>("account.link", provider),
   linkEmail: (email: string, password: string) =>

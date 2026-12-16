@@ -773,7 +773,7 @@ export type OrchestrationV2GoalCommand =
   | { readonly type: "clear" }
   | { readonly type: "pause" }
   | { readonly type: "resume" }
-  | { readonly type: "set"; readonly objective: string };
+  | { readonly type: "set"; readonly objective: string; readonly tokenBudget?: number | "invalid" };
 
 /** Reads a `/goal` control message. Messages with attachments are ordinary prompts. */
 export function parseGoalCommand(message: {
@@ -794,8 +794,18 @@ export function parseGoalCommand(message: {
       return { type: "pause" };
     case "resume":
       return { type: "resume" };
-    default:
-      return { type: "set", objective: argument };
+    default: {
+      if (!/^--budget(?:\s|=|$)/iu.test(argument)) return { type: "set", objective: argument };
+      const budgeted = /^--budget(?:\s+|=)([1-9][0-9]*)\s+([\s\S]+)$/iu.exec(argument);
+      const amount = Number(budgeted?.[1]);
+      const objective = budgeted?.[2]?.trim() ?? "";
+      // Never let an invalid budget turn into an unbounded goal.
+      const valid =
+        Number.isSafeInteger(amount) &&
+        objective.length > 0 &&
+        !/^--budget(?:\s|=|$)/iu.test(objective);
+      return { type: "set", objective, tokenBudget: valid ? amount : "invalid" };
+    }
   }
 }
 

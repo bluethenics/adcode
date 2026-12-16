@@ -20,7 +20,7 @@ import { ConvertCreditsDialog } from "./ConvertCreditsDialog";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { InviteRows } from "./InviteRows";
 import { ModelsSection } from "./ModelsSection";
-import { openReportDialog, useAdcodeStore } from "./store";
+import { openCommunity, openReportDialog, useAdcodeStore } from "./store";
 
 const FREQUENCY_ORDER: readonly AdcodeFrequency[] = ["off", "light", "standard", "max"];
 
@@ -579,6 +579,22 @@ export function AdcodeSettings() {
           </SettingsSection>
         </>
       ) : null}
+      <SettingsSection title={gt`Community`}>
+        <SettingsRow
+          id="adcode-community"
+          title={gt`Prompt library`}
+          description={
+            available
+              ? gt`Save prompts, explore plugins or join a shared project.`
+              : gt`Keep reusable prompts on this device.`
+          }
+          control={
+            <Button size="compact" variant="outline" onClick={() => openCommunity()}>
+              <T>Open library</T>
+            </Button>
+          }
+        />
+      </SettingsSection>
       <SettingsSection title={gt`Help & feedback`}>
         <SupportRows />
       </SettingsSection>

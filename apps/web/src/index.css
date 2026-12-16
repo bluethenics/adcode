@@ -235,6 +235,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
       transparent calc(var(--chat-composer-attachment-overlap) + 10px)
     );
   --color-zinc-25: oklch(99.2% 0 0);
+  --color-agent-outline: #152034;
   --animate-skeleton: skeleton 2.4s infinite;
   /* Duty-cycled indicator animations: long holds with stepped ramps, so the
      compositor updates discrete frames instead of every vsync. */
@@ -2551,6 +2552,16 @@ code {
   --diff-deletion: var(--destructive);
   --diff-addition-foreground: light-dark(var(--color-emerald-700), var(--color-emerald-400));
   --diff-deletion-foreground: light-dark(var(--color-red-700), var(--color-red-400));
+}
+
+:root {
+  --chat-turn-spacing: calc(var(--spacing) * 4);
+  --chat-message-spacing: calc(var(--spacing) * 2);
+}
+
+:root[data-compact-chat] {
+  --chat-turn-spacing: calc(var(--spacing) * 2);
+  --chat-message-spacing: var(--spacing);
 }
 
 /* Chat width setting. Comfortable keeps the default --chat-content-max-width,

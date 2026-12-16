@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { ServerProviderSkill } from "@t3tools/contracts";
 
-import { searchProviderSkills } from "./providerSkillSearch";
+import { arrangeSkillMenu, searchProviderSkills } from "./providerSkillSearch";
 
 function makeSkill(input: Partial<ServerProviderSkill> & Pick<ServerProviderSkill, "name">) {
   return {
@@ -11,6 +11,43 @@ function makeSkill(input: Partial<ServerProviderSkill> & Pick<ServerProviderSkil
     ...input,
   } satisfies ServerProviderSkill;
 }
+
+describe("skill shortcuts", () => {
+  const a = makeSkill({ name: "accessibility", scope: "project" });
+  const b = makeSkill({ name: "browser", scope: "user" });
+  const c = makeSkill({ name: "code-review", scope: "system" });
+
+  it("applies menu priorities after provider permissions and keeps the original skill available", () => {
+    const prefs = {
+      skillMenuOrder: "default",
+      skillMenuPriorities: { accessibility: "later", browser: "hidden", "code-review": "pinned" },
+    } as const;
+    const skills = [
+      a,
+      b,
+      c,
+      { ...c, scope: "user" },
+      makeSkill({ name: "inactive", enabled: false }),
+    ];
+    expect(arrangeSkillMenu(skills, prefs)).toEqual([c, a]);
+    expect(arrangeSkillMenu(skills, prefs, true)).toEqual([c, a, b]);
+    expect(
+      arrangeSkillMenu(skills, { skillMenuOrder: "default", skillMenuPriorities: {} }),
+    ).toEqual([a, b, c]);
+  });
+
+  it("can group by source or sort by name while keeping pinned skills first", () => {
+    expect(
+      arrangeSkillMenu([b, c, a], { skillMenuOrder: "name", skillMenuPriorities: {} }),
+    ).toEqual([a, b, c]);
+    expect(
+      arrangeSkillMenu([a, b, c], {
+        skillMenuOrder: "source",
+        skillMenuPriorities: { "code-review": "pinned" },
+      }),
+    ).toEqual([c, b, a]);
+  });
+});
 
 describe("searchProviderSkills", () => {
   // regression: #12098 unicode currency symbols must work as skill aliases

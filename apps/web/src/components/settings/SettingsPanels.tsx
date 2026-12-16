@@ -138,6 +138,7 @@ import { BackgroundActivitySettingsRow } from "./BackgroundActivitySettings";
 import { AdvancedSettings } from "./AdvancedSettings";
 import { PullRequestLinksOpenInAppSetting } from "./IntegrationsSettings";
 import { StorageCleanupSections } from "./StorageSettings";
+import { SkillMenuSettings } from "./SkillMenuSettings";
 import { UpdateTrackSwitchDialog } from "./UpdateTrackSwitchDialog";
 import { environmentIdsKey } from "~/state/environmentAtomList";
 import { environmentSessionStatesAtom } from "~/state/session";
@@ -587,6 +588,7 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.diffColorScheme !== DEFAULT_UNIFIED_SETTINGS.diffColorScheme
       ? [gt`Diff colors`]
       : []),
+    ...(settings.compactChat ? [gt`Compact chat`] : []),
     ...(settings.chatWidth !== DEFAULT_UNIFIED_SETTINGS.chatWidth ? [gt`Chat width`] : []),
     ...(settings.htmlPreviewWidth !== DEFAULT_UNIFIED_SETTINGS.htmlPreviewWidth
       ? [gt`HTML preview width`]
@@ -665,6 +667,13 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.diffLayout !== DEFAULT_UNIFIED_SETTINGS.diffLayout ? [gt`Diff layout`] : []),
     ...(settings.proactivePanelsEnabled !== DEFAULT_UNIFIED_SETTINGS.proactivePanelsEnabled
       ? [gt`Open subagents, pull requests, and changes panels proactively`]
+      : []),
+    ...(settings.agentActivityHints !== DEFAULT_UNIFIED_SETTINGS.agentActivityHints
+      ? [gt`Agent activity hints`]
+      : []),
+    ...(settings.skillMenuOrder !== DEFAULT_UNIFIED_SETTINGS.skillMenuOrder ||
+    Object.keys(settings.skillMenuPriorities).length > 0
+      ? [gt`Skill shortcuts`]
       : []),
     ...(settings.showSkillsInSlashMenu !== DEFAULT_UNIFIED_SETTINGS.showSkillsInSlashMenu
       ? [gt`Show skills in slash menu`]
@@ -799,6 +808,7 @@ export function useSettingsRestore(onRestored?: () => void) {
     updateSettings({
       appearanceContrast: DEFAULT_UNIFIED_SETTINGS.appearanceContrast,
       diffColorScheme: DEFAULT_UNIFIED_SETTINGS.diffColorScheme,
+      compactChat: DEFAULT_UNIFIED_SETTINGS.compactChat,
       chatWidth: DEFAULT_UNIFIED_SETTINGS.chatWidth,
       htmlPreviewWidth: DEFAULT_UNIFIED_SETTINGS.htmlPreviewWidth,
       effortDisplay: DEFAULT_UNIFIED_SETTINGS.effortDisplay,
@@ -814,6 +824,9 @@ export function useSettingsRestore(onRestored?: () => void) {
       diffIgnoreWhitespace: DEFAULT_UNIFIED_SETTINGS.diffIgnoreWhitespace,
       diffLayout: DEFAULT_UNIFIED_SETTINGS.diffLayout,
       proactivePanelsEnabled: DEFAULT_UNIFIED_SETTINGS.proactivePanelsEnabled,
+      agentActivityHints: DEFAULT_UNIFIED_SETTINGS.agentActivityHints,
+      skillMenuOrder: DEFAULT_UNIFIED_SETTINGS.skillMenuOrder,
+      skillMenuPriorities: DEFAULT_UNIFIED_SETTINGS.skillMenuPriorities,
       showSkillsInSlashMenu: DEFAULT_UNIFIED_SETTINGS.showSkillsInSlashMenu,
       composerRichTextEnabled: DEFAULT_UNIFIED_SETTINGS.composerRichTextEnabled,
       sendShortcut: DEFAULT_UNIFIED_SETTINGS.sendShortcut,
@@ -1491,10 +1504,37 @@ export function ChatSettingsPanel() {
             />
           }
         />
+        <SkillMenuSettings />
+        <SettingsRow
+          {...setting("agent-activity-hints")}
+          devicePreference
+          description={gt`Show when agents share a folder, when a known assistant runs in a terminal or when a reply appears unfinished.`}
+          resetAction={
+            settings.agentActivityHints !== DEFAULT_UNIFIED_SETTINGS.agentActivityHints ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset agent activity hints`}
+                onClick={() =>
+                  updateSettings({
+                    agentActivityHints: DEFAULT_UNIFIED_SETTINGS.agentActivityHints,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.agentActivityHints}
+              onCheckedChange={(checked) =>
+                updateSettings({ agentActivityHints: Boolean(checked) })
+              }
+              aria-label={gt`Agent activity hints`}
+            />
+          }
+        />
         <AdvancedSettings targetIds={[setting("skills-in-slash-menu").id]}>
           <SettingsRow
             {...setting("skills-in-slash-menu")}
-            description={gt`Also include skills in the / command menu. Skills always appear when you type $.`}
+            description={gt`Also include skill shortcuts in the / menu. Type $ to see them at any time.`}
             resetAction={
               settings.showSkillsInSlashMenu !== DEFAULT_UNIFIED_SETTINGS.showSkillsInSlashMenu ? (
                 <SettingResetButton

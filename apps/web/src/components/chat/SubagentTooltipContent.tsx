@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { ThreadHoverCard } from "../ThreadHoverCard";
 import { MiddleTruncate } from "../ui/middle-truncate";
+import { AgentMascot } from "~/adcode/mascot/AgentMascot";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { cn } from "~/lib/utils";
 import { deriveProviderInstanceEntries, shouldShowInstanceBadge } from "../../providerInstances";
@@ -132,7 +133,15 @@ export function SubagentTooltipContent(props: {
         ? CheckIcon
         : CircleDashedIcon;
   return (
-    <ThreadHoverCard title={props.title}>
+    <ThreadHoverCard
+      title={props.title}
+      portrait={
+        <AgentMascot
+          identity={props.providerInstanceId + "/" + props.title}
+          status={props.status}
+        />
+      }
+    >
       <div className="flex min-w-0 items-center gap-2">
         {driver ? (
           <ProviderInstanceIcon
