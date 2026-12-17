@@ -130,7 +130,7 @@ $$;
 revoke all on function public.purge_product_analytics() from public, anon, authenticated;
 grant execute on function public.purge_product_analytics() to service_role;
 
-do $
+do $schedule$
 declare
   v_job bigint;
 begin
@@ -138,4 +138,5 @@ begin
     perform cron.unschedule(v_job);
   end loop;
   perform cron.schedule('product-analytics-purge', '41 4 * * *', $job$select public.purge_product_analytics()$job$);
-end $;
+end;
+$schedule$;
