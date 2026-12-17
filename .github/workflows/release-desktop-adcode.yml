@@ -241,7 +241,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          tagged_commit=$(gh api "repos/$GH_REPO/commits/tags%2F$RELEASE_TAG" --jq .sha)
+          tagged_commit=$(gh api "repos/$GH_REPO/commits/refs%2Ftags%2F$RELEASE_TAG" --jq .sha)
           if [[ "$tagged_commit" != "$GITHUB_SHA" || "$tagged_commit" != "$(git rev-parse HEAD)" ]]; then
             echo "::error::$RELEASE_TAG no longer identifies the build commit."
             exit 1
