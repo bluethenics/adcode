@@ -35,7 +35,7 @@ jobs:
   verify-mac:
     if: inputs.verify_run != ''
     name: Open packaged macOS ${{ matrix.arch }}
-    runs-on: macos-26
+    runs-on: ${{ matrix.arch == 'x64' && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 30
     permissions:
       actions: read
@@ -99,14 +99,9 @@ jobs:
           for file in Info.plist MacOS/ADCode Resources/app.asar; do
             cmp "$volume/ADCode.app/Contents/$file" "$app/$file"
           done
-          cpu=$ARCH
-          if [[ "$ARCH" == x64 ]]; then
-            cpu=x86_64
-            if ! /usr/bin/arch -x86_64 /usr/bin/true; then
-              sudo /usr/sbin/softwareupdate --install-rosetta --agree-to-license
-            fi
-          fi
-          lipo -verify_arch "$cpu" "$app/MacOS/ADCode"
+          cpu=$(uname -m)
+          [[ "$cpu" == "${ARCH/x64/x86_64}" ]]
+          [[ "$(lipo -archs "$app/MacOS/ADCode")" == "$cpu" ]]
           node scripts/smoke-desktop-app.ts --executable "$app/MacOS/ADCode"
 
   build:
@@ -126,7 +121,7 @@ jobs:
             target: AppImage
             arch: x64
             rust_target: x86_64-unknown-linux-gnu
-          # The Apple Speech helper targets the macOS 26 SDK. Both arches build on arm64.
+          # Generate the packaged server cache natively, with the macOS 26 SDK for Apple Speech.
           - label: macOS arm64
             runner: macos-26
             platform: mac
@@ -134,7 +129,7 @@ jobs:
             arch: arm64
             rust_target: aarch64-apple-darwin
           - label: macOS x64
-            runner: macos-26
+            runner: macos-26-intel
             platform: mac
             target: dmg
             arch: x64
@@ -169,17 +164,6 @@ jobs:
 
       - name: Setup dependencies
         uses: ./.github/actions/setup-ci-deps
-        with:
-          # The two macOS jobs install the same thing; one store upload is enough.
-          save-pnpm-store: ${{ matrix.platform != 'mac' || matrix.arch == 'arm64' }}
-
-      - name: Ensure Rosetta for the macOS x64 build
-        if: matrix.platform == 'mac' && matrix.arch == 'x64'
-        shell: bash
-        run: |
-          if [[ "$(uname -m)" == "arm64" ]] && ! /usr/bin/arch -x86_64 /usr/bin/true; then
-            sudo /usr/sbin/softwareupdate --install-rosetta --agree-to-license
-          fi
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
