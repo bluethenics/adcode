@@ -20,12 +20,17 @@ on:
         description: To test existing Mac downloads without building or uploading, enter the release run ID.
         required: false
         type: string
+      verify_macos:
+        description: macOS version for an existing build check. Packaging always uses the macOS 26 SDK.
+        type: choice
+        options: [macos-26, macos-15]
+        default: macos-26
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-desktop-adcode-${{ inputs.verify_run || inputs.tag || github.ref_name }}
+  group: release-desktop-adcode-${{ inputs.verify_run && format('{0}-{1}', inputs.verify_run, inputs.verify_macos) || inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 env:
@@ -35,7 +40,7 @@ jobs:
   verify-mac:
     if: inputs.verify_run != ''
     name: Open packaged macOS ${{ matrix.arch }}
-    runs-on: ${{ matrix.arch == 'x64' && 'macos-26-intel' || 'macos-26' }}
+    runs-on: ${{ matrix.arch == 'x64' && format('{0}-intel', inputs.verify_macos) || inputs.verify_macos }}
     timeout-minutes: 30
     permissions:
       actions: read
